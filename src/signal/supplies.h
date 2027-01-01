@@ -1,5 +1,6 @@
-// What makes a supply: a source, a regulator, or a transistor or a resistor to another supply. The
-// gates that a supply feeds are not looked at, as they can be millions.
+// What makes a supply: a source, a regulator, a transistor or a resistor to another supply, or the
+// last stage of a charge pump. The gates that a supply feeds are not looked at, as they can be
+// millions.
 #pragma once
 
 #include <cstdint>
@@ -14,7 +15,8 @@ class SupplyTable {
   public:
     struct Makers {
         std::vector<PinAt> sources; // of V, I, E, ... lines, and of blocks that drive it
-        // To other supplies, one of those with the same gate (a power switch is many transistors)
+        // To other supplies, one of those with the same gate (a power switch is many transistors),
+        // and to the stages of a charge pump
         std::vector<Stage::Pass> passes;
     };
 
@@ -27,6 +29,7 @@ class SupplyTable {
 
   private:
     bool is_maker(CellId id, NodeId node, std::uint32_t line, std::uint32_t place) const;
+    bool is_pumped(CellId id, NodeId node) const;
     bool has_maker(CellId id, NodeId node);
     void add_makers(Place at, NodeId node, Makers& makers);
     void add_maker(const PinAt& pin, Makers& makers);

@@ -41,7 +41,8 @@ struct Numbers {
             const auto count = static_cast<std::int8_t>(end - k);
             shape.push_back(kNumber);
             values.push_back(value);
-            digits.push_back(count > 1 && text[k] == '0' ? static_cast<std::int8_t>(-count) : count);
+            const bool is_padded = count > 1 && text[k] == '0';
+            digits.push_back(is_padded ? static_cast<std::int8_t>(-count) : count);
             k = end;
         }
         shape.push_back(kTextEnd);
@@ -68,7 +69,8 @@ string pieces(const Values& offsets, std::int64_t first, std::int64_t by, size_t
         text += value(k);
         // `7,8` and `2,7,12`: a range is for more numbers.
         const bool is_next = gap == 1 || gap == -1;
-        const bool is_range = end - k >= (is_next ? 3 : 4) || (is_next && end == offsets.size() && k == 0);
+        const bool is_all = k == 0 && end == offsets.size();
+        const bool is_range = end - k >= (is_next ? 3 : 4) || (is_next && is_all);
         if (gap == 0 || !is_range) {
             ++k;
             continue;

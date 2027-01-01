@@ -16,6 +16,12 @@ bool is_wire(const Driver& driver) {
     return driver.through == Through::Pass && driver.pass->gates.empty();
 }
 
+// (a resistor to a supply, which is only a load where something else drives the net)
+bool gives_nothing(const Driver& driver) {
+    return driver.inputs.empty() && driver.through != Through::Source &&
+           driver.through != Through::Unknown;
+}
+
 const Input* input_of(const Driver& driver, Net net) {
     for (const Input& input : driver.inputs) {
         if (input.net == net) return &input;
@@ -36,8 +42,16 @@ class Walk {
         : drivers_(drivers), flat_(drivers.flat()), options_(options) {}
 
     SignalTrace run(Net start) {
-        start_ = start;
+        starts_.insert(start);
         reach(start, 0, false);
+        if (options_.is_forward) {
+            // What holds a state together is one register, and each of its nets can lead on.
+            for (const Net same : drivers_.decide(start).loop) {
+                starts_.insert(same);
+                first_latch_.insert(same);
+                reach(same, 0, false);
+            }
+        }
         while (!queue_.empty()) {
             const Reached at = queue_.front();
             queue_.pop_front();
@@ -100,23 +114,30 @@ class Walk {
     // the one where it starts. `is_way`: a transmission gate leads to the next state, which is the
     // other latch of the same flip-flop.
     bool goes_through(Net net, bool is_way) const {
-        return options_.through_registers || net == start_ ||
+        return options_.through_registers || is_start(net) ||
                (is_way && first_latch_.count(net) != 0);
     }
+    bool is_start(Net net) const { return starts_.count(net) != 0; }
 
     void back(const Reached& at) {
         const Decision& decision = drivers_.decide(at.net);
-        if (flat_.leads_outside(at.net)) end(SignalEnd::Kind::Outside, at.net);
-        if (decision.drivers.empty() && !flat_.leads_outside(at.net)) {
+        if (flat_.leads_outside(at.net)) { // (a gate of its own drives an output)
+            if (!decision.is_static) end(SignalEnd::Kind::Outside, at.net);
+        } else if (decision.drivers.empty()) {
             end(SignalEnd::Kind::Undriven, at.net);
         }
         if (flat_.supply(at.net) == 0) use_supplies(at.net);
         // (the nets of a loop are one register)
         for (const Net same : decision.loop) seen_.insert(same);
         const bool is_passed = goes_through(at.net, true);
+        if (std::all_of(decision.drivers.begin(), decision.drivers.end(), gives_nothing) &&
+            !decision.drivers.empty()) {
+            // Only resistors to supplies are on it; or it is a state that nothing writes, as in a
+            // bit without its bit lines.
+            end(decision.loop.empty() ? SignalEnd::Kind::Constant : SignalEnd::Kind::Register,
+                at.net);
+        }
         for (const Driver& driver : decision.drivers) {
-            // (nothing writes the state: a bit without its bit lines)
-            const bool is_kept = !decision.loop.empty() && driver.inputs.empty();
             SignalStep step;
             step.step = at.steps + 1;
             step.net = at.net;
@@ -125,13 +146,11 @@ class Walk {
                 end(SignalEnd::Kind::Source, at.net, driver.at);
             } else if (driver.through == Through::Unknown) {
                 end(SignalEnd::Kind::Unknown, at.net, driver.at);
-            } else if (driver.inputs.empty()) {
-                end(is_kept ? SignalEnd::Kind::Register : SignalEnd::Kind::Constant, at.net);
             }
             for (const Input& input : driver.inputs) {
                 if (input.is_held) step.is_register = true;
                 if (input.is_held && !is_passed) continue;
-                if (at.net == start_ && input.is_held && input.is_way) {
+                if (is_start(at.net) && input.is_held && input.is_way) {
                     first_latch_.insert(input.net);
                 }
                 const bool is_same = is_wire(driver);
@@ -148,10 +167,11 @@ class Walk {
         std::vector<Net> nets;
         drivers_.followers(at.net, nets);
         const Ties& ties = drivers_.ties().on(at.net);
-        if (flat_.leads_outside(at.net)) {
+        const Decision& own = drivers_.decide(at.net);
+        if (flat_.leads_outside(at.net) && !own.drivers.empty()) { // (into an input it comes)
             end(SignalEnd::Kind::Outside, at.net);
         } else if (nets.empty() && ties.ends.empty() && ties.unknown.empty() &&
-                   !leads_on(drivers_.decide(at.net).loop, at.net)) {
+                   !leads_on(own.loop, at.net)) {
             end(SignalEnd::Kind::Unread, at.net);
         }
         for (const PinAt& pin : ties.ends) end(SignalEnd::Kind::Inside, at.net, pin);
@@ -187,10 +207,9 @@ class Walk {
                 if (is_new) made_.steps.push_back(step);
             }
             if (!is_new) continue;
-            // What holds a state together is one register, and each of its nets can lead on.
             for (const Net same : decision.loop) {
                 reach(same, at.steps + 1, false);
-                if (at.net == start_) first_latch_.insert(same);
+                if (is_start(at.net)) first_latch_.insert(same);
             }
         }
     }
@@ -208,8 +227,8 @@ class Walk {
     Flat& flat_;
     const SignalOptions options_;
     SignalTrace made_;
-    Net start_ = 0;
-    std::unordered_set<Net> first_latch_; // the nets of the latch next to where the trace starts
+    std::unordered_set<Net> starts_; // where the trace starts: a net, or those of a register
+    std::unordered_set<Net> first_latch_; // the nets of the latch next to that
     std::deque<Reached> queue_;
     std::unordered_set<Net> seen_;
     std::vector<bool> done_;
@@ -225,7 +244,8 @@ SignalTrace trace_signal(Drivers& drivers, Net start, const SignalOptions& optio
 }
 
 // Back from `to`: a net follows few others, and a clock has a thousand followers.
-bool find_way(Drivers& drivers, Net from, Net to, const SignalOptions& options, SignalTrace& found) {
+bool find_way(Drivers& drivers, Net from, Net to, const SignalOptions& options,
+              SignalTrace& found) {
     struct Before {
         Net net = 0; // that follows this one
         const Driver* driver = nullptr;

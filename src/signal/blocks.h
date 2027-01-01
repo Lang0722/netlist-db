@@ -23,8 +23,8 @@ struct ModelInput {
     bool is_way = false;    // the signal comes through transistors that are on, and no gate
 };
 
-// A pin that turns transistors on and off. `type`: 'n' where a high one turns them on, 'p' where a
-// low one does, 0 where it is not that simple
+// A pin that turns transistors on and off. `type`: 'n' where they are on only while it is high, 'p'
+// where they are only while it is low, 0 where it is not that simple
 struct ModelGate {
     NodeId node = 0;
     char type = 0;
@@ -33,13 +33,22 @@ struct ModelGate {
 // Two pins that meet through transistors or resistors alone, as those of a transmission gate
 struct ModelJoin {
     NodeId to = 0;
+    // 'n' or 'p' of the transistors, 'b' for both, '-' for none (a resistor), '?' for others
+    char type = '-';
     std::vector<ModelGate> gates;
 };
+
+// Of transistors of two such types together
+inline char both_types(char a, char b) {
+    if (a == '-' || a == b) return b;
+    return b == '-' ? a : 'b';
+}
 
 struct PinModel {
     bool drives = false;    // something in the cell gives it a voltage
     bool is_fed = false;    // only a net inside that it meets through transistors: a bit line
     bool is_static = false; // whatever the inputs are, as the output of a gate
+    bool is_load = false;   // only by a pull-up or another load: Stage::is_load
     bool is_read = false;   // another pin follows it
     bool ends = false;      // a gate in the cell reads it, and no other pin follows
     std::vector<ModelInput> inputs;

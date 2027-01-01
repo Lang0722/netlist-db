@@ -24,8 +24,7 @@ struct Link {
     Net to = 0;
     PinAt at;  // its pin on this net
     PinAt far; // its pin on the other one
-    // 'n' or 'p' of its transistors, '-' for none (a resistor), '?' for others
-    char type = '-';
+    char type = '-'; // of its transistors, as ModelJoin has it
     std::vector<Gate> gates; // without those that a supply keeps on
 };
 
@@ -33,7 +32,7 @@ struct Ties {
     std::vector<Link> links;
     std::vector<PinAt> blocks;     // that drive the net
     std::vector<PinAt> sources;    // V, P, I, E, F, G and H lines
-    std::vector<PinAt> capacitors; // the other pins of them
+    std::vector<PinAt> capacitors; // the other pins of them, without those of wires
     std::vector<PinAt> unknown;
     std::vector<PinAt> ends; // of the blocks where a signal goes in and no pin follows it
     bool is_read = false;    // the gate of a transistor is on it, or the input of a block

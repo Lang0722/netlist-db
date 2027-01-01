@@ -37,7 +37,7 @@ class Signals {
     std::string line_name(CellId id, std::uint32_t line) const;
     // `mosfet`, `resistor`, ...: of an X line that is one device, that of the device
     std::string kind_of(CellId id, std::uint32_t line) const;
-    // The subckt of an X line, the model of another one, without the number of a bin; empty for none
+    // The subckt of an X line, the model of another one without the number of a bin; empty for none
     std::string model_of(CellId id, std::uint32_t line) const;
     // A pin is a number as in signal::PinAt: `a` of an instance, `g` of a transistor.
     std::string pin_name(CellId id, std::uint32_t line, std::uint32_t pin) const;

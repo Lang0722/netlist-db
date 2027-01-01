@@ -125,7 +125,9 @@ bool DevicesOn::is_on(const Spot& spot, std::uint32_t line, Names* pins) const {
 bool DevicesOn::is_wanted(CellId id, std::uint32_t line) const {
     if (kind_.empty()) return true;
     const Device& device = device_at(q_.signals().circuit().cells[id], line);
-    return kind_name(device.line->kind(), device.name()) == kind_;
+    // (an X line without its subckt is an `instance`, and also what the name of the subckt says)
+    return kind_name(device.line->kind(), device.name()) == kind_ ||
+           kind_name(tables_[id].kinds[line].line, device.name()) == kind_;
 }
 
 template <class OnDevice, class OnCall>
@@ -233,7 +235,8 @@ void DevicesOn::add_rows(const Spot& spot, const Instance& at, Count& skip, size
             if (skip >= inside) {
                 skip -= inside;
             } else {
-                add_rows(below, circuit.child(at, at.cell->calls[line - devices]), skip, most, rows);
+                const auto child = circuit.child(at, at.cell->calls[line - devices]);
+                add_rows(below, child, skip, most, rows);
             }
             return true;
         });

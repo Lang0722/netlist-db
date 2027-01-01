@@ -41,7 +41,7 @@ class StateTable {
     TieTable& ties_;
     StageTable& stages_;
     std::vector<std::uint8_t> known_; // by net: 0 not known, 1 no, 2 yes
-    std::vector<Net> loops_;          // by net: another net of its loop, up to one that stands for it
+    std::vector<Net> loops_; // by net: another net of its loop, up to one that stands for it
 };
 
 } // namespace spice::signal

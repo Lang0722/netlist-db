@@ -23,12 +23,13 @@ class PinReader {
     PinModel read() {
         const Net net = flat_.net(0, pin_);
         seen_.push_back(net);
-        gather(net, {});
+        gather(net, ModelJoin{});
         follow();
         made_.drives = is_driven_ || made_.is_fed;
         if (made_.drives) read_needs(net, 0);
         if (is_driven_) made_.is_fed = false;
         made_.is_static = is_driven_ && drivers_.decide(net).is_static;
+        made_.is_load = is_driven_ && drivers_.decide(net).is_load;
         for (const auto& [node, input] : inputs_) made_.inputs.push_back(input);
         std::sort(made_.inputs.begin(), made_.inputs.end(),
                   [](const ModelInput& a, const ModelInput& b) { return a.node < b.node; });
@@ -78,8 +79,8 @@ class PinReader {
     }
 
     // From the pin through transistors that are on: to the other pins, which it joins, and to
-    // nets inside that something drives. `gates`: those on the way so far
-    void gather(Net net, const std::vector<ModelGate>& gates) {
+    // nets inside that something drives. `way`: what is between the pin and the net
+    void gather(Net net, const ModelJoin& way) {
         const Decision& decision = drivers_.decide(net);
         if (!decision.loop.empty()) model_.has_state = true;
         for (const Driver& driver : decision.drivers) {
@@ -96,33 +97,47 @@ class PinReader {
                 add(driver, Mark{});
                 continue;
             }
-            std::vector<ModelGate> all = gates;
-            for (const Gate& gate : driver.pass->gates) add_pins(gate, all);
+            ModelJoin longer = way;
+            longer.type = both_types(way.type, driver.pass->type);
+            for (const Gate& gate : driver.pass->gates) add_pins(gate, longer.gates);
             if (flat_.leads_outside(to)) {
-                join(flat_.node(to), all);
+                longer.to = flat_.node(to);
+                join(longer);
             } else if (std::find(seen_.begin(), seen_.end(), to) == seen_.end()) {
                 seen_.push_back(to);
-                gather(to, all);
+                gather(to, longer);
             }
         }
     }
 
-    // The pins that decide the gate of a transistor: the one on it, or those behind the inverter of
-    // a select signal
+    // The pins that decide the gate of a transistor: the one on it, or those behind the inverter or
+    // the decoder of a select signal
     void add_pins(const Gate& gate, std::vector<ModelGate>& gates) {
+        const auto add = [&](const ModelGate& made) {
+            if (!has(gates, made)) gates.push_back(made);
+        };
         if (flat_.leads_outside(gate.net)) {
-            gates.push_back(ModelGate{flat_.node(gate.net), gate.type});
+            add(ModelGate{flat_.node(gate.net), gate.type});
             return;
         }
+        std::vector<ModelGate> needed;
+        if (gate.type != 0) add_needed(Level{gate.net, gate.type == 'n'}, needed);
+        for (const ModelGate& made : needed) add(made);
         PinReader reader(drivers_, pin_, model_);
         reader.queue_.push_back(Step{gate.net, Mark{}});
         reader.follow();
-        const bool is_one = reader.inputs_.size() == 1;
         for (const auto& [node, input] : reader.inputs_) {
-            char type = gate.type;
-            if (input.sense < 0 && type != 0) type = type == 'n' ? 'p' : 'n';
-            if (!is_one || !input.is_strong || input.sense == 0) type = 0;
-            gates.push_back(ModelGate{node, type});
+            const auto is_same = [&](const ModelGate& made) { return made.node == input.node; };
+            if (std::none_of(needed.begin(), needed.end(), is_same)) add(ModelGate{node, 0});
+        }
+    }
+
+    // The pins that have to be high, or low, for a level in the cell
+    void add_needed(const Level& level, std::vector<ModelGate>& gates) {
+        for (const Level& at : drivers_.levels().with(level)) {
+            if (!flat_.leads_outside(at.net)) continue;
+            const ModelGate made{flat_.node(at.net), at.is_high ? 'n' : 'p'};
+            if (!has(gates, made)) gates.push_back(made);
         }
     }
 
@@ -132,40 +147,19 @@ class PinReader {
         const Decision& decision = drivers_.decide(net);
         if (decision.drivers.size() != 1 || !decision.loop.empty() || passes > kMostInRow) return;
         const Driver& driver = decision.drivers.front();
-        if (driver.through == Through::Gates) {
-            StageTable& stages = drivers_.stages();
-            for (const Stage::Way& way : stages.of(net).ways) {
-                for (const char type : {'n', 'p'}) {
-                    if (!way.has(type)) continue;
-                    const Gate gate{way.gate.net, type, way.gate.at};
-                    const Stage rest = stages.without(net, {}, {gate});
-                    if (!rest.up) add_need(gate, made_.needs_up);
-                    if (!rest.down) add_need(gate, made_.needs_down);
-                }
-            }
-        } else if (driver.through == Through::Block) {
-            const PinModel& own = drivers_.ties().pin_model(driver.at);
-            const auto add = [&](const ModelGate& need, std::vector<ModelGate>& needs) {
-                const PinAt at{driver.at.place, driver.at.line, need.node};
-                add_need(Gate{flat_.net_at(at), need.type, at}, needs);
-            };
-            for (const ModelGate& need : own.needs_up) add(need, made_.needs_up);
-            for (const ModelGate& need : own.needs_down) add(need, made_.needs_down);
-        } else if (driver.through == Through::Pass) {
+        if (is_pass(driver)) {
             for (const Gate& gate : driver.pass->gates) {
-                add_need(gate, made_.needs_up);
-                add_need(gate, made_.needs_down);
+                if (gate.type == 0) continue;
+                add_needed(Level{gate.net, gate.type == 'n'}, made_.needs_up);
+                add_needed(Level{gate.net, gate.type == 'n'}, made_.needs_down);
             }
             read_needs(driver.pass->to, passes + 1);
+            return;
         }
-    }
-
-    void add_need(const Gate& gate, std::vector<ModelGate>& needs) {
-        if (flat_.supply(gate.net) != 0) return;
-        std::vector<ModelGate> pins;
-        add_pins(gate, pins);
-        if (pins.size() != 1 || pins[0].type == 0 || has(needs, pins[0])) return;
-        needs.push_back(pins[0]);
+        if (driver.through != Through::Gates && driver.through != Through::Block) return;
+        LevelTable& levels = drivers_.levels();
+        for (const Level& level : levels.needed(net, true)) add_needed(level, made_.needs_up);
+        for (const Level& level : levels.needed(net, false)) add_needed(level, made_.needs_down);
     }
 
     static bool has(const std::vector<ModelGate>& gates, const ModelGate& gate) {
@@ -174,15 +168,11 @@ class PinReader {
         });
     }
 
-    void join(NodeId to, const std::vector<ModelGate>& gates) {
-        for (const ModelJoin& known : made_.joins) {
-            if (known.to == to) return;
-        }
-        ModelJoin made;
-        made.to = to;
-        for (const ModelGate& gate : gates) {
-            if (!has(made.gates, gate)) made.gates.push_back(gate);
-        }
+    void join(ModelJoin made) {
+        const auto is_same = [&](const ModelJoin& known) { return known.to == made.to; };
+        if (std::any_of(made_.joins.begin(), made_.joins.end(), is_same)) return;
+        std::sort(made.gates.begin(), made.gates.end(),
+                  [](const ModelGate& a, const ModelGate& b) { return a.node < b.node; });
         made_.joins.push_back(std::move(made));
     }
 
@@ -263,7 +253,8 @@ Blocks::~Blocks() = default;
 
 const BlockModel* Blocks::model(CellId id) {
     if (states_[id] == State::New) {
-        // The cells in it first. (They can be many levels deep, so this is a list and no recursion.)
+        // The cells in it first. (They can be many levels deep, so this is a list and no
+        // recursion.)
         std::vector<CellId> cells = {id};
         for (size_t k = 0; k < cells.size(); ++k) {
             const CellTable& table = tables_[cells[k]];
@@ -332,7 +323,8 @@ void Blocks::make(CellId id) {
     }
     for (NodeId node = 0; node < pins; ++node) {
         PinModel& pin = model->pins[node];
-        pin.ends = !pin.is_read && has_pin(node) && tables_.supply(id, node) == 0 &&
+        // (a keeper that reads the output of its own cell takes no signal in)
+        pin.ends = !pin.is_read && !pin.drives && has_pin(node) && tables_.supply(id, node) == 0 &&
                    drivers.ties().on(drivers.flat().net(0, node)).is_read;
     }
     models_[id] = std::move(model);

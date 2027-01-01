@@ -230,6 +230,17 @@ void add_sense(const std::vector<SignalStep>& steps, SignalTraceInfo& answer) {
     answer.inverts = sense < 0;
 }
 
+// A trace forward from a net of a register starts at each of its nets.
+void add_start(SignalQuestion& q, Net net, std::vector<string>& caveats) {
+    std::vector<string> others;
+    for (const Net same : q.drivers().decide(net).loop) {
+        if (same != net) others.push_back(ticked(q.name_of(same)));
+    }
+    if (others.empty()) return;
+    caveats.push_back(ticked(q.name_of(net)) + " holds one state with " + capped_list(others, 5) +
+                      ": the trace starts at each of them");
+}
+
 // Opens the instance that the net is in: what is asked about it is inside.
 void open_home(SignalQuestion& q, Net net) { q.drivers().ties().open(q.flat().home(net)); }
 
@@ -292,6 +303,7 @@ bool trace_signal(Signals& signals, string_view scope_path, string_view name,
         for (const SignalStep& step : trace.steps) rows.add(step);
         if (!rows.page(page, answer, error)) return false;
         add_ends(q, trace.ends, answer);
+        if (options.is_forward) add_start(q, net, answer.caveats);
         for (const Net supply : trace.supplies) answer.supplies.push_back(q.name_of(supply));
         answer.supplies = name_patterns(answer.supplies);
     }

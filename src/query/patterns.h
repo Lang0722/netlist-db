@@ -1,13 +1,13 @@
-// Rows that differ only in the numbers of their names, as one row: a bus, an array of instances, the
-// registers behind a clock. Nothing is lost: the row says for which numbers it stands.
+// Rows that differ only in the numbers of their names, as one row: a bus, an array of instances,
+// the registers behind a clock. Nothing is lost: the row says for which numbers it stands.
 //
 //     x0.a  n0        x{i}.a  n{i+1}   for i=0..31
 //     x1.a  n1   =>
 //     ...
 //
-// A number in braces is an expression of `i`, `j`, ...; `{i:02}` has two digits at least. A variable
-// goes over a range, or over a list: `i=0..3,7,9`, and `i=0..30..2` for the even numbers. A name
-// alone has them in it: `x{0..31}.q`, `m{0..3,7,9}`.
+// A number in braces is an expression of `i`, `j`, ...; `{i:02}` has two digits at least. A
+// variable goes over a range, or over a list: `i=0..3,7,9`, and `i=0..30..2` for the even numbers.
+// A name alone has them in it: `x{0..31}.q`, `m{0..3,7,9}`.
 #pragma once
 
 #include <cstddef>

@@ -12,7 +12,7 @@ using std::size_t;
 
 namespace {
 
-constexpr size_t kMostCapacitors = 8; // that a net follows when there is nothing else
+constexpr size_t kMostCapacitors = 1000; // nets that one follows through them
 constexpr size_t kMostMoved = 5'000'000; // nets, from one net forward
 
 } // namespace
@@ -112,9 +112,17 @@ void Drivers::add_pass(Net net, const Stage::Pass& pass, Decision& decision) {
 }
 
 void Drivers::add_capacitors(Net net, Decision& decision) {
+    NetList known;
+    for (const Driver& driver : decision.drivers) {
+        for (const Input& input : driver.inputs) known.add(input.net);
+    }
     for (const PinAt& far : ties_.on(net).capacitors) {
         const Net from = flat().net_at(far);
-        if (flat().supply(from) != 0 || decision.drivers.size() == kMostCapacitors) continue;
+        const size_t before = known.size();
+        if (flat().supply(from) != 0 || before > kMostCapacitors || known.add(from) < before ||
+            !feeds_.gives_by_capacitor(from, net)) {
+            continue;
+        }
         Driver driver;
         driver.through = Through::Capacitor;
         driver.at = far;
@@ -129,10 +137,11 @@ Decision Drivers::decide_net(Net net, bool in_loop) {
     const Ties& ties = ties_.on(net);
     const Stage& stage = stages_.of(net);
     for (const PinAt& pin : ties.sources) add_source(net, pin, decision);
-    add_stage(stage, decision);
+    const size_t sources = decision.is_static ? 0 : decision.drivers.size(); // of a current
+    if (!stage.is_load) add_stage(stage, decision);
     for (const PinAt& pin : ties.blocks) {
         const PinModel& own = ties_.pin_model(pin);
-        if (own.is_fed) continue;
+        if (own.is_fed || own.is_load) continue;
         add_block(pin, decision);
         decision.up = decision.down = true;
         if (own.is_static) decision.is_static = true;
@@ -144,18 +153,32 @@ Decision Drivers::decide_net(Net net, bool in_loop) {
         decision.drivers.push_back(std::move(driver));
     }
     if (!decision.is_static || in_loop) {
+        const bool is_tap = stages_.is_tap(net); // (its divider decides it, and no switch)
         for (const Stage::Pass& pass : stage.passes) {
+            if (is_tap && !pass.gates.empty()) continue;
             if (feeds_.gives(pass, net, in_loop)) add_pass(net, pass, decision);
         }
         for (const PinAt& pin : ties.blocks) {
             if (!in_loop && ties_.pin_model(pin).is_fed) add_block(pin, decision);
         }
     }
-    if (decision.drivers.empty() && !flat().leads_outside(net)) {
-        // Nothing tells which way the signal goes.
-        for (const Stage::Pass& pass : stage.passes) add_pass(net, pass, decision);
+    const bool is_loaded = decision.drivers.size() == sources; // and nothing else is there
+    if (!in_loop && feeds_.can_float(net)) add_capacitors(net, decision);
+    if (is_loaded) {
+        decision.is_load = decision.drivers.empty();
+        if (stage.is_load) add_stage(stage, decision);
+        for (const PinAt& pin : ties.blocks) {
+            if (ties_.pin_model(pin).is_load) add_block(pin, decision);
+        }
+        if (decision.drivers.empty()) decision.is_load = false;
     }
-    if (decision.drivers.empty()) add_capacitors(net, decision);
+    if (decision.drivers.empty() && !flat().leads_outside(net) && feeds_.is_passed_on(net)) {
+        // Nothing drives it, but something takes a signal from it: it comes from one of the nets
+        // that it meets. (Not from a state: that takes one in.)
+        for (const Stage::Pass& pass : stage.passes) {
+            if (!states_.has(pass.to)) add_pass(net, pass, decision);
+        }
+    }
     return decision;
 }
 
@@ -182,11 +205,13 @@ Decision Drivers::decide_loop(Net net) {
         input.is_held = true;
         state.inputs.push_back(input);
     };
+    bool has_way_in = false; // through transistors
     for (size_t k = 0; k < decision.loop.size(); ++k) {
         const Decision own = decide_net(decision.loop[k], true);
         if (own.is_static) decision.is_static = true;
         if (k == 0) decision.up = own.up, decision.down = own.down;
         for (const Driver& driver : own.drivers) {
+            if (driver.through == Through::Pass && !is_inside(driver.pass->to)) has_way_in = true;
             if (driver.through == Through::Source || driver.through == Through::Unknown) {
                 others.push_back(driver);
                 continue;
@@ -203,6 +228,17 @@ Decision Drivers::decide_loop(Net net) {
             add(Input{pass.to, pass.far, 1, false, false, true});
             for (const Gate& gate : pass.gates) {
                 add(Input{gate.net, gate.at, 0, false, false, false});
+            }
+        }
+    }
+    if (!has_way_in && !feeds_.is_written_by_gates(net)) {
+        // What writes it has no driver in the netlist: the bit lines of a bit alone
+        for (const Net member : std::vector<Net>(decision.loop)) {
+            for (const Stage::Pass& pass : stages_.of(member).passes) {
+                if (states_.has(pass.to)) continue;
+                Decision open;
+                add_pass(member, pass, open);
+                for (const Input& input : open.drivers.front().inputs) add(input);
             }
         }
     }
@@ -296,6 +332,11 @@ void Drivers::followers(Net net, std::vector<Net>& found) {
                 if (flat().supply(link.to) == 0) add(link.to);
             }
             continue;
+        }
+        if (stages_.is_tap(end)) { // (so can the others of its divider)
+            for (const Link& link : ties_.on(end).links) {
+                if (link.type == '-' && flat().supply(link.to) == 0) add(link.to);
+            }
         }
         const Decision& decision = decide(end);
         const bool follows = std::any_of(

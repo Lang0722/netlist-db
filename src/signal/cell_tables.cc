@@ -89,8 +89,8 @@ void Uses::add(const Uses& other, Count times) {
 }
 
 const Read* CellTable::reads_of(std::uint32_t line) const {
-    const auto first = std::lower_bound(reads.begin(), reads.end(), line,
-                                        [](const Read& read, std::uint32_t l) { return read.line < l; });
+    const auto is_before = [](const Read& read, std::uint32_t l) { return read.line < l; };
+    const auto first = std::lower_bound(reads.begin(), reads.end(), line, is_before);
     return reads.data() + (first - reads.begin());
 }
 
@@ -122,6 +122,16 @@ bool CellTables::is_wire(CellId id, std::uint32_t line) const {
     if (line >= table.devices || table.kinds[line].does != Does::Join) return false;
     const std::vector<NodeId>& nodes = device_at(circuit_.cells[id], line).nodes;
     return net_of(id, nodes[0]) == net_of(id, nodes[1]);
+}
+
+bool CellTables::is_stray(CellId id, std::uint32_t line) const {
+    const CellTable& table = tables_[id];
+    if (wires_[id].capacitors == 0 || line >= table.devices ||
+        table.kinds[line].line != RecordKind::Capacitor) {
+        return false;
+    }
+    const Device& device = device_at(circuit_.cells[id], line);
+    return device.model == kNoId && static_cast<const PassiveDevice&>(device).has_value;
 }
 
 void CellTables::read(CellId id, const std::vector<NodeId>& joined) {

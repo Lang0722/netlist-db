@@ -36,7 +36,8 @@ struct CellTable {
     std::vector<Read> reads;       // what the values of its lines follow with no pin, by line
     std::vector<DeviceKind> kinds; // by line; of a call, that of its cell (`kind`)
     std::vector<char> supplies;    // by node: 'p' for a power supply, 'n' for a ground, else 0
-    // Of the ports, here and below, and of the shared nodes: what the lines of the cell have on them
+    // Of the ports, here and below, and of the shared nodes: what the lines of the cell have on
+    // them
     std::vector<Uses> uses;
     std::vector<bool> has_shared; // by shared node: it has a pin here or below
     // By shared node and type ('n', then 'p'): the channel of a transistor is on it here or below
@@ -71,10 +72,12 @@ class CellTables {
     const Wires& wires(CellId id) const { return wires_[id]; }
     // Whether the line is a resistor that only joins nodes of one net
     bool is_wire(CellId id, std::uint32_t line) const;
-    // Calls `f(line, pin)` for what the lines of a cell have on the net that `node` stands for. Of a
-    // device `pin` is the place among its nodes, and after them come the nets that its value reads;
-    // of an instance of a cell it is the node in there: a port, or `node` itself when that is a
-    // shared one.
+    // Whether the line is one of Wires::capacitors
+    bool is_stray(CellId id, std::uint32_t line) const;
+    // Calls `f(line, pin)` for what the lines of a cell have on the net that `node` stands for. Of
+    // a device `pin` is the place among its nodes, and after them come the nets that its value
+    // reads; of an instance of a cell it is the node in there: a port, or `node` itself when that
+    // is a shared one.
     template <class F>
     void for_each_pin(CellId id, NodeId node, F f) const;
     // The pins of transistors on the net that `node` stands for, in the cell and below

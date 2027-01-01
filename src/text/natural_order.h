@@ -16,8 +16,9 @@ inline int compare_natural(std::string_view a, std::string_view b) {
     };
     while (i < a.size() && j < b.size()) {
         if (!is_digit_at(a, i) || !is_digit_at(b, j)) {
-            const char x = ascii_lower(a[i++]), y = ascii_lower(b[j++]);
-            if (x != y) return static_cast<unsigned char>(x) < static_cast<unsigned char>(y) ? -1 : 1;
+            const auto x = static_cast<unsigned char>(ascii_lower(a[i++]));
+            const auto y = static_cast<unsigned char>(ascii_lower(b[j++]));
+            if (x != y) return x < y ? -1 : 1;
             continue;
         }
         // Two numbers: the longer one is greater, without the zeros at its start.

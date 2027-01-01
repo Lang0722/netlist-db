@@ -5,10 +5,13 @@
 
 #include "elab/circuit_names.h"
 #include "signal/drivers.h"
+#include "signal/net_list.h"
 
 namespace spice::signal {
 
 namespace {
+
+constexpr std::size_t kMostRead = 50; // nets, from a port that the cell drives and reads
 
 // Whether `net` is among what decides another one
 bool follows(const Decision& other, Net net) {
@@ -39,6 +42,21 @@ PortRole role_of(Drivers& drivers, Net net, const Driver& driver) {
     return PortRole::Both;
 }
 
+// Whether the cell takes a signal from `net` that does not come back to it: the output of a
+// regulator goes to its own amplifier, and the pad of an input buffer to other nets.
+bool is_taken_in(Drivers& drivers, Net net) {
+    std::vector<Net> nets, next;
+    drivers.followers(net, nets);
+    for (std::size_t k = 0; k < nets.size() && nets.size() < kMostRead; ++k) {
+        if (nets[k] == net) return false;
+        drivers.followers(nets[k], next);
+        for (const Net follower : next) {
+            if (!contains(nets, follower)) nets.push_back(follower);
+        }
+    }
+    return !nets.empty();
+}
+
 // Of a transistor between two supplies, the one at its drain is made by it.
 bool is_made(Drivers& drivers, const Driver& driver) {
     if (driver.through != Through::Pass) return true;
@@ -58,7 +76,11 @@ PortRole role_of(Drivers& drivers, Net net, bool is_well) {
     // (two inverters that keep a bus)
     bool is_both = !decision.loop.empty() && decision.drivers.front().inputs.empty();
     for (const Driver& driver : decision.drivers) {
-        if (!is_both && role_of(drivers, net, driver) == PortRole::Out) return PortRole::Out;
+        if (decision.is_load) break;
+        if (!is_both && role_of(drivers, net, driver) == PortRole::Out) {
+            const bool can_let_go = !decision.is_static && decision.loop.empty();
+            return can_let_go && is_taken_in(drivers, net) ? PortRole::Both : PortRole::Out;
+        }
         is_both = true;
     }
     const std::vector<Stage::Pass>& passes = drivers.stages().of(net).passes;
@@ -67,6 +89,9 @@ PortRole role_of(Drivers& drivers, Net net, bool is_well) {
     });
     if (is_both || meets_port) return PortRole::Both;
     if (drivers.ties().on(net).is_read || !passes.empty()) return PortRole::In;
+    std::vector<Net> taps; // of a divider
+    drivers.followers(net, taps);
+    if (!taps.empty()) return PortRole::In;
     return is_well ? PortRole::Supply : PortRole::Both;
 }
 

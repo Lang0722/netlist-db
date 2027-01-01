@@ -14,7 +14,6 @@ namespace {
 // The nets that one question looks at. Where they are not enough, nothing says that a net is not
 // driven.
 constexpr size_t kMostSearched = 200;
-constexpr size_t kMostCopies = 4; // a gate and those before it, each behind an inverter
 
 constexpr std::uint8_t kHigh = 1, kLow = 2; // the states of a loop, by its first net
 
@@ -33,80 +32,153 @@ bool Feeds::gives(const Stage::Pass& pass, Net net, bool in_loop) {
         const Stage own = stages_.without(pass.to, pass.between, {});
         if (own.up != own.down) return false;
     }
-    searched_ = 0;
-    return is_fed(pass.to, net, pass.gates, in_loop);
+    Reached first;
+    first.net = pass.to;
+    first.from = net;
+    first.by_load = is_load(net, pass.gates);
+    for (const Gate& gate : pass.gates) {
+        if (excludes(first.on, {gate})) return false;
+        add_on({gate}, first.on);
+    }
+    return is_fed(std::move(first), in_loop);
 }
 
-// Whether something drives `net`, not counting what comes from `without`, and along ways that can be
-// on together with the transistors of `gates`
-bool Feeds::is_fed(Net net, Net without, const std::vector<Gate>& gates, bool in_loop) {
-    struct Reached {
-        Net net = 0;
-        Net from = 0;
-        std::vector<Gate> on;
+bool Feeds::gives_by_capacitor(Net from, Net net) {
+    Reached first;
+    first.net = from;
+    first.from = net;
+    first.by_capacitor = true;
+    return is_fed(std::move(first), false);
+}
+
+// Whether something drives a net, not counting what comes from the one before it, and along ways
+// that can be on together. A net without a driver where nothing takes the signal on is an input:
+// its driver is not in the netlist, or has another name.
+bool Feeds::is_fed(Reached first, bool in_loop) {
+    const Net without = first.from;
+    std::vector<Net> seen = {without, first.net};
+    std::vector<Reached> reached;
+    reached.push_back(std::move(first));
+    const auto add = [&](Reached next) {
+        seen.push_back(next.net);
+        reached.push_back(std::move(next));
     };
-    std::vector<Reached> reached = {Reached{net, without, gates}};
-    std::vector<Net> seen = {without, net};
-    for (size_t k = 0; k < reached.size(); ++k) {
-        if (++searched_ > kMostSearched) return true;
+    bool is_used = false;
+    for (size_t k = 0; k < reached.size() && k < kMostSearched; ++k) {
         const Reached at = std::move(reached[k]);
         if (flat().leads_outside(at.net)) return true;
-        const bool has_state = states_.has(at.net);
-        if (in_loop && has_state && is_in_loop(without, at.net)) continue;
         const Ties& ties = ties_.on(at.net);
         if (!ties.sources.empty() || !ties.unknown.empty()) return true;
-        if (has_state) {
-            if (is_held(at.net, at.on) && drives_out(at.net, at.from)) return true;
+        if (states_.has(at.net)) {
+            const bool is_own = in_loop && is_in_loop(without, at.net);
+            if (!is_own && is_held(at) && drives_out(at.net, at.from)) return true;
+            is_used = true; // it takes the signal in
             continue;
         }
-        if (is_driven(at.net, at.on, in_loop)) return true;
-        for (const Stage::Pass& pass : stages_.of(at.net).passes) {
-            if (contains(seen, pass.to) || excludes(at.on, pass.gates)) continue;
-            seen.push_back(pass.to);
+        if (is_driven(at, in_loop)) return true;
+        const size_t before = reached.size();
+        Stage own;
+        for (const Stage::Pass& pass : stage_from(at, own).passes) {
             if (in_loop && states_.has(pass.to)) continue;
-            Reached next{pass.to, at.net, at.on};
-            next.on.insert(next.on.end(), pass.gates.begin(), pass.gates.end());
-            reached.push_back(std::move(next));
+            if (contains(seen, pass.to) || excludes(at.on, pass.gates)) continue;
+            Reached next{pass.to, at.net, at.by_load && is_load(at.net, pass.gates),
+                         at.by_capacitor, at.on};
+            add_on(pass.gates, next.on);
+            add(std::move(next));
         }
+        if (is_passed_on(at.net)) {
+            is_used = true;
+            continue;
+        }
+        for (const PinAt& far : ties.capacitors) {
+            const Net to = flat().net_at(far);
+            if (flat().supply(to) != 0 || contains(seen, to)) continue;
+            add(Reached{to, at.net, false, true, {}});
+        }
+        if (reached.size() == before) return true; // it ends here
     }
-    return false;
+    return !is_used || reached.size() >= kMostSearched;
+}
+
+// Whether what a pass leads through is a load of `from`: a resistor, or a transistor with its gate
+// there
+bool Feeds::is_load(Net from, const std::vector<Gate>& gates) {
+    return std::all_of(gates.begin(), gates.end(),
+                       [&](const Gate& gate) { return gate.net == from; });
+}
+
+// The stage of a net as it is seen from the one before it. When that one is inside a stage, the
+// ways around the net would lead back through it. `own`: where this is kept
+const Stage& Feeds::stage_from(const Reached& at, Stage& own) {
+    if (!stages_.is_inner(at.from)) return stages_.of(at.net);
+    return own = stages_.without(at.net, {at.from}, {});
+}
+
+bool Feeds::is_passed_on(Net net) {
+    const Ties& ties = ties_.on(net);
+    return ties.is_read || !ties.blocks.empty();
+}
+
+bool Feeds::can_float(Net net) {
+    const Ties& ties = ties_.on(net);
+    const Stage& stage = stages_.of(net);
+    return (stage.ways.empty() || !stage.up || !stage.down) &&
+           std::all_of(ties.sources.begin(), ties.sources.end(), [&](const PinAt& pin) {
+               return flat().table(pin.place).kinds[pin.line].does == Does::Feed;
+           }) &&
+           std::all_of(ties.blocks.begin(), ties.blocks.end(), [&](const PinAt& pin) {
+               const PinModel& own = ties_.pin_model(pin);
+               return own.is_fed || own.is_load;
+           });
 }
 
 // -------------------------------------------------------- transistors and blocks
 
-// Whether a transistor to a supply, or a block, drives the net while the transistors of `on` are on
-bool Feeds::is_driven(Net net, const std::vector<Gate>& on, bool in_loop) {
-    const Stage& stage = stages_.of(net);
-    if (stage.up || stage.down) {
+// Whether a transistor to a supply, or a block, drives the net while the transistors on the way to
+// it are on. A load at the end of other loads is none: the lower half of a divider. Nor are
+// resistors behind a capacitor, which passes no constant on.
+bool Feeds::is_driven(const Reached& at, bool in_loop) {
+    Stage own;
+    const Stage& stage = stage_from(at, own);
+    const bool is_constant = (at.by_load && stage.is_load) ||
+                             (at.by_capacitor && (stage.is_load || stage.ways.empty()));
+    if ((stage.up || stage.down) && !is_constant) {
         std::vector<Gate> off;
         for (const Stage::Way& way : stage.ways) {
             for (const char type : {'n', 'p'}) {
                 const Gate gate{way.gate.net, type, way.gate.at};
-                if (way.has(type) && (is_keeper(way, net) || excludes(on, {gate}))) {
+                if (way.has(type) && (is_keeper(way, at.net) || excludes(at.on, {gate}))) {
                     off.push_back(gate);
                 }
             }
         }
         if (off.empty()) return true;
-        const Stage rest = stages_.without(net, {}, off);
+        std::vector<Net> closed;
+        if (stages_.is_inner(at.from)) closed.push_back(at.from);
+        const Stage rest = stages_.without(at.net, closed, off);
         if (rest.up || rest.down) return true;
     }
-    const std::vector<PinAt>& blocks = ties_.on(net).blocks;
+    const std::vector<PinAt>& blocks = ties_.on(at.net).blocks;
     return std::any_of(blocks.begin(), blocks.end(), [&](const PinAt& pin) {
-        return !(in_loop && is_state(ties_.pin_model(pin))) && !is_off(pin, on);
+        const PinModel& model = ties_.pin_model(pin);
+        return !(in_loop && is_state(model)) &&
+               !((at.by_load || at.by_capacitor) && model.is_load) && !is_off(pin, at.on);
     });
 }
 
-// Whether the transistors of a way only keep the level that the net has: an inverter on the net is
-// at their gate, as behind a multiplexer of N transistors.
+// Whether the transistors of a way only keep the level that the net has: they are on only while it
+// has it, as with an inverter of the net at their gate, behind a multiplexer of N transistors.
 bool Feeds::is_keeper(const Stage::Way& way, Net net) {
     if (way.ends != Stage::kPUp && way.ends != Stage::kNDown) return false;
-    const Copy from = followed(way.gate.net);
-    return from.sense < 0 && from.net == net;
+    const bool is_up = way.ends == Stage::kPUp;
+    const std::vector<Level>& levels = levels_.with(Level{way.gate.net, !is_up});
+    return std::any_of(levels.begin(), levels.end(), [&](const Level& level) {
+        return level.net == net && level.is_high == is_up;
+    });
 }
 
 // Whether a block gives its pin nothing while the transistors of `on` are on
-bool Feeds::is_off(const PinAt& pin, const std::vector<Gate>& on) {
+bool Feeds::is_off(const PinAt& pin, const LevelSet& on) {
     const auto is_without = [&](const std::vector<ModelGate>& needs) {
         return std::any_of(needs.begin(), needs.end(), [&](const ModelGate& need) {
             const PinAt at{pin.place, pin.line, need.node};
@@ -119,18 +191,18 @@ bool Feeds::is_off(const PinAt& pin, const std::vector<Gate>& on) {
 
 // ----------------------------------------------------------------- states
 
-// Whether the state at `at` is there while the transistors of `on` are on. Many latches let go of it
-// while they are open.
-bool Feeds::is_held(Net at, const std::vector<Gate>& on) {
-    if (is_driven(at, on, false)) return true;
-    const std::vector<Stage::Pass>& passes = stages_.of(at).passes;
+// Whether the state of a net is there while the transistors on the way to it are on. Many latches
+// let go of it while they are open.
+bool Feeds::is_held(const Reached& at) {
+    if (is_driven(at, false)) return true;
+    const std::vector<Stage::Pass>& passes = stages_.of(at.net).passes;
     return std::any_of(passes.begin(), passes.end(), [&](const Stage::Pass& pass) {
-        return is_in_loop(pass.to, at) && !excludes(on, pass.gates);
+        return is_in_loop(pass.to, at.net) && !excludes(at.on, pass.gates);
     });
 }
 
-// Whether the state that `at` holds can drive `to`, a net beside its loop. Not where the state comes
-// in from there: when nothing else can write it, and it goes out elsewhere.
+// Whether the state that `at` holds can drive `to`, a net beside its loop. Not where the state
+// comes in from there: when nothing else can write it, and it goes out elsewhere.
 bool Feeds::drives_out(Net at, Net to) {
     bool goes_out = false;
     std::uint8_t written = 0;
@@ -140,13 +212,26 @@ bool Feeds::drives_out(Net at, Net to) {
             const bool is_this =
                 pass.to == to || (states_.has(to) && is_in_loop(pass.to, to));
             if (is_this || is_in_loop(pass.to, at)) continue;
-            if (is_fed(pass.to, member.net, pass.gates, true)) return true;
+            Reached next;
+            next.net = pass.to;
+            next.from = member.net;
+            next.by_load = is_load(member.net, pass.gates);
+            add_on(pass.gates, next.on);
+            if (is_fed(std::move(next), true)) return true;
             goes_out = true;
         }
         written |= written_by_gates(member);
         if (!goes_out) goes_out = is_read_outside(member.net);
     }
     return !goes_out || written == (kHigh | kLow);
+}
+
+bool Feeds::is_written_by_gates(Net net) {
+    std::uint8_t written = 0;
+    for (const StateTable::Member& member : states_.loop_of(net)) {
+        written |= written_by_gates(member);
+    }
+    return written == (kHigh | kLow);
 }
 
 // The states that gates outside of the loop can write at one of its nets, whatever the loop holds
@@ -213,61 +298,24 @@ bool Feeds::leads_outside_of(Net net, Net loop) {
     return false;
 }
 
-// -------------------------------------------------------- gates that go together
+// ------------------------------------------------------ transistors that are on
 
-// Two ways that are never on together: also where an inverter is between the gate of one and that of
-// the other.
-bool Feeds::excludes(const std::vector<Gate>& a, const std::vector<Gate>& b) {
-    for (const Gate& x : a) {
-        for (const Gate& y : b) {
-            if (x.type == 0 || y.type == 0) continue;
-            for (const Copy& p : copies_of(x.net)) {
-                for (const Copy& q : copies_of(y.net)) {
-                    if (p.net == q.net && (x.type == y.type) != (p.sense == q.sense)) return true;
-                }
-            }
-        }
+void Feeds::add_on(const std::vector<Gate>& gates, LevelSet& on) {
+    for (const Gate& gate : gates) {
+        if (gate.type != 0) on.add(levels_.with(gate));
     }
-    return false;
 }
 
-// The net behind which `net` is the output of an inverter or a buffer
-Feeds::Copy Feeds::followed(Net net) {
-    if (flat().supply(net) != 0 || flat().leads_outside(net)) return Copy{};
-    const Ties& ties = ties_.on(net);
-    if (!ties.sources.empty() || !ties.unknown.empty()) return Copy{};
-    const Stage& stage = stages_.of(net);
-    Copy found;
-    if (stage.up || stage.down) {
-        const bool is_inverter = stage.is_static && stage.ways.size() == 1 &&
-                                 stage.ways[0].ends == (Stage::kNDown | Stage::kPUp);
-        if (!is_inverter) return Copy{};
-        found = Copy{stage.ways[0].gate.net, -1};
-    }
-    for (const PinAt& pin : ties.blocks) { // (more than one: they are parallel)
-        const PinModel& own = ties_.pin_model(pin);
-        if (!own.is_static || own.inputs.size() != 1) return Copy{};
-        const ModelInput& input = own.inputs.front();
-        if (!input.is_strong || input.is_held || input.sense == 0) return Copy{};
-        const Copy one{flat().net_at(PinAt{pin.place, pin.line, input.node}), input.sense};
-        const bool is_other = found.net != one.net || found.sense != one.sense;
-        if (flat().supply(one.net) != 0 || (found.sense != 0 && is_other)) return Copy{};
-        found = one;
-    }
-    return found;
-}
-
-// The net itself, then those it follows through inverters and buffers alone
-const std::vector<Feeds::Copy>& Feeds::copies_of(Net net) {
-    if (const std::vector<Copy>* known = copies_.find(net)) return *known;
-    std::vector<Copy> copies = {Copy{net, 1}};
-    while (copies.size() < kMostCopies) {
-        const Copy& last = copies.back();
-        const Copy from = followed(last.net);
-        if (from.sense == 0) break;
-        copies.push_back(Copy{from.net, from.sense * last.sense});
-    }
-    return copies_.add(net, std::move(copies));
+// Whether one of the gates is off at these levels. Also where an inverter or a decoder is between
+// it and the nets that they are about
+bool Feeds::excludes(const LevelSet& on, const std::vector<Gate>& gates) {
+    return std::any_of(gates.begin(), gates.end(), [&](const Gate& gate) {
+        if (gate.type == 0) return false;
+        const std::vector<Level>& levels = levels_.with(gate);
+        return std::any_of(levels.begin(), levels.end(), [&](const Level& level) {
+            return on.has(Level{level.net, !level.is_high});
+        });
+    });
 }
 
 } // namespace spice::signal

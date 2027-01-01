@@ -105,7 +105,9 @@ void TieTable::add_device(Net net, const PinAt& pin, const DeviceKind& kind, Tie
         }
         return;
     case Does::Couple:
-        if (is_end && link.to != net) ties.capacitors.push_back(link.far);
+        if (is_end && link.to != net && !tables_.is_stray(flat_.cell_id(pin.place), pin.line)) {
+            ties.capacitors.push_back(link.far);
+        }
         return;
     case Does::Unknown:
     case Does::Nothing:
@@ -121,14 +123,13 @@ void TieTable::add_block(Net net, const PinAt& pin, const BlockModel& model, Tie
     if (own.ends) ties.ends.push_back(pin);
     for (const ModelJoin& join : own.joins) {
         Link link;
+        link.type = join.type;
         link.at = pin;
         link.far = PinAt{pin.place, pin.line, join.to};
         link.to = flat_.net_at(link.far);
         if (link.to == net) continue;
         size_t off = 0;
         for (const ModelGate& g : join.gates) {
-            const char type = g.type == 0 ? '?' : g.type;
-            link.type = link.type == '-' || link.type == type ? type : 'b';
             const PinAt at{pin.place, pin.line, g.node};
             const Gate gate{flat_.net_at(at), g.type, at};
             const char rail = flat_.supply(gate.net);

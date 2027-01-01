@@ -18,9 +18,9 @@ namespace spice::signal {
 using Place = std::uint32_t; // an instance of a Flat; 0 is the one where it starts
 using Net = std::uint32_t;   // a net of a Flat
 
-// A pin of the flat circuit: a line of an instance, and of a device the place among its nodes (after
-// them come the nets that its value reads, CellTable::reads), of another cell the node in it: a
-// port, or a shared node
+// A pin of the flat circuit: a line of an instance, and of a device the place among its nodes
+// (after them come the nets that its value reads, CellTable::reads), of another cell the node in
+// it: a port, or a shared node
 struct PinAt {
     Place place = 0;
     std::uint32_t line = 0;

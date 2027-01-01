@@ -613,9 +613,9 @@ struct SignalRow {
 
 // Where a trace ends, by the kind of the end
 struct SignalEnds {
-    // `register`, `source` (a V or I line), `port` (of the root), `supply` (the signal switches it),
-    // `undriven`, `constant` (its gates are on supplies), `inside` (it goes into a cell, and no pin
-    // of the cell follows it), `unread`, `unknown` (the deck does not have the subckt), `depth`
+    // `register`, `source` (a V or I line), `port` (of the root), `supply` (the signal switches
+    // it), `undriven`, `constant` (its gates are on supplies), `inside` (it goes into a cell, and
+    // no pin of it follows it), `unread`, `unknown` (the deck does not have the subckt), `depth`
     std::string end;
     std::size_t count = 0;
     std::vector<std::string> at; // pins, sources or nets, as patterns: `x{0..31}.xff.d`

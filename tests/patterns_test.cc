@@ -77,7 +77,8 @@ std::vector<long> numbers_of(const string& list) {
     std::vector<long> numbers;
     for (const string& piece : split(list, ",")) {
         const std::vector<string> ends = split(piece, "..");
-        const long first = std::stol(ends[0]), last = std::stol(ends.size() > 1 ? ends[1] : ends[0]);
+        const long first = std::stol(ends[0]);
+        const long last = ends.size() > 1 ? std::stol(ends[1]) : first;
         const long by = ends.size() > 2 ? std::stol(ends[2]) : 1;
         for (long v = first; by > 0 ? v <= last : v >= last; v += by) numbers.push_back(v);
     }
@@ -108,7 +109,9 @@ std::vector<std::vector<string>> written_out(const std::vector<Pattern>& pattern
         EXPECT_EQ(settings.size(), pattern.count);
         for (const Values& values : settings) {
             rows.emplace_back();
-            for (const string& text : pattern.texts) rows.back().push_back(written_out(text, values));
+            for (const string& text : pattern.texts) {
+                rows.back().push_back(written_out(text, values));
+            }
         }
     }
     return rows;
@@ -129,7 +132,9 @@ string num(long n) { return std::to_string(n); }
 
 TEST(Patterns, AnArrayOfInstancesIsOneRow) {
     std::vector<std::vector<string>> rows;
-    for (long k = 0; k < 32; ++k) rows.push_back({"x" + num(k) + ".a", "n" + num(k), "n" + num(k + 1)});
+    for (long k = 0; k < 32; ++k) {
+        rows.push_back({"x" + num(k) + ".a", "n" + num(k), "n" + num(k + 1)});
+    }
     const std::vector<Pattern> patterns = checked(rows);
     ASSERT_EQ(patterns.size(), 1u);
     EXPECT_EQ(patterns[0].texts, (std::vector<string>{"x{i}.a", "n{i}", "n{i+1}"}));
@@ -176,7 +181,9 @@ TEST(Patterns, RowsOfDifferentKindsStayApart) {
 
 TEST(Patterns, AVariableCanGoOverAList) {
     std::vector<std::vector<string>> rows;
-    for (long k : {0, 1, 2, 3, 5, 6, 9, 11, 13, 15, 40}) rows.push_back({"x" + num(k), "n" + num(k + 1)});
+    for (long k : {0, 1, 2, 3, 5, 6, 9, 11, 13, 15, 40}) {
+        rows.push_back({"x" + num(k), "n" + num(k + 1)});
+    }
     const std::vector<Pattern> patterns = checked(rows);
     ASSERT_EQ(patterns.size(), 1u);
     EXPECT_EQ(patterns[0].texts, (std::vector<string>{"x{i}", "n{i+1}"}));
@@ -213,14 +220,17 @@ TEST(Patterns, ALongListIsCut) {
 TEST(Patterns, AFewRowsWithMixedNumbersStayAsTheyAre) {
     const std::vector<std::vector<string>> rows = {{"b1_6"}, {"b1_7"}, {"b2_0"}, {"b2_1"}};
     EXPECT_EQ(checked(rows).size(), 4u);
-    EXPECT_EQ(name_patterns({"b1_0", "b1_1", "b2_0", "b2_1"}), std::vector<string>{"b{1..2}_{0..1}"});
+    EXPECT_EQ(name_patterns({"b1_0", "b1_1", "b2_0", "b2_1"}),
+              std::vector<string>{"b{1..2}_{0..1}"});
 }
 
 // `{32*i+j}` and `{i+4}`, and not `{32*i+j-128}` and `{i}`
 TEST(Patterns, AVariableStartsWhereTheNumbersAreShort) {
     std::vector<std::vector<string>> rows;
     for (long t = 4; t < 8; ++t) {
-        for (long k = 0; k < 32; ++k) rows.push_back({"x" + num(32 * (t - 4) + k), "n" + num(t) + "_" + num(k)});
+        for (long k = 0; k < 32; ++k) {
+            rows.push_back({"x" + num(32 * (t - 4) + k), "n" + num(t) + "_" + num(k)});
+        }
     }
     const std::vector<Pattern> patterns = checked(rows);
     ASSERT_EQ(patterns.size(), 1u);
@@ -230,7 +240,9 @@ TEST(Patterns, AVariableStartsWhereTheNumbersAreShort) {
 
 TEST(Patterns, NumbersWithAZeroInFrontKeepTheirWidth) {
     std::vector<std::vector<string>> rows;
-    for (const char* name : {"b08", "b09", "b10", "b11"}) rows.push_back({name, string(name) + "x"});
+    for (const char* name : {"b08", "b09", "b10", "b11"}) {
+        rows.push_back({name, string(name) + "x"});
+    }
     const std::vector<Pattern> patterns = checked(rows);
     ASSERT_EQ(patterns.size(), 1u);
     EXPECT_EQ(patterns[0].texts[0], "b{i:02}");
@@ -300,12 +312,15 @@ TEST(Patterns, ARangeInARowCanMoveWithIt) {
 // Random lists: pieces of arrays with holes, in any order
 TEST(Patterns, WrittenOutTheyAreTheSameRows) {
     std::mt19937 random(7);
-    const auto below = [&random](long n) { return static_cast<long>(random() % static_cast<unsigned long>(n)); };
+    const auto below = [&random](long n) {
+        return static_cast<long>(random() % static_cast<unsigned long>(n));
+    };
     for (int round = 0; round < 300; ++round) {
         std::vector<std::vector<string>> rows;
         const long arrays = 1 + below(3);
         for (long a = 0; a < arrays; ++a) {
-            const long outer = 1 + below(5), inner = 1 + below(9), by = below(20) - 5, hole = below(30);
+            const long outer = 1 + below(5), inner = 1 + below(9);
+            const long by = below(20) - 5, hole = below(30);
             const bool is_padded = below(4) == 0;
             for (long i = 0; i < outer; ++i) {
                 for (long j = 0; j < inner; ++j) {

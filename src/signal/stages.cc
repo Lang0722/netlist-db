@@ -48,8 +48,12 @@ class StageMaker {
         inner_.emplace_back();
         for (std::uint32_t k = 0; k < nets_.size(); ++k) {
             inner_[k].first_end = ends_.size();
+            // (along a divider, and not out at its taps)
+            const bool is_tap = k != 0 && stages_.is_tap(nets_[k]);
             if (nets_.size() < kMostInner) {
-                for (const Link& link : ties_.on(nets_[k]).links) add_end(k, link);
+                for (const Link& link : ties_.on(nets_[k]).links) {
+                    if (!is_tap || link.type == '-') add_end(k, link);
+                }
             }
             inner_[k].last_end = ends_.size();
         }
@@ -60,7 +64,8 @@ class StageMaker {
         if (link.to == net_ || contains(closed_, link.to) || is_off(link)) return;
         if (flat_.supply(link.to) != 0) {
             ends_.push_back(End{k, kSupply, &link});
-        } else if (stages_.is_inner(link.to)) {
+        } else if (stages_.is_inner(link.to) ||
+                   (link.type == '-' && stages_.is_tap(link.to))) {
             const std::uint32_t at = nets_.add(link.to);
             if (at == inner_.size()) {
                 inner_.emplace_back();
@@ -136,6 +141,7 @@ class StageMaker {
         std::vector<bool> is_on(nets_.size(), false); // from the net without a gate between them
         is_on[0] = true;
         std::uint8_t always = 0;
+        bool has_own = false, has_diode = false; // right at the net: a gate, one on the net itself
         for (const End& end : ends_) {
             if (end.to == kSignal || !inner_[end.from].is_used) continue;
             std::uint8_t side = 0;
@@ -149,10 +155,13 @@ class StageMaker {
                 if (!inner_[end.to].is_used || end.from > end.to) continue; // (each is there twice)
                 side = sides_[group_of(end.to)];
             }
-            if (end.from == 0) {
+            if (end.from == 0 && side != 0) {
                 if (!made_.up && !made_.down) made_.at = end.link->at;
                 made_.up = made_.up || (side & kUp) != 0;
                 made_.down = made_.down || (side & kDown) != 0;
+                for (const Gate& gate : end.link->gates) {
+                    (gate.net == net_ ? has_diode : has_own) = true;
+                }
             }
             if (end.link->gates.empty() && is_on[end.from]) {
                 if (end.to == kSupply) {
@@ -166,6 +175,7 @@ class StageMaker {
                 if (gate.net != net_) add_way(gate, side);
             }
         }
+        made_.is_load = made_.up != made_.down && !has_own && (has_diode || always != 0);
         // Something is always on: a gate has each input at an N transistor to the ground and at a
         // P transistor to the supply.
         made_.is_static =
@@ -215,6 +225,7 @@ class StageMaker {
                 // The other transistor of the same transmission gate
                 Stage::Pass& pass = made_.passes[pass_of[at]];
                 if (pass.between.empty() && end.from == 0) {
+                    pass.type = both_types(pass.type, end.link->type);
                     for (const Gate& gate : end.link->gates) pass.gates.push_back(gate);
                     if (flat_.is_before(end.link->far, pass.far)) {
                         pass.at = end.link->at;
@@ -235,12 +246,14 @@ class StageMaker {
         pass.to = end.link->to;
         pass.far = end.link->far;
         pass.at = end.link->at;
+        pass.type = end.link->type;
         pass.gates = end.link->gates;
         for (std::uint32_t k = end.from; k != 0; k = inner_[k].back) {
             if (sides_[group_of(k)] != 0) pass.between.push_back(nets_[k]);
             for (const size_t e : inner_[k].in) { // between it and the one before
                 const Link& link = *ends_[e].link;
                 if (exclude(pass.gates, link.gates)) return false;
+                pass.type = both_types(pass.type, link.type);
                 pass.gates.insert(pass.gates.end(), link.gates.begin(), link.gates.end());
                 pass.at = link.at;
             }
@@ -291,29 +304,86 @@ Stage StageTable::without(Net net, const std::vector<Net>& closed, const std::ve
     return StageMaker(*this, ties_, net, closed, off).make();
 }
 
-bool StageTable::is_inner(Net net) {
-    constexpr std::uint8_t kYes = 2, kNo = 1;
-    if (net >= inner_.size()) inner_.resize(net + net / 2 + 16, 0);
-    if (inner_[net] != 0) return inner_[net] == kYes;
+StageTable::Kind StageTable::kind(Net net) {
+    if (net >= kinds_.size()) kinds_.resize(net + net / 2 + 16, Kind::New);
+    if (kinds_[net] != Kind::New) return kinds_[net];
+    if (!can_be_inner(net)) return kinds_[net] = Kind::Signal;
+    find_taps(net);
+    return kinds_[net];
+}
+
+// (also not an output that nobody reads: a transistor and a capacitor are on it, or only supplies
+// are around it, or it is between transistors and their load resistor)
+bool StageTable::can_be_inner(Net net) {
     const Flat& flat = ties_.flat();
-    bool is_one = flat.supply(net) == 0 && !flat.leads_outside(net);
-    if (is_one) {
-        const Ties& ties = ties_.on(net);
-        is_one = !ties.is_read && ties.blocks.empty() && ties.sources.empty() &&
-                 ties.unknown.empty();
-        char type = '-';
+    if (flat.supply(net) != 0 || flat.leads_outside(net)) return false;
+    const Ties& ties = ties_.on(net);
+    if (ties.is_read || !ties.blocks.empty() || !ties.sources.empty() || !ties.unknown.empty()) {
+        return false;
+    }
+    char type = '-', pull = 0; // `pull`: the supply that a resistor leads to
+    bool is_between = false;
+    std::vector<Net> neighbors;
+    for (const Link& link : ties.links) {
+        const char supply = flat.supply(link.to);
+        if (supply == 0) is_between = true;
+        if (link.type != '-') {
+            if (link.type == 'b' || (type != '-' && type != link.type)) return false;
+            type = link.type;
+        } else if (supply != 0) {
+            pull = supply;
+        }
+        if (!contains(neighbors, link.to)) neighbors.push_back(link.to);
+        if (neighbors.size() > kMostNeighbors) return false;
+    }
+    const bool has_load = (type == 'n' && pull == 'p') || (type == 'p' && pull == 'n');
+    const bool is_coupled =
+        std::any_of(ties.capacitors.begin(), ties.capacitors.end(), [&](const PinAt& far) {
+            return type != '-' || ties_.flat().supply(ties_.flat().net_at(far)) == 0;
+        });
+    return is_between && !has_load && !is_coupled;
+}
+
+// Finds what `net` is, and with it those that resistors alone join to it.
+void StageTable::find_taps(Net net) {
+    NetList nets;
+    nets.add(net);
+    std::vector<bool> is_between; // other nets that resistors join it to
+    std::vector<Net> ends;
+    for (size_t k = 0; k < nets.size(); ++k) {
         std::vector<Net> neighbors;
-        for (const Link& link : ties.links) {
-            if (!is_one) break;
-            if (link.type != '-') {
-                is_one = link.type != 'b' && (type == '-' || type == link.type);
-                type = link.type;
-            }
+        for (const Link& link : ties_.on(nets[k]).links) {
+            if (link.type != '-') continue;
             if (!contains(neighbors, link.to)) neighbors.push_back(link.to);
-            if (neighbors.size() > kMostNeighbors) is_one = false;
+            if (nets.size() == kMostInner) continue;
+            if (can_be_inner(link.to)) {
+                nets.add(link.to);
+            } else if (ends.size() < 2 && !contains(ends, link.to)) {
+                ends.push_back(link.to);
+            }
+        }
+        is_between.push_back(neighbors.size() > 1);
+    }
+    for (size_t k = 0; k < nets.size(); ++k) {
+        const bool is_tap = ends.size() == 2 && is_between[k] && is_taken_from(nets[k]);
+        if (nets[k] >= kinds_.size()) kinds_.resize(nets[k] + nets[k] / 2 + 16, Kind::New);
+        kinds_[nets[k]] = is_tap ? Kind::Tap : Kind::Inner;
+    }
+}
+
+// Whether transistors lead from the net, and not to a supply: that would be what drives it.
+bool StageTable::is_taken_from(Net net) {
+    NetList nets;
+    nets.add(net);
+    bool is_one = false;
+    for (size_t k = 0; k < nets.size() && nets.size() < kMostInner; ++k) {
+        for (const Link& link : ties_.on(nets[k]).links) {
+            if (link.type == '-') continue;
+            if (ties_.flat().supply(link.to) != 0) return false;
+            is_one = true;
+            if (can_be_inner(link.to)) nets.add(link.to);
         }
     }
-    inner_[net] = is_one ? kYes : kNo;
     return is_one;
 }
 

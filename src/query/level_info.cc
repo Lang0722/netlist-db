@@ -161,7 +161,8 @@ class Lines {
         if (!page_range(patterns.size(), page, range, error)) return false;
         answer.lines = paged<LevelLine>(range, page);
         for (size_t k = range.first; k < range.last; ++k) {
-            answer.lines.items.push_back(with_texts(row_of(lines_[patterns[k].first]), patterns[k]));
+            const Pattern& pattern = patterns[k];
+            answer.lines.items.push_back(with_texts(row_of(lines_[pattern.first]), pattern));
         }
         return true;
     }
@@ -175,12 +176,11 @@ class Lines {
         return is_call(line) ? call_at(line).nodes : device_at(cell_, line).nodes;
     }
 
-    // The resistors that are wires, and then the capacitors are those of the wires too
+    // What an extraction wrote of the wires
     bool is_parasitic(std::uint32_t line) const {
-        if (signals_.tables().wires(id_).resistors == 0) return false;
-        if (signals_.tables().is_wire(id_, line)) return true;
-        return !is_call(line) && device_at(cell_, line).model == kNoId &&
-               table_.kinds[line].line == RecordKind::Capacitor;
+        const signal::CellTables& tables = signals_.tables();
+        return tables.is_stray(id_, line) ||
+               (tables.wires(id_).resistors > 0 && tables.is_wire(id_, line));
     }
 
     Count transistors(std::uint32_t line) const {
@@ -385,12 +385,12 @@ size_t own_nets(SignalQuestion& q, Place at) {
     for (const PortNode& port : spice::ports_of(signals.circuit(), id)) {
         if (port.node != kNoId && port.node >= first) is_port[port.node - first] = true;
     }
-    const bool is_extracted = tables.wires(id).resistors > 0;
+    const bool has_pieces = tables.wires(id).has_pieces;
     size_t count = 0;
     for (size_t k = 0; k < cell.nodes.size(); ++k) {
         const auto node = static_cast<NodeId>(first + k);
         const NodeId net = tables.net_of(id, node);
-        if (is_port[k] || (is_extracted && net != node)) continue;
+        if (is_port[k] || (has_pieces && net != node)) continue;
         if (tables[id].pins.has(net)) ++count;
     }
     return count;

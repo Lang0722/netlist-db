@@ -6,6 +6,8 @@
 //     follows the net there, when that one has something to drive it. The output of a gate is
 //     never driven this way.
 //   - A loop of two gates, or of a gate, another and a transmission gate, holds a state: a latch.
+//   - Through a capacitor a net follows the other side when nothing holds it: a sampling switch, a
+//     charge pump. Not through the capacitors of wires.
 // docs/QUERIES.md, "Following a signal", has the rules with their limits.
 #pragma once
 
@@ -36,7 +38,7 @@ enum class Through : std::uint8_t {
     Block,     // an instance that is one step
     Source,    // a V, P or I line
     Follow,    // an E, F, G or H line
-    Capacitor, // only when there is nothing else
+    Capacitor, // of a net that can float: nothing but switches, resistors or a pull-up is on it
     Unknown,
 };
 
@@ -53,20 +55,22 @@ struct Decision {
     bool up = false;        // something takes it to a power supply, and not only another net
     bool down = false;      // and to a ground
     bool is_static = false; // and one of the two is always on
+    bool is_load = false;   // nothing but loads is on the net: Stage::is_load
 };
 
 class Drivers {
   public:
     // From the root of the circuit, or from a cell. The blocks must outlive this.
     Drivers(Blocks& blocks, CellId top)
-        : ties_(blocks, top), stages_(ties_), states_(ties_, stages_),
-          feeds_(ties_, stages_, states_), supplies_(ties_) {}
+        : ties_(blocks, top), stages_(ties_), states_(ties_, stages_), levels_(ties_, stages_),
+          feeds_(ties_, stages_, states_, levels_), supplies_(ties_) {}
     Drivers(const Drivers&) = delete;
     Drivers& operator=(const Drivers&) = delete;
 
     Flat& flat() { return ties_.flat(); }
     TieTable& ties() { return ties_; }
     StageTable& stages() { return stages_; }
+    LevelTable& levels() { return levels_; }
 
     // Of a supply: what makes it (a source, a regulator, a switch from another supply), and not the
     // gates that it feeds
@@ -90,6 +94,7 @@ class Drivers {
     TieTable ties_;
     StageTable stages_;
     StateTable states_;
+    LevelTable levels_;
     Feeds feeds_;
     SupplyTable supplies_;
     PerNet<Decision> decisions_;

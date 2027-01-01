@@ -1,6 +1,7 @@
 #include "signal/wires.h"
 
 #include <algorithm>
+#include <cmath>
 #include <numeric>
 #include <string_view>
 
@@ -15,7 +16,8 @@ using std::string_view;
 namespace {
 
 constexpr double kMostOhms = 1000;
-constexpr size_t kFewestResistors = 8;
+constexpr size_t kFewest = 8;   // resistors or capacitors of an extraction
+constexpr size_t kEnough = 1000; // different values of them
 
 constexpr char kHeld = 'v'; // the type of a node that a source holds
 
@@ -64,22 +66,48 @@ bool has_plain_value(const Line& line, double& ohms) {
     return resistor.has_value && ohms >= 0 && ohms < kMostOhms;
 }
 
-// Whether the resistors of a cell are those of its wires. Those that an engineer draws are few, or
-// of equal parts.
-bool is_extracted(const Cell& cell, const std::vector<DeviceKind>& kinds,
-                  const std::vector<Wires>& known) {
-    std::vector<double> values;
-    size_t transistors = 0;
+// What the resistors and the capacitors of a cell are. Those that an engineer draws are few, or of
+// equal parts.
+struct Extracted {
+    bool has_resistors = false;
+    size_t capacitors = 0;
+};
+
+// Whether these are the values of an extraction: `odd` of `all`, in a cell with so many transistors
+bool is_extracted(std::vector<double>& odd, size_t all, size_t transistors) {
+    if (all < kFewest || 2 * all < transistors) return false;
+    std::sort(odd.begin(), odd.end());
+    odd.erase(std::unique(odd.begin(), odd.end()), odd.end());
+    return 2 * odd.size() >= all || odd.size() >= kEnough;
+}
+
+// Whether three digits are enough to write it
+bool is_round(double value) {
+    if (value == 0 || !std::isfinite(value)) return true;
+    const double size = std::abs(value);
+    const double digits = size * std::pow(10, 2 - std::floor(std::log10(size)));
+    return std::abs(digits - std::round(digits)) < 1e-6 * digits;
+}
+
+Extracted find_extracted(const Cell& cell, const std::vector<DeviceKind>& kinds,
+                         const std::vector<Wires>& known) {
+    std::vector<double> resistors, capacitors;
+    size_t all = 0, transistors = 0; // (of the capacitors)
     for_each_line(cell, kinds, known, [&](const Line& line) {
         double ohms = 0;
-        if (has_plain_value(line, ohms)) values.push_back(ohms);
+        if (has_plain_value(line, ohms)) resistors.push_back(ohms);
         if (line.kind.does == Does::Switch) ++transistors;
+        if (line.device == nullptr || line.device->line->kind() != RecordKind::Capacitor) return;
+        const auto& capacitor = static_cast<const PassiveDevice&>(*line.device);
+        if (capacitor.model != kNoId || !capacitor.has_value) return;
+        ++all;
+        if (!is_round(capacitor.value)) capacitors.push_back(capacitor.value);
     });
-    const size_t all = values.size();
-    if (all < kFewestResistors || 2 * all < transistors) return false;
-    std::sort(values.begin(), values.end());
-    values.erase(std::unique(values.begin(), values.end()), values.end());
-    return 2 * values.size() >= all || values.size() >= 1000;
+    Extracted found;
+    found.has_resistors = is_extracted(resistors, resistors.size(), transistors);
+    const bool has_capacitors = found.has_resistors || is_extracted(capacitors, all, transistors);
+    if (has_capacitors) found.capacitors = all;
+    return found;
 }
 
 bool is_number(string_view name) {
@@ -236,13 +264,13 @@ Wires find_wires(const Circuit& circuit, CellId id, const std::vector<DeviceKind
     const Cell& cell = circuit.cells[id];
     Joiner joiner(circuit, cell);
     const size_t shared = circuit.shared_nodes.size();
-    const bool has_resistors = is_extracted(cell, kinds, known);
+    const Extracted extracted = find_extracted(cell, kinds, known);
     std::vector<std::pair<NodeId, NodeId>> wires;
     size_t resistors = 0;
     for_each_line(cell, kinds, known, [&](const Line& line) {
         const std::vector<NodeId>& nodes = line.nodes;
         double ohms = 0;
-        if (is_zero_source(line) || (has_resistors && has_plain_value(line, ohms))) {
+        if (is_zero_source(line) || (extracted.has_resistors && has_plain_value(line, ohms))) {
             if (line.kind.does == Does::Join) ++resistors;
             wires.emplace_back(nodes[0], nodes[1]);
             return;
@@ -271,6 +299,8 @@ Wires find_wires(const Circuit& circuit, CellId id, const std::vector<DeviceKind
     }
     Wires made = joiner.take();
     made.resistors = resistors;
+    made.has_pieces = resistors > 0 || !given.empty();
+    made.capacitors = extracted.capacitors;
     return made;
 }
 

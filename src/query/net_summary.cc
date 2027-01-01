@@ -36,7 +36,8 @@ struct Level {
 };
 
 // Where the net is in the instance `scope` and below: at its home, and in the instances above whose
-// lines name it there (`V1 Xb.vreg 0 1`). A net that comes in from outside is at the nodes of `scope`.
+// lines name it there (`V1 Xb.vreg 0 1`). A net that comes in from outside is at the nodes of
+// `scope`.
 std::vector<Level> levels_in(SignalQuestion& q, Net net, Place scope) {
     std::vector<Level> levels;
     if (!q.is_in(q.flat().home(net), scope)) {
@@ -194,7 +195,8 @@ class Parts {
     NetTally& tally_;
     std::vector<What> whats_ = {What{}};   // the first one: no pin
     std::map<What, std::uint32_t> numbers_; // of `whats_`
-    FlatMap next_; // the number with one pin of a device more, by the number and the kind of the pin
+    // The number with one pin of a device more, by the number and the kind of the pin
+    FlatMap next_;
     std::vector<NetPart> rows_;
 };
 
@@ -260,7 +262,8 @@ bool net_summary(Signals& signals, string_view scope_path, string_view name, con
     }
     answer = NetSummary{};
     answer.net = q.name_of(net);
-    if (const char supply = q.flat().supply(net)) answer.supply = supply == 'p' ? "power" : "ground";
+    const char supply = q.flat().supply(net);
+    if (supply != 0) answer.supply = supply == 'p' ? "power" : "ground";
     answer.names = name_patterns(q.other_names(net));
 
     NetTally tally(signals);

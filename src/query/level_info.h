@@ -10,8 +10,8 @@
 
 namespace spice::query {
 
-// Of the instance `path` (empty: the root). Which pins are inputs and which are outputs is read from
-// the transistors in the cells.
+// Of the instance `path` (empty: the root). Which pins are inputs and which are outputs is read
+// from the transistors in the cells.
 bool level_info(const Session& session, std::string_view path, const Page& page, LevelInfo& answer,
                 QueryError& error);
 

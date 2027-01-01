@@ -14,9 +14,10 @@ enum class PortRole : std::uint8_t {
     Supply, // also a well: only the bodies of transistors are on it
     In,     // the cell reads it
     Out,    // something in the cell gives it its voltage; also a supply that is made there
-    // It can be either: it holds a state that the cell alone does not write, or it meets a state or
-    // another port through transistors or resistors alone, as a bit line does and both sides of a
-    // transmission gate. Or it has only capacitors, or a line whose subckt the deck does not have
+    // It can be either: the cell reads it and can let go of it, as of a pad; it holds a state that
+    // the cell alone does not write; it meets a state or another port through transistors or
+    // resistors alone, as a bit line does and both sides of a transmission gate. Or it has only
+    // capacitors or loads, or a line whose subckt the deck does not have
     Both,
 };
 

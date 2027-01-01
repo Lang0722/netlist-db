@@ -55,8 +55,8 @@ struct SignalTrace {
     bool is_cut = false;       // it was too large: it is not whole
 };
 
-// Back from a supply it is the way to what makes it. Nobody asks for what is forward of one: that is
-// each gate which it feeds.
+// Back from a supply it is the way to what makes it. Nobody asks for what is forward of one: that
+// is each gate which it feeds.
 SignalTrace trace_signal(Drivers& drivers, Net start, const SignalOptions& options);
 
 // The shortest way on which `to` follows `from`; false when there is none within the depth. First

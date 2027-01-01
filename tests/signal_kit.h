@@ -1,9 +1,10 @@
-// The helpers of the tests about signals: cells of a few transistors, and the rows of the answers as
-// short texts.
+// The helpers of the tests about signals: cells of a few transistors, and the rows of the answers
+// as short texts.
 #pragma once
 
 #include <gtest/gtest.h>
 
+#include <map>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -149,6 +150,15 @@ Texts texts_of(const std::vector<T>& items) {
     return texts;
 }
 
+// The ports of each instance of the top level by what they do, by the name of the instance
+inline std::map<std::string, std::string> roles(const Net& net) {
+    std::map<std::string, std::string> texts;
+    for (const LevelLine& line : net.level_info("", all_page()).get().lines.items) {
+        if (line.kind.empty()) texts[line.name] = text_of(line.pins);
+    }
+    return texts;
+}
+
 inline SignalTraceOptions forward() {
     SignalTraceOptions options;
     options.direction = SignalDir::Forward;
@@ -159,5 +169,14 @@ inline SignalTraceOptions way_to(std::string_view net) {
     options.to = net;
     return options;
 }
+
+inline SignalTraceInfo back(const Net& net, std::string_view scope, std::string_view name) {
+    return net.trace_signal(scope, name, {}, all_page()).get();
+}
+inline SignalTraceInfo ahead(const Net& net, std::string_view scope, std::string_view name) {
+    return net.trace_signal(scope, name, forward(), all_page()).get();
+}
+inline Texts steps(const SignalTraceInfo& trace) { return texts_of(trace.steps.items); }
+inline Texts ends(const SignalTraceInfo& trace) { return texts_of(trace.ends); }
 
 } // namespace signal_kit

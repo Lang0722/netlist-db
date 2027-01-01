@@ -206,21 +206,33 @@ void Signals::add_named_kinds() {
                        ": what they are is read from their names");
 }
 
-// The resistors that an extraction wrote
+// The resistors and the capacitors that an extraction wrote
 void Signals::add_wires() {
-    size_t resistors = 0;
+    size_t resistors = 0, capacitors = 0;
     std::vector<string> cells;
     for (size_t id = 0; id < circuit().cells.size(); ++id) {
-        const size_t own = tables().wires(static_cast<CellId>(id)).resistors;
-        if (own == 0) continue;
-        resistors += own;
+        const signal::Wires& wires = tables().wires(static_cast<CellId>(id));
+        if (wires.resistors + wires.capacitors == 0) continue;
+        resistors += wires.resistors;
+        capacitors += wires.capacitors;
         cells.push_back(ticked(def_name(circuit().cells[id].def)));
     }
-    if (resistors == 0) return;
-    caveats_.push_back("in " + capped_list(cells, kMostNames) + " " +
-                       counted(resistors, "resistor", "resistors") +
-                       " below 1 kOhm are read as wires of an extraction: the nodes that they join "
-                       "are one net");
+    if (cells.empty()) return;
+    const string of_resistors = counted(resistors, "resistor", "resistors") + " below 1 kOhm";
+    const string of_capacitors = counted(capacitors, "capacitor", "capacitors");
+    string text = "in " + capped_list(cells, kMostNames) + " ";
+    if (capacitors == 0) {
+        text += of_resistors + " are read as wires of an extraction: the nodes that they join are "
+                               "one net";
+    } else if (resistors == 0) {
+        text += of_capacitors + " are read as those of wires, from an extraction: no signal goes "
+                                "through them";
+    } else {
+        text += of_resistors + " and " + of_capacitors +
+                " are read as wires of an extraction: the nodes that the resistors join are one "
+                "net, and no signal goes through the capacitors";
+    }
+    caveats_.push_back(std::move(text));
 }
 
 // ------------------------------------------------------------ of one question
@@ -243,7 +255,8 @@ bool SignalQuestion::find_net(string_view scope_path, Place scope, string_view n
     if (scope == 0) return false;
     QueryError from_root;
     if (!find_in("", 0, name, net, notes, from_root)) {
-        // (`x1.x2.n`, with `x1.x2` at the root: that it has no `n` says more than that `x1` is not here)
+        // (`x1.x2.n`, with `x1.x2` at the root: that it has no `n` says more than that `x1` is not
+        // here)
         if (error.what == "element" && from_root.what != "element") error = from_root;
         return false;
     }
@@ -360,7 +373,7 @@ string SignalQuestion::local_name(Place at, NodeId node) {
     // In an extraction a node is a piece of a net. Else what joins two nets is a source of 0 V, and
     // it has them as they are written.
     const CellId id = flat_.cell_id(at);
-    if (signals_.tables().wires(id).resistors > 0) node = signals_.tables().net_of(id, node);
+    if (signals_.tables().wires(id).has_pieces) node = signals_.tables().net_of(id, node);
     const string_view block = signals_.dspf_net(flat_.cell_id(at), node);
     return name_key(block.empty() ? node_name(circuit, cell, node) : block);
 }

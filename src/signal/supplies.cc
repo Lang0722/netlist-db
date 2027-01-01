@@ -31,14 +31,42 @@ bool SupplyTable::is_maker(CellId id, NodeId node, std::uint32_t line, std::uint
                                            ? device_at(cell, line).nodes
                                            : cell.calls[line - table.devices].nodes;
     const NodeId other = tables_.net_of(id, nodes[other_end(kind, place)]);
+    if (other == node) return kind.does == Does::Feed || kind.does == Does::Follow;
     switch (kind.does) {
     case Does::Feed:
-    case Does::Follow: return true;
-    case Does::Hold: return other != node;
-    case Does::Switch:
-    case Does::Join: return other != node && other != kGround && tables_.supply(id, other) != 0;
+    case Does::Follow:
+    case Does::Hold: return true;
+    case Does::Switch: {
+        if (other != kGround && tables_.supply(id, other) != 0) return true;
+        // (as a diode, or with its gate at the other phase of the pump)
+        const NodeId gate = tables_.net_of(id, nodes[kind.gate]);
+        return is_pumped(id, other) && (gate == other || gate == node || is_pumped(id, gate));
+    }
+    case Does::Join: return other != kGround && tables_.supply(id, other) != 0;
+    case Does::Clamp: return is_pumped(id, other);
     default: return false;
     }
+}
+
+// Whether a capacitor of the cell leads from a signal to another one: a stage of a charge pump
+bool SupplyTable::is_pumped(CellId id, NodeId node) const {
+    if (tables_.supply(id, node) != 0) return false;
+    const CellTable& table = tables_[id];
+    const Cell& cell = tables_.circuit().cells[id];
+    bool is_one = false;
+    tables_.for_each_pin(id, node, [&](std::uint32_t line, std::uint32_t pin) {
+        const DeviceKind& kind = table.kinds[line];
+        if (is_one || kind.does != Does::Couple || tables_.is_stray(id, line) ||
+            (pin != kind.first && pin != kind.second)) {
+            return;
+        }
+        const std::vector<NodeId>& nodes = line < table.devices
+                                               ? device_at(cell, line).nodes
+                                               : cell.calls[line - table.devices].nodes;
+        const NodeId other = tables_.net_of(id, nodes[other_end(kind, pin)]);
+        is_one = other != node && tables_.supply(id, other) == 0;
+    });
+    return is_one;
 }
 
 // Whether there is one in the cell or below
@@ -87,7 +115,8 @@ void SupplyTable::add_maker(const PinAt& pin, Makers& makers) {
     pass.far = PinAt{pin.place, pin.line, other_end(kind, pin.pin)};
     pass.to = flat.net_at(pass.far);
     const bool is_between = flat.node(pass.to) != kGround && flat.supply(pass.to) != 0;
-    if (kind.does == Does::Feed || kind.does == Does::Follow || !is_between) {
+    if (kind.does == Does::Feed || kind.does == Does::Follow ||
+        (kind.does == Does::Hold && !is_between)) {
         makers.sources.push_back(pin);
         return;
     }
