@@ -117,6 +117,22 @@ it("blocks with very many pins take no time", async (t) => {
 const stepsOf = async (act) => { const before = Schematic.desk.steps, is = await act(); return [is, Schematic.desk.steps - before]; };
 const many = (count, one) => ({ path: "x1", cell: "many", count, ports: [["a", "a", "in"], ["vss", "vss", "supply"]], elements: Array.from({ length: count }, (_, k) => one(k)) });
 
+test("some elements alone, as they are drawn in a schematic that was made elsewhere", () => {
+  const element = (name, kind, pins, more) => ({ name, kind, pins, params: {}, given: {}, ...more }), block = element("xi1", "instance", [["a<1>", "x<1>"], ["a<0>", "x<0>"], ["en", "en"], ["vss", "0"]], { cell: "dec", definition: 3 });
+  const level = { path: "", ports: [], count: 5, elements: [element("c1", "capacitor", [["p", "out"], ["n", "0"]], { value: "5e-15" }), element("m1", "mosfet", [["d", "out"], ["g", "in"], ["s", "vdd"], ["b", "vdd"]], { polarity: "p", model: "pch" }), element("m2", "mosfet", [["d", "out"], ["g", "in"], ["s", "0"], ["b", "0"]], { polarity: "n", model: "nch" }), element("r1", "resistor", [["p", "out"], ["n", "in"]], { value: "1000" }), block] };
+  const found = Schematic.symbolsOf(level, ["xi1", "m1", "c1"]), of = (name) => found.find(([one]) => one === name);
+  assert.deepEqual(found.map(([name, { kind, name: own }]) => [name, kind, own]), [["c1", "capacitor", "c1"], ["m1", "mosfet", "m1"], ["xi1", "block", "xi1"]]);
+  const netsOf = (name) => of(name)[1].pins.map(([, , , net]) => net).sort();
+  assert.deepEqual([netsOf("m1"), netsOf("c1")], [["in", "out", "vdd", "vdd"], ["0", "out"]]);
+  // the source of a PMOS is above, as the supplies of the whole level say
+  const yOf = (on) => of("m1")[1].pins.find(([pin, , , net]) => pin === "channel" && net === on)[2];
+  assert.ok(yOf("vdd") < yOf("out"));
+  // the pins of a bus are one, and it is told which nets it has. (A supply of a block is a text in it)
+  const [, box, buses] = of("xi1"), bits = (name) => [...(buses.find(([one]) => one === name) || [])[1] || [name]].sort();
+  assert.deepEqual([netsOf("xi1").flatMap(bits).sort(), netsOf("xi1").length, box.rails], [["en", "x<0>", "x<1>"], 2, ["vss=0"]]);
+  assert.deepEqual(Schematic.symbolsOf(level, []), []);
+});
+
 test("very many devices on one wire take no time", async () => {
   const mirror = many(300, (k) => ({ name: `m${k}`, kind: "mosfet", polarity: "n", pins: [["d", `i${k}`], ["g", "a"], ["s", "vss"], ["b", "vss"]], params: { w: 1e-6, l: 1e-6 } }));
   const [drawing, steps] = await stepsOf(() => Schematic.layout(mirror, none)), wire = drawing.sheet.nets.find(({ net }) => net === "a");

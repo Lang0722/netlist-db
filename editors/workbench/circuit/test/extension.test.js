@@ -1352,6 +1352,23 @@ test("all schematics in one file, as they are in Virtuoso", async (t) => {
   assert.deepEqual([basis(await save()), copiesOf(bridge).length], ["Drawn from the netlist: the places of the devices are not those of the original schematic.", 3]);
 });
 
+test("two versions of the netlist, both as the schematic is in Virtuoso", async (t) => {
+  const { bridge, text: was } = virtuoso(), next = [["\nmm7 ", "\nmm20 net1 clk gnd! gnd! nch w=2e-6 l=30e-9 m=1\nc20 outp gnd! 5e-15\nmm7 "], ["\nmm9 outn clk vdd! vdd! pch l=30e-9 w=1e-6 m=1", ""], ["nch l=60e-9 w=6e-6 m=1", "nch l=60e-9 w=9e-6 m=1"]].reduce((text, [from, to]) => { assert.ok(text.includes(from), from); return text.replace(from, to); }, was);
+  const { w, page, at } = await start(t, { files: { netlist: next, was }, bridge, state: { circuit: { virtuoso: true, look: { isCopied: true } } } }), ask = copyIn(page), addedIn = ({ copy }) => copy.parts.filter(({ isAdded }) => isAdded).map(({ label }) => label), goneIn = ({ copy }) => copy.parts.filter(({ gone }) => gone).map(({ label }) => label);
+  await until(() => page.last("light"), "that Virtuoso is there");
+  await w.run("circuit.compareWith", w.vscode.Uri.file(at("was")));
+  await until(() => (page.last("changes") || {}).changes, "the comparison");
+  const rows = [{ element: "c20", is: "new" }, { element: "mm20", is: "new" }, { element: "mm9", is: "gone" }], [now, before] = [await ask("xi0", { isAsked: true, rows }), await ask("xi0", { isBefore: true, rows })];
+  assert.deepEqual([addedIn(now), goneIn(now), addedIn(before), goneIn(before), now.copy.number === before.copy.number], [["C20", "M20"], ["M9"], [], [], true]);
+  const placesOf = ({ copy }) => new Map(copy.parts.map(({ label, at: place }) => [label, String(place)])), there = placesOf(before);
+  assert.deepEqual([...placesOf(now)].filter(([label, place]) => there.get(label) !== place).map(([label]) => label), ["C20", "M20"]);
+  // in one file: what is new and what is gone is marked there, and it is no fault that the schematic does not have it
+  w.answers.push([/^Save the/, () => w.vscode.Uri.file(at("all.html"))]);
+  await w.run("circuit.document");
+  const text = fs.readFileSync(at("all.html"), "utf8"), [, inner] = /(<section id="c2".*?<\/section>)/s.exec(text);
+  assert.deepEqual([[...inner.matchAll(/class="halo ([a-z]+)"/g)].map(([, is]) => is).sort(), inner.match(/class="wire added"/g).length, inner.includes("are not the same"), /different from was/i.test(inner)], [["changed", "gone", "new", "new"], 4, false, true]);
+});
+
 test("a file with all schematics when Virtuoso does not answer any more", async (t) => {
   const { bridge, text: deck } = virtuoso(), { w, page, at } = await start(t, { files: { netlist: deck }, bridge, state: { circuit: { virtuoso: true, look: { isCopied: true } } } });
   await until(() => page.last("light"), "that Virtuoso is there");

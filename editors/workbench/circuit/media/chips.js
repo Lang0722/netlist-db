@@ -28,7 +28,7 @@ function linesOf(rows, size, isBefore) {
     const lines = row.is === "changed" ? Words.steps(row).map((one) => lineOf(one, isBefore)) : [[["is", row.is]]], key = JSON.stringify(lines);
     groups.set(key, { lines, names: [...(groups.has(key) ? groups.get(key).names : []), row.element] });
   }
-  return [...groups.values()].flatMap(({ lines, names }) => lines.map((line, k) => (k || names.length >= size ? line : [["what", `${Words.names(names)}:`], ...line])));
+  return [...groups.values()].flatMap(({ lines, names }) => lines.map((line, k) => (k || names.length >= size ? line : [["who", `${Words.names(names)}:`], ...line])));
 }
 const few = (lines) => (lines.length > LINES ? [...lines.slice(0, LINES - 1), [["what", `and ${Words.whole(lines.length - LINES + 1)} more`]]] : lines);
 
@@ -50,21 +50,25 @@ function anchorsOf({ parts, wires, labels, ports, rails, buses }) {
 
 // What is to be said in a drawing. `change`: what is different in its cell (engine/changes.h). `inside`: how much is different in each cell, with all below
 // it. `isBefore`: it is the older version that is drawn. The answer: `{ marks: [{ part, is }], chips, spots: [{ part, at }] }`. A chip is
-// `{ is, lines, room, part | net, elements, … }`: it stands beside this room, `isBlock`: that of a block; `side`: it is at a pin that leads there; `at`: a line leads to this place in any case
+// `{ is, lines, room, part | net, elements, … }`: it stands beside this room, `isBlock`: that of a block; `side`: it is at a pin that leads there; `at`: a line leads to this place in any case.
+// In a schematic that is copied from Virtuoso what is gone can still stand there (copied.js). Then a mark and a chip have the name of that symbol as `left`, and the mark has its `room`. And
+// what is only in the netlist is marked there in any case: "added"
 function of(drawing, change, inside = {}, isBefore = false) {
   const { drawnAs, buses } = drawing, parts = new Map(drawing.parts.map((p) => [p.name, p])), stands = new Map(), here = new Map(), gone = [], marks = [], chips = [], spots = [];
+  const left = new Map((drawing.marks || []).flatMap((one) => (one.gone || []).map((name) => [low(name), { one, rows: [] }])));
   for (const [name, as] of drawnAs) stands.set(as, (stands.get(as) || new Set([as])).add(name));
   for (const row of change ? change.rows : []) {
     if (Words.isSmall(row)) continue;
     const name = (isBefore && row.was) || row.element, part = drawnAs.get(name) || name;
-    if (row.is === "gone" && !isBefore) gone.push(row);
+    if (row.is === "gone" && !isBefore) (left.has(low(row.element)) ? left.get(low(row.element)).rows : gone).push(row);
     else if (parts.has(part) && !(row.is === "new" && isBefore)) here.set(part, [...(here.get(part) || []), row]);
   }
   const told = new Map();
   for (const [name, p] of parts) {
     const rows = here.get(name) || [], isBlock = p.kind === "block", many = (isBlock && inside[p.e.cell]) || 0, elements = rows.map(({ element }) => element), is = !rows.length ? "inside" : rows.every((row) => row.is === rows[0].is) ? rows[0].is : "changed";
+    if (!rows.length && p.isAdded) marks.push({ part: name, is: "added" });
     if (!rows.length && !many) continue;
-    marks.push({ part: name, is });
+    if (rows.length || !p.isAdded) marks.push({ part: name, is });
     const atPins = new Set();
     for (const row of rows) for (const [pin, was, now] of row.pins || []) {
       const at = spotOf(p, row, pin, isBefore ? was : now, buses);
@@ -80,6 +84,12 @@ function of(drawing, change, inside = {}, isBefore = false) {
       told.set(p.e.cell, said + 1);
     }
     if (lines.length) chips.push({ is, part: name, elements, lines, room: Symbols.groundOf(p), isBlock, isInside: !rows.length });
+  }
+
+  for (const one of new Set([...left.values()].filter(({ rows }) => rows.length).map(({ one }) => one))) {
+    const room = Symbols.groundOf(one), rows = one.gone.flatMap((name) => left.get(low(name)).rows);
+    marks.push({ left: one.label, is: "gone", room });
+    chips.push({ is: "gone", left: one.label, elements: rows.map(({ element }) => element), lines: linesOf(rows, one.gone.length, false), room });
   }
 
   // what is gone has no symbol any more: it is told at a net where it was
@@ -178,7 +188,7 @@ const FREE = 0.35, RINGS = [14, 30, 50, 75, 105, 140, 180, 230]; // so much may 
 function place(chips, ground, room, scale, measure) {
   const all = [], taken = new Ground();
   chips.forEach((one, k) => {
-    const { part, lines: [first, ...others] } = one, rim = 2 * scale;
+    const { left, part = left, lines: [first, ...others] } = one, rim = 2 * scale;
     let lines = one.lines, size = sizeOf(lines, measure), [w, h] = size.map((v) => v * scale), best, least = Infinity;
     const weigh = ([x, y], more, isAway) => {
       const own = [x, y, x + w, y + h];
@@ -189,7 +199,7 @@ function place(chips, ground, room, scale, measure) {
     };
     placesAt(one, [w, h], NEAR * scale, room).forEach((at, n) => weigh(at, 0.02 * n));
     if (one.room && least > FREE) {
-      if (part !== undefined) lines = [[["of", `${part}:`], ...first], ...others];
+      if (part !== undefined && first[0][0] !== "who") lines = [[["of", `${part}:`], ...first], ...others];
       size = sizeOf(lines, measure);
       [w, h] = size.map((v) => v * scale);
       for (const far of RINGS) for (const at of placesAround(one.room, [w, h], far * scale)) weigh(at, 0.3 + far / 150, true);
@@ -231,7 +241,7 @@ const css = `
 .chip .ground { fill: var(--sheet); stroke: currentColor; stroke-width: 1.2px; }
 .chip .dashed { stroke-dasharray: 4 3; }
 .chip .line { font-size: ${SIZE}px; fill: var(--text); }
-.chip .what { opacity: 0.75; }
+.chip .what, .chip .who { opacity: 0.75; }
 .chip .was { opacity: 0.75; text-decoration: line-through; }
 .chip .is, .chip .of { font-weight: 700; }
 .chip .leads { fill: none; stroke: currentColor; stroke-width: calc(1.2px * var(--thick, 1)); stroke-dasharray: 3 3; }

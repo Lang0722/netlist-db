@@ -184,13 +184,13 @@ in the two. A click on it lists that, and leads to each place:
 | a pin on another net | has a yellow ring, and the net of the netlist beside it |
 | another value | that of the netlist is drawn, and the tip at the device has the one of the schematic |
 | an element that only the schematic has | is dim and dashed. It can be one that the netlister leaves out |
-| an element that only the netlist has | has no place in this drawing. Press `C` to see it in the other one |
+| an element that only the netlist has | stands in a dotted frame, near to what it is connected with, and its dashed wires have the names of its nets. This program has chosen that place |
 
 A copy is kept on this computer. So the schematic is there at once the next time, without Virtuoso
 as well, and also a level with thousands of devices takes less than a second. When you open a level,
 or come back to this window, Virtuoso is asked whether the schematic is still the same. If it is
-not, you see the new one. This program goes on to draw in its own way what Virtuoso does not have: a
-part of a level (`O`), and a version with other devices or connections than the one there. Virtuoso
+not, you see the new one. Only two things are still drawn in this program's own way: a part of a
+level (`O`), and a comparison in which more than 40 elements of the level are new or gone. Virtuoso
 has to be connected for a new copy, see below; the first time, the program asks before it sends
 anything.
 
@@ -353,7 +353,9 @@ netlist, or when another program has changed it, the drawing shows what is diffe
 `W 4 → 6 µm` stands beside the transistor, a pin that is on another net has a ring and the names of
 both nets, what is new has a green ground, and a block says how many changes are inside of it. The
 line above the drawing says who it was, when, and why. It stays until you press "OK", also when you
-were away meanwhile.
+were away meanwhile. In a schematic that is copied from Virtuoso all stays where the designer has
+put it: what is new gets a free place there, and what is gone is dim. The line in the corner says
+then that the schematic in Virtuoso is without these changes.
 
 | | |
 |---|---|
@@ -733,7 +735,7 @@ in parts, too (`CwbMore()`).
 | `copying.js` | asks for the schematic of the level that is open, and says when it is asked for again |
 | `library.js` | from which schematic a cell of the netlist is, also when its library has another name here |
 | `copies.js` | keeps the copies in the folder that this program has for its own data: the last 400, packed, and only this user can read them |
-| `drawn.js` | finds out which device, wire and text of a copy is what in the netlist, and what is not the same |
+| `drawn.js` | finds out which device, wire and text of a copy is what in the netlist, and what is not the same. It gives a place to what only the netlist has |
 | `media/copied.js` | makes a drawing of that, of the same kind as those of `media/schematic.js`. So the page does all with it that it does with those |
 
 ## How a change gets into Virtuoso

@@ -46,6 +46,83 @@ test("what the netlist has in another way than the schematic", { skip: !tool && 
   assert.equal(v.windows.length, 0);
 });
 
+// Where a device stands that is not turned, and the boxes that it takes: [[x0, y0], [x1, y1]]
+const roomOf = ({ symbols, unit }, { at: [x, y], symbol, own }) => (own ? [[own.hit.x, -own.hit.y - own.hit.height], [own.hit.x + own.hit.width, -own.hit.y]].map(([a, b]) => [(a * unit) / 160, (b * unit) / 160]) : symbols[symbol].box).map(([a, b]) => [a + x, b + y]);
+const isOver = ([[a, b], [c, d]], [[x, y], [u, v]]) => a < u && c > x && b < v && d > y, stubsOf = ({ wires, labels }) => wires.flatMap(([points, net, , isAdded], k) => (isAdded ? [[net, (labels.find(([, , , , , on], n) => n >= labels.length - wires.length + k && on === net) || [])[0], points]] : []));
+const FRESH = ["\nmm7 ", "\nmm20 net1 clk 0 0 nch w=2e-6 l=30e-9 m=1\nc20 outp 0 5e-15\nmm7 "];
+
+test("what only the netlist has stands beside what it is connected with, with the names of its nets", { skip: !tool && "CIRCUIT_ENGINE is not set" }, async (t) => {
+  const { drawn, levelOf } = await copier(t, { changed: [FRESH] }), inner = await drawn("xi0", "strongarm"), all = byLabel(inner), [tail, fresh, cap] = ["M7", "M20", "C20"].map((name) => all.get(name));
+  // one that is made like another one has its symbol, with its own values. The name is as the schematic has names
+  assert.deepEqual([fresh.is, fresh.isAdded, fresh.name, fresh.elements, fresh.symbol, fresh.orient, fresh.values, pinsOf(inner, fresh)], ["part", true, "mm20", ["mm20"], tail.symbol, "R0", ["nch", "w=2u", "l=30n"], { D: "net1", G: "clk", S: "0", B: "0" }]);
+  assert.deepEqual([tail.isAdded, tail.at, tail.values, inner.differences], [undefined, [380, 0], ["nch", "w=4u", "l=30n"], { missing: ["c20", "mm20"], extra: [], values: [], wrong: [] }]);
+  // of another one the schematic has no symbol: then it is the one of this program
+  assert.deepEqual([cap.symbol, cap.own.kind, cap.own.pins.map(([, , , net]) => net), cap.nets, cap.values], [undefined, "capacitor", ["outp", "0"], ["outp", "0"], undefined]);
+  // each has a place of its own on the grid, not far from its neighbour, and nothing is there already
+  const rooms = inner.parts.filter(({ symbol, own }) => symbol !== undefined || own).map((one) => [one, roomOf(inner, one)]);
+  for (const one of [fresh, cap]) {
+    assert.ok(one.at.every((v) => v % 20 === 0), `${one.at}`);
+    assert.deepEqual(rooms.filter(([other, room]) => other !== one && other.nets.length > 1 && isOver(room, roomOf(inner, one))).map(([other]) => other.label), [], one.label);
+  }
+  assert.ok(Math.hypot(fresh.at[0] - tail.at[0], fresh.at[1] - tail.at[1]) < 400, `${fresh.at}`);
+  // at each pin is a short wire, and its name is as the schematic has it
+  const stubs = inner.wires.filter(([, , , isAdded]) => isAdded).map(([, net]) => net), words = inner.labels.slice(-stubs.length).map(([text, , , , , net]) => [text, net]);
+  assert.deepEqual([stubs, words, inner.open], [["outp", "0", "net1", "clk", "0", "0"], [["OUTP", "outp"], ["gnd!", "0"], ["net1", "net1"], ["CLK", "clk"], ["gnd!", "0"], ["gnd!", "0"]], []]);
+  // (the schematic is the same with it and without it)
+  const { at, ...is } = byLabel(await drawn("xi0", "strongarm")).get("M20");
+  assert.deepEqual([at, is], [fresh.at, (({ at: _, ...one }) => one)(fresh)]);
+  assert.equal((await levelOf("xi0")).elements.length, inner.parts.filter(({ is }) => is === "part").length);
+});
+
+test("two versions of the netlist are both drawn as the designer has arranged them", { skip: !tool && "CIRCUIT_ENGINE is not set" }, async (t) => {
+  const { compared } = await copier(t, { changed: [FRESH, ["nch l=60e-9 w=6e-6 m=1", "nch l=60e-9 w=9e-6 m=1"], ["mm8 outp clk", "mm8 net1 clk"], ["\nmm9 outn clk vdd! vdd! pch l=30e-9 w=1e-6 m=1", ""]] }), { change, now, before } = await compared("xi0", "strongarm");
+  assert.deepEqual(change.rows.map(({ element, is }) => `${element} ${is}`).sort(), ["c20 new", "mm0 changed", "mm20 new", "mm8 changed", "mm9 gone"]);
+  const placesOf = ({ parts }) => new Map(parts.map(({ label, at, orient }) => [label, `${at} ${orient}`])), [here, there] = [placesOf(now), placesOf(before)];
+  assert.deepEqual([[...here].filter(([label, at]) => there.get(label) !== at).map(([label]) => label), [...there.keys()].filter((label) => !here.has(label))], [["C20", "M20"], []]);
+  // what is gone still stands there, and is known by the name that it had
+  const [lost, kept] = [now, before].map((one) => byLabel(one).get("M9"));
+  assert.deepEqual([[lost.is, lost.gone, lost.elements], [kept.is, kept.gone, kept.elements]], [["apart", ["mm9"], undefined], ["part", undefined, ["mm9"]]]);
+  assert.deepEqual([now.differences.missing, now.differences.extra, now.differences.wrong.map(({ name, net, here }) => [name, net, here])], [["c20", "mm20"], ["M9"], [["mm8", "net1", "outp"]]]);
+  assert.deepEqual(before.differences, { missing: [], extra: [], values: [], wrong: [] });
+});
+
+test("a schematic that is of the later version, and devices that have another name now", { skip: !tool && "CIRCUIT_ENGINE is not set" }, async (t) => {
+  // `is`: the name of each device in the netlist → the one of its symbol
+  const { copy, levelOf } = await copier(t), there = await copy("strongarm"), level = await levelOf("xi0"), named = (names) => ({ ...level, elements: level.elements.filter(({ name }) => names[name] !== "").map((one) => ({ ...one, name: names[one.name] || one.name })) });
+  const of = (names, rows, isBefore) => { const { parts, differences } = drawnFrom(there, named(names), { rows, isBefore }), place = new Map(level.elements.map(({ name }) => [String(there.content.devices.find((one) => `m${one.name}`.toLowerCase() === name).at), name])); return { is: Object.fromEntries(parts.filter(({ is }) => is === "part").map((one) => [one.name, place.get(String(one.at))]).filter(([a, b]) => a !== b)), labels: parts.filter(({ is }) => is === "part").map(({ label }) => label).sort().join(" "), gone: parts.flatMap((one) => (one.gone ? [[one.label, ...one.gone]] : [])), differences }; };
+  const ALL = "M0 M1 M2 M3 M4 M5 M7 M8 M9", none = { missing: [], extra: [], values: [], wrong: [] };
+  // M9 is gone, and mm8 is mm9 now: the schematic still has the old names
+  const rows = [{ element: "mm9", is: "gone" }, { element: "mm9", was: "mm8", is: "renamed" }];
+  assert.deepEqual(of({ mm9: "", mm8: "mm9" }, rows, false), { is: { mm9: "mm8" }, labels: "M0 M1 M2 M3 M4 M5 M7 M9", gone: [["M9", "mm9"]], differences: { ...none, extra: ["M9"] } });
+  // the version before that, which is the one of the schematic
+  assert.deepEqual(of({}, rows, true), { is: {}, labels: ALL, gone: [], differences: none });
+  // two have exchanged their names: that cannot be seen from them, so each is taken by the one that it has now
+  assert.deepEqual(of({ mm4: "mm5", mm5: "mm4" }, [{ element: "mm5", was: "mm4", is: "renamed" }, { element: "mm4", was: "mm5", is: "renamed" }], false).is, {});
+  // the schematic has the new one already, and the netlist before does not
+  const later = of({ mm9: "" }, [{ element: "mm9", is: "new" }], true);
+  assert.deepEqual([later.gone, later.differences.extra, later.differences.missing], [[["M9", "mm9"]], ["M9"], []]);
+});
+
+test("new devices of other kinds: another model, a block, pins of a bus, and a place for some of many", () => {
+  const { copy, level } = large(3), { elements: [one] } = level, fresh = (name, more) => ({ ...one, name, pins: [["d", "n1"], ["g", "n2"], ["s", "vss"], ["b", "vss"]], ...more }), of = (more, versions) => drawnFrom(copy, { ...level, elements: [...level.elements, ...more] }, versions), added = ({ parts }) => parts.filter(({ isAdded }) => isAdded);
+  // the symbol of another model of its kind, but with its own name
+  const other = of([fresh("mm900", { model: "nch_lvt", params: { w: "3e-06" }, given: { w: "3e-06" } })]), [lvt] = added(other);
+  assert.deepEqual([lvt.symbol, other.symbols[lvt.symbol].cell, other.symbols.length, lvt.label, lvt.values], [2, "nch_lvt", 3, "M900", ["w=3u"]]);
+  // a block that the schematic does not have: a box of this program, and the pins of a bus are one. There no wire with a name can begin
+  const block = { name: "xi900", kind: "instance", cell: "dec", model: "dec", pins: [["a<1>", "d<1>"], ["a<0>", "d<0>"], ["en", "n3"], ["vss", "vss"]], params: {}, given: {} }, boxed = of([block]), [box] = added(boxed), [bus] = Object.keys(boxed.buses);
+  assert.deepEqual([box.label, box.own.kind, box.own.pins.length, box.nets.includes(bus), [...boxed.buses[bus]].sort()], ["I900", "block", box.nets.length, true, ["d<0>", "d<1>"]]);
+  // (each of its pins has one or the other)
+  const wired = boxed.wires.filter(([, , , isAdded]) => isAdded);
+  assert.deepEqual([...wired.map(([, net]) => net), ...boxed.open.map(({ net }) => net)].sort(), box.nets.filter((net) => net !== null).sort());
+  assert.ok(wired.every(([, net, isWide]) => isWide === (net === bus)));
+  // at most 40 get one: first those that the version before does not have
+  const many = Array.from({ length: 60 }, (_, k) => fresh(`mm${1000 + k}`)), rows = many.slice(45).map(({ name }) => ({ element: name, is: "new" })), some = added(of(many, { rows, isBefore: false })).map(({ name }) => +name.slice(2));
+  assert.deepEqual([some.length, some.filter((k) => k >= 1045).length, added(of(many)).map(({ name }) => +name.slice(2)).join()], [40, 15, Array.from({ length: 40 }, (_, k) => 1000 + k).join()]);
+  // … and no two of them are in the same place
+  const all = of(many), rooms = added(all).map((one) => roomOf(all, one));
+  assert.ok(rooms.every((room, k) => !rooms.some((next, n) => n !== k && isOver(room, next))));
+});
+
 test("the texts of a symbol, as Virtuoso would work them out for a device", () => {
   const symbol = { lib: "tech", cell: "nch", view: "symbol", words: [["model", true, "nch"], ["w", false, "200n"], ["l", false]] }, pins = new Map([["D", 0], ["G", 1]]);
   const device = { name: "M7", value: (field, usual) => ({ w: "4u", fingers: "2" })[field] ?? usual ?? "" };
@@ -80,4 +157,8 @@ test("a schematic with thousands of devices and a block with thousands of pins",
   assert.deepEqual([drawn.parts[4000].nets.length, drawn.wires[7][1], drawn.labels[7][5]], [2000, "n7", "n7"]);
   assert.ok(took < 1500, `it took ${took.toFixed()} ms`);
   assert.equal(lookOf(copy.content).parts.length, 4001);
+  // … and with as many new ones as get a place, and a wire at each of their pins
+  const more = Array.from({ length: 40 }, (_, k) => ({ ...level.elements[0], name: `mm${9000 + k}`, pins: [["d", `n${k * 90}`], ["g", `n${k * 90 + 1}`], ["s", "vss"], ["b", "vss"]] })), from = performance.now(), { parts, wires, open } = drawnFrom(copy, { ...level, elements: [...level.elements, ...more] }), long = performance.now() - from;
+  assert.deepEqual([parts.filter(({ isAdded }) => isAdded).length, wires.filter(([, , , isAdded]) => isAdded).length, open.length], [40, 160, 0]);
+  assert.ok(long < 2500, `it took ${long.toFixed()} ms`);
 });

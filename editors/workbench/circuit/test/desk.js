@@ -12,6 +12,7 @@ const { Sync } = require("../sync");
 const { Virtuoso } = require("../virtuoso");
 const { Copies, contentOf } = require("../copies");
 const { drawnFrom } = require("../drawn");
+const { toolsOf } = require("../picture");
 const { Cadence } = require("./cadence");
 const { samples, calls } = require("./library");
 const { netlist, read, differences } = require("./netlister");
@@ -83,7 +84,7 @@ async function desk(t, { libraries = samples(), lib = "comp_lib", cell = "tb_com
 }
 
 // The schematics of the comparator as they are copied from there, and its netlist after somebody has `changed` it: [[a text of it, what takes its
-// place]]. `drawn(at, cell)`: the level `at` as the schematic of that cell has it
+// place]]. `drawn(at, cell)`: the level `at` as the schematic of that cell has it; `compared(at, cell)`: with the netlist as it was before
 async function copier(t, { changed = [] } = {}) {
   const v = calls(new Cadence(samples())), folder = fs.mkdtempSync(path.join(os.tmpdir(), "copies-")), file = path.join(folder, "netlist"), client = new Direct(v), copies = new Copies(path.join(folder, "copies"), client.version);
   fs.writeFileSync(file, changed.reduce((text, [from, to]) => withText(text, from, to), netlist(v, "comp_lib", "tb_comp")));
@@ -91,11 +92,18 @@ async function copier(t, { changed = [] } = {}) {
   t.after(async () => { engine.dispose(); await copies.last; fs.rmSync(folder, { recursive: true, force: true }); });
   const copy = async (cell) => { const from = { lib: "comp_lib", cell, view: "schematic" }; return copies.keep(cell, from, await client.copy(from, undefined, "hspiceD")); };
   const levelOf = (at) => engine.ask("children", at);
-  return { v, client, copies, folder, copy, levelOf, drawn: async (at, cell) => drawnFrom(await copy(cell), await levelOf(at)) };
+  // This netlist beside the one that was written there: what is different in a cell, and both as they are drawn in the schematic
+  async function compared(at, cell) {
+    const was = path.join(folder, "was");
+    fs.writeFileSync(was, netlist(v, "comp_lib", "tb_comp"));
+    const { cells } = await engine.ask("before", file, was), level = await levelOf(at), old = await engine.ask("was", "children", at), change = cells.find((one) => one.definition === level.definition), rows = toolsOf().Copied.rowsOf(change), there = await copy(cell);
+    return { change, level, old, now: drawnFrom(there, level, { rows, isBefore: false }), before: drawnFrom(there, old, { rows, isBefore: true }) };
+  }
+  return { v, client, copies, folder, copy, levelOf, compared, drawn: async (at, cell) => drawnFrom(await copy(cell), await levelOf(at)) };
 }
 // A schematic that nobody draws by hand: `rows` × 40 transistors and a block with 2000 pins
 function large(rows) {
-  const box = [[0, -40], [40, 40]], pins = [["D", box], ["G", box], ["S", box], ["B", box]], width = 2000, records = [["symbol", "tech", "nch", "symbol", box, box, [["w"]], [["w", "w"]]], ...pins.map((one) => ["pin", ...one]), ["shape", "device", "drawing", "line", [[0, 0], [14, 0]]], ["shape", "annotate", "drawing", "label", "cdsParam(1)", [46, 0], "lowerLeft", "R0", 0.0625, "ILLabel"]];
+  const box = [[0, -40], [40, 40]], pins = [["D", 40, 40], ["G", 0, 0], ["S", 40, -40], ["B", 40, 0]].map(([name, x, y]) => [name, [[x - 4, y - 4], [x + 4, y + 4]]]), width = 2000, records = [["symbol", "tech", "nch", "symbol", box, box, [["w"]], [["w", "w"]]], ...pins.map((one) => ["pin", ...one]), ["shape", "device", "drawing", "line", [[0, 0], [14, 0]]], ["shape", "annotate", "drawing", "label", "cdsParam(1)", [46, 0], "lowerLeft", "R0", 0.0625, "ILLabel"]];
   records.push(["symbol", "lib", "digital", "symbol", [[0, 0], [400, width * 10]], undefined, [], []], ...Array.from({ length: width }, (_, k) => ["pin", `D<${k}>`, [[-2, k * 10 - 2], [2, k * 10 + 2]]]));
   const elements = [], add = (k, x, y, nets) => { records.push(["device", `M${k}`, 0, [x, y], "R0", 1, null, nets, [["w", "1u"]]]); elements.push({ name: `mm${k}`, kind: "mosfet", model: "nch", pins: ["d", "g", "s", "b"].map((pin, n) => [pin, nets[n]]), params: { w: "1e-06" }, given: { w: "1e-06" } }); };
   for (let k = 0; k < rows * 40; k++) add(k, (k % 40) * 160, Math.floor(k / 40) * 160, [`n${k}`, `n${k + 1}`, `n${k + 2}`, "vss"]);

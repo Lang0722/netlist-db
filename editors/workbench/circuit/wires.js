@@ -43,6 +43,21 @@ function piece(points, from, to) {
   return found.map(([x, y]) => [Math.round(x), Math.round(y)]);
 }
 
+// Things by the squares in which they stand, so that those near a place are found without a look at all of them
+class Squares {
+  constructor(size) { Object.assign(this, { size, all: new Map(), wide: [] }); }
+  over(box) { const [[x0, y0], [x1, y1]] = box.map((at) => at.map((one) => Math.floor(one / this.size))), keys = []; for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) keys.push((x + 2 ** 20) * 2 ** 21 + y); return keys; }
+  isWide([[x0, y0], [x1, y1]]) { return ((x1 - x0) / this.size + 1) * ((y1 - y0) / this.size + 1) > 2000; }
+  add(box, one) { const thing = { ...one, box }; if (this.isWide(box)) return void this.wide.push(thing); for (const key of this.over(box)) if (this.all.has(key)) this.all.get(key).push(thing); else this.all.set(key, [thing]); }
+  // (more than their edges, also of one that is only a line)
+  at(box) { const isHere = (one) => meet(box, wider(one.box, 1)); return [...new Set([...this.wide, ...(this.isWide(box) ? [...this.all.values()].flat() : this.over(box).flatMap((key) => this.all.get(key) || []))])].filter(isHere); }
+}
+
+// Places around one, in steps of two of the grid: the nearest first, best in the same row
+const AROUND = 60, SIDE = 2 * AROUND + 1;
+let tries;
+const allTries = () => (tries ||= Array.from({ length: SIDE ** 2 }, (_, k) => [Math.floor(k / SIDE) - AROUND, (k % SIDE) - AROUND]).map(([x, y]) => [Math.abs(x) + 2 * Math.abs(y) + (x < 0 ? 0.5 : 0), x, y]).sort((a, b) => a[0] - b[0]));
+
 class Sheet {
   // As CwbRead has written it. `isFixed`: nobody changes it
   constructor({ unit = 160, parts, wires, labels, dots, ports, isFixed }) {
@@ -194,7 +209,8 @@ class Sheet {
     pin.boxes.forEach((box) => {
       const at = middle(box);
       if (at.some((one) => one % step)) return; // (not on the grid)
-      this.sides(pin, at).forEach((side, k) => lengths.forEach((length, j) => { const cost = this.cost(pin, at, side, length, net); if (cost < Infinity) found.push([cost + 6 * k + j, at, side, length]); }));
+      const near = this.near([at, at], step * (18 + net.length)); // (the wire, its name, and some room around them)
+      this.sides(pin, at).forEach((side, k) => lengths.forEach((length, j) => { const cost = this.cost(pin, at, side, length, net, near); if (cost < Infinity) found.push([cost + 6 * k + j, at, side, length]); }));
     });
     const [best] = found.sort((a, b) => a[0] - b[0]);
     if (!best) refuse(`there is no room for a wire at ${pin.isPort ? pin.name : `${pin.part.name}`}`);
@@ -218,21 +234,36 @@ class Sheet {
     const length = 0.6 * this.step * text.length, height = this.step, [a, b] = /Right/.test(justify) ? [-length, 0] : [0, length];
     return /90|270/.test(orient) ? [[x - height, y + a], [x, y + b]] : [[x + a, y], [x + b, y + height]];
   }
-  cost(pin, at, [dx, dy], length, net) {
+  // What of the drawing is not farther than that from a box. (The lists of parts, wires and labels only grow, or other ones take their place)
+  near(box, far) {
+    const { parts, wires, labels } = this, lists = [parts, wires, labels];
+    if (!this.map || lists.some((one, k) => one !== this.map.lists[k])) {
+      this.map = { lists, done: [0, 0, 0], squares: new Squares(32 * this.step) };
+      for (const pin of this.ports) for (const one of pin.boxes) this.map.squares.add(one, { pin });
+    }
+    const { done, squares } = this.map, [hasParts, hasWires, hasLabels] = done;
+    for (const part of parts.slice(hasParts)) { squares.add(boxOf([...part.box, ...part.body]), { part }); for (const pin of part.pins) for (const one of pin.boxes) squares.add(one, { pin }); }
+    for (const wire of wires.slice(hasWires)) wire.points.slice(1).forEach((b, k) => squares.add(boxOf([wire.points[k], b]), { wire }));
+    for (const label of labels.slice(hasLabels)) squares.add(this.covers(label.text, label), { label });
+    this.map.done = lists.map(({ length }) => length);
+    const found = squares.at(wider(box, far)), all = (kind) => [...new Set(found.map((one) => one[kind]).filter(Boolean))];
+    return { wires: all("wire"), pins: all("pin"), parts: all("part"), labels: all("label") };
+  }
+  cost(pin, at, [dx, dy], length, net, { wires, pins, parts, labels }) {
     const end = [at[0] + dx * length, at[1] + dy * length], way = boxOf([at, end]), body = pin.part && pin.part.body;
     if (body && [0.25, 0.5, 1].some((t) => { const [x, y] = [at[0] + dx * length * t, at[1] + dy * length * t]; return x > body[0][0] && x < body[1][0] && y > body[0][1] && y < body[1][1]; })) return Infinity;
     const text = this.covers(net, this.beside(at, [dx, dy])), near = wider(boxOf([...way, ...text]), 2 * this.step), isNear = (box) => meet(near, wider(box, 1));
     let cost = 0;
-    for (const { points } of this.wires) {
+    for (const { points } of wires) {
       if (!isNear(boxOf(points))) continue;
       const ends = [points[0], points[points.length - 1]];
       if (along(points, end) !== undefined || ends.some((one) => !isAt(one, at) && isOn(one, at, end))) return Infinity;
       if (points.slice(1).some((one, k) => meet(wider(boxOf([points[k], one]), 0.5), wider(way, 0.5)))) cost += 8;
       if (points.slice(1).some((one, k) => meet(wider(boxOf([points[k], one]), 0.5), text))) cost += 3;
     }
-    for (const other of this.pins()) if (other !== pin) for (const box of other.boxes) if (isNear(box)) if (meet(wider(box, 1), wider(way, 1))) return Infinity;
-    for (const part of this.parts) if (part !== pin.part && part.pins.length && isNear(part.box)) { if (meet(part.body, wider(way, 1))) cost += 20; if (meet(part.body, text)) cost += 5; else if (meet(part.box, text)) cost += 1; }
-    for (const label of this.labels) if (meet(this.covers(label.text, label), text)) cost += 4;
+    for (const other of pins) if (other !== pin) for (const box of other.boxes) if (isNear(box)) if (meet(wider(box, 1), wider(way, 1))) return Infinity;
+    for (const part of parts) if (part !== pin.part && part.pins.length && isNear(part.box)) { if (meet(part.body, wider(way, 1))) cost += 20; if (meet(part.body, text)) cost += 5; else if (meet(part.box, text)) cost += 1; }
+    for (const label of labels) if (meet(this.covers(label.text, label), text)) cost += 4;
     return cost + (this.dots.some((dot) => isOn(dot.at, at, end)) ? Infinity : 0);
   }
   // The name of a net on one of its wires, or on a new short one
@@ -293,26 +324,42 @@ class Sheet {
   // A new device beside another one. `symbol`: { lib, cell, view, box, body, pins }; `nets`: its net of each pin
   add(name, symbol, nets, beside) {
     this.attempt([...new Set(Object.values(nets).filter(Boolean))], () => {
-      const at = this.room(symbol, nets, beside), move = ([x, y]) => [x + at[0], y + at[1]];
-      const part = partOf({ name, lib: symbol.lib, cell: symbol.cell, view: symbol.view, at, orient: "R0", count: 1, box: symbol.box.map(move), body: symbol.body.map(move) }, symbol.pins.map(([pin, , ...boxes]) => [pin, nets[pin] ?? null, ...boxes.map((box) => box.map(move))]));
-      this.parts.push(part);
-      this.did("make", name, part.lib, part.cell, part.view, at, "R0");
+      const part = this.put(name, symbol, nets, beside);
+      this.did("make", name, part.lib, part.cell, part.view, part.at, "R0");
       for (const pin of part.pins) if (pin.net) this.stub(pin, pin.net);
     });
+  }
+  // It gets its place, and no wire yet
+  put(name, { lib, cell, view, box, body, pins }, nets, beside) {
+    const at = this.room({ box, body, pins }, nets, beside), move = ([x, y]) => [x + at[0], y + at[1]], part = partOf({ name, lib, cell, view, at, orient: "R0", count: 1, box: box.map(move), body: body.map(move) }, pins.map(([pin, , ...boxes]) => [pin, nets[pin] ?? null, ...boxes.map((one) => one.map(move))]));
+    this.parts.push(part);
+    return part;
   }
   // A free place for it with its wires and their names, near the other one, best in the same row
   room({ box, body, pins }, nets, beside) {
     const { step } = this, own = partOf({ name: "", box, body, count: 1 }, pins), reach = own.pins.flatMap((pin) => { const at = middle(pin.boxes[0]), [[dx, dy]] = this.sides(pin, at), length = step * Math.min(12, Math.max(4, Math.ceil(0.6 * String(nets[pin.name] || "").length + 0.8))); return [at, [at[0] + dx * length, at[1] + dy * length]]; });
-    const need = wider(boxOf([...box, ...body, ...reach]), step), taken = [...this.parts.filter((part) => part.pins.length).map((part) => boxOf([...part.box, ...part.body])), ...this.ports.flatMap(({ boxes }) => boxes.map((one) => wider(one, 2 * step))), ...this.wires.flatMap(({ points }) => points.slice(1).map((b, k) => wider(boxOf([points[k], b]), 1))), ...this.labels.map((label) => this.covers(label.text, label))];
-    const from = beside ? beside.at : taken.length ? [Math.max(...taken.map(([, [x]]) => x)), Math.min(...taken.map(([[, y]]) => y))] : [0, 0], start = from.map((one) => Math.round(one / (2 * step)) * 2 * step), tries = [];
-    for (let x = -60; x <= 60; x++) for (let y = -60; y <= 60; y++) tries.push([Math.abs(x) + 2 * Math.abs(y) + (x < 0 ? 0.5 : 0), x, y]);
-    for (const [, x, y] of tries.sort((a, b) => a[0] - b[0])) {
-      const at = [start[0] + 2 * step * x, start[1] + 2 * step * y], here = need.map(([a, b]) => [a + at[0], b + at[1]]);
-      if (!taken.some((one) => meet(one, here))) return at;
+    const need = wider(boxOf([...box, ...body, ...reach]), step), pace = 2 * step;
+    const takenBy = ({ parts, pins: all, wires, labels }) => [
+      ...parts.filter((part) => part.pins.length).map((part) => boxOf([...part.box, ...part.body])), ...all.filter(({ isPort }) => isPort).flatMap(({ boxes }) => boxes.map((one) => wider(one, pace))),
+      ...wires.flatMap(({ points }) => points.slice(1).map((b, k) => wider(boxOf([points[k], b]), 1))), ...labels.map((label) => this.covers(label.text, label)),
+    ];
+    const ends = () => {
+      let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const [[a, b], [c, d]] of takenBy({ ...this, pins: this.ports })) [x0, y0, x1, y1] = [Math.min(x0, a), Math.min(y0, b), Math.max(x1, c), Math.max(y1, d)];
+      return x0 > x1 ? [[0, 0], [0, 0]] : [[x0, y0], [x1, y1]];
+    };
+    const from = beside ? beside.at : (([[, low], [right]]) => [right, low])(ends()), start = from.map((one) => Math.round(one / pace) * pace), here = need.map(([x, y]) => [x + start[0], y + start[1]]);
+    // `isTaken`: a row for each step to the right, in which something is in the way at these steps upwards
+    const isTaken = Array.from({ length: SIDE }, () => new Uint8Array(SIDE)), within = (n) => Math.max(0, Math.min(SIDE, n));
+    for (const [[x0, y0], [x1, y1]] of takenBy(this.near(here, pace * (AROUND + 1)))) {
+      const [[a, c], [b, d]] = [[x0 - here[1][0], x1 - here[0][0]], [y0 - here[1][1], y1 - here[0][1]]].map(([low, high]) => [within(Math.floor(low / pace) + 1 + AROUND), within(Math.ceil(high / pace) + AROUND)]);
+      for (let x = a; x < c; x++) isTaken[x].fill(1, b, d);
     }
+    const free = allTries().find(([, x, y]) => !isTaken[x + AROUND][y + AROUND]);
+    if (free) return [start[0] + pace * free[1], start[1] + pace * free[2]];
     // below all that is there
-    const [low, left] = [Math.min(...taken.map(([[, y]]) => y)), Math.min(...taken.map(([[x]]) => x))];
-    return [Math.ceil((left - need[0][0]) / (2 * step)) * 2 * step, Math.floor((low - need[1][1]) / (2 * step)) * 2 * step];
+    const [[left, low]] = ends();
+    return [Math.ceil((left - need[0][0]) / pace) * pace, Math.floor((low - need[1][1]) / pace) * pace];
   }
 }
 const pinOf = (pin) => ({ ...pin, count: pin.count || 1, net: bare(pin.net ?? null) });

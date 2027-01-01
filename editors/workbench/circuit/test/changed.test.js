@@ -7,6 +7,7 @@ const fs = require("fs");
 const path = require("path");
 const { load, toolsOf } = require("../picture");
 const { it, asker } = require("./asker");
+const { copier } = require("./desk");
 
 const { make, Schematic, Words, Symbols, Copied, elk } = (({ make, Schematic, Words, Symbols, Copied }) => ({ make, Schematic, Words, Symbols, Copied, elk: require("./shown").elk }))(toolsOf());
 // A node of the page as the tests need it: its tag with the classes, what it was given, and what is in it
@@ -96,6 +97,25 @@ test("the same change of equal devices is said once, and many lines are cut", ()
   // of many equal blocks only the first ones say what is in them
   const blocks = { ...none, drawnAs: new Map(), parts: Array.from({ length: 9 }, (_, k) => part(`x${k}`, { kind: "block", x: 100 * k, e: { cell: "inv" } })) }, inside = Chips.of(blocks, undefined, { inv: 2 });
   assert.deepEqual([inside.marks.length, inside.chips.length], [9, 3]);
+});
+
+it("in a schematic from Virtuoso what is gone still stands, and what is only in the netlist is marked", async (t) => {
+  const { compared } = await copier(t, { changed: [["\nmm7 ", "\nmm20 net1 clk gnd! gnd! nch w=2e-6 l=30e-9 m=1\nmm7 "], ["\nmm9 outn clk vdd! vdd! pch l=30e-9 w=1e-6 m=1", ""], ["nch l=60e-9 w=6e-6 m=1", "nch l=60e-9 w=9e-6 m=1"]] }), { change, now, before, level, old } = await compared("xi0", "strongarm");
+  const [after, past] = [Copied.drawingOf(now, level), Copied.drawingOf(before, old)], said = Chips.of(after, change), inShort = ({ chips }) => chips.map((one) => [one.part ?? one.left ?? one.net, one.is, ...linesIn(one)]), [lost] = after.marks;
+  assert.deepEqual(inShort(said), [["mm0", "changed", "W 6 → 9 µm"], ["mm20", "new", "new"], ["M9", "gone", "gone"]]);
+  // (the ground is at the symbol that still stands there, and nothing leads to a wire)
+  assert.deepEqual(said.marks.map(({ part, left, is, room }) => [part ?? left, is, room]), [["mm0", "changed", undefined], ["mm20", "new", undefined], ["M9", "gone", Symbols.groundOf(lost)]]);
+  assert.deepEqual([said.chips[2].room, said.chips[2].at, said.chips[2].elements], [Symbols.groundOf(lost), undefined, ["mm9"]]);
+  assert.deepEqual(inShort(Chips.of(past, change, {}, true)), [["mm0", "changed", "W 6 → 9 µm"], ["mm9", "gone", "gone"]]);
+  // when nothing is compared, one sees which places are not from the designer
+  assert.deepEqual([Chips.of(after), Chips.of(past)], [{ marks: [{ part: "mm20", is: "added" }], chips: [], spots: [] }, { marks: [], chips: [], spots: [] }]);
+});
+
+test("a chip that stands aside says once what it is about", () => {
+  const wall = { things: [[-70, -70, 130, 130]], wires: [] }, one = (lines, more) => ({ is: "changed", part: "m1", elements: ["m1"], lines, room: [0, 0, 60, 60], ...more }), firstOf = (chip) => Chips.place([chip], Chips.groundOf(wall), [-600, -600, 600, 600], 1, measure)[0].lines[0].map(([, text]) => text).join(" ");
+  const w = (element, was, now) => row("changed", element, { values: [["w", was, now]] }), part = { name: "m1", kind: "mosfet", x: 0, y: 0, hit: { x: 0, y: 0, width: 60, height: 60 }, pins: [], e: {} }, drawing = { parts: [part], drawnAs: new Map([["m2", "m1"], ["m3", "m1"]]), buses: new Map(), wires: [], labels: [], ports: [] };
+  const [both] = Chips.of(drawing, { rows: [w("m2", "1u", "2u"), w("m3", "1u", "2u")] }).chips;
+  assert.deepEqual([firstOf(one([[["what", "W"], ["was", "1"]]])), firstOf(both), firstOf(one([[["is", "gone"]]], { part: undefined, left: "M9", is: "gone" }))], ["m1: W 1", "m2 and m3: W 1 → 2 µm", "M9: gone"]);
 });
 
 test("what is said gets larger than a small drawing, and from afar only dots are left", () => {

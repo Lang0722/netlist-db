@@ -33,7 +33,8 @@ let tools, elk;
 function toolsOf() {
   if (tools) return tools;
   const make = (tag, attributes = {}, ...inside) => new Shape(tag, attributes, inside), Schematic = require("./media/schematic.js"), Words = require("./media/words.js");
-  return (tools = { make, Schematic, Words, Symbols: load("symbols.js", "Symbols", { make }), Copied: load("copied.js", "Copied", { make, Schematic, Words }), Devices: load("table.js", "Devices", { Schematic, Words }), get elk() { return (elk ||= new (require("./media/elk.bundled.js"))()); } });
+  const Symbols = load("symbols.js", "Symbols", { make });
+  return (tools = { make, Schematic, Words, Symbols, Copied: load("copied.js", "Copied", { make, Schematic, Symbols, Words }), Devices: load("table.js", "Devices", { Schematic, Words }), get elk() { return (elk ||= new (require("./media/elk.bundled.js"))()); } });
 }
 
 const COLOURS = { // as the page has them in the two usual themes
@@ -61,11 +62,12 @@ async function sheetOf(level, linkOf, marks = [], beside, copy) {
   if (!drawing || !drawing.parts.length) return undefined;
   const { world, parts } = (copy ? Copied : Symbols).draw(drawing, hasPoint ? Schematic.pointOf(level, drawing, beside) : undefined), box = drawing.box || Symbols.boxOf(drawing, Schematic.style.measure), done = new Set(), halos = make("g");
   parts.inside = parts.inside.map((part) => { const to = linkOf(part.attributes.get("data-name")); return to ? make("a", { href: to }, part) : part; });
-  for (const { part: name, is } of marks) {
+  for (const { part: name, is } of [...marks, ...drawing.parts.filter(({ isAdded }) => isAdded).map(({ name }) => ({ part: name, is: "added" }))]) {
     const part = drawing.drawnAs.get(name) || name, p = !done.has(part) && drawing.parts.find((one) => one.name === part);
     if (p) halos.append(Symbols.halo(p, is));
     done.add(part);
   }
+  for (const one of drawing.marks || []) if (one.gone) halos.append(Symbols.halo(one, "gone"));
   world.inside.unshift(halos);
   const [width, height] = [box.width, box.height].map(Math.ceil);
   return { width, height, svg: `<svg width="${width}" height="${height}" viewBox="${box.x} ${box.y} ${box.width} ${box.height}">${world}</svg>` };

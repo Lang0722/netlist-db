@@ -408,6 +408,17 @@ function onlyOf(level, names, nets) {
   const all = isWhole && level.elements.length <= MOST ? standsOf(level) : undefined;
   return { ...level, elements, count: elements.length, ports, open: nets.filter(isOpen).map(({ net }) => net), rails: isWhole ? nets.map(({ net }) => [net, tell(net)]) : undefined, stands: all && elements.filter((e) => all.has(e.name)).map((e) => [e.name, ...all.get(e.name)]) };
 }
+// Some elements of a level, each as it is drawn when it stands alone: `[its name, one of the parts of a drawing (toDrawing), its buses]`. For a
+// drawing that was not made here, and that has a place for it, but no symbol
+function symbolsOf(level, names) {
+  const wanted = new Set(names), rails = [...railsOf(level)], state = { flip: false, turn: false };
+  return level.elements.filter(({ name }) => wanted.has(name)).map((element) => {
+    const ctx = prepare({ ...level, elements: [element], count: 1, ports: [], rails }, false), parts = toParts(ctx.elements.filter(isDevice), ctx), others = ctx.elements.filter((e) => !isDevice(e));
+    orient(parts, others, ctx);
+    const [one] = [...parts, ...toBlocks(others, parts, ctx)], p = Object.assign(one, state), shape = geometry(p, Object.assign(Object.create(ctx), { isSupply: () => false })); // (the signs of supplies are no part of it)
+    return [element.name, toDrawing({ width: 0, height: 0, nets: [], flags: [], ctx, parts: [{ p, x: 0, y: 0, shape, state }] }).parts[0], [...ctx.buses]];
+  });
+}
 // How the devices of a level stand: `[dir, isUp]` by their names, `isUp` if the first end is the upper or the left one
 const standing = new WeakMap();
 function standsOf(level) {
@@ -2510,6 +2521,6 @@ async function drawLevel(level, elk, hasPoint, like) {
   return Object.assign(toDrawing(sheet), { isBoard, cost: sheet.total(), drawnAs: ctx.drawnAs, buses: ctx.buses, rails, voltage: hasPoint ? style.measure(VOLTS, 10) : 0, wrong: check(sheet), sheet });
 }
 
-return { MOST, layout, placesOf, onlyOf, pointOf, keyOf, suppliesOf, railsOf, supplyOf, currentsOf, marginOf, bulkOf, regionText, voltText, AT_TRANSISTORS, style, shortCount, kindOf, prepare, isDevice, toParts, toBlocks, orient, toGroups, toRows, arrange, followSignals, drawSheet, drawBoard, pack, toDrawing, check, Sheet, desk };
+return { MOST, layout, placesOf, onlyOf, symbolsOf, vector, pointOf, keyOf, suppliesOf, railsOf, supplyOf, currentsOf, marginOf, bulkOf, regionText, voltText, AT_TRANSISTORS, style, shortCount, kindOf, prepare, isDevice, toParts, toBlocks, orient, toGroups, toRows, arrange, followSignals, drawSheet, drawBoard, pack, toDrawing, check, Sheet, desk };
 })();
 if (typeof module !== "undefined") module.exports = Schematic;

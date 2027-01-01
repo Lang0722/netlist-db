@@ -352,15 +352,15 @@ function Canvas(tell) {
   let said; // `{ marks, chips, spots, ground: what is on the sheet already, scale, places: where the chips stand, by the scale }`
   function compare(what, way) {
     if (!isNew("halos", what, way)) return;
-    const all = what.marks.map(({ part, is }) => [parts.get(part), is]).filter(([p]) => p), halos = make("g", { id: "halos" });
-    light("marked", [], all.map(([p]) => p.name));
-    for (const [p, is] of all) {
-      const halo = Symbols.halo(p, is);
-      halo.dataset.on = p.name;
+    const all = what.marks.filter(({ part, room }) => room || parts.has(part)), halos = make("g", { id: "halos" }), roomFor = ({ part, room }) => room || Symbols.groundOf(parts.get(part));
+    light("marked", [], all.flatMap(({ part, is }) => (part === undefined || is === "added" ? [] : [part])));
+    for (const one of all) {
+      const halo = Symbols.halo(undefined, one.is, roomFor(one));
+      if (one.part !== undefined) halo.dataset.on = one.part;
       halos.append(halo);
     }
     world.prepend(halos);
-    said = what.chips.length ? { ...what, ground: Chips.groundOf((drawing.isCopied ? Copied : Symbols).roomsOf(drawing, Schematic.style.measure), all.map(([p]) => [p.name, Symbols.groundOf(p)])), places: new Map() } : undefined;
+    said = what.chips.length ? { ...what, ground: Chips.groundOf((drawing.isCopied ? Copied : Symbols).roomsOf(drawing, Schematic.style.measure), all.map((one) => [one.part ?? one.left, roomFor(one)])), places: new Map() } : undefined;
     for (const node of world.querySelectorAll("#chips")) node.remove();
     look();
   }
