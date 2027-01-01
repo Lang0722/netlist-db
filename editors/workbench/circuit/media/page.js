@@ -693,7 +693,7 @@ const takeBack = (change, { element, is }) => toHistory("undo", { cell: change.c
 const pasts = new Map(); // what has happened to an element, `cell element` => the answer, until there is another version
 function pastOf(element) {
   const { cell = "" } = at.level, key = `${cell} ${element}`;
-  if (!pasts.has(key)) pasts.set(key, ask("history", cell, element).then((found) => (Array.isArray(found) ? found : [])));
+  if (!pasts.has(key)) pasts.set(key, ask("history", cell, element).then((answer) => (answer.found ? answer : { found: [], unknown: 0 })));
   return pasts.get(key);
 }
 // The plugin looks at what each version has changed while the person sees the list

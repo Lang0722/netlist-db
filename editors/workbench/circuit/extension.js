@@ -197,7 +197,8 @@ function activate(context) {
     // it is written. `command({ title, text, turn, asked })`: one is at work that can write, until the answer is called (with true: all that it has
     // written was told with `begin`). `turn({ turn })`: the agent begins
     // with what the person has asked for. All that it changes until the answer is called is shown in one go then (comparison.js), and that answers what is
-    // different. `list(most)`: the versions, the newest first; `ofElement(cell, element)`: those that have changed it
+    // different. `list(most)`: the versions, the newest first; `ofElement(cell, element)`: those that have changed
+    // it, `{ found, unknown }`
     history: {
       begin: history.begin, end: history.end, list: history.list, ofElement: history.ofElement, changesSince: history.changesSince, textsOf: history.textsOf,
       command(about) { const end = history.command(about); return (isTold) => { end(isTold); netlist.settled().catch(() => {}); }; }, // (what it has changed is a version of its own, and the next one can come soon)

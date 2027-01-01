@@ -70,11 +70,12 @@ function Tab({ link, card, list }, tell) {
       h("p.hint", {}, "Each change is kept by itself, whoever makes it: the agent, you, Virtuoso, or another program. A click shows how the circuit was then. Nothing is lost when you go back: that is a version, too."),
       place && h("div.basis", {}, h("p.hint", {}, "Git keeps them, in a repository of its own. ", h("code", {}, "git log"), ", ", h("code", {}, "git diff"), " and ", h("code", {}, "git clone"), " work with it:"), h("p.path", {}, h("bdi", { title: place }, shortPlace), h("button.plain", { title: "Copy the path of the repository", "aria-label": "Copy the path of the repository", onclick: () => tell.copy(place) }, icon("copy"))))];
   }
-  // What has happened to one element, `[{ version, row }]` (../history.js), for its properties
-  const ofElement = (found) => found.map(({ version, row }) => {
+  // What has happened to one element, `{ found: [{ version, row }], unknown }` (../history.js), for its properties
+  const ofElement = ({ found, unknown }) => [...found.map(stepOf), unknown > 0 ? h("p.hint", {}, `Not known for ${Words.some(unknown, "version")}: the netlist is large, or very much was different then. A click on a version in the tab “History” shows what.`) : !found.length && h("p.hint", {}, "It is as it was in the first version here.")].filter(Boolean);
+  function stepOf({ version, row }) {
     const { id, time, by } = version, why = Changed.reasonOf(version), lines = row.is === "changed" ? Words.steps(row).map(([what, was, now]) => fromTo(what, was, now)) : [h("span.diff", {}, row.is === "new" ? `New: ${Words.about(row)}` : row.was ? ["was ", h("s", {}, row.was)] : "")];
     return h("button.change", { onclick: () => tell.history("show", { id }), title: "Show this version in the drawing", data: { id } }, h("span.maker", {}, icon(Changed.PICTURES[by] || "history")), h("span.what", {}, h("span.diffs", {}, lines)), h("span.diffs", {}, h("small", {}, `${Words.start(Words.moment(time))} ${Changed.WHO[by] || ""}`), why && h("small", {}, why)));
-  });
+  }
   return { content, ofElement, reset: () => open.clear() };
 }
 return { entriesOf, wordsOf, Tab };

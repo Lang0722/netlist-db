@@ -694,8 +694,65 @@ it("a version gets a name, and one element tells what has happened to it", async
   tell("name", { id: all[4].id });
   await until(() => !versions()[4].name, "the end of the name");
   page.tells("ask", { id: "h", question: ["history", "ldo", "mp0"] });
-  const { answer } = await page.gets("answer", ({ id }) => id === "h");
-  assert.deepEqual(answer.map(({ version, row: { is, element, was, values } }) => [version.id, is, element, was, values]), [[all[0].id, "changed", "MP0", undefined, [["w", "60u", "70u"]]], [all[2].id, "renamed", "MP0", "MPASS", undefined], [all[3].id, "changed", "MPASS", undefined, [["w", "50u", "60u"], ["m", "16", "20"]]]]);
+  const { answer: { found, unknown } } = await page.gets("answer", ({ id }) => id === "h");
+  assert.equal(unknown, 0);
+  assert.deepEqual(found.map(({ version, row: { is, element, was, values } }) => [version.id, is, element, was, values]), [[all[0].id, "changed", "MP0", undefined, [["w", "60u", "70u"]]], [all[2].id, "renamed", "MP0", "MPASS", undefined], [all[3].id, "changed", "MPASS", undefined, [["w", "50u", "60u"], ["m", "16", "20"]]]]);
+});
+
+it("what has happened to an element: also when very many were changed with it, when its cell is new, and when nobody knows it", async (t) => {
+  const bank = (w, count = 300) => `* bank\n.subckt bank a b\n${Array.from({ length: count }, (_, k) => `M${k} a b n${k} b nch w=${w}u l=1u`).join("\n")}\n.ends\nX1 1 0 bank\n`, CELL = ".subckt amp a b\nR1 a b 1k\nC1 b 0 1p\n.ends\nX2 1 0 amp\n";
+  const { at, put, window } = desk(t, { "bank.sp": `${bank(1)}.end\n` }), { w, has, history, next } = await window(), titles = ({ found, unknown }) => [found.map(({ version, row }) => `${version.title}: ${row.is} ${row.values || row.about}`), unknown];
+  await history.begin(at("bank.sp"), { by: "agent", title: "Wider", turn: "1" });
+  put("bank.sp", `${bank(2)}.end\n`);
+  await history.end(at("bank.sp"));
+  await w.circuit.read();
+  await has(2);
+  put("bank.sp", `${bank(2)}${CELL}.end\n`);
+  await w.circuit.read();
+  await has(3);
+  put("bank.sp", `${bank(2)}${CELL.replace("1k", "2k")}.end\n`);
+  await w.circuit.read();
+  await has(4);
+  assert.deepEqual(await Promise.all([["bank", "M0"], ["bank", "M299"], ["amp", "R1"], ["AMP", "c1"], ["", "X2"], ["", "X1"]].map(async (one) => titles(await history.ofElement(...one)))), [
+    [["Wider: changed w,1u,2u"], 0], [["Wider: changed w,1u,2u"], 0], [["Changed by another program: changed r,1k,2k", "Changed by another program: new with its cell"], 0], [["Changed by another program: new with its cell"], 0], [["Changed by another program: new amp"], 0], [[], 0]]);
+  // a netlist that takes long to be read: its versions are not compared, and that is said. One that somebody wants to see is known from then on
+  const slow = at("../slow");
+  put("../slow", `#!/bin/sh\nsleep 1.6\nexec "${ENGINE}" "$@"\n`);
+  fs.chmodSync(slow, 0o755);
+  put("bank.sp", `${bank(2)}${CELL.replace("1k", "3k")}.end\n`);
+  const large = await next({ settings: { "circuit.engine": slow } }), past = async () => titles(await large.history.ofElement("amp", "R1"));
+  await until(() => large.versions().length === 5, "the version that is not compared");
+  const [newest, before] = large.versions();
+  assert.deepEqual([newest.words, await past()], [undefined, [["Changed by another program: changed r,1k,2k", "Changed by another program: new with its cell"], 1]]);
+  large.tell("compare", { id: before.id });
+  await large.has(5);
+  assert.deepEqual([large.versions()[0].words, await past()], [["amp: R1 R 2 → 3 kΩ"], [["Changed by another program: changed r,2k,3k", "Changed by another program: changed r,1k,2k", "Changed by another program: new with its cell"], 0]]);
+});
+
+it("hundreds of versions that came at once: each entry of the list says what was different, and the page is not told of every one", async (t) => {
+  const { textOf, window } = desk(t), { w, page, history, edit, versions, tell } = await window(), { place } = page.last("history"), steps = (k) => Array.from({ length: 6 }, (_, n) => changed(LDO, ["w=50u", `w=${51 + 6 * k + n}u`]));
+  for (let k = 0; k < 20; k++) addMany(place, `t${k}`, steps(k));
+  const count = () => page.all("history").length, before = count();
+  await edit("ldo.sp", LOWER);
+  tell("look", { is: true });
+  await until(() => versions().length === 122 && versions().every(({ words }, k) => words || k === 121), "words for all of them", 30000);
+  assert.ok(count() - before < 25, `${count() - before} lists`);
+  assert.equal(textOf().includes("w=50u"), true);
+  // and so says the history of one device
+  const { found, unknown } = await history.ofElement("ldo", "MPASS");
+  assert.deepEqual([found.length, unknown], [121, 0]);
+});
+
+it("quick clicks on several versions of a netlist that takes long to be read: only the last one is read to its end", async (t) => {
+  const { at, put, window } = desk(t), slow = at("../slow"), read = () => (fs.existsSync(at("../read")) ? fs.readFileSync(at("../read"), "utf8").split("\n").length - 1 : 0);
+  put("../slow", `#!/bin/sh\nsleep 0.5\necho read >> "${at("../read")}"\nexec "${ENGINE}" "$@"\n`);
+  fs.chmodSync(slow, 0o755);
+  const { w, edit, has, tell, shown } = await window({ settings: { "circuit.engine": slow } });
+  for (const one of [WIDER, LOWER, DRIVEN]) await edit("ldo.sp", one);
+  const all = await has(4), before = read();
+  for (const { id } of [all[3], all[2], all[1], all[3], all[2], all[2]]) { tell("show", { id }); await new Promise((done) => setTimeout(done, 60)); }
+  const { draft } = await shown(({ draft: one }) => one && one.past);
+  assert.deepEqual([draft.past.id, read() - before, w.boxes], [all[2].id, 1, []]);
 });
 
 // ------------------------------------------------------------------------ the way back

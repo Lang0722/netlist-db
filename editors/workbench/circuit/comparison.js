@@ -136,7 +136,10 @@ function comparisonOf({ now, view, drawing, proposals, history, kept, openFirst,
     if (engine !== now.engine || own !== turn) return undefined;
     if (!answer.error && !since.isAsked && isNothing(answer)) keepUnseen(now.deck, false);
     if (answer.error || (!since.isAsked && isNothing(answer))) [now.since, now.changes] = [];
-    else [now.since, now.changes] = [since, { ...answer, name: nameOf(since), version: now.version }];
+    else {
+      [now.since, now.changes] = [since, { ...answer, name: nameOf(since), version: now.version }];
+      if (engine.took > QUICK) history.after(engine).catch(() => {}); // (then the history can have words for it, too)
+    }
     return answer.error;
   }
   // The person wants to see what is different from this version. (The line that only says that something has changed asks for the same)

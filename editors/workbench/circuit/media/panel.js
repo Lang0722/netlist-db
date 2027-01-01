@@ -94,7 +94,7 @@ function Panel(tell) {
     if (at.now || at.draft || isOff || all.length < 2) return undefined;
     const place = h("div.rows", {}), body = h("details", { open: isPast, id: "past" }, h("summary", {}, "What has happened to it"), place), fill = () => {
       place.replaceChildren(h("p.hint", {}, "…"));
-      tell.past(name).then((found) => place.replaceChildren(...(found.length ? versions.ofElement(found) : [h("p.hint", {}, "It is as it was in the first version here.")])));
+      tell.past(name).then((answer) => place.replaceChildren(...versions.ofElement(answer)));
     };
     if (isPast) fill();
     body.ontoggle = () => { if (isPast !== body.open) { isPast = body.open; if (isPast) fill(); } };

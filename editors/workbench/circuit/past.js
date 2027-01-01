@@ -13,7 +13,7 @@ const LARGE = 50 * 2 ** 20; // bytes: VS Code does not compare larger texts
 const whenOf = ({ name, time }) => (name ? `“${name}”` : Words.moment(time));
 
 function pastOf({ context, now, view, cursor, editors, history, comparison, proposals }) {
-  let turn = 0; // what was asked for last counts
+  let reading; // the version that is on its way: `{ id, was, engine: what reads it }`. What was asked for last counts
   // A version, its place in all of them, and the one before it that can be read
   async function find(id, was) {
     const of = history.open, all = of ? await history.list() : [], k = all.findIndex((one) => one.id === id), from = Math.max(k, was ? all.findIndex((one) => one.id === was) - 1 : k);
@@ -22,18 +22,26 @@ function pastOf({ context, now, view, cursor, editors, history, comparison, prop
 
   // Draws it in place of the netlist. The newest one is what the netlist is now: so it only marks what is different in that
   async function show(id, was) {
-    const own = ++turn, { of, k, one, steps, before } = await find(id, was);
-    if (!one) return undefined;
+    if (reading && reading.id === id && reading.was === was) return; // (somebody has clicked twice)
+    if (reading && reading.engine) reading.engine.dispose(); // (nobody wants to see that one any more, and a large netlist takes some seconds, and much memory)
+    const own = (reading = { id, was });
+    await draw(own, () => own === reading).finally(() => { if (own === reading) reading = undefined; });
+  }
+  async function draw(own, isStill) {
+    const { id, was } = own, { of, k, one, steps, before } = await find(id, was);
+    if (!one || !isStill()) return undefined;
     if (one.isBroken) return showText({ id, was });
     if (!k) return before ? comparison.withVersion(before.id) : now.draft && proposals.end(now.draft.id);
     view.open();
     view.tell({ type: "say", text: `Reading the version of ${Words.moment(one.time)} …` });
-    const engine = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: "Reading an earlier version" }, () => history.engineOf(id, of)).catch(({ message }) => void fail(`The version of ${Words.moment(one.time)} was not drawn: ${message}`));
+    const engine = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: "Reading an earlier version" }, () => history.engineOf(id, of, (next) => (isStill() ? (own.engine = next) : next.dispose()))).catch(({ message }) => void (isStill() && fail(`The version of ${Words.moment(one.time)} was not drawn: ${message}`)));
     if (!engine) return undefined;
     const ask = (...question) => engine.ask(...question), since = before ? history.sinceThen(before.id, (texts) => ask("before", ...texts.flat()), of) : {};
     const [changes, checks, cells, top, changed] = await Promise.all([since, ask("checks"), ask("cells"), ask("children", ""), of.repository.differences(id, of.files)]);
+    if (!isStill()) return void engine.dispose();
+    own.engine = undefined; // (from now on it is that of the drawing)
     const by = { id: `version ${id}`, decide() {}, showText: (file, line) => showText({ id, was, file, line }), hideText };
-    const isThere = await proposals.put(by, { past: { id, was, time: one.time, name: one.name, steps }, engine, ask, changes: changes.cells && { ...changes, name: whenOf(before) }, checks, cells, deck: of.deck, home: homeOf(top) }, changed, () => own === turn && now.deck === of.deck);
+    const isThere = await proposals.put(by, { past: { id, was, time: one.time, name: one.name, steps }, engine, ask, changes: changes.cells && { ...changes, name: whenOf(before) }, checks, cells, deck: of.deck, home: homeOf(top) }, changed, () => isStill() && now.deck === of.deck);
     return isThere && view.look.isText ? showText({ id, was }) : undefined;
   }
 
