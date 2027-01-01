@@ -397,6 +397,7 @@ type fakeBench struct {
 	log     []string
 	info    string
 	written []string // the differences that the editor got
+	reasons []string // of the files that are written
 }
 
 func newFakeBench(t *testing.T) *fakeBench {
@@ -439,6 +440,7 @@ func (b *fakeBench) talk(link net.Conn) {
 		var q struct {
 			ID              int
 			Ask, Name, Path string
+			Reason          string
 			UnifiedDiff     string `json:"unified_diff"`
 			Arguments       json.RawMessage
 		}
@@ -469,6 +471,7 @@ func (b *fakeBench) talk(link net.Conn) {
 		case "has":
 			answer = map[string]any{"has": q.Path == b.part}
 		case "begin":
+			b.reasons = append(b.reasons, filepath.Base(q.Path)+": "+q.Reason)
 			answer = map[string]any{"isOpen": slices.Contains(b.tabs, q.Path)}
 		case "write":
 			answer = map[string]any{"done": true, "note": "The checks find nothing new."}

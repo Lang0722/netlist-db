@@ -25,7 +25,7 @@ import (
 //	{"id":2,"ask":"call","name":…,"arguments":{…}}         {"text":…,"isError":…}
 //	{"id":3,"ask":"context"}                               {"text":…}  where the person is
 //	{"id":4,"ask":"read","path":…}                         {"text":…}  if it has edits in the editor that are not saved
-//	{"id":5,"ask":"begin","path":…}                        {"isOpen":…}  before a file is written: whether that is done in the editor
+//	{"id":5,"ask":"begin","path":…,"reason":…}             {"isOpen":…}  before a file is written: whether that is done in the editor
 //	{"id":6,"ask":"write","path":…,"unified_diff":…}       {"done":…,"note":…}  there, if the file is still open
 //	{"id":7,"ask":"changed","path":…}                      {"note":…}    not there: the agent has written it
 //	{"id":8,"ask":"has","path":…}                          {"has":…}  the file is open in a tab, or part of the open netlist
@@ -247,17 +247,18 @@ func (b *workbench) show(ctx context.Context, path string) bool {
 	return b.ask(ctx, map[string]any{"ask": "show", "path": path}, &r) == nil && r.Shown
 }
 
-// write changes a file that is open in the editor. A new file has no
-// difference: the editor can only have its text before. The note tells what
-// the change did to the circuit.
-func (b *workbench) write(ctx context.Context, path, difference string) (isDone bool, note string, err error) {
+// write changes a file that is open in the editor. Without a difference it only
+// tells that the file will be written: of a new one the editor can only have
+// its text before. The note tells what the change did to the circuit. The
+// reason is for the history of the netlist.
+func (b *workbench) write(ctx context.Context, path, reason, difference string) (isDone bool, note string, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 	if b.isCut() { // the file can still be written
 		return false, "", nil
 	}
 	var is struct{ IsOpen bool }
-	if err = b.ask(ctx, map[string]any{"ask": "begin", "path": path}, &is); err != nil || !is.IsOpen || difference == "" {
+	if err = b.ask(ctx, map[string]any{"ask": "begin", "path": path, "reason": reason}, &is); err != nil || !is.IsOpen || difference == "" {
 		return false, "", err
 	}
 	var r struct {

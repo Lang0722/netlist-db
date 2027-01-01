@@ -1,9 +1,9 @@
 // What the agent asks this window, and the answers (harness/workbench.go is the other end): the tools for the circuit, the files as
-// the editor has them, to write one, and to show a plot. So the person sees a change in the drawing and in the text, and the agent
-// hears what it has done to the checks.
+// the editor has them, to write one, and to show a plot. So the person sees a change in the drawing and in the text, the history of the
+// netlist has it with its reason (turns.js), and the agent hears what it has done to the checks.
 const { newsOf } = require("./tools");
 
-function answersOf({ circuit, files, proposed, tools, view }) {
+function answersOf({ circuit, files, proposed, tools, turns, view }) {
   const before = new Map(); // what the checks said of a file before the agent wrote it
   const checks = async (file) => (files.isPart(file) ? circuit.ask("checks") : undefined);
 
@@ -12,23 +12,25 @@ function answersOf({ circuit, files, proposed, tools, view }) {
     const was = before.get(file);
     before.delete(file);
     proposed.written(file);
-    if (!files.isPart(file)) return "The netlist that is open does not use this file.";
-    const why = await circuit.read();
+    const isPart = files.isPart(file), [why] = await Promise.all([isPart ? circuit.read() : undefined, circuit.history.end(file)]);
+    if (!isPart) return "The netlist that is open does not use this file.";
     if (why) return `The netlist cannot be read now: ${why}`;
     const now = await circuit.ask("checks");
     return was && !was.error && !now.error ? newsOf(was, now) : "";
   }
-  // A file is about to be written. `isOpen`: that is done in the editor (`write`). Else the agent writes it itself, and says so (`changed`)
-  async function begin({ path: file }) {
+  // A file is about to be written, for this `reason`. `isOpen`: that is done in the editor (`write`). Else the agent writes it itself, and says so (`changed`)
+  async function begin({ path: file, reason }) {
     const isOpen = files.isEdited(file);
     before.set(file, await checks(file));
+    await circuit.history.begin(file, turns.who(file, reason));
     return { isOpen };
   }
   // `done`: false: the file is not open here (any more). An agent of the person's own can ask this alone
   async function write({ path: file, unified_diff: difference }) {
     const { isOpen } = before.has(file) ? { isOpen: files.isEdited(file) } : await begin({ path: file });
     if (!isOpen) return { done: false };
-    const { note } = await circuit.cursor.quietly(() => files.edit(file, difference));
+    const { note } = await circuit.cursor.quietly(() => files.edit(file, difference)).catch(async (e) => { await circuit.history.end(file); throw e; });
+    if (note) await circuit.history.end(file, { isLate: true }); // (the person saves it)
     return { done: true, note: note || (await news(file)) };
   }
 

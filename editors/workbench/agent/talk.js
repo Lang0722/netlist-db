@@ -3,14 +3,19 @@
 // each other goes through here: so the plugin knows what the agent does, and can put in a message.
 //
 //     media/page.js ⇄ circuit-agent pty ⇄ agenttui ⇄ circuit-agent relay ⇄ terminal ⇄ agentOf ⇄ the agent
+//
+// What the agent says of its edits is shown in another way than agenttui would do it (edits.js). All else goes on as it is.
 const { spawn } = require("child_process");
 const fs = require("fs");
 const net = require("net");
+const { editsOf } = require("./edits");
 const { eachLine, parse, send, listen } = require("./lines");
 
 const QUESTIONS = { exec_approval_request: (m) => m.call_id, apply_patch_approval_request: (m) => m.call_id, elicitation_request: (m) => `${m.server_name}\t${m.request_id}`, selection_request: (m) => `choice\t${m.id}` };
 const ANSWERS = { exec_approval: (m) => m.call_id, patch_approval: (m) => m.call_id, resolve_elicitation: (m) => `${m.server_name}\t${m.request_id}`, selection_response: (m) => `choice\t${m.id}` };
 const keyOf = (m) => (QUESTIONS[m.type] ? QUESTIONS[m.type](m) : undefined); // what a question and its answer have in common
+const SAID = { user_input: (m) => String(m.text || ""), slash_command: (m) => `/${m.name} ${m.args || ""}`.trim() }; // what the person types for the agent
+const isEnd = ({ type }) => type === "task_complete" || type === "turn_aborted";
 const END = 4000; // ms that a program has to end by itself
 const TAKES = 400; // ms that agenttui needs at most until a key has done something
 
@@ -24,9 +29,10 @@ function end(child) {
 
 // `command`: the agent, with its environment `env`.
 //
-// `tell` has: line(text), all that the agent says, as it says it; event(message, helper) of the agent, or of one of its helpers;
-// asks(message, waiting) and answered(key, message, waiting) when the person has to decide, with how many questions wait then;
-// busy(isBusy); given(shown) when a message of the plugin goes to the agent, and waits(count) for those that do not yet; over(why) at the end.
+// `tell` has: line(text, message, helper, told), all that the agent says, as it says it; event(message, helper) of the agent, or of one of its helpers;
+// asks(message, waiting) and answered(key, message, waiting) when the person has to decide, with how many questions wait then; busy(isBusy). (`told`: what
+// `asks` or `busy(false)` has answered to this line, a promise: the window has something to say to it.) said(text): the person has said this to the agent.
+// given(shown) when a message of the plugin goes to it, and waits(count) for those that do not yet; over(why) at the end.
 function agentOf({ command, cwd, env, tell }) {
   let isOver = false, isBusy = false, isReady = false, session = "", lost = "", late;
   let echoes = []; // the last messages of the plugin. (Some agents say again what the person has said, and agenttui has it)
@@ -47,30 +53,32 @@ function agentOf({ command, cwd, env, tell }) {
   eachLine(agent.stdout, (line) => {
     const { msg, session_id: other, thread_id: helper = "" } = parse(line), m = msg || {};
     if (isOver || (!helper && isEcho(m))) return;
-    tell.line(line);
-    hear(m, helper, other);
+    if (other && session && other !== session && m.type !== "session_configured") return void tell.line(line); // (another conversation that goes on behind this one: nothing of it is told)
+    const isFirst = isEnd(m) || keyOf(m) !== undefined, told = isFirst ? hear(m, helper) : undefined; // (the line may wait for what the window has to say to it)
+    tell.line(line, m, helper, told);
+    if (!isFirst) hear(m, helper);
   });
 
-  // An agent can have helpers with turns of their own (`thread_id`). It can also have other conversations that go on behind this
-  // one (`session_id`): nothing of them is told
-  function hear(m, helper, other) {
-    if (other && session && other !== session && m.type !== "session_configured") return;
-    const isEnd = m.type === "task_complete" || m.type === "turn_aborted", key = keyOf(m);
+  // An agent can have helpers with turns of their own (`thread_id`). The answer is what the window has to say to this
+  function hear(m, helper) {
+    const key = keyOf(m);
+    let told;
     if (key !== undefined) {
       const isOwn = !isBusy && m.type === "selection_request"; // (it comes without a turn: /model)
       open.set(key, { helper, isOwn });
-      if (!isOwn) tell.asks(m, waiting());
+      if (!isOwn) told = tell.asks(m, waiting());
     } else if (m.type === "session_configured") {
       session = m.session_id || "";
       isReady = true;
       echoes = []; // (what comes now rebuilds the page)
       forget();
       busy(false);
-    } else if (isEnd || m.type === "thread_closed") {
-      forget(isEnd ? helper : m.thread_id);
-      if (isEnd && !helper) busy(false);
+    } else if (isEnd(m) || m.type === "thread_closed") {
+      forget(isEnd(m) ? helper : m.thread_id);
+      if (isEnd(m) && !helper) told = busy(false);
     } else if (m.type === "task_started" && !helper) busy(true);
     tell.event(m, helper);
+    return told;
   }
   // The questions of a turn that has ended are over. Without `helper`: all of them
   function forget(helper) {
@@ -87,10 +95,12 @@ function agentOf({ command, cwd, env, tell }) {
   }
   function busy(is) {
     clearTimeout(late);
-    if (is !== isBusy) tell.busy((isBusy = is));
+    const told = is === isBusy ? undefined : tell.busy((isBusy = is));
     if (!is) setTimeout(next, 50); // (what was typed meanwhile goes first)
+    return told;
   }
   function give({ shown, sent }) {
+    tell.said(shown);
     tell.given(shown);
     send(agent.stdin, { type: "user_input", text: sent });
     echoes = [...echoes, sent.trim()].slice(-5);
@@ -121,6 +131,7 @@ function agentOf({ command, cwd, env, tell }) {
     send(line) {
       const m = parse(line), key = ANSWERS[m.type] && ANSWERS[m.type](m);
       if (key !== undefined && open.has(key)) answered(key, m);
+      if (!m.thread_id && SAID[m.type]) tell.said(SAID[m.type](m));
       send(agent.stdin, line);
     },
     // A message to the agent as if it was typed: it waits for the end of a turn. `sent`: what the agent gets, if it is not what is shown
@@ -145,9 +156,9 @@ function agentOf({ command, cwd, env, tell }) {
 
 // The agent, and agenttui that draws its conversation. `tools`: the programs `{ agent, page }`. `size`: that of the terminal, its columns and
 // lines. `socket`: a file that the two meet at. `agentEnv`: the environment of the agent. `earlier`: a list of the saved conversations comes
-// first, or the one with this id. `tell` has what agentOf has but for `line` and `given`, and out(text) for the terminal
-function terminal({ tools, socket, command, cwd, env, agentEnv, size, earlier, tell }) {
-  let page, link, agent, server, isOver = false, said = "";
+// first, or the one with this id. `names`: those of files (edits.js). `tell` has what agentOf has but for `line` and `given`, and out(text) for the terminal
+function terminal({ tools, socket, command, cwd, env, agentEnv, size, earlier, names, tell }) {
+  let page, link, agent, server, edits, isOver = false, said = "";
   const early = []; // messages, until the agent is there
 
   function begin(one) {
@@ -155,11 +166,13 @@ function terminal({ tools, socket, command, cwd, env, agentEnv, size, earlier, t
     link = one;
     link.on("error", () => {});
     link.on("close", () => agent.dispose()); // (agenttui has ended)
-    const message = (type, message) => send(link, { id: "", msg: { type, message } });
+    edits = editsOf({ pass: (line) => send(link, line), names });
+    const message = (type, message) => edits.line(JSON.stringify({ id: "", msg: { type, message } }), { type });
     agent = agentOf({
       command, cwd, env: agentEnv, tell: {
-        ...tell, line: (line) => send(link, line), given: (shown) => message("user_message", shown), // (it draws only what was typed there)
-        over(why) {
+        ...tell, line: edits.line, given: (shown) => message("user_message", shown), // (it draws only what was typed there)
+        async over(why) {
+          await edits.settled();
           if (isOver || link.destroyed) return;
           message("error", `The agent has ended${why ? `: ${why}` : "."}`);
           link.end(); // (and so agenttui ends)
@@ -205,6 +218,7 @@ function terminal({ tools, socket, command, cwd, env, agentEnv, size, earlier, t
     // The answer to a question about a change, with the key that agenttui has for it. Tells whether it is answered then: another question
     // would take the key for its own answer, so it is not typed, and what else can be in front there takes it, too
     async decide(key, isWanted) {
+      if (edits) await edits.settled(); // (it has the question now)
       if (!agent || !agent.waitsFor(key)) return false;
       type(isWanted ? "y" : "n");
       await new Promise((done) => setTimeout(done, TAKES));
@@ -216,6 +230,7 @@ function terminal({ tools, socket, command, cwd, env, agentEnv, size, earlier, t
     },
     say: (...all) => (agent ? agent.say(...all) : void early.push(all)),
     stop: () => agent && agent.stop(),
+    settled: async () => edits && edits.settled(), // it shows all that the agent has said until now
     choose: (model) => agent && agent.choose(model),
     get isBusy() { return Boolean(agent && agent.isBusy); },
     get isFree() { return Boolean(agent && agent.isFree); },

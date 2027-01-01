@@ -1,8 +1,9 @@
 // An agent beside the circuit: it explains the netlist that is open, and writes in it. This file only puts its parts together:
 //
-//     conversation.js   the conversation, with the programs behind it (talk.js, harness/)
+//     conversation.js   the conversation, with the programs behind it (talk.js, harness/), and what the terminal shows of its edits (edits.js, change.js)
+//     turns.js          what it does for one question: the history of the netlist has each change with that, and shows all of them in one go
 //     view.js           the page in the window: a terminal (media/page.js) that has the conversation (screen.js)
-//     answers.js        what the agent asks this window: about the circuit (tools.js), and to write a file (files.js)
+//     answers.js        what the agent asks this window: about the circuit (tools.js, changes.js), and to write a file (files.js)
 //     about.js          what the model is told of the circuit, and the commands with a slash
 //     places.js         which element, net or level a name means that it gives
 //     proposed.js       a change that it proposes: in the drawing, and in the text (texts.js, change.js), until the person has said yes or no
@@ -28,14 +29,15 @@ const { setupOf } = require("./setup");
 const { suggestOf } = require("./suggest");
 const { textsOf } = require("./texts");
 const { toolsOf } = require("./tools");
+const { turnsOf } = require("./turns");
 const { viewOf } = require("./view");
 
 async function activate(context) {
   const { exports: circuit } = vscode.extensions.getExtension("netlist-db.circuit");
-  const files = filesOf(circuit), tools = toolsOf(circuit, files.folder), names = namesOf(circuit, tools), texts = textsOf({ circuit, files }), proposed = proposedOf({ circuit, files, texts });
+  const files = filesOf(circuit), tools = toolsOf(circuit, files.folder), names = namesOf(circuit, tools), texts = textsOf({ circuit, files }), proposed = proposedOf({ circuit, files, texts }), turns = turnsOf({ circuit, files });
   const view = viewOf({ circuit, media: vscode.Uri.joinPath(context.extensionUri, "media") }), setup = setupOf({ context, files, view }), suggest = suggestOf({ circuit, setup });
-  const isServed = answerAt(setup.socket, answersOf({ circuit, files, proposed, tools, view })).then((one) => context.subscriptions.push(one), (e) => warn(`The agent cannot ask about the circuit: ${e.message}`));
-  const conversation = conversationOf({ files, names, proposed, setup, view, isServed }), links = linksOf({ circuit, files, names, view });
+  const isServed = answerAt(setup.socket, answersOf({ circuit, files, proposed, tools, turns, view })).then((one) => context.subscriptions.push(one), (e) => warn(`The agent cannot ask about the circuit: ${e.message}`));
+  const conversation = conversationOf({ files, names, proposed, setup, turns, view, isServed }), links = linksOf({ circuit, files, names, view });
 
   // What runs goes on with other settings. `model`: with this one, that the person has just chosen
   async function renew(model) {

@@ -23,6 +23,10 @@ eachLine(process.stdin, (line) => {
       say("apply_patch_approval_request", { call_id: "c1", changes: { [name]: { type: "update", unified_diff: `--- a\n+++ b\n@@ -${line} +${line} @@\n-${was}\n+${now}\n` } }, reason: "to see it" });
       return twice && say("exec_approval_request", { call_id: "c2", command: ["true"] });
     }
+    if (op.text.startsWith("tell ")) { // these, one after the other: `[[type, what], …]`
+      for (const [type, what] of JSON.parse(op.text.slice(5))) say(type, what);
+      return say("task_complete");
+    }
     if (op.text === "wait") return;
     if (op.text === "choose") return say("selection_request", { id: "q1", title: "Which corner?", items: [{ name: "tt" }, { name: "ss" }] });
     if (op.text === "helpers") { // one asks, another one is done, and so is the turn of another conversation
