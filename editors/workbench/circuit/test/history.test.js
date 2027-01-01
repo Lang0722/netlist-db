@@ -458,6 +458,26 @@ it("the agent writes with commands, breaks the netlist on its way, and changes o
   assert.deepEqual([since(), page.last("changes").since.fault, page.last("changes").changes], [["The other one", ["Spoiled"]], "it is not a text", undefined]);
 });
 
+it("the end of an answer tells what nobody can read, also while that is still being read, and so does the history of a netlist that was only just opened", async (t) => {
+  const { top, at, put, window } = desk(t, { "ldo.sp": LDO, "other.sp": LDO }), [engine, git, asked] = ["engine", "git", "asked"].map((name) => path.join(top, name)), noText = "\x00\x01\x02\x03".repeat(100);
+  put("../engine", `#!/bin/sh\nsleep 0.1\nexec "${ENGINE}" "$@"\n`);
+  put("../git", `#!/bin/sh\necho "$@" >> "${asked}"\nGIT_EXEC_PATH="${path.isAbsolute(GIT) ? path.dirname(GIT) : ""}" "${GIT}" "$@"\nis=$?\nsleep 0.05\nexit $is\n`);
+  for (const one of [engine, git]) fs.chmodSync(one, 0o755);
+  const { w, page, history, versions } = await window({ settings: { "circuit.engine": engine, "circuit.git": git } });
+  const over = history.turn({ turn: "1" }), end = history.command({ text: "python3 change.py", turn: "1" });
+  put("ldo.sp", noText);
+  end();
+  await new Promise((done) => setTimeout(done, 50)); // (now it is being read)
+  const { fault, texts } = await over();
+  assert.deepEqual([fault, Object.keys(texts)], ["it is not a text", [at("ldo.sp")]]);
+  fs.writeFileSync(asked, "");
+  await w.circuit.open(at("other.sp"));
+  await until(() => /write-tree/.test(fs.readFileSync(asked, "utf8")), "the first version of the other one"); // (it has the text now, and is not done yet)
+  put("other.sp", noText);
+  assert.equal(await w.circuit.read(), "it is not a text");
+  assert.deepEqual([page.last("history").file, versions().map(({ isBroken }) => isBroken)], [at("other.sp"), [true, false]]);
+});
+
 it("what another program changes in a row is shown in one go, too", async (t) => {
   const { at, write, window } = desk(t), ago = (hours) => { const time = new Date(Date.now() - hours * 3600000); fs.utimesSync(at("ldo.sp"), time, time); };
   ago(5);

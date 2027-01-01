@@ -11,6 +11,8 @@ const { ENDINGS, isListing, stampOf, stampsOf, startOf, watcher, whyNot } = requ
 const QUICK = 400; // ms that a netlist takes to be read: then what is different in it comes with the drawing, and not after it
 
 function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, recent, proposals, simulation, history, comparison, ahead, lens }) {
+  let failing; // the last time that nobody could read it: a promise, until the history has that
+
   async function openNetlist(file, at = "") {
     if (!file) {
       const [picked] = (await vscode.window.showOpenDialog({ title: "Open a Netlist", openLabel: "Open", defaultUri: now.deck && vscode.Uri.file(path.dirname(now.deck)), filters: { "All files": ["*"], Netlists: ENDINGS } })) || [];
@@ -44,7 +46,7 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
     if (why) {
       now.coming = undefined;
       next.dispose();
-      return failed(file, again, ...why);
+      return (failing = failed(file, again, ...why));
     }
     if (!again) await editors.hide(); // of the netlist that was open
     if (next !== now.coming) return;
@@ -100,6 +102,8 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
     const what = `${name} was not ${again ? "read again" : "opened"}`;
     if (again) {
       now.unread = why;
+      await isFollowed(); // (the history can still be at the version before this one)
+      if (now.unread !== why) return undefined;
       const { by } = (await history.broken(why).catch(() => {})) || {};
       if (by === "agent" && comparison.isAtWork) return undefined; // (it hears of that, and has not done yet)
       if (now.unread !== why) return undefined; // (it was read meanwhile)
@@ -152,6 +156,7 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
   async function settled() {
     await upToDate();
     await isFollowed();
+    await failing;
   }
   // (the version that the netlist is compared with can change as well)
   const watched = () => [...now.files, ...(now.other ? [now.other] : [])];
