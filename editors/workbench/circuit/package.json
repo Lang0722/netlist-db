@@ -158,7 +158,9 @@
       { "command": "circuit.find", "key": "ctrl+f", "mac": "cmd+f", "when": "activeWebviewPanelId == 'circuit.schematic'" },
       { "command": "circuit.up", "key": "ctrl+e", "mac": "cmd+e", "when": "activeWebviewPanelId == 'circuit.schematic'" },
       { "command": "circuit.back", "key": "alt+left", "when": "activeWebviewPanelId == 'circuit.schematic'" },
-      { "command": "circuit.forward", "key": "alt+right", "when": "activeWebviewPanelId == 'circuit.schematic'" }
+      { "command": "circuit.forward", "key": "alt+right", "when": "activeWebviewPanelId == 'circuit.schematic'" },
+      { "command": "circuit.nextChange", "key": "f7", "when": "activeWebviewPanelId == 'circuit.schematic'" },
+      { "command": "circuit.previousChange", "key": "shift+f7", "when": "activeWebviewPanelId == 'circuit.schematic'" }
     ],
     "configuration": {
       "title": "Circuit",

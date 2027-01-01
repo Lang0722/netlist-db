@@ -24,9 +24,14 @@ const BROKEN = "The netlist cannot be read";
 
 const user = (() => { try { return os.userInfo().username; } catch { return "somebody"; } })(); // (a number that the computer has no name for)
 const NAMES = { agent: "The agent", hand: user, back: user, virtuoso: "Virtuoso", program: "Another program", first: "Circuit Workbench" };
+// How a version is called in a sentence. And the one at the place `k` of them `all`, with all that has happened since then, the newest first
+const nameOf = ({ name, time }) => (name ? `“${name}”` : `the version of ${Words.moment(time)}`);
+const sinceOf = (all, k, more) => ({ ...Object.fromEntries(["id", "time", "by", "title", "name"].map((key) => [key, all[k][key]])), steps: stepsOf(all.slice(0, k)), ...more });
+const stepsOf = (all) => all.map(({ id, time, by, title, text, asked, turn }) => ({ id, time, by, title, text, asked, turn }));
 const isBroken = ({ words }) => Boolean(words && words[0].startsWith(BROKEN)), isIn = (folder, file) => !path.relative(folder, file).startsWith("..");
 
-function historyOf({ context, now, tool, kept, view }) {
+// `elsewhere`: the agent has changed this netlist, which is not open
+function historyOf({ context, now, tool, kept, view, elsewhere }) {
   const setting = (name) => vscode.workspace.getConfiguration("circuit").get(name);
   const own = context.asAbsolutePath("bin/git"), versions = new Versions(setting("git") || (fs.existsSync(own) ? own : "git"), setting("historyFolder") || path.join(context.globalStorageUri.fsPath, "history"));
 
@@ -36,7 +41,7 @@ function historyOf({ context, now, tool, kept, view }) {
   let most = MANY, sending = 0;
   const writing = new Map(); // the files that the agent writes just now: file => who, and why, `from` when. `isLate`: they are written when the person saves them
   const written = new Map(); // who has written a file: file => `{ stamp: which state of it, who }`
-  const commands = []; // the last ones of the agent: `{ text, turn, asked, from, to }`
+  const commands = []; // the last ones of the agent: `{ title, text, turn, asked, from, to }`
   const isOn = () => setting("history") !== false;
 
   // ------------------------------------------------------------------------------- what is kept
@@ -74,7 +79,7 @@ function historyOf({ context, now, tool, kept, view }) {
     const last = Math.min(Date.now(), Math.max(...times.map((time) => time ?? Date.now()))), known = (await Promise.all(changed.map((file, k) => knownFor(file, times[k])))).find(Boolean);
     const command = commands.findLast(({ from, to }) => last >= from - NEAR && last <= to + NEAR), isJoined = !isFirst && added.length === changed.length;
     const who = known || (isFirst ? { by: "first" } : isJoined ? { ...before, text: "", title: `${Words.names(added.map((file) => path.basename(file)), 3)} ${added.length > 1 ? "are parts" : "is a part"} of it now` }
-      : made && before && made !== before.made ? { by: "virtuoso" } : command ? { by: "agent", title: "With a command", text: command.text, turn: command.turn, asked: command.asked } : { by: "program" });
+      : made && before && made !== before.made ? { by: "virtuoso" } : command ? { by: "agent", title: "With a command", ...command } : { by: "program" });
     const { by, title = TITLES[isFirst && by === "hand" ? "first" : by], text = "", turn, asked } = who;
     return { by, name: NAMES[by], title, text: [text, isLater && !isFirst && "It was not open here at that time."].filter(Boolean).join("\n\n"), turn, asked, made, time: before && last < before.time ? Date.now() : last };
   }
@@ -145,11 +150,16 @@ function historyOf({ context, now, tool, kept, view }) {
 
   // ------------------------------------------------------------------------------ for the page
 
-  // The versions of the netlist, the newest first. `isBroken`: nobody could read the netlist as it was then
-  const list = async (many) => (open && open.deck === now.deck ? (await open.repository.list(open.files, { most: many })).map((one) => ({ ...one, isBroken: isBroken(one) })) : []);
+  // The versions of the netlist, the newest first. `isBroken`: nobody could read the netlist as it was then. (There are none when Git does not find them any
+  // more, as when somebody has deleted them: the drawing does not wait for that)
+  async function list(many) {
+    if (!open || open.deck !== now.deck) return [];
+    const all = await open.repository.list(open.files, { most: many }).catch(({ message }) => { fault = message; return []; });
+    return all.map((one) => ({ ...one, isBroken: isBroken(one) }));
+  }
   async function send() {
-    const turn = ++sending, all = await list(most + 1).catch(() => []), { place } = (all.length && open && open.repository) || {};
-    if (turn === sending) view.tell({ type: "history", isOff: !isOn(), fault, versions: all.slice(0, most), isMore: all.length > most, ...(place && { place, shortPlace: short(place) }) }); // (or another one is on its way)
+    const turn = ++sending, all = await list(most + 1), { place } = (all.length && open && open.repository) || {};
+    if (turn === sending) view.tell({ type: "history", file: now.deck, isOff: !isOn(), fault, versions: all.slice(0, most), isMore: all.length > most, ...(place && { place, shortPlace: short(place) }) }); // (or another one is on its way)
   }
   // What has happened to one element of a cell: `[{ version, row }]`, the newest first. It can have had other names
   async function ofElement(cell, element) {
@@ -221,14 +231,16 @@ function historyOf({ context, now, tool, kept, view }) {
       isSeen = is;
       fill();
     },
-    // It was changed, and nobody can read it now
+    // It was changed, and nobody can read it now. The answer is that version
     async broken(why) {
       const told = open && open.deck === now.deck && (await record(open));
-      if (!told) return;
+      if (!told) return undefined;
       Object.assign(open, told);
-      if (!told.before || told.version.words) return;
-      await told.repository.note(told.version.id, [`${BROKEN}: ${why}`], {});
-      await send();
+      if (told.before && !told.version.words) {
+        await told.repository.note(told.version.id, [`${BROKEN}: ${why}`], {});
+        await send();
+      }
+      return told.version;
     },
 
     // ---- who writes here
@@ -260,11 +272,11 @@ function historyOf({ context, now, tool, kept, view }) {
       const one = writing.get(file);
       if (!one) return;
       if (isLate) return void (one.isLate = true);
-      const of = one.of || (await netlistWith(file)); // (it can be a new one)
-      if (of) await record(of);
+      const of = one.of || (await netlistWith(file)), told = of && (await record(of)); // (it can be a new one)
+      if (told && told.isNew && told.before && of.deck !== now.deck) elsewhere(of.deck);
       done(file);
     },
-    // A command of the agent is at work: what is different in a file then is from it. `about`: `{ text, turn, asked }`. The answer ends it
+    // A command of the agent is at work: what is different in a file then is from it. `about`: `{ title, text, turn, asked }`. The answer ends it
     command(about) {
       const one = { ...about, from: Date.now(), to: Infinity };
       commands.push(one);
@@ -274,4 +286,4 @@ function historyOf({ context, now, tool, kept, view }) {
   };
 }
 
-module.exports = { historyOf };
+module.exports = { historyOf, nameOf, sinceOf, stepsOf };

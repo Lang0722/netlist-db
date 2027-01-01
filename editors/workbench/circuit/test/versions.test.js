@@ -140,6 +140,16 @@ it("many versions of a large netlist take little room, and all are there", async
   assert.deepEqual([String(await all.text(ids[0], deck)) === text(0), String(await all.text(ids[6], deck)) === text(6)], [true, true]);
 });
 
+it("the sum of several versions that belong together stands with the last of them, and its own words stay", async (t) => {
+  const { put, of, git } = desk(t), all = await of("a.sp"), version = async (text, title) => { const deck = put("a.sp", text); return [deck, (await add(all, [deck], { by: "agent", title })).version.id]; };
+  const [[deck], [, second], [, third]] = [await version("1\n", "one"), await version("2\n", "two"), await version("3\n", "three")];
+  await all.together(third, 2, ["R1 1 → 3 kΩ", "new C1"]);
+  await all.note(third, ["R1 2 → 3 kΩ"], {});
+  await all.note(second, ["R1 1 → 2 kΩ"], {});
+  assert.deepEqual((await all.list([deck])).map(({ title, words, together }) => [title, words, together]), [["three", ["R1 2 → 3 kΩ"], ["R1 1 → 3 kΩ", "new C1"]], ["two", ["R1 1 → 2 kΩ"], undefined], ["one", undefined, undefined]]);
+  assert.match(git(all.place, "log", "-1", "--notes=commits", "--notes=together"), /R1 2 → 3 kΩ\n[^]*Together with the version before it:\n\s+R1 1 → 3 kΩ\n\s+new C1/);
+});
+
 test("without the program git", async (t) => {
   const { at } = desk(t), all = await new Versions("/nowhere/git", at("history")).of(at("a.sp"));
   fs.mkdirSync(at(""), { recursive: true });

@@ -79,7 +79,7 @@ function activate(context) {
     // simulation.js, comparison.js, proposals.js
     result: undefined, // the operating point that is shown, as the page wants it
     other: undefined, // the file of the version that the netlist is compared with,
-    since: undefined, // or the earlier state of its own: `{ id, time, by, title, name, steps: [what has happened since then], isAsked, isNotice }`
+    since: undefined, // or the earlier state of its own: `{ id, time, by, title, name, steps: [what has happened since then], isAsked, isWork, isNotice, fault }`
     changes: undefined, // what is different
     draft: undefined, // what somebody proposes, or an earlier version, while it is drawn in place of the netlist
     before: undefined, // the netlist `{ file, at }` that a new one has taken the place of
@@ -126,7 +126,7 @@ function activate(context) {
   const STEPS = { // with the versions of the netlist, each one by its `id`
     look: ({ is }) => history.look(is),
     more: () => history.more(),
-    show: ({ id }) => past.show(id),
+    show: ({ id, was }) => past.show(id, was),
     close: () => now.draft && now.draft.past && proposals.end(now.draft.id),
     text: (m) => past.showText(m),
     name: ({ id }) => past.name(id),
@@ -158,7 +158,7 @@ function activate(context) {
   const lists = listsOf({ context, now, view }), recent = recentOf({ context, now, view }), cursor = cursorOf({ context, now, view }), editors = editorsOf({ context, now, view, cursor });
   const drawing = drawingOf({ now, view, lists, moved, renewed: () => places.renewed() });
   const places = placesOf({ context, now, view, cursor, drawing, editors }), lens = lensOf({ context, now, view, lists, places });
-  const history = historyOf({ context, now, tool, kept, view }), proposals = proposalsOf({ context, now, tool, view, lists, drawing, recent, openNetlist });
+  const history = historyOf({ context, now, tool, kept, view, elsewhere: (deck) => comparison.wait(deck) }), proposals = proposalsOf({ context, now, tool, view, lists, drawing, recent, openNetlist });
   const simulation = simulationOf({ context, now, kept, view, lists, drawing, proposals, openFirst, openNetlist });
   const comparison = comparisonOf({ now, view, drawing, proposals, history, openFirst, watch: () => netlist.watch() });
   const past = pastOf({ context, now, view, cursor, editors, history, comparison, proposals }), restore = restoreOf({ now, view, history, readNow: () => netlist.readNow() });
@@ -193,9 +193,13 @@ function activate(context) {
     results: async () => resultsOf(now.deck, [...now.files]), // what simulations have left beside the netlist (results.js)
     library: toolsOf, // `{ Words, Schematic, Devices }`: how the page names things and writes values
     // What has happened to the netlist (history.js). Whoever writes a file says so: `begin(file, { by, title, text, turn, asked })`, and `end(file)` when
-    // it is written. `command({ text, turn, asked })`: one is at work that can write, until the answer is called. `list(most)`: the versions, the newest
-    // first; `ofElement(cell, element)`: those that have changed it
-    history: { begin: history.begin, end: history.end, command: history.command, list: history.list, ofElement: history.ofElement },
+    // it is written. `command({ title, text, turn, asked })`: one is at work that can write, until the answer is called. `turn({ turn })`: the agent begins
+    // with what the person has asked for. All that it changes until the answer is called is shown in one go then (comparison.js), and that answers what is
+    // different. `list(most)`: the versions, the newest first; `ofElement(cell, element)`: those that have changed it
+    history: {
+      begin: history.begin, end: history.end, command: history.command, list: history.list, ofElement: history.ofElement,
+      turn(about) { const done = comparison.begin(about); return () => done(netlist.settled); },
+    },
     open: netlist.open, compare: comparison.compare, showText: editors.show, showLine, columnOfText: editors.column,
     // When the person was last in a page of another plugin: a netlist that is read meanwhile leaves the keyboard there.
     // Infinity: whatever is shown leaves it where it is, until this is called again

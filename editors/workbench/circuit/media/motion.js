@@ -3,6 +3,7 @@
 // only its picture moves: nothing has to wait for it, and the mouse ends it.
 const Motion = (() => {
   const TIME = 300, SHORT = 160, LONG = 1400, EASE = "cubic-bezier(0.3, 0, 0.1, 1)"; // ms
+  const MARKS = ".halo, .badge, .chip, .spot"; // what lies behind or on a part, or beside it
   let moving = [], behind, after; // the animations that run; the sheet of what is gone; what is to be done when it is over
   // A drawing with more parts than this is there at once: it would not move, but jump some times. It gets less when two movements
   // in a row were slow (a busy machine, a remote screen), and more when they are fast
@@ -29,7 +30,7 @@ const Motion = (() => {
   // What the eye sees now of a drawing with this view: `{ world, view, marks, places }`. While it moves, `places` has where its
   // parts are. Nothing moves after this
   function seen(world, view) {
-    const now = { world, view, marks: [...world.querySelectorAll(".halo, .badge")] };
+    const now = { world, view, marks: [...world.querySelectorAll(MARKS)] };
     if (!moving.length) return now;
     const at = (node) => { const { a, e, f } = new DOMMatrix(getComputedStyle(node).transform); return { x: e, y: f, k: a }; };
     now.places = new Map([...world.querySelectorAll(".part[data-name]")].filter((node) => node.getAnimations().length).map((node) => { const { x, y } = at(node); return [node.dataset.name, [x, y]]; }));
@@ -94,7 +95,7 @@ const Motion = (() => {
   // What lies behind or on a part goes with it. The answer: those that are gone
   function marks(was, now, shifts) {
     const keyOf = (node) => `${node.dataset.on} ${node.getAttribute("class")}`, left = was.marks.filter((node) => !now.world.contains(node));
-    for (const node of now.world.querySelectorAll(".halo, .badge")) {
+    for (const node of now.world.querySelectorAll(MARKS)) {
       if (was.marks.includes(node)) continue;
       const one = take(left, (old) => keyOf(old) === keyOf(node)), by = shifts.get(node.dataset.on) || (one && less(placeOf(one), placeOf(node)));
       if (!one) run(node, [{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], TIME * 1.6);

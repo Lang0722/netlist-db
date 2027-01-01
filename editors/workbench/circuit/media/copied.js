@@ -142,19 +142,24 @@ function drawingOf(copy, level) {
   return drawing;
 }
 
-// The room that it takes. A frame around all of it is not counted: one looks at what is in it
-function boxOf({ parts, supplies, ports, marks, wires, labels, notes, figures }, measure) {
-  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-  const add = ([a, b, c, d]) => { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, c); y1 = Math.max(y1, d); }, moved = ([a, b, c, d], { x, y }) => [a + x, b + y, c + x, d + y];
-  const symbol = (one, all) => { add([one.x, one.y, one.x + one.width, one.y + one.height]); for (const text of all) if (text.text) add(moved(roomOf(text.text, text, measure), one)); };
+// Where all stands that is in it, as in symbols.js. A frame around all of it is not counted: one looks at what is in it
+const around = (rooms) => { let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]; for (const [x, y, u, v] of rooms) { x0 = Math.min(x0, x, u); y0 = Math.min(y0, y, v); x1 = Math.max(x1, x, u); y1 = Math.max(y1, y, v); } return [x0, y0, x1, y1]; };
+function roomsOf({ parts, supplies, ports, marks, wires, labels, notes }, measure) {
+  const things = [], symbol = (one, all) => {
+    things.push([one.x, one.y, one.x + one.width, one.y + one.height]);
+    for (const text of all) if (text.text) { const [x, y, u, v] = roomOf(text.text, text, measure); things.push([x + one.x, y + one.y, u + one.x, v + one.y]); }
+  };
   for (const one of [...parts, ...supplies]) symbol(one, one.texts);
   for (const one of ports) symbol(one, [one.says]);
-  for (const { pieces } of wires) for (const [x, y, u, v] of pieces) add([Math.min(x, u), Math.min(y, v), Math.max(x, u), Math.max(y, v)]);
-  for (const one of labels) add(roomOf(one.text, one, measure));
-  const isAround = (one) => x0 <= x1 && one.x <= x0 && one.y <= y0 && one.x + one.width >= x1 && one.y + one.height >= y1;
+  for (const one of labels) things.push(roomOf(one.text, one, measure));
+  const pieces = wires.flatMap((one) => one.pieces), [x0, y0, x1, y1] = around([...things, ...pieces]), isAround = (one) => x0 <= x1 && one.x <= x0 && one.y <= y0 && one.x + one.width >= x1 && one.y + one.height >= y1;
   for (const one of marks) if (!isAround(one)) symbol(one, one.texts);
-  for (const one of notes) add(roomOf(one.text, one, measure));
-  for (const { d } of figures) add(sidesOf([...d.matchAll(/([ML])([-\d.]+) ([-\d.]+)/g)].map(([, , x, y]) => [+x, +y])));
+  for (const one of notes) things.push(roomOf(one.text, one, measure));
+  return { things, wires: pieces };
+}
+function boxOf(drawing, measure) {
+  const { things, wires } = roomsOf(drawing, measure), figures = drawing.figures.flatMap(({ d }) => [...d.matchAll(/([ML])([-\d.]+) ([-\d.]+)/g)].map(([, , x, y]) => [+x, +y, +x, +y]));
+  let [x0, y0, x1, y1] = around([...things, ...wires, ...figures]);
   if (x0 > x1) [x0, y0, x1, y1] = [0, 0, 0, 0];
   return { x: x0 - 8, y: y0 - 8, width: x1 - x0 + 16, height: y1 - y0 + 16 };
 }
@@ -269,5 +274,5 @@ const css = `
 .copied .near.port path:not(.pins) { stroke: var(--lit); }
 `;
 
-return { drawingOf, draw, isFor, doubtsOf, css };
+return { drawingOf, draw, roomsOf, isFor, doubtsOf, css };
 })();

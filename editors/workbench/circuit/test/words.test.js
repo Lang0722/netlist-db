@@ -46,3 +46,10 @@ test("what is different in a netlist, a line for each place", () => {
   assert.deepEqual(Words.summary(changes, 3), [...all.slice(0, 2), "… and 16 more"]);
   assert.deepEqual(Words.summary({ cells: [], new: [], gone: [], params: [], lines: [] }), ["The circuit is the same"]);
 });
+
+test("when something has happened, as one says it on that day", () => {
+  const now = new Date(2027, 0, 5, 15, 0), at = (...when) => new Date(...when).getTime();
+  assert.equal(Words.clock(at(2027, 0, 5, 9, 5)), "09:05");
+  assert.deepEqual([at(2027, 0, 5, 0, 1), at(2027, 0, 4, 23, 59), at(2027, 0, 2, 12), at(2026, 11, 24, 12)].map((time) => Words.day(time, now)), ["today", "yesterday", "2 Jan", "24 Dec 2026"]);
+  assert.deepEqual([at(2027, 0, 5, 9, 5), at(2027, 0, 4, 23, 59)].map((time) => Words.moment(time, now)), ["09:05", "yesterday at 23:59"]);
+});

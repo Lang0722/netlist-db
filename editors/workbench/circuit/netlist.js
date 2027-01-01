@@ -60,7 +60,7 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
     simulation.watch();
     vscode.workspace.textDocuments.filter((d) => now.files.has(d.uri.fsPath)).forEach(asNetlist);
     now.home = homeOf(top);
-    const follow = () => history.read(next).then((told) => comparison.follow(told)).finally(() => (next.isFollowed = true)), isQuick = again && next.took < QUICK;
+    const follow = () => history.read(next).then((told) => comparison.follow(told)).catch(console.error).finally(() => (next.isFollowed = true)), isQuick = again && next.took < QUICK;
     if (isQuick) await follow();
     if (next !== now.engine) return;
     lists.begin(top);
@@ -89,7 +89,7 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
     });
   }
 
-  function failed(file, again, why, more = "") {
+  async function failed(file, again, why, more = "") {
     const name = path.basename(file);
     if (!now.engine) { // the start page says it
       now.fault = `${name} was not opened: ${why}`;
@@ -98,7 +98,9 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
     const what = `${name} was not ${again ? "read again" : "opened"}`;
     if (again) {
       now.unread = why;
-      history.broken(why);
+      const { by } = (await history.broken(why).catch(() => {})) || {};
+      if (by === "agent" && comparison.isAtWork) return undefined; // (it hears of that, and has not done yet)
+      if (now.unread !== why) return undefined; // (it was read meanwhile)
     }
     view.tell({ type: "say", text: what });
     // (without a button VS Code would cut a long text)
@@ -134,8 +136,14 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
   // The same, and waits for it. Answers why it cannot be read
   async function readNow() {
     if (!now.coming || !(await isRead())) await readAgain();
-    while (now.coming || (now.engine && !now.engine.isFollowed)) await new Promise((done) => setTimeout(done, 50)); // (somebody else has asked for it as well; and what is different in it belongs to it)
+    await isFollowed();
     return now.unread;
+  }
+  const isFollowed = async () => { while (now.coming || (now.engine && !now.engine.isFollowed)) await new Promise((done) => setTimeout(done, 50)); }; // (somebody else can have asked for it as well; and what is different in it belongs to it)
+  // All that was written until now is read, and the history has it
+  async function settled() {
+    if (now.engine && !(await isRead())) await readAgain();
+    await isFollowed();
   }
   // (the version that the netlist is compared with can change as well)
   const watched = () => [...now.files, ...(now.other ? [now.other] : [])];
@@ -154,7 +162,7 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
   context.subscriptions.push({ dispose: end },
     vscode.workspace.onDidSaveTextDocument((document) => now.files.has(document.uri.fsPath) && readAgain()));
   return {
-    open: openNetlist, read, readAgain, readNow, failed, addFile, watch,
+    open: openNetlist, read, readAgain, readNow, settled, failed, addFile, watch,
     leaveFile: (one) => kept.keepMore(now.deck, kept.moreOf(now.deck).filter((file) => file !== one)).then(readAgain),
   };
 }

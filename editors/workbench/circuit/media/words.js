@@ -160,8 +160,11 @@ function difference(kind, [name, was, now]) {
 function changes(one) {
   const isPart = one.kind !== "block";
   return [...(one.was && one.was.toLowerCase() !== one.element.toLowerCase() ? [["Name", one.was, one.element]] : []), ...(one.of ? [[isPart ? "Model" : "Cell", ...one.of]] : []), ...(one.values || []).map((value) => difference(one.kind, value)),
-    ...(one.pins || []).map(([name, was, now, isNow]) => [isPart ? pin(one.kind, name) : `Pin ${name}`, isNow ? `${was} (now ${isNow})` : was, now])];
+    ...(one.pins || []).map(([name, was, now, isNow]) => [isPart ? pin(one.kind, name) : `Pin ${name}:`, isNow ? `${was} (now ${isNow})` : was, now])];
 }
+
+// It has only another name, or other values of the layout: that is no other circuit
+const isSmall = (one) => one.is === "renamed" || Boolean(one.layout && !one.of && !one.values && !one.pins);
 
 // The same as short as a designer writes it, beside a symbol or in one line: ["W", "50", "60 µm"], ["Gate", "pd_n", "pdb"]
 const LETTERS = (name, words) => (/^m(ulti?)?$/.test(name) ? "M" : name === "nfin" || name.length < 3 ? name.toUpperCase() : words), COUNTED = /^(-?[\d.]+(?:e[-+]?\d+)?) (\S+)$/i;
@@ -313,6 +316,6 @@ function kinds(all) {
   for (const name of all) counts.set(kind(name), (counts.get(kind(name)) || 0) + 1);
   return [...counts].map(([words, n]) => some(n, words, /[s)]$/.test(words) ? words : undefined)).join(", ");
 }
-return { kind, kinds, tag, pin, amount, number, valuesOf, values, parameters, isLayout, brief, about, changes, steps, stepWords, summary, waveChange, match, point, points, volts, amperes, analysis, measure, corner, whole, some, names, used, short, start, when, clock, day, moment };
+return { kind, kinds, tag, pin, amount, number, valuesOf, values, parameters, isLayout, brief, about, changes, isSmall, steps, stepWords, summary, waveChange, match, point, points, volts, amperes, analysis, measure, corner, whole, some, names, used, short, start, when, clock, day, moment };
 })();
 if (typeof module !== "undefined") module.exports = Words;

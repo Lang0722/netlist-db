@@ -10,7 +10,8 @@
 //                           `other-folders`. The address of the author says who it was: `agent@workbench`, `hand@workbench`, …
 //     refs/tags/…           those that the person has given a name
 //     refs/notes/commits    what each one changes in the circuit, in words: `git log` shows that, too
-//     refs/notes/changes    the same as the engine has told it
+//     refs/notes/together   of several that belong together: what all of them change, with the last one
+//     refs/notes/changes    the same as `commits`, as the engine has told it
 const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
@@ -24,6 +25,7 @@ const LOOSE = 200 * 1024, MANY = 2000; // kB and number of what is packed one by
 // What the person has set for Git is for other repositories. A large netlist is not to take the memory or the processors of the computer
 const SET = ["core.fsync=committed", "core.quotePath=false", "gc.auto=0", "pack.threads=1", "pack.windowMemory=300m", "safe.directory=*"].flatMap((one) => ["-c", one]);
 const FIELDS = { Asked: "asked", Turn: "turn", Made: "made" }; // the last lines of a commit, and what they are in a version
+const TOGETHER = /^Together with the .*version.* before it:$/m; // what follows is not of this version alone
 const wait = (ms) => new Promise((done) => setTimeout(done, ms)), linesOf = (data) => data.toString().split("\n").filter(Boolean);
 const oneLine = (text) => String(text).replace(/\s+/g, " ").trim(), plain = (text) => String(text).replace(/[\0-\x08\x0b-\x1f\x7f]/g, "").trim();
 
@@ -72,6 +74,7 @@ class Repository {
     await run("symbolic-ref", "HEAD", MAIN);
     await writeFile(path.join(own, "description"), `The netlists in ${this.folder}, as the Circuit Workbench has seen them\n`);
     await rename(own, this.place).catch(() => rm(own, { recursive: true, force: true })); // (another window was faster)
+    for (const one of [this.seen, this.trees, this.told]) one.clear(); // (somebody can have deleted the one that was there)
   }
 
   // --------------------------------------------------------------------------- files and texts
@@ -108,6 +111,18 @@ class Repository {
   // The files that a version has changed, and what is different in one of them between two versions, as Git writes it
   async changedIn(id) { return (await this.git(["diff-tree", "--no-commit-id", "--root", "-r", "-z", "--name-only", id])).toString().split("\0").filter(Boolean).map((name) => this.fileOf(name)); }
   difference(was, id, file) { return this.git(["diff-tree", "-p", was, id, "--", this.nameOf(file)]); }
+  // The same for all of these files that are different, as agents tell of a change: `{ file: { type, content | unified_diff } }`. Of more than `most` letters
+  // it has only the type
+  async changesSince(was, id, files, most) {
+    const [then, now] = [await this.treeOf(was), await this.treeOf(id)], told = {};
+    for (const file of files) {
+      const name = this.nameOf(file), [had, has] = [then.get(name), now.get(name)], of = has ? id : was;
+      if (had === has) continue;
+      const isSame = had && has, isLong = !isSame && (await this.size(of, file)) > most, text = isLong ? "" : String(isSame ? await this.difference(was, id, file) : await this.text(of, file)); // (its first lines name the file)
+      told[file] = { type: isSame ? "update" : has ? "add" : "delete", ...(!isLong && text.length <= most && (isSame ? { unified_diff: text.slice(text.indexOf("\n@@") + 1) } : { content: text })) };
+    }
+    return told;
+  }
   // Which files are different in a version and on the disk. `files`: those of the netlist. Of others, those that are not as in the newest version: it
   // can have had them then
   async differences(id, files) {
@@ -171,15 +186,16 @@ class Repository {
     }
   }
   // The versions that are different in these files, the newest first: `{ id, time, by, title, text, asked, turn, made, words: [what is different in
-  // the circuit], name }`. `words` is undefined when nobody has compared it
+  // the circuit], together: [the same of it and all before it that belong to it], name }`. `words` is undefined when nobody has compared it
   async list(files, { most = 1e9, skip = 0 } = {}) {
     if (!(await this.head())) return [];
     const input = [MAIN, "--", ...files.map((file) => this.nameOf(file))].join("\n") + "\n";
-    const [said, names] = await Promise.all([this.git(["log", "-z", `--max-count=${most}`, `--skip=${skip}`, "--notes=commits", "--format=%H%x1f%at%x1f%ae%x1f%B%x1f%N", "--stdin"], { input }), this.names()]);
+    const [said, names] = await Promise.all([this.git(["log", "-z", `--max-count=${most}`, `--skip=${skip}`, "--notes=commits", "--notes=together", "--format=%H%x1f%at%x1f%ae%x1f%B%x1f%N", "--stdin"], { input }), this.names()]);
     return said.toString().split("\0").filter(Boolean).map((one) => {
       const [id, time, address, message, note] = one.split(END), parts = message.trim().split("\n\n"), last = parts.at(-1).split("\n").map((line) => /^(\w+): (.*)$/.exec(line)), more = {};
       if (parts.length > 1 && last.every((found) => found && FIELDS[found[1]])) for (const [, field, value] of (parts.pop(), last)) more[FIELDS[field]] = value;
-      return { id, time: time * 1000, by: address.split("@")[0], title: parts[0], text: parts.slice(1).join("\n\n"), ...more, words: note.trim() ? note.trim().split("\n") : undefined, name: names.get(id) };
+      const [words, together] = note.split(TOGETHER).map((text) => (text.trim() ? text.trim().split("\n") : undefined));
+      return { id, time: time * 1000, by: address.split("@")[0], title: parts[0], text: parts.slice(1).join("\n\n"), ...more, words, ...(together && { together }), name: names.get(id) };
     });
   }
   // What is different in it from the one before: in words, and as the engine has told it
@@ -188,6 +204,8 @@ class Repository {
       for (const [ref, input] of [["changes", JSON.stringify(changes)], ["commits", words.join("\n")]]) await this.git(["notes", `--ref=${ref}`, "add", "-f", "-F", "-", id], { input, env: whoOf("workbench") });
     });
   }
+  // What this version and the ones before it change, `count` in all, in words
+  together(id, count, words) { return this.inTurn(() => this.git(["notes", "--ref=together", "add", "-f", "-F", "-", id], { input: `Together with the ${count > 2 ? `${count - 1} versions` : "version"} before it:\n${words.join("\n")}`, env: whoOf("workbench") })); }
   // What the engine has told of all versions: their id => its answer
   async allChanges() {
     const rows = linesOf(await this.git(["notes", "--ref=changes", "list"])).map((line) => line.split(" ")), open = rows.filter(([note, id]) => (this.told.get(id) || {}).note !== note);
