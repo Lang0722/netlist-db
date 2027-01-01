@@ -122,6 +122,13 @@ DeviceKind black_box(string_view model, const Device& device) {
     return kind;
 }
 
+// `n_vdd_m3_s`: what Calibre calls the piece of the net `vdd` at the source of `m3`
+bool is_piece(string_view name) {
+    const size_t last = name.rfind('_');
+    return is_at(name, 0, "n_") && std::count(name.begin(), name.end(), '_') >= 3 &&
+           is_one_of(name.substr(last + 1), {"d", "g", "s", "b", "c", "e", "n", "p", "pos", "neg"});
+}
+
 // The type of the card of a transistor; without a card the name tells it
 char type_of(const Circuit& circuit, const Device& device) {
     if (device.model == kNoId) return 0;
@@ -214,7 +221,8 @@ string_view terminal_name(const DeviceKind& kind, size_t place) {
 }
 
 char supply_type(string_view net) {
-    const string name = ascii_lower(net);
+    string name = ascii_lower(net);
+    if (is_piece(name)) name = name.substr(2, name.rfind('_') - 2);
     const bool is_ground = has_any(name, {"gnd", "vss", "vee"});
     if (is_ground == has_any(name, {"vdd", "vcc", "vpwr", "vpp", "vbat", "pwr"})) return 0;
     // `vdd_ok`, `en_vddio`, `vdd18_sel<2>`: a signal about a supply

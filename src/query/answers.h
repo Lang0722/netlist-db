@@ -655,7 +655,9 @@ struct NetPart {
     std::string name; // of many lines that no few ranges name, the first one
     std::string kind;  // of a device; empty for an instance
     std::string model; // or the subckt
-    std::string pin;   // `vdd`; `s, b` for more than one
+    // `vdd`; `s, b` or `a[{0..7}]` for more than one. None for the subckt that an extraction has
+    // for the wires of the net: its pins are pieces of it
+    std::string pin;
     std::uint64_t pins = 0; // of devices, in each one of the row
     std::string range;     // empty for one line, and for many that `name` is the first of
     std::size_t count = 1; // the lines that are in the row

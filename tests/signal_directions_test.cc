@@ -106,6 +106,53 @@ TEST(SignalDirections, TheSecondLatchDoesNotWriteTheFirst) {
     }
 }
 
+// In a divider by two the two latches write each other, one while the clock is low and the other
+// while it is high. Also where nothing tells that the two clocks are never on together
+TEST(SignalDirections, ADividerByTwo) {
+    TempFolder folder;
+    for (const string& clock : {string("xi ck cn inv\n"), string("vcn cn 0 1\n")}) {
+        const Net net = load_lines(folder, "half" + std::to_string(clock.size()),
+                                   "xt1 s m cn ck tg\nx1 m mb inv\nxk1 mb m ck cn tinv\n"
+                                   "xt2 mb s ck cn tg\nx2 s q inv\nxk2 q s cn ck tinv\n"
+                                   "xo q out inv\nvck ck 0 0\n" +
+                                       clock);
+        EXPECT_EQ(inputs(net, "", "m"), (Texts{"ck", "cn", "s"})) << clock;
+        EXPECT_EQ(inputs(net, "", "s"), (Texts{"ck", "cn", "mb"})) << clock;
+    }
+}
+
+// Flat registers in a row, as after the layout. Whether a latch writes the next one depends on what
+// writes it, back to the first one. In a ring there is no first one.
+TEST(SignalDirections, ARowAndARingOfRegisters) {
+    TempFolder folder;
+    const auto registers = [](size_t count, const string& first) {
+        string lines = "vck ck 0 0\nxi ck cn inv\n", d = first;
+        for (size_t k = 0; k < count; ++k) {
+            const string n = std::to_string(k);
+            lines += "xa" + n + " " + d + " m" + n + " cn ck tg\nxb" + n + " m" + n + " mb" + n +
+                     " inv\nxc" + n + " mb" + n + " m" + n + " ck cn tinv\n";
+            d = "q" + n;
+            lines += "xd" + n + " mb" + n + " s" + n + " ck cn tg\nxe" + n + " s" + n + " " + d +
+                     " inv\nxf" + n + " " + d + " s" + n + " cn ck tinv\n";
+        }
+        return lines;
+    };
+    const Net row = load_lines(folder, "row", registers(1000, "d") + "vd d 0 1\n");
+    EXPECT_EQ(inputs(row, "", "m0"), (Texts{"ck", "cn", "d"}));
+    EXPECT_EQ(inputs(row, "", "m999"), (Texts{"ck", "cn", "q998"}));
+    EXPECT_EQ(inputs(row, "", "q999"), (Texts{"ck", "cn", "mb999"}));
+    const SignalTraceInfo clock = ahead(row, "", "ck");
+    EXPECT_EQ(clock.all_steps, 4001u); // `cn`, and 2,000 latches by each of the two clocks
+    EXPECT_FALSE(clock.truncated);
+
+    const Net ring = load_lines(folder, "ring", registers(10, "q9"));
+    for (const string n : {"0", "1", "9"}) {
+        const string before = n == "0" ? "9" : std::to_string(std::stoi(n) - 1);
+        EXPECT_EQ(inputs(ring, "", "m" + n), (Texts{"ck", "cn", "q" + before}));
+        EXPECT_EQ(inputs(ring, "", "s" + n), (Texts{"ck", "cn", "mb" + n}));
+    }
+}
+
 // ------------------------------------------------------------ memory cells, pass transistors
 
 TEST(SignalDirections, ABitAndItsBitLines) {

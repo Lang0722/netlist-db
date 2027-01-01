@@ -149,3 +149,53 @@ TEST(QueryNetNames, TheNamesInThePieces) {
     EXPECT_EQ(back(net, "x1", "net5").net, "x1.net5");
     EXPECT_EQ(back(net, "x1", "z").net, "x1.z");
 }
+
+// The name of a supply is in those of its pieces too: then a gate can be on one of them, and the
+// cell can have a supply of its own.
+TEST(QueryNetNames, TheSuppliesInThePieces) {
+    TempFolder folder;
+    const auto star = [](const string& name, int pins) { // of wires, around a node in the middle
+        string nodes, lines;
+        for (int k = 1; k <= pins; ++k) {
+            nodes += " " + std::to_string(k);
+            lines += "r" + std::to_string(k) + " " + std::to_string(k) + " 99 " +
+                     std::to_string(k) + ".2345\n";
+        }
+        return ".subckt PM_reg%" + name + nodes + "\n" + lines + "c1 99 0 1.2345f\n.ends\n";
+    };
+    const Net net = load_lines(folder, "reg",
+                               star("VDDR", 5) + star("VDD", 3) + star("X", 4) +
+                                   ".subckt reg VDD VSS G IN OUT EN\n"
+                                   "mMP N_VDDR_MP_d G N_VDD_MP_s VDD pch w=100u l=0.1u\n"
+                                   "mM1 N_X_M1_d IN VSS VSS nch w=1u l=0.1u\n"
+                                   "mM2 N_X_M2_d IN N_VDDR_M2_s N_VDDR_M2_b pch w=2u l=0.1u\n"
+                                   "mM3 OUT N_X_M3_g VSS VSS nch w=1u l=0.1u\n"
+                                   "mM4 OUT N_X_M4_g N_VDDR_M4_s N_VDDR_M4_b pch w=2u l=0.1u\n"
+                                   "mM5 EN N_VDD_M5_g ENI VSS nch w=1u l=0.1u\n"
+                                   "mM6 Q ENI VSS VSS nch w=1u l=0.1u\n"
+                                   "mM7 Q ENI VDD VDD pch w=1u l=0.1u\n"
+                                   "x_PM_reg%VDDR N_VDDR_MP_d N_VDDR_M2_s N_VDDR_M2_b "
+                                   "N_VDDR_M4_s N_VDDR_M4_b PM_reg%VDDR\n"
+                                   "x_PM_reg%VDD N_VDD_MP_s VDD N_VDD_M5_g PM_reg%VDD\n"
+                                   "x_PM_reg%X N_X_M1_d N_X_M2_d N_X_M3_g N_X_M4_g PM_reg%X\n"
+                                   ".ends\n"
+                                   "vg g 0 0.5\nvin in 0 1\nven en 0 1\n"
+                                   "x1 vdd 0 g in out en reg\n");
+    EXPECT_EQ(texts_of(level_of(net, "x1").lines.items),
+              (Texts{"mmp mosfet pch: pins d=vddr, g=g, s=vdd, b=vdd",
+                     "mm1 mosfet nch: pins d=x, g=in, s=vss, b=vss",
+                     "mm2 mosfet pch: pins d=x, g=in, s=vddr, b=vddr",
+                     "mm3 mosfet nch: pins d=out, g=x, s=vss, b=vss",
+                     "mm4 mosfet pch: pins d=out, g=x, s=vddr, b=vddr",
+                     "mm5 mosfet nch: pins d=en, g=vdd, s=eni, b=vss",
+                     "mm6 mosfet nch: pins d=q, g=eni, s=vss, b=vss",
+                     "mm7 mosfet pch: pins d=q, g=eni, s=vdd, b=vdd"}));
+    // (what makes a supply is no step by itself, so the trace goes into it)
+    const SignalTraceInfo trace = back(net, "", "out");
+    EXPECT_EQ(steps(trace), (Texts{"1 out < x1 transistors(mm3.g=x1.x) inverts",
+                                   "2 x1.x < x1 transistors(mm1.g=in) inverts"}));
+    EXPECT_EQ(trace.supplies, (Texts{"x1.vddr"}));
+    EXPECT_EQ(steps(back(net, "x1", "vddr")),
+              (Texts{"1 x1.vddr < x1 pass transistor(mmp.s=vdd, mmp.g=g)"}));
+    EXPECT_EQ(ends(ahead(net, "", "g")), (Texts{"supply 1: x1.vddr"}));
+}

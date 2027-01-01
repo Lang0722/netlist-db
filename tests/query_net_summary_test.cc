@@ -81,8 +81,9 @@ TEST(QueryNetSummary, ASupplyByDeviceCellAndBlock) {
     EXPECT_TRUE(lane.has_outside);
     EXPECT_EQ(lane.outside, 179u);
     EXPECT_EQ(lane.level, "xl0");
-    EXPECT_EQ(parts(lane), (Texts{"xl0.xf{i} ff vdd 16 for i=0..3", "xl0.xn{i} nd2 vdd 4 for i=0..3",
-                                  "xl0.xb1 inv vdd 2", "xl0.xb2 inv vdd 2"}));
+    EXPECT_EQ(parts(lane),
+              (Texts{"xl0.xf{i} ff vdd 16 for i=0..3", "xl0.xn{i} nd2 vdd 4 for i=0..3",
+                     "xl0.xb1 inv vdd 2", "xl0.xb2 inv vdd 2"}));
 }
 
 TEST(QueryNetSummary, ASignalWithWhatDrivesIt) {
@@ -124,7 +125,8 @@ TEST(QueryNetSummary, AsManyPinsAsTheDevicesHave) {
                      "x1 n n m two m=2\nx2 n k n two\nx3 m k vdd two\nd1 n 0 dio\n"
                      "q1 n m 0 npn\nxu n m nosuch\n"));
     // in each block the pins in it and those outside are all
-    for (const char* scope : {"xl0", "xl1", "xram", "xldo", "xl0.xf2", "xl1.xf2.xt2", "xram.xc1_2"}) {
+    for (const char* scope :
+         {"xl0", "xl1", "xram", "xldo", "xl0.xf2", "xl1.xf2.xt2", "xram.xc1_2"}) {
         for (const char* name : {"vdd", "0"}) {
             const NetSummary all = summary_of(chip, "", name);
             const NetSummary part = summary_of(chip, scope, name);
@@ -146,8 +148,8 @@ TEST(QueryNetSummary, TheNamesAndTheWiresOfANet) {
     const NetSummary ground = summary_of(net, "", "vss");
     EXPECT_EQ(ground.net, "0");
     EXPECT_EQ(ground.names, (Texts{"vss"}));
-    EXPECT_EQ(ground.caveats[0], "`vss` is one net with `0`: a wire joins them (a source of 0 V, or "
-                                 "a resistor of an extraction)");
+    EXPECT_EQ(ground.caveats[0], "`vss` is one net with `0`: a wire joins them (a source of 0 V, "
+                                 "or a resistor of an extraction)");
     const NetSummary wired = summary_of(net, "x2", "n#3");
     EXPECT_EQ(wired.net, "x2.n");
     EXPECT_EQ(wired.names, (Texts{"x2.n#{1..4}"}));

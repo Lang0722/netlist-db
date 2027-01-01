@@ -1,6 +1,7 @@
 #include "signal/feeds.h"
 
 #include <algorithm>
+#include <tuple>
 #include <utility>
 
 #include "signal/net_list.h"
@@ -35,12 +36,13 @@ bool Feeds::gives(const Stage::Pass& pass, Net net, bool in_loop) {
     Reached first;
     first.net = pass.to;
     first.from = net;
+    first.gates = pass.gates;
     first.by_load = is_load(net, pass.gates);
     for (const Gate& gate : pass.gates) {
         if (excludes(first.on, {gate})) return false;
         add_on({gate}, first.on);
     }
-    return is_fed(std::move(first), in_loop);
+    return is_fed(std::move(first), in_loop, nullptr);
 }
 
 bool Feeds::gives_by_capacitor(Net from, Net net) {
@@ -48,13 +50,14 @@ bool Feeds::gives_by_capacitor(Net from, Net net) {
     first.net = from;
     first.from = net;
     first.by_capacitor = true;
-    return is_fed(std::move(first), false);
+    return is_fed(std::move(first), false, nullptr);
 }
 
 // Whether something drives a net, not counting what comes from the one before it, and along ways
 // that can be on together. A net without a driver where nothing takes the signal on is an input:
-// its driver is not in the netlist, or has another name.
-bool Feeds::is_fed(Reached first, bool in_loop) {
+// its driver is not in the netlist, or has another name. `outlets`: gets the states that may drive
+// it, which the answer then leaves out
+bool Feeds::is_fed(Reached first, bool in_loop, std::vector<Outlet>* outlets) {
     const Net without = first.from;
     std::vector<Net> seen = {without, first.net};
     std::vector<Reached> reached;
@@ -71,7 +74,14 @@ bool Feeds::is_fed(Reached first, bool in_loop) {
         if (!ties.sources.empty() || !ties.unknown.empty()) return true;
         if (states_.has(at.net)) {
             const bool is_own = in_loop && is_in_loop(without, at.net);
-            if (!is_own && is_held(at) && drives_out(at.net, at.from)) return true;
+            if (!is_own && is_held(at)) {
+                Outlet outlet{at.net, at.from, at.gates};
+                if (outlets != nullptr) {
+                    outlets->push_back(std::move(outlet));
+                } else if (drives_out(std::move(outlet))) {
+                    return true;
+                }
+            }
             is_used = true; // it takes the signal in
             continue;
         }
@@ -81,8 +91,11 @@ bool Feeds::is_fed(Reached first, bool in_loop) {
         for (const Stage::Pass& pass : stage_from(at, own).passes) {
             if (in_loop && states_.has(pass.to)) continue;
             if (contains(seen, pass.to) || excludes(at.on, pass.gates)) continue;
-            Reached next{pass.to, at.net, at.by_load && is_load(at.net, pass.gates),
-                         at.by_capacitor, at.on};
+            Reached next = at;
+            next.net = pass.to;
+            next.from = at.net;
+            next.gates = pass.gates;
+            next.by_load = at.by_load && is_load(at.net, pass.gates);
             add_on(pass.gates, next.on);
             add(std::move(next));
         }
@@ -93,7 +106,7 @@ bool Feeds::is_fed(Reached first, bool in_loop) {
         for (const PinAt& far : ties.capacitors) {
             const Net to = flat().net_at(far);
             if (flat().supply(to) != 0 || contains(seen, to)) continue;
-            add(Reached{to, at.net, false, true, {}});
+            add(Reached{to, at.net, {}, false, true, {}});
         }
         if (reached.size() == before) return true; // it ends here
     }
@@ -201,23 +214,76 @@ bool Feeds::is_held(const Reached& at) {
     });
 }
 
-// Whether the state that `at` holds can drive `to`, a net beside its loop. Not where the state
-// comes in from there: when nothing else can write it, and it goes out elsewhere.
-bool Feeds::drives_out(Net at, Net to) {
+bool Feeds::Outlet::operator<(const Outlet& other) const {
+    const auto key = [](const Gate& gate) { return std::tie(gate.net, gate.type); };
+    if (state != other.state || to != other.to) {
+        return std::tie(state, to) < std::tie(other.state, other.to);
+    }
+    return std::lexicographical_compare(
+        gates.begin(), gates.end(), other.gates.begin(), other.gates.end(),
+        [&](const Gate& a, const Gate& b) { return key(a) < key(b); });
+}
+
+// Whether a state can drive the net of `asked`. What can write it may be another state, and so on
+// through a chain of registers, as far as one that something else writes. In a ring of them each is
+// written by the one before it. So the answer is no only where it is no for all that are found.
+bool Feeds::drives_out(Outlet asked) {
+    struct Opened {
+        Answer* answer = nullptr;
+        std::vector<Outlet> writers; // those not looked at
+    };
+    std::vector<Opened> opened; // each of them writes the one before it
+    bool is_found = false;
+    const auto look_at = [&](Outlet outlet) {
+        const auto [at, is_new] = outlets_.try_emplace(std::move(outlet), Answer::Open);
+        if (!is_new) {
+            is_found = at->second != Answer::No; // (an open one: a ring)
+            return;
+        }
+        opened.push_back(Opened{&at->second, {}});
+        is_found = drives_alone(at->first, opened.back().writers);
+    };
+    look_at(std::move(asked));
+    while (!is_found && !opened.empty()) {
+        Opened& last = opened.back();
+        if (last.writers.empty()) {
+            *last.answer = Answer::No;
+            opened.pop_back();
+            continue;
+        }
+        Outlet next = std::move(last.writers.back());
+        last.writers.pop_back();
+        look_at(std::move(next));
+    }
+    for (const Opened& one : opened) *one.answer = Answer::Yes;
+    return is_found;
+}
+
+// The same without the other states that may write this one: `writers` gets them. A state does not
+// drive a net that it comes in from: when nothing else can write it, and it goes out elsewhere.
+// Transistors to the same net, or to the other side of the same latch, that are never on together
+// with these are another way in: in a divider by two a latch writes one that writes it later.
+bool Feeds::drives_alone(const Outlet& asked, std::vector<Outlet>& writers) {
+    LevelSet on;
+    add_on(asked.gates, on);
+    const auto is_way_of_it = [&](const Stage::Pass& pass) {
+        const bool is_to_it =
+            pass.to == asked.to || (states_.has(asked.to) && is_in_loop(pass.to, asked.to));
+        return is_to_it && !excludes(on, pass.gates);
+    };
     bool goes_out = false;
     std::uint8_t written = 0;
-    for (const StateTable::Member& member : states_.loop_of(at)) {
+    for (const StateTable::Member& member : states_.loop_of(asked.state)) {
         if (flat().leads_outside(member.net)) return true;
         for (const Stage::Pass& pass : stages_.of(member.net).passes) {
-            const bool is_this =
-                pass.to == to || (states_.has(to) && is_in_loop(pass.to, to));
-            if (is_this || is_in_loop(pass.to, at)) continue;
+            if (is_in_loop(pass.to, asked.state) || is_way_of_it(pass)) continue;
             Reached next;
             next.net = pass.to;
             next.from = member.net;
+            next.gates = pass.gates;
             next.by_load = is_load(member.net, pass.gates);
             add_on(pass.gates, next.on);
-            if (is_fed(std::move(next), true)) return true;
+            if (is_fed(std::move(next), true, &writers)) return true;
             goes_out = true;
         }
         written |= written_by_gates(member);

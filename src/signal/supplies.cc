@@ -120,6 +120,7 @@ void SupplyTable::add_maker(const PinAt& pin, Makers& makers) {
         makers.sources.push_back(pin);
         return;
     }
+    if (pass.to == flat.net_at(pin)) return; // (two ports that are one net outside)
     if (kind.does == Does::Switch) {
         const PinAt gate{pin.place, pin.line, kind.gate};
         const Net net = flat.net_at(gate);

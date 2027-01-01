@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <vector>
 
 #include "signal/levels.h"
@@ -37,13 +38,24 @@ class Feeds {
     struct Reached {
         Net net = 0;
         Net from = 0;
+        std::vector<Gate> gates; // of those between the two
         // All the way through resistors, or transistors that have their gate on the net before them
         bool by_load = false;
         bool by_capacitor = false;
         LevelSet on; // while the transistors on the way are on
     };
 
-    bool is_fed(Reached first, bool in_loop);
+    // A state, and a net beside its loop that it may drive through these transistors
+    struct Outlet {
+        Net state = 0;
+        Net to = 0;
+        std::vector<Gate> gates;
+
+        bool operator<(const Outlet& other) const;
+    };
+    enum class Answer : std::uint8_t { Open, No, Yes };
+
+    bool is_fed(Reached first, bool in_loop, std::vector<Outlet>* outlets);
     bool is_load(Net from, const std::vector<Gate>& gates);
     bool is_driven(const Reached& at, bool in_loop);
     const Stage& stage_from(const Reached& at, Stage& own);
@@ -52,7 +64,8 @@ class Feeds {
 
     bool is_in_loop(Net net, Net of) { return states_.has(net) && states_.is_one_loop(net, of); }
     bool is_held(const Reached& at);
-    bool drives_out(Net at, Net to);
+    bool drives_out(Outlet asked);
+    bool drives_alone(const Outlet& asked, std::vector<Outlet>& writers);
     std::uint8_t written_by_gates(const StateTable::Member& member);
     bool is_read_outside(Net net);
     bool leads_outside_of(Net net, Net loop);
@@ -66,6 +79,7 @@ class Feeds {
     StageTable& stages_;
     StateTable& states_;
     LevelTable& levels_;
+    std::map<Outlet, Answer> outlets_; // what `drives_out` found
 };
 
 } // namespace spice::signal

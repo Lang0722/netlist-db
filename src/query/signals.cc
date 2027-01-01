@@ -361,7 +361,8 @@ string SignalQuestion::outer_name(Place at, NodeId node) {
     const signal::CellTables& tables = signals_.tables();
     const size_t shared = tables.shared();
     for (;;) {
-        if (tables.wires(flat_.cell_id(at)).has_pieces) node = tables.net_of(flat_.cell_id(at), node);
+        const CellId id = flat_.cell_id(at);
+        if (tables.wires(id).has_pieces) node = tables.net_of(id, node);
         if (at == 0 || node < shared || node >= shared + flat_.cell(at).ports) break;
         const Place above = flat_.above(at);
         node = flat_.cell(above).calls[flat_.call(at)].nodes[node - shared];
