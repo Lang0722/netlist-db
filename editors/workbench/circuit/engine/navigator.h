@@ -94,7 +94,7 @@ class Navigator {
     // how many of them it joins (`mine`), how many other elements of the level (`others`), and the first `most` of those (`names`).
     // `way`: its direction, if a cell had these elements alone and the net were a pin of it
     std::string around(std::string_view path, std::size_t most, const std::vector<std::string>& names);
-    std::string cells() const;
+    std::string cells() const; // each one once; `file`: it is in an included one
     std::string ports() const; // of each cell, in their order, with the defaults of its parameters
     std::string files() const; // all that were read
     // What is on the net `name` of a level, in it, above it and below it: at most `most` pins of a kind

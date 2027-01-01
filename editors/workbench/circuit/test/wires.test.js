@@ -70,3 +70,30 @@ for (const [labelsFollow, isRepeated] of [[true, true], [false, true], [true, fa
   assert.ok(done > 150, `${done} changes`);
   for (const why of refused) assert.match(why, /^(it is a (pin|wire) of a bus|it lies directly on .+|there is no room for a wire at .+|the wires of .+ are in the way)$/);
 });
+
+// A place is found with squares, in which everything is once. So whatever has changed in the meantime, that has to be all that is there
+test("what is near a place, and where there is room, also after changes", () => {
+  let seed = 11, found = 0;
+  const chance = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor((seed / 2147483648) * n); }, on = (span) => 10 * (chance(2 * span) - span), at = () => [on(400), on(400)];
+  const isOver = ([[a, b], [c, d]], [[x, y], [u, v]]) => a < u && c > x && b < v && d > y, wider = ([[a, b], [c, d]], by) => [[a - by, b - by], [c + by, d + by]], boxOf = (points) => [0, 1].map((end) => [0, 1].map((k) => Math[end ? "max" : "min"](...points.map((one) => one[k]))));
+  const moved = (box, [x, y]) => box.map(([a, b]) => [a + x, b + y]), fresh = () => { const points = [at()]; for (let k = 0; k <= chance(3); k++) points.push(k % 2 ? [on(400), points[k][1]] : [points[k][0], on(400)]); return points; };
+  for (let round = 0; round < 40; round++) {
+    const parts = Array.from({ length: 1 + chance(80) }, (_, k) => { const place = at(); return [`M${k}`, "tech", "nch", "symbol", place, "R0", 1, moved(NEW.box, place), moved(NEW.body, place), NEW.pins.map(([pin, , box]) => [pin, `n${chance(30)}`, moved(box, place)])]; });
+    const wires = Array.from({ length: chance(90) }, () => [fresh(), `n${chance(30)}`, false]), labels = wires.map(([[place], net], k) => [net, place, "lowerLeft", chance(2) ? "R0" : "R90", 0.0625, k]), ports = [["in", "in", 1, moved([[-4, -4], [4, 4]], at())]];
+    const sheet = new Sheet({ unit: 160, parts, wires, labels, ports, isFixed: true });
+    for (let k = 0; k < 8; k++) {
+      // all that is known by its box, with and without the squares
+      const box = boxOf([at(), at()].map(([x, y], n) => (n || chance(4) ? [x, y] : [x / 9, y / 9]))), far = chance(300), isHere = (one) => isOver(wider(box, far), wider(one, 1)), { parts: some, wires: lines, pins, labels: texts } = sheet.near(box, far), set = (all) => new Set(all);
+      assert.deepEqual(set(some), set(sheet.parts.filter((one) => isHere(boxOf([...one.box, ...one.body])))));
+      assert.deepEqual(set(lines), set(sheet.wires.filter(({ points }) => points.slice(1).some((end, n) => isHere(boxOf([points[n], end]))))));
+      assert.deepEqual([set(pins), set(texts)], [set(sheet.pins().filter(({ boxes }) => boxes.some(isHere))), set(sheet.labels.filter((one) => isHere(sheet.covers(one.text, one))))]);
+      found += some.length + lines.length;
+      // one more, and some of them less
+      const beside = sheet.parts[chance(sheet.parts.length)], before = [...sheet.parts], lined = sheet.wires.flatMap(({ points }) => points.slice(1).map((end, n) => boxOf([points[n], end]))), part = sheet.put(`NEW${k}`, NEW, { D: "a", G: "a_long_name", S: "b", B: "b" }, beside);
+      assert.ok(!before.some((one) => isOver(part.box, boxOf([...one.box, ...one.body]))) && !lined.some((one) => isOver(part.box, wider(one, 1))), `${part.at}`);
+      for (const pin of part.pins) try { sheet.stub(pin, pin.net); } catch (e) { if (!(e instanceof Refusal)) throw e; }
+      if (chance(3) === 0 && sheet.wires.length) sheet.cut(sheet.wires[chance(sheet.wires.length)]);
+    }
+  }
+  assert.ok(found > 2000, `${found}`);
+});

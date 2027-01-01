@@ -37,7 +37,7 @@ test("numbers are written as in a netlist", () => {
 test("each tool says which of its arguments are files, and whether it writes one", () => {
   const { tools } = toolsOf({ state: () => undefined }, () => "/"), read = (...files) => ({ files, writes: [], readOnly: true });
   assert.deepEqual(Object.fromEntries(tools.map(({ name, files, writes, readOnly }) => [name.replace("circuit_", ""), { files, writes, readOnly }])), {
-    overview: read(), level: read(), net: read(), find: read(), devices: read(), checks: read(), text: read(), compare: read("file"), save_cell: { files: [], writes: ["file"], readOnly: false }, show: read(), open: read("file"),
+    overview: read(), level: read(), net: read(), find: read(), devices: read(), checks: read(), text: read(), compare: read("file"), history: read(), save_cell: { files: [], writes: ["file"], readOnly: false }, show: read(), open: read("file"),
   });
   for (const { name, schema, files, writes } of tools) for (const [key, { description }] of Object.entries(schema.properties)) assert.equal(/\bfile\b/i.test(key), [...files, ...writes].includes(key), `${name}: ${key} (${description})`);
 });
@@ -241,6 +241,46 @@ test("a block with very many pins: its line alone is longer than an answer", { s
   const all = await say("level", { path: "" });
   assert.match(all, /\n5 x1 bus0=net_bus0 bus1=net_bus1 [^\n]*\n… cut here: ask for a smaller part\.$/);
   assert.ok(all.length > 30000 && all.length < 30100, `${all.length} letters`);
+});
+
+test("the history of the netlist, as the circuit plugin tells it", { skip }, async (t) => {
+  const { say, refuse, circuit, tools } = await open(t, EXAMPLE), ids = ["aaaa1111", "aaaa2222", "bbbb3333", "cccc4444"].map((id) => id.padEnd(40, "0")), time = new Date(2020, 2, 3, 14, 5).getTime(), asked = [];
+  const all = [
+    { id: ids[0], time, by: "back", title: "Took back: M1 is wider", words: ["inv: M1 W 2 → 1 µm"] },
+    { id: ids[1], time, by: "agent", title: "M1 is wider", text: "It was\ntoo weak.", turn: "t1", asked: "Make it\nfaster", words: Array.from({ length: 9 }, (_, k) => `c${k}: M1 W 1 → 2 µm`) },
+    { id: ids[2], time, by: "virtuoso", title: "New netlist from Virtuoso", name: "Tape-out" },
+    { id: ids[3], time, by: "first", title: "First version here" }];
+  assert.match(await say("history"), /^No version of this netlist is kept/);
+  assert.match(await refuse("compare"), /circuit_history has them/);
+  circuit.history = {
+    list: async (most) => all.slice(0, most), ofElement: async (cell, element) => (cell === "ldo" && element === "R1" ? [{ version: all[0], row: { element: "R1", is: "renamed", was: "R9" } }, { version: all[1], row: { element: "R1", is: "new", about: "a b 1k" } }] : []),
+    textsOf: async (was, id) => { asked.push([was, id]); return { [EXAMPLE]: { type: "update" }, [EXAMPLE.replace("ldo", "new")]: { type: "add", content: "* a\n* b" }, [EXAMPLE.replace("ldo", "old")]: { type: "delete" } }; },
+    changesSince: async () => ({ error: "the text is not there" }),
+  };
+  assert.equal(await say("history"), `The versions of ldo.sp, the newest first, each with what it has changed in the circuit:
+aaaa1111 3 Mar 2020 at 14:05, the person: Took back: M1 is wider\n  inv: M1 W 2 → 1 µm
+aaaa2222 3 Mar 2020 at 14:05, the agent: M1 is wider\n  for “Make it faster”\n  It was too weak.\n  ${[0, 1, 2, 3, 4].map((k) => `c${k}: M1 W 1 → 2 µm`).join("\n  ")}\n  … and 4 more
+bbbb3333 3 Mar 2020 at 14:05 “Tape-out”, New netlist from Virtuoso\n  (nobody has compared it with the one before)
+cccc4444 3 Mar 2020 at 14:05, First version here`);
+  assert.match(await refuse("history", { first: 9 }), /^There are only 4 versions/);
+  const one = await say("history", { version: "AAAA2" });
+  assert.ok(one.includes("c8: M1 W 1 → 2 µm") && one.endsWith("\nldo.sp is different in very many lines\n\nnew.sp is new in it, with 2 lines\n\nold.sp is gone"), one);
+  assert.match(await say("history", { version: "“tape-out”" }), /^bbbb3333 /);
+  assert.match(await say("history", { version: "cccc4444" }), /It is the first one/);
+  assert.deepEqual(asked, [[ids[2], ids[1]], [ids[3], ids[2]]]); // (each from the one before)
+  for (const version of ["aaaa", "a", "none"]) assert.match(await refuse("history", { version }), version === "aaaa" ? /^Several versions begin with aaaa/ : /^No version of this netlist begins with/);
+  assert.equal(await say("history", { name: "XLDO.R1" }), "What has happened to R1 in the cell ldo, the newest first:\naaaa1111 3 Mar 2020 at 14:05, the person: Took back: M1 is wider: R9 is R1 now\naaaa2222 3 Mar 2020 at 14:05, the agent: M1 is wider: it is new, a b 1k");
+  assert.match(await say("history", { name: "XLDO.R2" }), /^Nothing has happened to R2 in the cell ldo/);
+  for (const [name, why] of [["XLDO.gate", /is a net: name a device/], ["error_amp", /is a cell or a level/], ["nix", /Nothing in the netlist/]]) assert.match(await refuse("history", { name }), why);
+  assert.match(await refuse("compare", { version: "tape-out" }), /^The text is not there/);
+  assert.match(await refuse("compare", { version: "tape-out", file: EXAMPLE }), /not both/);
+  // with each message comes what others have changed since the agent has
+  assert.match(await tools.context(), /\nChanged since the agent has changed it last:\n- aaaa1111 3 Mar 2020 at 14:05, the person: Took back: M1 is wider; inv: M1 W 2 → 1 µm$/);
+  all.unshift(...Array.from({ length: 7 }, (_, k) => ({ ...all[0], id: `dddd${k}`, title: "Changed by hand", by: "hand", words: undefined })));
+  const told = await tools.context();
+  assert.ok(told.includes("\nChanged since the agent has changed it last (8 versions, circuit_history has them):\n- dddd0 ") && told.split("\n- ").length === 6, told);
+  circuit.history.list = async () => { throw new Error("the disk is gone"); };
+  assert.ok(!(await tools.context()).includes("Changed since"));
 });
 
 test("another version, and what a change does to the checks", { skip }, async (t) => {

@@ -4,16 +4,17 @@ A program for circuit designers: it shows an HSPICE, SPICE or CDL netlist as a
 schematic, in a drawing of its own or as the designer has drawn it in Virtuoso,
 follows a net through all levels, finds things by name and points at mistakes.
 Beside the drawing is an agent: point at a block or at the whole circuit and ask
-what it does. It also completes or changes the netlist, and you see each change
-before it is made. Underneath is VS Code, cut down to the file editor and the
-plugin system. It runs on CentOS 7 and later (glibc 2.17). A prototype; the name
-is only a working title.
+what it does. It also completes or changes the netlist, and when it is done the
+schematic shows all that is different, in one go. Each change is kept, whoever
+makes it, and Git keeps them. Underneath is VS Code, cut down to the file editor
+and the plugin system. It runs on CentOS 7 and later (glibc 2.17). A prototype;
+the name is only a working title.
 
 | Folder | What it holds |
 |---|---|
 | `cut/` | what is taken out of VS Code 1.89.1: `removed.txt`, the files and folders that go, and `cut.patch`, the edits of the files that stay |
-| `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `virtuoso.il`: what Virtuoso runs to open a schematic, to select in it, to copy how it is drawn, to change it, and to write its netlist. `sync.js`: brings the changes of a netlist into the schematics that it was written from. `test/`: tests of that, with a stand-in for Virtuoso. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
-| `agent/` | the agent plugin. `harness/`: the agent itself, a program in Go that asks the model, runs the tools and keeps the conversations; `vendor/` in it has the source of the modules that it uses. `media/`: its page, a small terminal in which the program of [cli-tui](https://github.com/Lang0722/cli-tui) draws the conversation. `tools.js`: what the agent can ask about the circuit. `proposed.js`: a change that it proposes, in the drawing and in the text, until you have said yes or no. `skills/`: how it does a kind of work, such as to prove in a simulator what it says of a circuit |
+| `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `virtuoso.il`: what Virtuoso runs to open a schematic, to select in it, to copy how it is drawn, to change it, and to write its netlist. `sync.js`: brings the changes of a netlist into the schematics that it was written from. `history.js`: keeps each state of a netlist as a version, with Git (`versions.js`). `test/`: tests of that, with a stand-in for Virtuoso. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
+| `agent/` | the agent plugin. `harness/`: the agent itself, a program in Go that asks the model, runs the tools and keeps the conversations; `vendor/` in it has the source of the modules that it uses. `media/`: its page, a small terminal in which the program of [cli-tui](https://github.com/Lang0722/cli-tui) draws the conversation. `tools.js`: what the agent can ask about the circuit. `edits.js`: what the terminal shows of its edits, a line for each, and all that is different when it is done. `proposed.js`: a change that it asks about, in the drawing and in the text, until you have said yes or no. `skills/`: how it does a kind of work, such as to prove in a simulator what it says of a circuit |
 | `picture-viewer/` | a small plugin that shows a picture in a tab, such as a plot that the agent has made. VS Code's own can also play sound and video, and is out |
 | `make/` | the steps of the build: `patch.js` applies `cut.patch`, `compile.sh` compiles C and C++ for glibc 2.17, `editor.js` compiles VS Code and puts the program together, `glibc.js` fails when a part of it needs more than glibc 2.17. `zig.patch` is a correction of the compiler, which `vendor.sh` applies |
 | `build.sh` | makes the package, without network |
@@ -110,6 +111,8 @@ what can be done with it. `?` explains the symbols and the keys.
 | `Q` | show or hide the panel on the right |
 | `V` | show what is selected in Virtuoso, see below |
 | `C` | draw the schematic as it is in Virtuoso, and in this program's own way again, see below |
+| `N`, `P` | go to the next place that has changed, and to the one before, see below |
+| `X` | show the circuit as it was before the change, and as it is now again |
 | `Esc` | clear the selection, then the net |
 
 The drawing glides from one state to the next, into a block and out of it, to what you looked
@@ -181,13 +184,13 @@ in the two. A click on it lists that, and leads to each place:
 | a pin on another net | has a yellow ring, and the net of the netlist beside it |
 | another value | that of the netlist is drawn, and the tip at the device has the one of the schematic |
 | an element that only the schematic has | is dim and dashed. It can be one that the netlister leaves out |
-| an element that only the netlist has | has no place in this drawing. Press `C` to see it in the other one |
+| an element that only the netlist has | stands in a dotted frame, near to what it is connected with, and its dashed wires have the names of its nets. This program has chosen that place |
 
 A copy is kept on this computer. So the schematic is there at once the next time, without Virtuoso
 as well, and also a level with thousands of devices takes less than a second. When you open a level,
 or come back to this window, Virtuoso is asked whether the schematic is still the same. If it is
-not, you see the new one. This program goes on to draw in its own way what Virtuoso does not have: a
-part of a level (`O`), and a version with other devices or connections than the one there. Virtuoso
+not, you see the new one. Only two things are still drawn in this program's own way: a part of a
+level (`O`), and a comparison in which more than 40 elements of the level are new or gone. Virtuoso
 has to be connected for a new copy, see below; the first time, the program asks before it sends
 anything.
 
@@ -345,12 +348,68 @@ Vgs, Vds, margin to saturation, gm, gm/Id. The tips and the panel have all value
 the table of devices, where the field takes `region=linear`, `margin<50m` or `gm/id>15`. The
 checks list the mirrors and pairs that are not in saturation, and the bulks that conduct.
 
-**Compare two versions.** Circuit → "Compare with Another Version" asks for the other
-netlist. The tab "Changes" lists what is different in the circuit, cell by cell: sizes,
-models, connections, new and missing devices. Other names of devices and nets, another order
-of the lines and other ways to write a number are no difference. In the drawing the changed
-devices have a yellow ground and new ones a green one, and "Before" shows the level as the
-other version has it, with what is gone in red.
+**What has changed, at the symbols.** When the agent is done, when Virtuoso has written a new
+netlist, or when another program has changed it, the drawing shows what is different in the circuit.
+`W 4 → 6 µm` stands beside the transistor, a pin that is on another net has a ring and the names of
+both nets, what is new has a green ground, and a block says how many changes are inside of it. The
+line above the drawing says who it was, when, and why. It stays until you press "OK", also when you
+were away meanwhile. In a schematic that is copied from Virtuoso all stays where the designer has
+put it: what is new gets a free place there, and what is gone is dim. The line in the corner says
+then that the schematic in Virtuoso is without these changes.
+
+| | |
+|---|---|
+| `‹ 1 of 6 ›`, or `N` and `P` | go from one change to the next, also into other cells |
+| "Before" and "Now", or `X` | the level as it was, with what is gone in red, and as it is. Both have the same arrangement, so only what is different moves |
+| the tab "Changes" | lists all of it, cell by cell, and the reasons that the agent gave. A click on one goes there, and the arrow beside it takes only this one back |
+| "Text" | the two texts, side by side |
+| "Take it back", "Take all back" | the netlist is as it was before |
+
+All that the agent changes for one question is shown in one go, however many edits it takes. Until
+it is done, the line only says that it is at work, and counts them. What another program changes
+with pauses of less than ten minutes belongs together, too. What you change by hand you know of: it
+is in the history, but nothing points at it.
+
+**The history.** Each state of the netlist that this program sees is a version by itself, whoever
+made it: the agent, you, Virtuoso, or another program. What has changed while it was not open here
+is seen when you open it again. The button with the clock opens the tab "History". It lists the
+versions, the newest first: who it was, when, why, and what that did to the circuit. All that the
+agent has done for one question is one entry there, and unfolds into its edits.
+
+| | |
+|---|---|
+| a click on a version | draws the circuit as it was then, with what was different from the version before |
+| "Compare with now" | shows what has changed since then |
+| "Go back to it" | the netlist is as it was then. That is a new version, so nothing is lost with it |
+| "Give it a name …" | such as "Tape-out" |
+| "Show the text" | its text beside the one of the version before |
+| "What has happened to it" | the history of one device, in its properties: `W 4 → 6 µm`, when, by whom and why |
+
+[Git](https://git-scm.com) keeps the versions. It comes with the program, as CentOS 7 has an old one
+or none. Each version is a commit: its author is who made the change, its message says why, a note
+to it says what is different in the circuit, and a name is a tag. So all that Git can do works with
+it. The path of the repository is at the end of the tab, with a button to copy it:
+
+```
+git --git-dir PATH log -p                         # who has changed what, when and why
+git --git-dir PATH diff Tape-out main -- ldo.sp   # from the version with this name to now
+git clone PATH                                    # all of it, in a folder of your own
+```
+
+Nothing is written beside your netlists: Virtuoso deletes the folders into which it writes, and a
+repository that you have there stays as it is. Those of this program are in its own folder, one for
+each folder that has netlists. Kept are the netlist, and of the files that it includes those that a
+designer changes: all in its folder, all with cells of the circuit, and small ones that you may
+write. The models of a process are not. A version of a netlist with 115 MB takes a second. Git packs
+them from time to time: eight of that one took 200 MB before, and 24 MB after it.
+
+The setting `circuit.historyFolder` names another place, such as a disk with more room or with a
+backup, `circuit.git` another program git, and `circuit.history` switches all of it off.
+
+**Compare two versions.** Circuit → "Compare with Another Version..." asks for the other netlist,
+and shows what is different in the same way: at the symbols, and in the tab "Changes". Compared is
+the circuit: sizes, models, connections, new and missing devices. Other names of devices and nets,
+another order of the lines and other ways to write a number are no difference.
 
 **The text.** The button "Netlist" shows the text below the drawing. A click in the drawing goes
 to the line, and the cursor on a line selects the element in the drawing. With several devices
@@ -365,7 +424,7 @@ open it, and its text is there 3 seconds after "Netlist", at the line that you h
 text has all that a small one has: tips, suggestions, "Show schematic" above a cell, marks at
 mistakes, and typing is as quick. Only a few seconds later, when all of it is read, the tips say
 everything. The program needs 2.5 GB of memory for the drawing of such a netlist, 4.5 GB with its
-text, 6 GB while you type in it, and 9 GB for some seconds when the agent changes it.
+text, 6 GB while you type in it, and 10 GB for some seconds when the agent changes it.
 
 **The font** of the text, and of the terminal of the agent, is JetBrains Mono. It comes with the
 program, so nothing has to be installed. For another font or size, in both, set
@@ -393,8 +452,9 @@ Circuit → "Show the Agent" opens the agent to the right of the drawing, in a s
 Its page is the one of [cli-tui](https://github.com/Lang0722/cli-tui). Ask there in your own
 words what a block does, why a check stands there, or which transistors are not in
 saturation. The agent does not have to guess from the text: it can ask the program for the
-circuit, with its levels, nets and calculated sizes, for the checks, the operating point, and
-what is different in another version. It has [eleven tools](agent/HANDOVER-cli-tui-backend.md#3-give-it-the-tools-for-the-circuit)
+circuit, with its levels, nets and calculated sizes, for the checks, the operating point, for
+what is different in another version, and for what has happened to the netlist or to one device. It
+has [twelve tools](agent/HANDOVER-cli-tui-backend.md#3-give-it-the-tools-for-the-circuit)
 for that, and each answer is short enough for a model, however large the netlist is.
 
 It also knows what you have selected, so "what is this for?" is a whole question. The line above
@@ -410,7 +470,7 @@ alone, to show what it writes about.
 | `Ctrl+I` in the drawing or in the text | puts the name of what is selected there into the message. So does a right click → "Ask the Agent About This", also in the lists on the left |
 | the mouse on a name in an answer | lights it up in the drawing |
 | a click on it | goes there, at `ldo.sp:67` to the line in the text, and at the name of a file, such as a testbench or a plot, to that. A short name such as `mm1` means the one of the cell that the answer is about: the tip at the name tells where it goes |
-| `y`, `Esc` | make the change that is proposed, or refuse it. After `Esc`, say what it should do instead |
+| `y`, `Esc` | make the change that it asks about, or refuse it. After `Esc`, say what it should do instead |
 
 **It proves what it says.** The netlist is the code, and the simulator is its compiler and its
 test. When you ask what a block does, the agent reads it, and then runs HSPICE, FineSim or
@@ -435,17 +495,49 @@ with a Python of its own. Waves in the format FSDB it can read only through Wave
 You can write on while the agent works: it hears that at its next step. The buttons above the
 terminal begin a new conversation, or open an earlier one.
 
-**You see a change before it is made.** When the agent wants to change the netlist, the drawing
-glides to what the circuit would be: what is different has a yellow ground and what is new a
-green one, "Before" and "After" show it both ways, and what goes away is red in "Before". Below the
-drawing, the new text stands side by side with the old one. What you have selected stays selected.
-Answer in the terminal, or with "Apply" and "Don't apply" above the drawing. Where the operating
-point is shown, its values stay those of the last simulation, and a line says so. What is changed is
-the netlist; "Update Virtuoso …" brings it into the schematic there, see [above](#use).
+**When it is done, you see all that it has changed, in one go.** While the agent works, the drawing
+stays as it is. The line above it counts the changes, and the terminal has a short line for each,
+with the reason. Then the drawing shows what is different from before your question, see
+[above](#use), and the terminal the lines of each file, and what that is in the circuit:
 
-A new netlist is drawn in the same way before it is saved, and opened when the agent is done. A
-testbench for what you have open is only drawn while you are asked for it: then your own netlist is
-back, and the name of the testbench in the answer leads to its text.
+```
+• In the circuit:
+  ldo: CFF C 2 → 3 pF
+  error_amp: MN0 W 4 → 6 µm
+  error_amp: MPD2 Gate pd_n → pdb
+```
+
+What a command of it changes, as `sed` or a script does, counts like its edits. Each of them is a
+version by itself in the history, with its reason and your question. So you can let the agent work
+on its own and look at the result: you can take back one change of it, all of them, or go back to
+any step between.
+
+**What it may do on its own** you choose with `/approvals`, or with the setting `agent.approval`:
+
+| | |
+|---|---|
+| "Only look" | it changes no file and runs no command |
+| "Ask before changes" | it asks before each change and each command. So it is until you choose otherwise |
+| "Change files without asking" | it changes the files in the folder at once, but for hidden ones, and asks before each command |
+
+Whatever you choose, it asks before it reads a file that is neither in the folder nor open here. The
+answer to a question can also be that it need not ask again, for these files or for commands that
+begin alike.
+
+When it asks about a change of the netlist, the drawing glides to what the circuit would be:
+"Before" and "After" show it both ways, with the same marks at the symbols. Below the drawing, the
+new text stands side by side with the old one. What you have selected stays selected. Answer in the
+terminal, or with "Apply" and "Don't apply" above the drawing. Where the operating point is shown,
+its values stay those of the last simulation, and a line says so. What is changed is the netlist;
+"Update Virtuoso …" brings it into the schematic there, see [above](#use).
+
+A new netlist is drawn in the same way before it is saved, and opened when the agent is done. If
+the agent need not ask, you see it at the end, too: with all that it has changed in it on the way,
+in one go. The name of your own netlist, above the drawing on the left, leads back to that.
+
+Your own netlist stays open when the new one is a testbench for it: that is only drawn while you are
+asked for it, and its name in the answer leads to its text. It also stays when the agent, without
+asking, has changed it as well as written a new one: then you see what is different in it.
 
 | | |
 |---|---|
@@ -456,13 +548,10 @@ back, and the name of the testbench in the answer leads to its text.
 | the light bulb at a mistake in the text | ask the agent about it |
 | `Alt+\` in the text | complete the netlist at the cursor. `Tab` takes what it proposes, `Esc` drops it |
 
-**It asks first.** After a change, the agent hears which checks are new and which are gone. In
-the text you can undo it like your own typing, and what you have not saved stays unsaved. The
-agent also asks before each command that it runs, a simulation for example, and before it reads
-a file that is neither in the folder nor open here. `/approvals`, or the setting `agent.approval`,
-lets it only look, or change the files in the folder without a question. A command of the agent
-that needs the password of a server, as `git` and `ssh` do, fails and says so: no window of the
-system asks for it.
+After a change, the agent hears which checks are new and which are gone. In the text you can undo it
+like your own typing, and what you have not saved stays unsaved. A command of the agent that needs
+the password of a server, as `git` and `ssh` do, fails and says so: no window of the system asks for
+it.
 
 **The first time.** The agent has to know where its model is. "Connect a model" on its page, or
 "Connect a Model..." in the menu of the page, asks for the address of the server, for example
@@ -526,8 +615,9 @@ go mod edit -replace agenttui=/path/to/cli-tui     # or this
 go mod tidy && go mod vendor                       # after each change of go.mod, or of that copy
 go test ./...
 cd .. ; out=$(realpath ../out/latest)
-CIRCUIT_ENGINE=$out/engine/circuit-engine CIRCUIT_AGENT=$out/agent/circuit-agent \
-  AGENTTUI=$out/agent/agenttui SRP_MCP=$out/results/srp-mcp node --test test/*.test.js
+CIRCUIT_ENGINE=$out/engine/circuit-engine CIRCUIT_GIT=$out/history/git \
+  CIRCUIT_AGENT=$out/agent/circuit-agent AGENTTUI=$out/agent/agenttui \
+  SRP_MCP=$out/results/srp-mcp node --test test/*.test.js
 ```
 
 The tests need neither a screen nor a model: a stand-in for VS Code runs both plugins, and one
@@ -649,7 +739,7 @@ in parts, too (`CwbMore()`).
 | `copying.js` | asks for the schematic of the level that is open, and says when it is asked for again |
 | `library.js` | from which schematic a cell of the netlist is, also when its library has another name here |
 | `copies.js` | keeps the copies in the folder that this program has for its own data: the last 400, packed, and only this user can read them |
-| `drawn.js` | finds out which device, wire and text of a copy is what in the netlist, and what is not the same |
+| `drawn.js` | finds out which device, wire and text of a copy is what in the netlist, and what is not the same. It gives a place to what only the netlist has |
 | `media/copied.js` | makes a drawing of that, of the same kind as those of `media/schematic.js`. So the page does all with it that it does with those |
 
 ## How a change gets into Virtuoso
@@ -671,8 +761,37 @@ netlist had.
 
 ```
 cd editors/workbench/circuit                       # after a first build
-CIRCUIT_ENGINE=$(realpath ../out/latest)/engine/circuit-engine node --test test/*.test.js
+out=$(realpath ../out/latest)
+CIRCUIT_ENGINE=$out/engine/circuit-engine CIRCUIT_GIT=$out/history/git node --test test/*.test.js
 ```
+
+## How a change is seen, kept and shown
+
+For those who work on it. The history gets a version when the netlist is read, when a text is saved,
+when Virtuoso has written one, and when the agent has made an edit or a command of it has ended. The
+agent tells which question it works on. When it is done, what is there now is compared with the last
+version before that question, and only this is shown.
+
+| In `circuit/` | |
+|---|---|
+| `history.js` | says when there is a new version, who made it and why, and what is different in the circuit then. The plugin of the agent tells it what the agent does (`begin`, `end`, `command`, `turn`) |
+| `versions.js` | gives the versions to Git, and asks it for them. No other file calls Git. Its first comment says what is where in a repository |
+| `comparison.js` | compares the netlist with another version, and decides when that is shown without being asked for |
+| `past.js`, `restore.js` | an earlier version as it was then; the way back to one, and one change taken back |
+| `engine/changes.h` | compares two circuits. `media/words.js` says it in words, which are the same at the symbols, in the lists, in the terminal and for the model |
+| `media/chips.js` | what stands at the symbols, such as `W 4 → 6 µm`, where it covers as little as possible |
+| `media/changed.js`, `media/changes.js`, `media/versions.js` | the line above the drawing, the tab "Changes", and the tab "History" |
+| `media/schematic.js` | draws a level `like` another drawing: what is in both stands on the same side of its neighbours, and is turned the same way. So "Before" looks like "Now" |
+
+| In `agent/` | |
+|---|---|
+| `turns.js` | what belongs to one question, for the history |
+| `edits.js` | takes the difference of each edit out of what the harness tells the terminal, and adds the one of all at the end |
+| `changes.js` | the tools for the history and for the comparison, and what the model hears of changes that others have made |
+
+An agent of your own (`agent.command`) has nothing to do for this: `turns.js` and `edits.js` work
+with the messages that each harness of cli-tui sends, and the history sees which files a command has
+written.
 
 ## Where keys are kept
 
@@ -709,7 +828,8 @@ telemetry, experiments and surveys, the updater, the issue reporter, the
 terminal, the debugger, tasks, the testing view, source control, the merge
 editor, notebooks, comments, remote windows and tunnels, the browser version, the
 timeline, the welcome pages, Emmet, profile export, language detection, and 71
-of the 89 bundled plugins. The menus "Selection" and "Go" made room for "Circuit",
+of the 89 bundled plugins. (The [history](#use) of a netlist has a tab of its own,
+beside the drawing.) The menus "Selection" and "Go" made room for "Circuit",
 and what only a programmer needs has left the other menus, the right click in a text
 and the status bar; the command palette still has it.
 
@@ -750,8 +870,17 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
   its text: that has no tips, suggestions, marks or "Show schematic", and the drawing does not
   follow the cursor. In an unmodified VS Code this is so above 50 MB. One of 435 MB was tried: it
   is drawn after 22 seconds, and with its text the program needs 11 GB of memory.
-- VS Code compares no texts above 50 MB. Of such a netlist, a change by the agent stands side by
-  side only with the lines around it.
+- VS Code compares no texts above 50 MB. Of such a netlist, you see only the lines that are
+  different, with some around them.
+- A netlist that takes more than 1.5 s to be read is compared when the agent is done. After Virtuoso
+  or another program has changed it, a line says so, and compares it when you click on it. After a
+  question with one edit, all that is different was there in 12 s for a netlist of 115 MB, and in 22 s
+  for one of 160 MB.
+- The program knows who has changed a netlist only as far as it can see that. What you write with
+  another editor is from "another program", and two changes between which it did not see the file
+  are one version.
+- At the end of an answer, the terminal shows up to 120 lines of what is different in the texts. The
+  rest is behind "Text", above the drawing.
 - The comparison leaves out `.alter` runs, what is in the model files of a PDK, and
   encrypted blocks. Where many equal parts are connected alike, it can tell a change of a
   connection in another way than it was made.
@@ -791,8 +920,7 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
 - Of a result with 2 GB, a trace is read in 1 to 6 seconds, with less than 1 GB of memory. The way
   through WaveView, which FSDB needs, was not tried.
 - A change that the agent asks about is drawn if its files belong to the netlist that is open. Of
-  a change inside of a `.lib` section, or of one that includes a file that is not there yet, you see
-  only the lines.
+  one that includes a file that is not there yet, you see only the lines until it is made.
 - The icon is still the one of Code - OSS.
 - Tried with the files of CentOS 7.5 on a Linux 3.8 kernel in an emulated
   machine, the agent too, but not yet on a real CentOS 7 desktop. Open VSX is set, but not tried.

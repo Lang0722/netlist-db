@@ -12,12 +12,12 @@ const tools = { agent: process.env.CIRCUIT_AGENT, page: process.env.AGENTTUI }, 
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), "agent-"));
 test.after(() => fs.rmSync(folder, { recursive: true }));
 
-function open(t, more = {}) {
-  const seen = { text: "", events: [], asks: [], answers: [], busy: [], over: undefined };
+function open(t, more = {}, tell = {}) {
+  const seen = { text: "", events: [], asks: [], answers: [], busy: [], said: [], over: undefined };
   const one = terminal({
     tools, socket: path.join(folder, `${Math.random()}.sock`), command: [process.execPath, path.join(__dirname, "agent.js")], cwd: folder, size: [90, 30], agentEnv: process.env,
-    env: { ...process.env, TERM: "xterm-256color", TERM_PROGRAM: "vscode", XDG_CONFIG_HOME: folder }, ...more,
-    tell: { out: (text) => (seen.text += text), event: (m) => seen.events.push(m.type), asks: (m) => seen.asks.push(m.call_id), answered: (key, op) => seen.answers.push([key, op && op.decision]), busy: (is) => seen.busy.push(is), waits: () => {}, over: (why) => (seen.over = why) },
+    env: { ...process.env, TERM: "xterm-256color", TERM_PROGRAM: "vscode", XDG_CONFIG_HOME: folder }, names: { fullOf: (name) => path.resolve(folder, name), shortOf: (file) => path.relative(folder, file), reasonOf: () => undefined }, ...more,
+    tell: { out: (text) => (seen.text += text), event: (m) => seen.events.push(m.type), asks: (m) => seen.asks.push(m.call_id), answered: (key, op) => seen.answers.push([key, op && op.decision]), busy: (is) => void seen.busy.push(is), said: (text) => seen.said.push(text), waits: () => {}, over: (why) => (seen.over = why), ...tell },
   });
   t.after(() => one.dispose());
   return { one, seen };
@@ -72,6 +72,19 @@ test("a question about a change", { skip }, async (t) => {
   await until(() => seen.answers.length === 2, "the question is over");
   assert.deepEqual(seen.answers[1], ["c1", undefined]);
   assert.deepEqual(seen.busy, [true, false, true, false]);
+});
+
+test("the edits of any agent are one line each, and at the end all of them are shown", { skip }, async (t) => {
+  const over = { words: ["ldo: M1 W 1 → 4 µm"], texts: {}, files: [] }, { one, seen } = open(t, {}, { busy: (is) => (is ? undefined : new Promise((done) => setTimeout(() => done(over), 100))) }), text = () => plain(seen.text);
+  const edit = (id, from, to, end = { success: true }) => [["patch_apply_begin", { call_id: id, changes: { "ldo.sp": { type: "update", unified_diff: `@@ -7 +7 @@\n-m1 w=${from}u\n+m1 w=${to}u\n` } } }], ["patch_apply_end", { call_id: id, ...end }]];
+  one.say("edit", `tell ${JSON.stringify([...edit("1", 1, 2), ...edit("2", 2, 3, { success: false, stderr: "the disk is full" }), ...edit("3", 2, 4), ["agent_message", { message: "It is wider." }]])}`);
+  one.say("hello");
+  await until(() => text().includes("I got: hello"), "the next answer"); // (that waits for the end of this turn)
+  const shown = ["• Edited ldo.sp (+1 -1)", "✘ Failed to apply patch", "ldo.sp: the disk is full", "• Edited ldo.sp (+1 -1)", "It is wider.", "• Edited ldo.sp (+1 -1)", "7 -m1 w=1u", "7 +m1 w=4u", "• In the circuit: ldo: M1 W 1 → 4 µm", "› hello"], places = [];
+  for (const one of shown) places.push(text().indexOf(one, places.length ? places.at(-1) + 1 : 0));
+  assert.ok(places.every((at, k) => at > (places[k - 1] ?? -1)), `${places}\n${text().slice(-3000)}`);
+  assert.ok(!/w=[23]u/.test(text()));
+  assert.deepEqual([seen.said.length, seen.said[1]], [2, "hello"]);
 });
 
 test("a question with a list of answers", { skip }, async (t) => {

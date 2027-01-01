@@ -327,14 +327,15 @@ class Plan {
     return { left, ...(differs.length ? { state: "other", here: differs.slice(0, 4).join(", ") } : { state: "is" }) };
   }
 
-  // What of the schematic each element and each net of the netlist is: { pairs: [{ element, part, here: for each pin of the element the
-  // one of the schematic, { name, pin, net } }], missing: the names of the elements that it does not have, is: Map(net of the netlist:
-  // net of the schematic), taken: Map(the other way), wrong: the pins that are on another net there, [{ pair, k }] }
-  match() {
+  // What of the schematic each element and each net of the netlist is: { pairs: [{ element, part, name: as `part` is found, here: for each pin of the
+  // element the one of the schematic, { name, pin, net } }], missing: the names of the elements that it does not have, is: Map(net of the netlist:
+  // net of the schematic), taken: Map(the other way), wrong: the pins that are on another net there, [{ pair, k }] }. `names`: Map(the name of an element
+  // in lower case: those to look for), when that is not only its own
+  match(names = new Map()) {
     const pairs = [], missing = [], nets = new Map(), is = new Map(), taken = new Map();
     for (const element of this.level.elements) {
-      const part = this.partOf(element);
-      if (part) pairs.push({ element, part, here: this.pinsOf(element, this.bits(part, element.name), this.orderOf(part)) });
+      const [name] = (names.get(low(element.name)) || [element.name]).filter((name) => this.partOf({ ...element, name })), part = name && this.partOf({ ...element, name });
+      if (part) pairs.push({ element, part, name, here: this.pinsOf(element, this.bits(part, name), this.orderOf(part)) });
       else missing.push(element.name);
     }
     for (const { element, here } of pairs) element.pins.forEach(([, net], k) => {
@@ -373,4 +374,4 @@ function asked(cell, level) {
   return [...all];
 }
 
-module.exports = { Plan, asked, connected };
+module.exports = { Plan, alike, asked, connected };

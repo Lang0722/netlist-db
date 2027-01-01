@@ -34,6 +34,9 @@ options.supply = [&](const std::string& path, SuppliedText& supplied) {
 const Design design({"design.sp", "supplies"}, options);
 ```
 
+`options.stand_ins` names files that are read in place of others, `.lib` files
+too, also where the disk has no such file any more: the netlist as it was.
+
 A source can drive a net of the top level, a `.global` net, and a net inside an
 instance (`Xb.vreg` above), which HSPICE joins by its full name. The order of
 the files does not matter: an `.alter` line or an open `.if` block of one top

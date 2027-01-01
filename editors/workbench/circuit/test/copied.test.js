@@ -136,12 +136,12 @@ test("where the netlist and the schematic are not the same", needsTool, async (t
   // at the pin stands the net of the netlist, as that is what is simulated. The device that it does not have is dim
   const [other] = nodesOf(world, "other"), [{ x, y, net, here }] = drawing.wrongs, eighth = drawing.parts.find((one) => one.name === "mm8"), [, u, v] = eighth.pins.find(([pin]) => pin === "D");
   assert.deepEqual([net, here, x, y, nodes.get("outn").includes(other), nodesOf(other, "ring").length, textOf(other)], ["outn", "outp", eighth.x + u, eighth.y + v, true, 1, "outnIn the netlist this pin is on outn. In the schematic it is on outp"]);
-  assert.deepEqual([drawing.marks.map((one) => [one.label, one.isApart]), nodesOf(world, "apart").map((node) => textOf(node.inside.at(-1))), drawing.parts.length], [[["M9", true]], ["M9 is in the schematic, but not in this netlist"], 8]);
+  assert.deepEqual([drawing.marks.map((one) => [one.label, one.isApart]), nodesOf(world, "apart").map((node) => textOf(node.inside.at(-1))), drawing.parts.map(({ name, label, isAdded }) => [name, label, isAdded]).filter(([,, isAdded]) => isAdded), drawing.parts.length], [[["M9", true]], ["M9 is in the schematic, but not in this netlist"], [["mm19", "M19", true]], 9]);
   assert.deepEqual(Copied.doubtsOf({ ...copy, ...about }), [
     ["1 pin on another net", [["mm8, pin d: on outn in the netlist, on outp in the schematic", "mm8"]]],
     ["1 element only in the netlist", [["mm19", "mm19"]]],
     ["1 element only in the schematic", "M9 is dim in the drawing."],
-    ["The schematic is newer", "It was saved after this netlist was written: that can be why. Write the netlist again, so that both are the same."],
+    ["The schematic is newer", "It was saved after this netlist was written: that can be why. Write the netlist again, so that both are the same. What was changed only in the netlist is not in the new one: update the schematic first."],
   ]);
   const pair = await drawn("xi1<0>", "inv");
   assert.deepEqual(Copied.doubtsOf({ ...pair, ...about, isNewer: false, isCurrent: false, fault: ["Virtuoso is not connected", "Start it."] }), [
@@ -150,6 +150,45 @@ test("where the netlist and the schematic are not the same", needsTool, async (t
     ["It can be another one by now", "Virtuoso was asked whether it is still the same. Virtuoso is not connected."],
   ]);
   assert.deepEqual(Copied.doubtsOf({ differences: NONE, isNewer: true, isEdited: true, isCurrent: false }), []); // (a newer one that is the same is no matter)
+});
+
+const NEW = ["\nmm7 ", "\nmm20 net1 clk gnd! gnd! nch w=2e-6 l=30e-9 m=1\nc20 outp gnd! 5e-15\nmm7 "], LESS = ["\nmm9 outn clk vdd! vdd! pch l=30e-9 w=1e-6 m=1", ""];
+test("what only the netlist has is drawn as its like, or as in the other drawings", needsTool, async (t) => {
+  const { drawn, levelOf } = await copier(t, { changed: [NEW] }), drawing = Copied.drawingOf(await drawn("xi0", "strongarm"), await levelOf("xi0")), [like, own] = ["mm20", "c20"].map((name) => drawing.parts.find((one) => one.name === name));
+  assert.deepEqual([like.label, like.kind, like.isAdded, like.texts.filter(({ is }) => is === "name" || is === "value").map(({ text }) => text), like.look === drawing.parts.find(({ name }) => name === "mm7").look], ["M20", "mosfet", true, ["M20", "nch", "w=2u", "l=30n"], true]);
+  assert.deepEqual([own.label, own.kind, own.isOwn, own.isAdded, own.lines, own.e.name], ["C20", "capacitor", true, true, ["C20", "5f"], "c20"]);
+  // both can be found, by their names and by their nets, and their wires are dashed
+  const { world, nodes } = shown(Copied, drawing, { values: new Map([["c20", "1nA"], ["mm20", "12uA"]]), volts: new Map() }), nodeOf = (name) => nodesOf(world, "part").find(({ attributes }) => attributes.get("data-name") === name);
+  assert.deepEqual([nodesOf(nodeOf("c20"), "name").map(textOf), nodesOf(nodeOf("c20"), "value").map(textOf), nodesOf(nodeOf("mm20"), "value").map(textOf)], [["C20"], ["1nA"], ["12uA"]]);
+  assert.deepEqual(nodesOf(world, "added").map(({ attributes }) => [attributes.get("class"), attributes.get("data-net")]), [["wire added", "outp"], ["wire added", "0"], ["wire added", "net1"], ["wire added", "clk"]]);
+  for (const [one, spots] of [[own, 2], [like, 4]]) {
+    const on = one.pins.filter(([, x, y, net]) => drawing.wires.some((wire) => wire.isAdded && wire.net === net && wire.pieces.some(([a, b]) => near(a, one.x + x) && near(b, one.y + y))));
+    assert.equal(on.length, spots, one.name);
+    assert.ok(one.x > drawing.box.x && one.y > drawing.box.y && nodes.get("net1").length > 3);
+  }
+  // a pin for which there is no room has a ring, and the name of its net
+  const [ring] = nodesOf(Copied.draw(Copied.drawingOf({ ...copyOf({}), parts: [], open: [{ at: [10, 20], net: "d<1:0>", isLeft: true }] }, LEVEL)).world, "end");
+  assert.deepEqual([ring.attributes.get("transform"), textOf(ring), nodesOf(ring, "net")[0].attributes.get("text-anchor")], ["translate(10,-20)", "d<1:0>This pin is on d<1:0>", "end"]);
+});
+
+test("two versions in one schematic: when both are drawn so, and what has to be told of it then", needsTool, async (t) => {
+  const { compared } = await copier(t, { changed: [NEW, LESS, ["mm8 outp clk", "mm8 net1 clk"], ["nch l=60e-9 w=6e-6 m=1", "nch l=60e-9 w=9e-6 m=1"], ["w=600e-9", "w=800e-9"]] }), { change, now, before, level, old } = await compared("xi0", "strongarm"), about = { isCurrent: true };
+  const few = (n, is) => ({ rows: Array.from({ length: n }, (_, k) => ({ element: `m${k}`, is })) });
+  assert.deepEqual([Copied.isFor(undefined), Copied.isFor(change), Copied.isFor(few(40, "new")), Copied.isFor(few(41, "gone")), Copied.isFor(few(900, "changed"))], [true, true, true, false, true]);
+  assert.deepEqual([Copied.rowsOf(undefined), Copied.rowsOf({ rows: [{ element: "m1", is: "changed", values: [] }, { element: "m2", was: "m3", is: "changed", values: [] }, { element: "m4", is: "gone", about: "" }] })], [[], [{ element: "m2", was: "m3", is: "changed" }, { element: "m4", was: undefined, is: "gone" }]]);
+  // the marks say all of it, so there is no more to tell, but it is the other version
+  assert.deepEqual([Copied.doubtsOf({ ...now, ...about }, change), Copied.differencesOf(now, change).isOther, Copied.doubtsOf({ ...before, ...about }, change, true), Copied.differencesOf(before, change, true).isOther], [[], true, [], false]);
+  assert.equal(Copied.doubtsOf({ ...now, ...about }).length, 4); // (without a comparison)
+  // … and what has nothing to do with the change is told
+  const more = { ...now, differences: { ...now.differences, missing: [...now.differences.missing, "mm77"], values: [...now.differences.values, { name: "mm1", field: "w", here: "1u", now: "2u" }] } };
+  assert.deepEqual(Copied.doubtsOf({ ...more, ...about }, change).map(([title, , note]) => [title, note]), [["1 element only in the netlist", "At most 40 of them get a place in this drawing."], ["1 value not as in the schematic", undefined]]);
+  // (one name can be another device in each of them. What both have, and the schematic does not, is not of the change)
+  const both = (missing) => ({ differences: { missing, extra: [], wrong: [], values: [] } }), renamed = { rows: [{ element: "mm20", is: "new" }, { element: "mm21", was: "mm20", is: "renamed" }] };
+  assert.deepEqual([Copied.differencesOf(both(["mm20"]), renamed, true), Copied.differencesOf(both(["mm20", "mm21"]), renamed, false)].map(({ missing, isOther }) => [missing, isOther]), [[["mm20"], false], [["mm21"], true]]);
+  // all that is in both stands in the same place
+  const [a, b] = [Copied.drawingOf(now, level), Copied.drawingOf(before, old)], there = new Map(b.parts.map((p) => [p.name, p]));
+  assert.ok(b.parts.length === 9 && a.parts.every((p) => p.isAdded || (p.x === there.get(p.name).x && p.y === there.get(p.name).y)));
+  assert.deepEqual(a.marks.map(({ label, gone }) => [label, gone]), [["M9", ["mm9"]]]);
 });
 
 test("the operating point in a copied schematic", needsTool, async (t) => {

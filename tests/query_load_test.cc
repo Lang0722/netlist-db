@@ -631,6 +631,23 @@ TEST(QueryLoad, SuppliedTextsStandForTheFiles) {
     EXPECT_EQ(param_value(net, "b"), 10.0);
 }
 
+// The netlist as it was, with a `.lib` file that has other values now, and an
+// included file that is gone
+TEST(QueryLoad, FilesStandInPlaceOfOthers) {
+    TempFolder folder;
+    const string main = write_deck(
+        folder, "stand_ins",
+        {{"main.sp", "* t\n.include 'gone.inc'\n.lib 'c.lib' tt\n.param p='a+b'\n.end\n"},
+         {"c.lib", ".lib tt\n.param b=10\n.endl\n"},
+         {"then.inc", ".param a=1\n"},
+         {"then.lib", ".lib tt\n.param b=20\n.endl\n"}});
+    const string at = main.substr(0, main.size() - string("main.sp").size());
+    const Net net = load_with(main, [&](LoadOptions& options) {
+        options.stand_ins = {{at + "gone.inc", at + "then.inc"}, {at + "c.lib", at + "then.lib"}};
+    });
+    EXPECT_EQ(param_value(net, "p"), 21.0);
+}
+
 TEST(QueryLoad, ThreadsShareASession) {
     // Each instance has values to evaluate: `.if` conditions, and a parameter
     // that reads one of the X line

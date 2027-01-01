@@ -1,9 +1,9 @@
 // The panel on the right: what the selected thing is, and what looks like a mistake in the netlist.
 //
 // `at` is what is open: { deck, level, drawing, only, selection, group, net, around, checks, content, simulation, extra, result,
-// changes, now, draft, ahead }. If there is a `now`, `level` is the one of the other version that the netlist is compared with.
-// The page gives the functions of `tell`: go(path, what), pick(what), copy(text, words), text(line, file), uses(definition),
-// table({ isDeep, filter }), addFile(), leaveFile(path), close(), shown() when another tab is, and those of changes.js and ahead.js.
+// changes, since, now, draft, history, ahead }. If there is a `now`, `level` is the one of the other version that the netlist is compared with.
+// The page gives the functions of `tell`: go(path, what), pick(what), copy(text, words), text(line, file), uses(definition), past(element),
+// table({ isDeep, filter }), addFile(), leaveFile(path), close(), shown() when another tab is, and those of changes.js, versions.js and ahead.js.
 // For several things: more(what) selects one more or one less, glance(what) lights it, reveal(what) shows its place, only() draws
 // only what is selected, all() draws all again, virtuoso(), inText(), copyPaths(), and offered(), what other plugins do with it.
 function Panel(tell) {
@@ -29,7 +29,7 @@ function Panel(tell) {
     return [h("div.rows", {}, rows.slice(0, n).map(make)), rows.length > n && h("button.more", { onclick: () => { shown.set(key, n * 5); render(); } }, `Show more of ${Words.whole(rows.length)}`)];
   }
   const row = (props, ...cells) => h("button.row", props, cells);
-  const changesOf = Changes({ row, section, list, link }, tell), ahead = Ahead({ section, list, link }, { ...tell, render: () => render() });
+  const changesOf = Changes({ section, list, link }, tell), versions = Versions.Tab({ link, card: (c) => card(c), list }, tell), ahead = Ahead({ section, list, link }, { ...tell, render: () => render() });
 
   // ----------------------------------------------------------- properties
 
@@ -77,13 +77,28 @@ function Panel(tell) {
 
   const textLink = (line, file) => !at.now && h("p.foot", {}, link([icon("text"), `Show in the netlist, line ${Words.whole(line)}`], () => tell.text(line, file)));
   const checksOf = (test) => (at.checks && !at.now ? at.checks.rows.filter((c) => c.definition === at.level.definition && test(c)) : []);
-  // What is different in an element of the open level
+  // What is different in an element of the open level: what it was, and what it is
   const DRAFT = { new: "Proposed: a new one", gone: "Proposed: it goes away", changed: "Proposed", renamed: "Proposed: another name" };
   function changeOf(kind, name) {
     const cell = tell.changeHere(), one = cell && cell.rows.find((r) => (at.now ? r.is !== "new" && (r.was || r.element) === name : r.is !== "gone" && r.element === name));
     if (!one) return undefined;
-    const rows = Words.changes(one);
-    return h(`section.was.${one.is}`, {}, h("h3", {}, at.draft ? DRAFT[one.is] : one.is === "new" ? `Not in ${at.changes.name}` : one.is === "gone" ? "Not in this netlist any more" : at.now ? "It is different now" : `Different in ${at.changes.name}`), rows.length > 0 && facts(rows.map(([words, was, now]) => [words, at.draft ? [was && h("s", {}, was), was && " → ", h("b", {}, now || "nothing")] : (at.now ? now : was) || "nothing"])));
+    const rows = Words.changes(one), { draft, now, since } = at, than = at.changes.name, title = draft && !draft.past ? DRAFT[one.is] : one.is === "new" ? `Not in ${than}` : one.is === "gone" ? (draft ? "Not there any more" : "Not in this netlist any more") : now ? "It is different after that" : `Different from ${than}`;
+    return h(`section.was.${one.is}`, {}, h("h3", {}, title), rows.length > 0 && facts(rows.map(([words, was, is]) => [words, [was ? h("s", {}, was) : "nothing", " → ", h("b", {}, is || "nothing")]])), one.layout && h("p.hint", {}, "Other values of the layout (ad, as, pd, ps …)"),
+      since && !draft && !Words.isSmall(one) && h("p.foot", {}, link([icon("undo"), "Take it back"], () => tell.undo(cell, one), "Only this change: the others stay")));
+  }
+  // What has happened to it in all versions. It is asked for when somebody opens it
+  let isPast = false;
+  const historyHere = () => (at.history && at.history.file === at.file ? at.history : undefined); // (it can still be that of the netlist before)
+  function pastOf(name) {
+    const { isOff, versions: all = [] } = historyHere() || {};
+    if (at.now || at.draft || isOff || all.length < 2) return undefined;
+    const place = h("div.rows", {}), body = h("details", { open: isPast, id: "past" }, h("summary", {}, "What has happened to it"), place), fill = () => {
+      place.replaceChildren(h("p.hint", {}, "…"));
+      tell.past(name).then((found) => place.replaceChildren(...(found.length ? versions.ofElement(found) : [h("p.hint", {}, "It is as it was in the first version here.")])));
+    };
+    if (isPast) fill();
+    body.ontoggle = () => { if (isPast !== body.open) { isPast = body.open; if (isPast) fill(); } };
+    return body;
   }
   const tied = (text) => String(text || "").replace(/(\d) (?=[a-zµΩ]{1,3}\b|[µΩ])/gi, "$1\u00a0"); // (no new line between a number and its unit)
   const card = (c) => h(`div.card.${c.level}`, {}, icon(c.level), h("div", {}, h("b", {}, c.title), h("p", {}, tied(c.more))));
@@ -111,14 +126,14 @@ function Panel(tell) {
       h("div.chips", {}, mates.slice(0, 60).map((one) => link(one.name, () => tell.pick({ part: one.name }))), mates.length > 60 && `… and ${mates.length - 60} more`));
     if (kind !== "block") {
       return [head(Symbols.sample(kind), name, [Words.start(Words.kind(kind)), e.model || e.cell ? ` · ${e.model || e.cell}` : ""], path), changeOf(kind, name), mine.map(card), valuesOf(kind, e), pointOf(kind, e), matchesOf(name),
-        section("Connections", undefined, h("div.rows", {}, e.pins.map(([pin, net]) => netRow(Words.pin(kind, pin), net)))), together, textLink(e.line, e.file)];
+        section("Connections", undefined, h("div.rows", {}, e.pins.map(([pin, net]) => netRow(Words.pin(kind, pin), net)))), together, pastOf(name), textLink(e.line, e.file)];
     }
     return [head(Symbols.sample("block"), name, [isTop ? "Top cell" : "Block", isTop ? "" : ` · cell ${e.cell || e.model || "?"}`], path),
       e.cell && h("p", {}, h("button.big", { onclick: () => tell.into(name) }, icon("into"), "Go in", h("kbd", {}, "E"))),
       changeOf(kind, name), mine.map(card), !e.cell && h("p", {}, h("button.big", { onclick: () => tell.addFile() }, icon("open"), "Choose the file that has its cell …")), e.cell && facts([["Transistors inside", Words.whole(e.mosfets)]]),
       e.op && powerOf(e, voltOf),
       Object.keys({ ...e.given, ...(e.cell ? {} : e.params) }).length > 0 && section("Values given to it", undefined, valuesOf(kind, e)),
-      (e.pins || []).length > 0 && section("Pins", e.pins.length, list(`pins ${path}`, e.pins, ([pin, net, way], k) => netRow(pin, net, way || "", undefined, net, e.op && e.op.into ? e.op.into[k] : undefined))), together, e.line && textLink(e.line, e.file)];
+      (e.pins || []).length > 0 && section("Pins", e.pins.length, list(`pins ${path}`, e.pins, ([pin, net, way], k) => netRow(pin, net, way || "", undefined, net, e.op && e.op.into ? e.op.into[k] : undefined))), together, pastOf(name), e.line && textLink(e.line, e.file)];
   }
 
   // The open level: the cell, its pins, and what is in it
@@ -315,17 +330,25 @@ function Panel(tell) {
     if (body) moved[body.dataset.tab] = body.scrollTop;
     const worst = !at.checks ? "" : at.checks.errors ? "error" : at.checks.warnings ? "warning" : "";
     const tabOf = (id, words, extra) => h("button.tab", { role: "tab", "aria-selected": String(tab === id), onclick: () => show(id) }, words, extra);
-    const { selection, changes } = at, content = tab === "checks" ? checks() : tab === "changes" ? changesOf(changes, open, (at.now || at.level).definition, at.draft) : tab === "ahead" ? ahead.content(at.ahead) : !selection ? level() : Picked.isGroup(selection) ? group() : selection.part !== undefined ? element(selection.part) : net(selection.net);
+    const { selection, changes, deck, draft, since, now } = at, shownId = draft && draft.past ? draft.past.id : since && since.isAsked ? since.id : undefined;
+    const content = tab === "checks" ? checks() : tab === "changes" ? changesOf(changes, { open, deck, draft, since, here: (now || at.level).definition, part: selection && selection.part, isBefore: now !== undefined }) : tab === "history" ? versions.content(historyHere(), shownId)
+      : tab === "ahead" ? ahead.content(at.ahead) : !selection ? level() : Picked.isGroup(selection) ? group() : selection.part !== undefined ? element(selection.part) : net(selection.net);
     if (!Picked.isGroup(selection)) unfolded.clear();
-    side.replaceChildren(h("div.tabs", { role: "tablist" }, tabOf("properties", "Properties"), tabOf("checks", "Checks", at.checks && at.checks.errors + at.checks.warnings > 0 && h(`span.count.${worst}`, {}, Words.short(at.checks.errors + at.checks.warnings))), changes && tabOf("changes", "Changes", changes.cells.length > 0 && h("span.count", {}, Words.whole(changes.cells.length))), (tab === "ahead" || (at.ahead && at.ahead.count + at.ahead.unsaved.length > 0)) && tabOf("ahead", "Virtuoso", at.ahead && at.ahead.count > 0 && h("span.count", {}, Words.whole(at.ahead.count))),
+    side.replaceChildren(h("div.tabs", { role: "tablist" }, tabOf("properties", "Properties"), tabOf("checks", "Checks", at.checks && at.checks.errors + at.checks.warnings > 0 && h(`span.count.${worst}`, {}, Words.short(at.checks.errors + at.checks.warnings))), changes && tabOf("changes", "Changes"), tabOf("history", "History"),
+      (tab === "ahead" || (at.ahead && at.ahead.count + at.ahead.unsaved.length > 0)) && tabOf("ahead", "Virtuoso", at.ahead && at.ahead.count > 0 && h("span.count", {}, Words.whole(at.ahead.count))),
       h("button.plain", { title: "Close the panel", "aria-label": "Close the panel", onclick: () => tell.close() }, icon("close"))), h("div.body", { data: { key: keyOf(), tab } }, content));
     side.querySelector(".body").scrollTop = tab === "properties" ? was : moved[tab] || 0;
+    // (the one that is in front now has to be seen)
+    const mark = /^(changes|history)$/.test(tab) && side.querySelector(".is-shown"), said = mark && JSON.stringify([tab, (now || at.level).path, mark.dataset.part || mark.dataset.id]);
+    if (mark && said !== seen) mark.scrollIntoView({ block: "nearest" });
+    seen = said;
   }
+  let seen;
   const keyOf = () => (tab === "properties" ? JSON.stringify([at.level.path, Picked.isGroup(at.selection) ? "group" : at.selection]) : tab);
   function show(id) {
     tab = id;
     render();
     tell.shown();
   }
-  return { show, tab: () => tab, update(next) { at = next; render(); }, line: ahead.line, reset() { shown.clear(); open = new Map(); current = undefined; isHere = false; moved = {}; ahead.reset(); if (tab === "ahead") tab = "properties"; } };
+  return { show, tab: () => tab, update(next) { at = next; render(); }, line: ahead.line, reset() { shown.clear(); open = new Map(); current = undefined; isHere = false; moved = {}; ahead.reset(); versions.reset(); if (tab === "ahead") tab = "properties"; } };
 }

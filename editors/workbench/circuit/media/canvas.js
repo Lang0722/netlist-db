@@ -1,14 +1,15 @@
 // The sheet: a drawing that can be moved and enlarged, and in which parts, nets and marks are picked with the mouse.
 //
 // What is picked is `{ part }`, `{ net, isPin, isOpen }` or `{ check }`, with the names of the drawing, or undefined; `isPin`: it
-// was its pin, and `isOpen` a pin that leads to what is not drawn. The page gives the functions of `tell`: pick(what), more(what)
+// was its pin, and `isOpen` a pin that leads to what is not drawn. It has a `chip`, if it was what is said of it there (chips.js). The
+// page gives the functions of `tell`: pick(what), more(what)
 // for a click with Shift or Ctrl, or for a box, which has `{ parts }`, enter(what) after a double click, menu(what, x, y),
 // hover(what, event), zoomed(k), and selected(), which answers with what is selected (picked.js), with the names of the drawing.
 // What a click or a key changes glides there (motion.js); what the mouse moves is there at once.
 function Canvas(tell) {
   const sheet = $("sheet"), box = $("box");
   const LEAST = 0.02, MOST = 8, READABLE = 0.6; // of `view.k`
-  const MARGIN = 30, TOP = 20; // around the whole drawing; more at the top, for what lies there (`#only`, `#compared`)
+  const MARGIN = 30, TOP = 20; // around the whole drawing; more at the top, for what lies there (`#only`, `#copied`)
   let drawing, world, runs, size, parts = new Map(); // `runs`: the wires by the place on the sheet; `parts`: by their names
   let larger; // `{ room, state, view }`: what the user had with more room, and the view that is there instead of it
   let view = { x: 0, y: 0, k: 1 }, isMoved = false, isAll = false, isLarge = false;
@@ -40,6 +41,7 @@ function Canvas(tell) {
     world.setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`);
     const thick = (2 ** (Math.max(0, Math.round(2 * Math.log2(0.5 / view.k))) / 2)).toFixed(2); // (else the lines of a small drawing vanish)
     if (world.style.getPropertyValue("--thick") !== thick) world.style.setProperty("--thick", thick);
+    write(Chips.scaleFor(view.k));
     fill();
     if (!world.isConnected) sheet.append(world); // (with all that is seen, and at its place: so the browser has to work it out only once)
     tell.zoomed(view.k);
@@ -56,15 +58,22 @@ function Canvas(tell) {
   function look() {
     const w = sheet.clientWidth, height = sheet.clientHeight - TOP, [wide, high] = roomOf(w, sheet.clientHeight);
     if (!world || !wide || !high || isMoved) return apply();
-    const k = Math.min(1.7, wide / size.width, high / size.height);
+    let all = size, k = kOf(size, wide, high);
     isLarge = k < 0.25;
+    for (let n = 0, scale; n < 8 && scale !== Chips.scaleFor(k); n++) { scale = Chips.scaleFor(k); all = sizeAt(k); k = kOf(all, wide, high); } // (the smaller the view, the more room the chips take in it)
     if (isLarge && !isAll) {
       const k = 0.75, corner = [size.x, size.y, size.x + (w - 20) / k, size.y + (height - 20) / k], isEmpty = drawing.parts.length && !drawing.parts.some((p) => isPartlyIn(Symbols.roomOf(p), corner)), chosen = partsWith("selected");
       const first = isEmpty ? drawing.parts.reduce((a, b) => (b.x + b.y < a.x + a.y ? b : a)) : size;
       view = { k, x: 20 - Math.max(size.x, first.x - 250) * k, y: TOP + 20 - Math.max(size.y, first.y - 120) * k };
       if (chosen.length) bringIn(around(chosen.map(Symbols.roomOf)), chosen.length > 1);
-    } else view = { k, x: (w - size.width * k) / 2 - size.x * k, y: TOP + (height - size.height * k) / 2 - size.y * k };
+    } else view = { k, x: (w - all.width * k) / 2 - all.x * k, y: TOP + (height - all.height * k) / 2 - all.y * k };
     apply();
+  }
+  const kOf = ({ width, height }, wide, high) => Math.min(1.7, wide / width, high / height);
+  // All of the drawing in a view `k`, with the chips at its edges
+  function sizeAt(k) {
+    const [x0, y0, x1, y1] = around([[size.x, size.y, size.x + size.width, size.y + size.height], ...chipRooms(Chips.scaleFor(k))]);
+    return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
   }
 
   // Moves a room of the drawing that is not wholly in the window to the middle. `isWhole`: all of it has to be seen, so what is larger than the
@@ -216,7 +225,7 @@ function Canvas(tell) {
     leave(way);
     drawing = next;
     world = larger = pieces = sketches = isFar = undefined;
-    [runs, parts, nets, nodes, symbols, looks, lit, shown, things, glow] = [new Map(), new Map(), new Set(), new Map(), new Map(), new Map(), new Map(), {}, [], []];
+    [runs, parts, nets, nodes, symbols, looks, lit, shown, things, glow, said] = [new Map(), new Map(), new Set(), new Map(), new Map(), new Map(), new Map(), {}, [], []];
     sheet.replaceChildren();
     if (!drawing) return;
     const { supplies, ports, labels } = drawing, count = drawing.parts.reduce((sum, p) => sum + textsOf(p), supplies.length + ports.length + labels.length);
@@ -230,11 +239,12 @@ function Canvas(tell) {
   }
   // All of it, for a picture: a copy of the world, and the room that it takes
   function whole() {
-    if (!pieces) return { copy: world.cloneNode(true), room: world.getBBox() };
-    spread();
-    const copy = world.cloneNode(true);
-    refill();
-    return { copy, room: size };
+    write(1);
+    if (pieces) spread();
+    const copy = world.cloneNode(true), room = pieces ? sizeAt(1) : world.getBBox();
+    if (pieces) refill();
+    write(Chips.scaleFor(view.k));
+    return { copy, room };
   }
   // (in a drawing that is copied, and in each copy, all stands somewhere else than in the own one)
   const styleOf = (one) => one && one.copy && one.copy.number, state = () => ({ view, isMoved, isAll, style: styleOf(drawing) });
@@ -276,7 +286,7 @@ function Canvas(tell) {
   // What a window of this size does not show of it (picked.js), as rooms: all its parts, if one of them is not wholly there; or when it has
   // no parts, the wire of each net of which nothing is there (of a single one that is longer than the window its start), or the first of its pins
   function unseen(what, size) {
-    const seen = seenIn(size), all = partsOf(what).map(Symbols.roomOf), names = all.length ? [] : netsOf(what);
+    const seen = seenIn(size), own = partsOf(what), all = [...own.map(Symbols.roomOf), ...(own.length ? chipRooms(said && said.scale, ({ part }) => own.some(({ name }) => name === part)) : [])], names = all.length ? [] : netsOf(what);
     if (all.length) return isIn(around(all), seen) ? [] : all;
     return names.flatMap((net) => {
       const [wire, spots] = roomsOf(net), [[x, y] = []] = wire, [x0, y0, x1, y1] = around(wire);
@@ -337,28 +347,43 @@ function Canvas(tell) {
     world.append(marks);
   }
 
-  // `parts`: `{ part, is }`, those that are different from another version of the netlist
-  function compare(changed, way) {
-    if (!isNew("halos", changed, way)) return;
-    light("marked", [], changed.map(({ part }) => part));
-    const halos = make("g", { id: "halos" }), done = new Set();
-    for (const { part, is } of changed) {
-      const p = !done.has(part) && parts.get(part);
-      if (p) {
-        const halo = Symbols.halo(p, is);
-        halo.dataset.on = part;
-        halos.append(halo);
-      }
-      done.add(part);
+  // What is different from another version of the netlist, as `Chips.of` tells it: a ground behind each of these parts, and beside it what it was and
+  // what it is. That gets larger than the drawing when one would not be able to read it
+  let said; // `{ marks, chips, spots, ground: what is on the sheet already, scale, places: where the chips stand, by the scale }`
+  function compare(what, way) {
+    if (!isNew("halos", what, way)) return;
+    const all = what.marks.filter(({ part, room }) => room || parts.has(part)), halos = make("g", { id: "halos" }), roomFor = ({ part, room }) => room || Symbols.groundOf(parts.get(part));
+    light("marked", [], all.flatMap(({ part, is }) => (part === undefined || is === "added" ? [] : [part])));
+    for (const one of all) {
+      const halo = Symbols.halo(undefined, one.is, roomFor(one));
+      if (one.part !== undefined) halo.dataset.on = one.part;
+      halos.append(halo);
     }
     world.prepend(halos);
+    said = what.chips.length ? { ...what, ground: Chips.groundOf((drawing.isCopied ? Copied : Symbols).roomsOf(drawing, Schematic.style.measure), all.map((one) => [one.part ?? one.left, roomFor(one)])), places: new Map() } : undefined;
+    for (const node of world.querySelectorAll("#chips")) node.remove();
+    look();
+  }
+  function placesAt(scale) {
+    const { places, chips, ground } = said, [wide, high] = roomOf(sheet.clientWidth || size.width, sheet.clientHeight || size.height), k = kOf(size, wide, high), [x, y] = [size.x + size.width / 2, size.y + size.height / 2];
+    if (!places.has(scale)) places.set(scale, Chips.place(chips, ground, [x - wide / k / 2, y - high / k / 2, x + wide / k / 2, y + high / k / 2], scale, Schematic.style.measure)); // (beside the drawing there can be room, too)
+    return places.get(scale);
+  }
+  // The rooms that they take then, or those of them that are meant. (From afar they are only dots)
+  const chipRooms = (scale, isIt = () => true) => (said && scale && !Chips.isAfar(scale) ? placesAt(scale).filter(({ k }) => isIt(said.chips[k])).map(({ own }) => own) : []);
+  function write(scale) {
+    if (!said || said.scale === scale) return;
+    said.scale = scale;
+    for (const node of world.querySelectorAll("#chips")) node.remove();
+    world.append(Chips.draw(said, Chips.isAfar(scale) ? [] : placesAt(scale), scale));
   }
 
   // ------------------------------------------------------------ the mouse
 
   const spot = (e) => { const s = sheet.getBoundingClientRect(); return [e.clientX - s.left, e.clientY - s.top]; };
   function whatIs(node) {
-    const { check, net, name } = node.dataset;
+    const { check, net, name, chip } = node.dataset, one = chip !== undefined && said.chips[chip];
+    if (one) return { ...(one.part !== undefined ? { part: one.part } : one.net !== undefined && { net: one.net }), chip: one };
     return check !== undefined ? { check: +check } : net !== undefined ? { net, isPin: node.classList.contains("port"), isOpen: node.classList.contains("open") } : { part: name };
   }
   const byWire = (place, far) => { const net = wireAt(...place, Math.min(60, far / view.k)); return net === undefined ? undefined : { net }; }; // `far`: px of the screen
@@ -369,7 +394,7 @@ function Canvas(tell) {
   }
   function targetOf(e) {
     if (!world) return undefined;
-    const [x, y] = spot(e), place = [(x - view.x) / view.k, (y - view.y) / view.k], node = e.target.closest("[data-check], [data-net], .part");
+    const [x, y] = spot(e), place = [(x - view.x) / view.k, (y - view.y) / view.k], node = e.target.closest("[data-chip], [data-check], [data-net], .part");
     return (node && whatIs(node)) || (isFar && fromAfar(place)) || byWire(place, 7);
   }
 
@@ -467,6 +492,7 @@ function Canvas(tell) {
       [{ view, isMoved, isAll }, larger] = [larger.state, undefined];
     }
     const was = state(), isSeen = larger || !unseen(what, room).length;
+    if (said) Object.assign(said, { places: new Map(), scale: undefined }); // (there is other room beside the drawing)
     look();
     if (isMoved && isSeen && unseen(what, s).length) reveal(what);
     if (isMoved && view !== was.view) larger = { room, state: was, ...larger, view };

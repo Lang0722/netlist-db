@@ -5,6 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 const { ABOUT, PROMPTS } = require("./about");
+const { changesOf } = require("./changes");
 const { questionsOf, placesOf, isWhole, join, lower, levelName } = require("./places");
 
 const SIGNS = [[1e12, "t"], [1e9, "g"], [1e6, "meg"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "u"], [1e-9, "n"], [1e-12, "p"], [1e-15, "f"], [1e-18, "a"]];
@@ -59,6 +60,7 @@ function toolsOf(circuit, folder) {
   const library = () => circuit.library(), kindOf = (e) => library().Schematic.kindOf(e);
   const questions = questionsOf(circuit), { ask, know } = questions, places = placesOf(circuit, questions), { find, levelOf, levelIn, elementIn, wordsFor } = places;
   const fileName = (file) => { const way = path.relative(folder(), file); return way && !way.startsWith("..") ? way : file; };
+  const versions = changesOf({ circuit, know, find, folder, fileName, cut });
   const place = (file, line) => `${fileName(file || circuit.state().deck)}:${line}`;
 
   // ------------------------------------------------------------- elements
@@ -128,7 +130,7 @@ function toolsOf(circuit, folder) {
   }
 
   async function overview() {
-    const now = circuit.state(), { deck, files, changes } = now, [top, cells, checks, made, simulation, left] = await Promise.all([know("children", ""), know("cells"), know("checks"), know("content", ""), simulated(), results()]);
+    const now = circuit.state(), { deck, files } = now, [top, cells, checks, made, simulation, left] = await Promise.all([know("children", ""), know("cells"), know("checks"), know("content", ""), simulated(), results()]);
     const own = cells.filter((one) => !one.device), isLibrary = top.definitions, listed = [...own].sort((a, b) => b.mosfets - a.mosfets).slice(0, 60), elements = inOrder(top), few = elements.slice(0, 60);
     const parts = [
       [`Netlist: ${deck}`, files.length > 1 && `It includes ${count(files.length - 1, "file")}: ${files.filter((file) => file !== deck).slice(0, 30).map(fileName).join(", ")}${files.length > 31 ? " …" : ""}`,
@@ -136,7 +138,7 @@ function toolsOf(circuit, folder) {
       [isLibrary ? "The file only defines cells. Its top cells:" : isWhole(top) ? "Top level:" : `The top level has ${count(top.count, "element")}, too many to list${elements.length ? ". Its blocks:" : ", and no block"}`,
         ...few.map((e) => (isLibrary ? `${e.name} (${count(e.mosfets, "transistor")})` : `${e.line} ${lineOf(e)}`)), elements.length > few.length && `… and ${whole(elements.length - few.length)} more (circuit_level with path "")`, leftOut(few)],
       own.length > 0 && [`Cells, by size${own.length > listed.length ? `, the first ${listed.length}` : ""}:`, ...listed.map((one) => `${one.cell}: ${count(one.mosfets, "transistor")}, ${one.copies ? `used ${count(one.copies, "time")}, first at ${one.first}` : "nothing uses it"}`)],
-      [...simulation, ...left, `Checks: ${found(checks)}`, changes && `It is compared with ${changes.file || changes.name} (circuit_compare)`],
+      [...simulation, ...left, `Checks: ${found(checks)}`, versions.shown() && `It is compared with ${versions.shown()} (circuit_compare)`],
     ];
     return cut(parts.filter(Boolean).map((lines) => lines.filter(Boolean).join("\n")).join("\n\n"));
   }
@@ -288,23 +290,6 @@ function toolsOf(circuit, folder) {
       some.length < rows.length && `(${[...kinds].sort(([, a], [, b]) => b - a).map(([kind, n]) => `${whole(n)} ${kind.replace(/_/g, " ")}`).join(", ")}. Here are ${whole(from)} to ${whole(from - 1 + some.length)} of ${whole(rows.length)}.)`, ...some].filter(Boolean).join("\n");
   }
 
-  async function compare({ file }) {
-    const { Words } = library(), { deck, changes: known } = circuit.state(), name = file && path.resolve(folder(), file);
-    if (!name && !known) throw new Error("No other version is open. Give the file of one.");
-    const changes = name ? { ...(await know("compare", name)), file: name } : known;
-    if (name) circuit.compare(name); // the person sees it, too
-    const cells = changes.cells.slice(0, 60).map(({ cell, path: at, copies, rows, count: number, ports, defaults = [] }) => [
-      `${cell ? `Cell ${cell}` : "The top level"}${at ? ` (${at}${copies > 1 ? `, ${copies} copies` : ""})` : ""}: ${count(number, "difference")}`,
-      ports && `  ports: ${[ports.new.length && `new ${ports.new.join(" ")}`, ports.gone.length && `gone ${ports.gone.join(" ")}`, ports.order && "another order"].filter(Boolean).join(", ")}`,
-      ...defaults.map(([name, was, now]) => `  parameter ${name}: ${was || "none"} → ${now || "none"}`),
-      ...rows.slice(0, 60).map((r) => `  ${r.is} ${r.element}${r.line ? ` (line ${r.line})` : ""}: ${r.is === "new" || r.is === "gone" ? r.about : [...Words.changes(r).map(([what, was, now]) => `${what} ${was || "none"} → ${now || "none"}`), r.layout && "values of the layout"].filter(Boolean).join("; ")}`),
-      rows.length > 60 && `  … ${rows.length - 60} more`]);
-    const others = [["New cells", changes.new], ["Cells that are gone", changes.gone]].filter(([, all]) => all.length).map(([words, all]) => `${words}: ${all.slice(0, 100).map((one) => one.cell || "the top level").join(", ")}`);
-    const commands = [...changes.params, ...changes.lines.map(([was, now]) => ["line", was, now])].map(([name, was, now]) => `${name}: ${was || "none"} → ${now || "none"}`);
-    const said = [...cells.flat(), ...others, ...commands].filter(Boolean);
-    return cut([`${deck}, compared with the older ${changes.file || changes.name} (was → now):`, ...(said.length ? said : ["The circuit is the same."])].join("\n"));
-  }
-
   async function open({ file }) {
     const name = path.resolve(folder(), file), was = circuit.state();
     await fs.promises.access(name, fs.constants.R_OK).catch(() => { throw new Error(`There is no file ${name} that can be read.`); });
@@ -367,7 +352,10 @@ function toolsOf(circuit, folder) {
     tool(devices, "devices", "The devices in a level and in all levels below it that fit a filter, with their sizes, nets and operating points, and of many how often there is each size. For questions such as: which transistors are shorter than 40n, which are not in saturation, what hangs on vout, which sizes are used.", { path: string("Path of an instance or name of a cell. Without it: the whole netlist"), where: string("Parts of names, and conditions that all must hold: nch l<40n m>=2 net=vout d=out region=linear id>10u margin<50m gm/id>15 w/l>100"), first: number("The first device to list, from 1") }),
     tool(checks, "checks", "What looks like a mistake: missing cells and models, wrong numbers of pins, open gates and inputs, nets that nothing drives, bulks on the wrong supply, mirrors and pairs that do not match, and with an operating point those that are not in saturation. It is a first look at the netlist, no LVS or ERC, and some of it can be intended.", { path: string("Only those in this cell or instance, and in all levels below it"), first: number("The first one to list, from 1") }),
     tool(text, "text", "The lines of a cell in the netlist as they are written, from .subckt to .ends, with their numbers, or the lines around a device: to see comments, formulas and values of the layout, and before you change something.", { path: string("Path of an instance or a device, or name of a cell; \"\" is the file from its beginning. Without it: the cell that is open"), first: number("The first line of the cell to show, from 1") }),
-    tool(compare, "compare", "What is different in the circuit from another version of the netlist, cell by cell: sizes, models, connections, new and missing devices. The person sees it in the schematic too.", { file: string("The file of the older version. Without it: the one that it is compared with already") }, [], ["file"]),
+    tool(versions.compare, "compare", "What is different in the circuit from another version of the netlist, cell by cell: sizes, models, connections, new and missing devices. With `version` it is an earlier state of this netlist; with `file` another netlist, and the person sees that in the schematic too. Without both: what the person has compared it with.", { version: string("An earlier version of this netlist, as circuit_history names it: the beginning of its id, or its name"), file: string("The file of the older version") }, [], ["file"]),
+    tool(versions.history, "history", "What has happened to the netlist. Each change of it is kept as a version by itself, whoever made it (the agent, the person, Virtuoso, another program): when, by whom, for which question, why, and what it has changed in the circuit. With `version`, one of them with its text; with `name`, all that has happened to one device or block. Use it to find out when and why something became what it is, what you did before, and what to write to take a change back.", {
+      version: string("One of them: the beginning of its id, or its name"), name: string("Path of a device or a block (X1.M3): only what has happened to it"), first: number("The first version to list, from 1, which is the newest"),
+    }),
     tool(saveCell, "save_cell", "Writes a cell to a file of its own, with all that it needs: the cells that it uses, the parameters, options and global nets of the netlist, and the model files by their full paths. A testbench includes this file and simulates the block alone, also one of a netlist with a million lines, or with a top level and analyses of its own. The answer has the line of its instance, with the parameters that it has in the circuit, and what its ports are on there. The netlist stays as it is.", {
       cells: { type: "array", items: { type: "string" }, minItems: 1, description: "Path of an instance (with its parameters), or name of a cell. Several, if one testbench needs them all: two such files would both have the models. Without it: the cell that the person has open" }, file: string("The file to write, such as verify/ota/ota.sp. One that is there is only replaced if this tool has written it and nobody has changed it since"),
     }, ["file"], [], ["file"]),
@@ -395,7 +383,7 @@ function toolsOf(circuit, folder) {
   async function context(cursor) {
     const now = circuit.state(), lines = [];
     if (now) {
-      const { deck, level: one, selected: { parts, nets }, result, changes } = now, isOne = parts.length + nets.length === 1, element = isOne && parts.length > 0 && (await elementIn(one, parts[0])), some = isOne ? undefined : await chosen().catch(() => undefined);
+      const { deck, level: one, selected: { parts, nets }, result } = now, isOne = parts.length + nets.length === 1, element = isOne && parts.length > 0 && (await elementIn(one, parts[0])), some = isOne ? undefined : await chosen().catch(() => undefined);
       lines.push(`Netlist: ${deck}`, `Level that is open in the schematic: ${one.path ? `${one.path} (cell ${one.cell})` : "the top level"}`);
       if (element) lines.push(`Selected: ${join(one.path, element.name)}, line ${element.line}: ${lineOf(element)}`);
       else if (isOne && nets.length) lines.push(`Selected: the net ${nets[0].full}`);
@@ -404,7 +392,8 @@ function toolsOf(circuit, folder) {
         lines.push(`Selected: ${some.words} of this level${isPart ? `. circuit_level with selected: true has all of them, and their nets. The first ${FEW}` : ""}:`, ...few.map((e) => numbered(e, one)), ...(isPart ? [] : [...some.connections, toMatch(some.matches)].filter(Boolean)));
       }
       if (result) lines.push(`Operating point: ${result.file}`);
-      if (changes) lines.push(`Compared with: ${changes.file || changes.name}`);
+      if (versions.shown()) lines.push(`Compared with: ${versions.shown()}`);
+      lines.push(...(await versions.news()));
     }
     if (cursor) lines.push(`Cursor: ${cursor.file}:${cursor.line}${cursor.text.trim() ? `: ${cursor.text.trim().slice(0, 200)}` : " (an empty line)"}${cursor.from ? ` (selected: line ${cursor.from}${cursor.to > cursor.from ? ` to ${cursor.to}` : ""})` : ""}${cursor.isDirty ? " (the file has changes that are not saved)" : ""}`);
     return lines.join("\n");

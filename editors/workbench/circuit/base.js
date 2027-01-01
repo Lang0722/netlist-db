@@ -182,4 +182,4 @@ class Base {
 }
 const latin = (file) => readFile(file, "latin1");
 
-module.exports = { Base, pick, withStatements };
+module.exports = { Base, madeIn, pick, withStatements };

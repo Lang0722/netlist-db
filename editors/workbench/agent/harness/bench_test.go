@@ -47,11 +47,11 @@ func TestWorkbench(t *testing.T) {
 		"circuit_net", `{"knot":"vout"}`,
 		"read_file", `{"path":"edited.sp"}`,
 		"edit_file", `{"path":"edited.sp","edits":[{"old":"not saved yet","new":"changed"}]}`,
-		"edit_file", `{"path":"open.sp","edits":[{"old":"saved","new":"changed"}]}`,
+		"edit_file", `{"path":"open.sp","edits":[{"old":"saved","new":"changed"}],"reason":"It was saved."}`,
 		"edit_file", `{"path":"other.sp","edits":[{"old":"other","new":"changed"}]}`,
 		"edit_file", `{"path":"closing.sp","edits":[{"old":"saved","new":"changed"}]}`,
-		"write_file", `{"path":"gone.sp","text":"* new\n"}`,
-		"edit_file", `{"path":"latin.sp","edits":[{"old":"* 5","new":"* 6"}]}`,
+		"write_file", `{"path":"gone.sp","text":"* new\n","reason":"A testbench."}`,
+		"edit_file", `{"path":"latin.sp","edits":[{"old":"* 5","new":"* 6"}],"reason":"Longer."}`,
 		"edit_file", `{"path":"stray.sp","edits":[{"old":"* b","new":"* c"}]}`,
 	)
 	for i, want := range []string{
@@ -78,6 +78,10 @@ func TestWorkbench(t *testing.T) {
 	bench.mu.Lock()
 	if want := []string{"edited.sp @@ -1 +1 @@\n-* not saved yet\n+* changed\n", "open.sp @@ -1 +1 @@\n-* saved\n+* changed\n"}; !slices.Equal(bench.written, want) {
 		t.Errorf("the editor got %q", bench.written)
+	}
+	// The window hears of each of them before it is written, and why: it keeps the history.
+	if want := []string{"edited.sp: ", "open.sp: It was saved.", "other.sp: ", "closing.sp: ", "gone.sp: A testbench.", "latin.sp: Longer.", "stray.sp: "}; !slices.Equal(bench.reasons, want) {
+		t.Errorf("the window hears of %q", bench.reasons)
 	}
 	bench.mu.Unlock()
 	q := p.model.questions()

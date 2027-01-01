@@ -7,7 +7,9 @@
 #include <tuple>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 
+#include "deck/paths.h"
 #include "query/analyses.h"
 #include "query/show.h"
 #include "query/subckts.h"
@@ -251,7 +253,9 @@ void write(JsonWriter& out, const char* name, const std::vector<Row>& rows) {
 
 class Changes {
 public:
-    Changes(const Navigator& was, const Navigator& now) : was_(was), now_(now), has_same_globals_(are_same(was.circuit_.shared_nodes, now.circuit_.shared_nodes)) {}
+    Changes(const Navigator& was, const Navigator& now, const Texts& texts) : was_(was), now_(now), has_same_globals_(are_same(was.circuit_.shared_nodes, now.circuit_.shared_nodes)) {
+        for (const auto& one : texts) written_.insert(one_spelling(one.path));
+    }
     string answer();
 
 private:
@@ -297,7 +301,7 @@ private:
     static bool is_same_text(const ElementLine& a, const ElementLine& b);
     bool has_same_pins(const SubcktDef* was, const SubcktDef* now);
     bool is_untouched(const Side& a, const Side& b);
-    static bool is_same_element(Side& a, Side& b, const Element& x, const Element& y, const Nets& nets);
+    static bool is_same_device(const Element& x, const Element& y);
     static std::uint64_t look_of(const Element& e);
     static void make_looks(Side& a, Side& b);
     struct Places {
@@ -313,18 +317,21 @@ private:
     static std::vector<PinRow> pin_differences(Side& a, Side& b, const Element& x, const Element& y, const Nets& nets);
     void find_renamed(const string& was, const string& now);
     static string about(const Element& e);
-    void write_change(JsonWriter& out, const Change& row) const;
+    void write_change(JsonWriter& out, const Change& row, Side& in) const;
     bool compare(size_t was, size_t now, JsonWriter& out);
     void write_place(JsonWriter& out, const Navigator& in, size_t definition) const;
     void write_lines(JsonWriter& out) const;
+    void write_inside(JsonWriter& out) const;
 
     const Navigator& was_;
     const Navigator& now_;
     const bool has_same_globals_;
+    std::unordered_set<string> written_; // files that the person writes: a `.lib` section in them counts
     std::unordered_map<const SubcktDef*, const SubcktDef*> alike_; // cells of was_: the one of now_ that has the same pins
     std::unordered_map<string, size_t> was_places_, now_places_; // of the definitions, by name
     std::unordered_map<size_t, size_t> renamed_;                 // definitions of now_ that have another name in was_
     std::vector<std::pair<size_t, size_t>> port_pairs_;          // of the open cell
+    std::vector<std::pair<size_t, size_t>> changed_;             // definitions of now_, each with how much is different in it
 };
 
 // ---------------------------------------------------------------------------------- one version of a cell
@@ -391,10 +398,11 @@ bool Changes::is_same_text(const ElementLine& a, const ElementLine& b) {
     }
 }
 
-bool Changes::is_same_element(Side& a, Side& b, const Element& x, const Element& y, const Nets& nets) {
+// Whether they are the same but for their names and what is on their pins
+bool Changes::is_same_device(const Element& x, const Element& y) {
     if (x.kind != y.kind || !equals_ignore_case(x.of, y.of)) return false;
     bool with_layout = false;
-    return (is_same_text(*x.line, *y.line) || differences(values_of(*x.line, x.of), values_of(*y.line, y.of), with_layout).empty()) && pin_differences(a, b, x, y, nets).empty();
+    return is_same_text(*x.line, *y.line) || differences(values_of(*x.line, x.of), values_of(*y.line, y.of), with_layout).empty();
 }
 
 void Changes::pair(Side& a, size_t j, Side& b, size_t k) {
@@ -649,14 +657,15 @@ void Changes::pair_by_nets(Side& a, Side& b, const Nets& nets) {
 // Elements belong together by their names. But some netlisters number all of them anew, and then a name tells nothing: the
 // same goes for the nets. So there are three ways, and that counts which leaves less that is different
 Changes::Nets Changes::match(Side& a, Side& b) const {
-    // An element that is different costs two, one with another name costs one
+    // An element that is different costs two. One with another name costs one, and so does one that has only other values: where a device gets wider and a new
+    // one like it stands beside it, both have the names that they should have
     const auto cost_of = [&](const Nets& nets) {
         size_t cost = 2 * (a.all.size() + b.all.size());
         for (const Element& y : b.all) {
             if (y.partner == kNone) continue;
             const Element& x = a.all[y.partner];
-            cost -= is_same_element(a, b, x, y, nets) ? 4 : 2;
-            cost += !equals_ignore_case(y.line->name(), x.line->name());
+            const bool is_same = is_same_device(x, y), has_name = equals_ignore_case(y.line->name(), x.line->name()), has_nets = (is_same || has_name) && pin_differences(a, b, x, y, nets).empty();
+            cost -= is_same && has_nets ? 3 + has_name : has_nets ? 3 : 1 + has_name;
         }
         return cost;
     };
@@ -734,7 +743,8 @@ void Changes::write_place(JsonWriter& out, const Navigator& in, size_t definitio
     out.number("copies", one.is_used ? one.copies : 0);
 }
 
-void Changes::write_change(JsonWriter& out, const Change& row) const {
+// `in`: the version that has the element
+void Changes::write_change(JsonWriter& out, const Change& row, Side& in) const {
     const Element& e = row.now != nullptr ? *row.now : *row.was;
     out.begin_object();
     out.string("is", row.is);
@@ -765,6 +775,19 @@ void Changes::write_change(JsonWriter& out, const Change& row) const {
         out.end_array();
     }
     if (row.with_layout) out.boolean("layout", true);
+    static constexpr size_t kMostPins = 8; // (of a block with more of them nobody reads them in a list)
+    if ((row.was == nullptr || row.now == nullptr) && e.nodes->size() <= kMostPins) {
+        out.key("on");
+        out.begin_array();
+        for (size_t k = 0; k < e.nodes->size(); ++k) {
+            const NodeId node = (*e.nodes)[k];
+            out.begin_array();
+            out.string(pin_name(e, k));
+            out.string(node == kNoId ? "" : name(in, node));
+            out.end_array();
+        }
+        out.end_array();
+    }
     if (row.was == nullptr) {
         out.key("given");
         out.begin_object();
@@ -852,6 +875,14 @@ bool Changes::compare(size_t was, size_t now, JsonWriter& out) {
     const bool is_renamed = !equals_ignore_case(old_name, new_name);
     if (rows.empty() && added.empty() && gone.empty() && renamed.empty() && !is_order_new && defaults.empty() && !is_renamed) return false;
 
+    const auto is_real = [](const Change& row) { // (more than another name or other values of the layout)
+        if (row.was == nullptr || row.now == nullptr || !row.values.empty() || !row.pins.empty()) return true;
+        return !equals_ignore_case(row.was->of, row.now->of) || row.was->kind != row.now->kind;
+    };
+    const bool is_itself = !added.empty() || !gone.empty() || !renamed.empty() || is_order_new || !defaults.empty();
+    const size_t real = static_cast<size_t>(std::count_if(rows.begin(), rows.end(), is_real)) + is_itself;
+    if (real != 0) changed_.emplace_back(now, real);
+
     out.begin_object();
     write_place(out, now_, now);
     if (is_renamed) out.string("was", old_name);
@@ -859,9 +890,10 @@ bool Changes::compare(size_t was, size_t now, JsonWriter& out) {
     out.key("rows");
     out.begin_array();
     static constexpr size_t kMost = 1000; // (two files that have nothing to do with each other)
-    for (size_t k = 0; k < rows.size() && k < kMost; ++k) write_change(out, rows[k]);
+    for (size_t k = 0; k < rows.size() && k < kMost; ++k) write_change(out, rows[k], rows[k].now != nullptr ? b : a);
     out.end_array();
     out.number("count", rows.size());
+    out.number("real", real);
     if (!added.empty() || !gone.empty() || !renamed.empty() || is_order_new) {
         out.key("ports");
         out.begin_object();
@@ -895,10 +927,10 @@ bool Changes::compare(size_t was, size_t now, JsonWriter& out) {
 }
 
 // The parameters of the top level, and its other commands: nets of all levels, analyses, measures, options, model cards, files
-// with models. Not what is in a `.lib` section: it is that of the PDK
+// with models. Not what is in a `.lib` section, unless the person writes that file
 void Changes::write_lines(JsonWriter& out) const {
     struct Lines { std::vector<Written> params; std::vector<std::pair<string, string>> lines; }; // (text, key)
-    const auto read = [](const Navigator& in) {
+    const auto read = [this](const Navigator& in) {
         Lines all;
         const Session& session = in.session_;
         const auto add = [&](const string& text) { all.lines.emplace_back(text, key_of(text)); };
@@ -910,7 +942,7 @@ void Changes::write_lines(JsonWriter& out) const {
                 const SourceFile* file = to.ok() ? session.deck().files[to.file].get() : nullptr;
                 const string path = file != nullptr ? file->path : to.path, section = file != nullptr ? file->section : to.section;
                 add((section.empty() ? ".include " : ".lib ") + path.substr(path.rfind('/') + 1) + (section.empty() ? "" : " " + section));
-                if (file != nullptr && section.empty() && own.insert(file).second) files.push_back(file);
+                if (file != nullptr && (section.empty() || written_.count(one_spelling(file->path)) != 0) && own.insert(file).second) files.push_back(file);
             }
         }
         const Level& level = session.netlist().top;
@@ -1006,6 +1038,41 @@ void Changes::write_lines(JsonWriter& out) const {
     out.end_array();
 }
 
+// A block in the drawing says how much is different inside of it, however far below
+void Changes::write_inside(JsonWriter& out) const {
+    const std::vector<Definition>& all = now_.definitions_;
+    std::unordered_map<const SubcktDef*, size_t> numbers;
+    for (size_t k = 0; k < all.size(); ++k) numbers.emplace(now_.circuit_.cells[all[k].cell].def, k);
+    std::vector<std::vector<size_t>> users(all.size()); // of each cell: those that have a block with it
+    for (size_t k = 0; k < all.size(); ++k) {
+        for (const Call& call : now_.circuit_.cells[all[k].cell].calls) {
+            const auto one = numbers.find(now_.circuit_.cells[call.cell].def);
+            if (one != numbers.end() && (users[one->second].empty() || users[one->second].back() != k)) users[one->second].push_back(k);
+        }
+    }
+    std::vector<size_t> sum(all.size()), seen(all.size());
+    size_t work = 0, round = 0;
+    static constexpr size_t kMostWork = 50'000'000; // (two netlists that have nothing to do with each other)
+    for (const auto& [cell, count] : changed_) {
+        std::vector<size_t> open{cell};
+        seen[cell] = ++round;
+        while (!open.empty() && work < kMostWork) {
+            const size_t k = open.back();
+            open.pop_back();
+            sum[k] += count;
+            work += users[k].size() + 1;
+            for (size_t user : users[k]) if (std::exchange(seen[user], round) != round) open.push_back(user);
+        }
+    }
+    out.key("inside");
+    out.begin_object();
+    for (size_t k = 0; k < all.size(); ++k) {
+        const Cell& cell = now_.circuit_.cells[all[k].cell];
+        if (sum[k] != 0 && cell.def != nullptr) out.number(now_.name_of(cell), sum[k]);
+    }
+    out.end_object();
+}
+
 string Changes::answer() {
     // (a netlist of definitions alone has no top level)
     const auto is_there = [](const Navigator& in, size_t k) { return in.circuit_.cells[in.definitions_[k].cell].def != nullptr || in.session_.root_kind() != RootKind::None; };
@@ -1075,11 +1142,12 @@ string Changes::answer() {
     }
     out.end_array();
     out.number("same", same);
+    write_inside(out);
     write_lines(out);
     out.end_object();
     return out.take();
 }
 
-string changes(const Navigator& was, const Navigator& now) { return Changes(was, now).answer(); }
+string changes(const Navigator& was, const Navigator& now, const Texts& texts) { return Changes(was, now, texts).answer(); }
 
 } // namespace view

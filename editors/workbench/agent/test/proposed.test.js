@@ -18,7 +18,7 @@ function open(t) {
     propose: ({ id }) => new Promise((done) => { told.push(`draw ${id}`); drawn = done; }), endProposal: (id, isWanted) => void told.push(`end ${id} ${isWanted}`), openDraft: async (isIdle) => void told.push(`open ${isIdle}`),
     showText: async () => {}, columnOfText: async () => 1,
   };
-  const texts = require("../texts").textsOf({ circuit, files }), proposed = require("../proposed").proposedOf({ circuit, files, texts });
+  const texts = require("../texts").textsOf({ circuit, files }), view = { keepKeys: (act) => { told.push("the keyboard stays"); return act(); } }, proposed = require("../proposed").proposedOf({ circuit, files, texts, view });
   const beside = () => w.groups.flatMap(({ tabs }) => tabs).filter(({ input }) => input instanceof w.vscode.TabInputTextDiff).length; // changes beside the text
   return { w, files, proposed, beside, asks: (id) => proposed.asked({ call_id: id, changes: CHANGES }, () => {}), draws: () => drawn(), says: () => told.splice(0) };
 }
@@ -34,7 +34,9 @@ test("the text comes after the drawing, and both go with the answer", async (t) 
   assert.deepEqual([says(), beside()], [["end c1 true"], 0]);
   proposed.written(__filename);
   await proposed.end();
-  assert.deepEqual(says(), ["open false", "open true", "end c1 undefined"]);
+  assert.deepEqual(says(), ["open false", "the keyboard stays", "open true", "end c1 undefined"]);
+  await proposed.end(); // (nothing was asked about)
+  assert.deepEqual(says(), ["open true"]);
 });
 
 test("an answer, or the end of the turn, before the drawing is there", async (t) => {
@@ -49,7 +51,7 @@ test("an answer, or the end of the turn, before the drawing is there", async (t)
   draws();
   await second;
   await pause();
-  assert.deepEqual([says(), beside()], [["draw c2", "open true", "end c1 undefined", "end c2 undefined", "end c2 undefined"], 0]);
+  assert.deepEqual([says(), beside()], [["draw c2", "the keyboard stays", "open true", "end c1 undefined", "end c2 undefined", "end c2 undefined"], 0]);
 });
 
 test("a drawing that takes long: the text does not wait for it", async (t) => {

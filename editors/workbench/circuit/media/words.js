@@ -160,7 +160,51 @@ function difference(kind, [name, was, now]) {
 function changes(one) {
   const isPart = one.kind !== "block";
   return [...(one.was && one.was.toLowerCase() !== one.element.toLowerCase() ? [["Name", one.was, one.element]] : []), ...(one.of ? [[isPart ? "Model" : "Cell", ...one.of]] : []), ...(one.values || []).map((value) => difference(one.kind, value)),
-    ...(one.pins || []).map(([name, was, now, isNow]) => [isPart ? pin(one.kind, name) : `Pin ${name}`, isNow ? `${was} (now ${isNow})` : was, now])];
+    ...(one.pins || []).map(([name, was, now, isNow]) => [isPart ? pin(one.kind, name) : `Pin ${name}:`, isNow ? `${was} (now ${isNow})` : was, now])];
+}
+
+// It has only another name, or other values of the layout: that is no other circuit
+const isSmall = (one) => one.is === "renamed" || Boolean(one.layout && !one.of && !one.values && !one.pins);
+
+// The same as short as a designer writes it, beside a symbol or in one line: ["W", "50", "60 µm"], ["Gate", "pd_n", "pdb"]
+const LETTERS = (name, words) => (/^m(ulti?)?$/.test(name) ? "M" : name === "nfin" || name.length < 3 ? name.toUpperCase() : words), COUNTED = /^(-?[\d.]+(?:e[-+]?\d+)?) (\S+)$/i;
+function steps(one) {
+  const known = new Map([...(isMos(one.kind) ? MOS : PARAMS[one.kind] || [])].reverse().map(([name, words]) => [words, LETTERS(name, words)])); // (the first name that has these words)
+  return changes(one).filter(([what]) => what !== "Name").map(([what, was, now]) => {
+    const [[, x, unit] = [], [, , other] = []] = [was, now].map((text) => COUNTED.exec(text) || []);
+    return [known.get(what) || what, unit && unit === other ? x : was, now]; // (the unit once)
+  });
+}
+const stepWords = ([what, was, now]) => (was && now ? `${what} ${was} → ${now}` : `${what} ${now || was} ${now ? "is new" : "is gone"}`);
+// The same of a parameter of the whole netlist, or of one in a model card, and of a command
+const paramWords = (row) => `${/^model /i.test(row[0]) ? "" : "parameter "}${stepWords(row)}`, lineWords = ([was, now]) => (was && now ? `${was} → ${now}` : now ? `new: ${now}` : `gone: ${was}`);
+
+// What is different in another version of the netlist, a line for each place: for the list of versions, for Git, and where the agent asks. Devices that are
+// new or gone are told together. `most`: so many lines
+const NAMED = 8; // of them by their names
+function summary({ cells = [], new: added = [], gone = [], params = [], lines = [] }, most = 20) {
+  const all = [], few = (list) => names(list, NAMED), nameOf = ({ cell }) => cell || "the top level";
+  for (const change of cells) {
+    const { rows, count, ports, defaults = [] } = change, say = (text) => all.push(`${nameOf(change)}: ${text}`), of = (is) => rows.filter((one) => one.is === is), elements = (list) => few(list.map((one) => (list.length <= 3 && one.about ? `${one.element} (${about(one)})` : one.element)));
+    if (ports) {
+      if (ports.new.length) say(`new ${ports.new.length > 1 ? "pins" : "pin"} ${few(ports.new)}`);
+      if (ports.gone.length) say(`${ports.gone.length > 1 ? "pins" : "pin"} ${few(ports.gone)} ${ports.gone.length > 1 ? "are" : "is"} gone`);
+      for (const [, was, now] of ports.renamed || []) say(`pin ${was} is ${now} now`);
+      if (ports.order) say("its pins are in another order");
+    }
+    for (const row of defaults) say(stepWords(row));
+    const changed = of("changed").map((one) => [one.element, steps(one)]), layout = changed.filter(([, own]) => !own.length).length, renamed = of("renamed");
+    for (const [name, own] of changed) if (own.length) say(`${name} ${own.map(stepWords).join(", ")}`);
+    if (of("new").length) say(`new ${elements(of("new"))}`);
+    if (of("gone").length) say(`${elements(of("gone"))} ${of("gone").length > 1 ? "are" : "is"} gone`);
+    if (layout) say(`other values of the layout in ${some(layout, "device")}`);
+    if (renamed.length) say(renamed.length > 3 ? `${some(renamed.length, "element")} with other names` : renamed.map(({ was, element }) => `${was} is ${element} now`).join(", "));
+    if (count > rows.length) say(`${whole(count - rows.length)} more`);
+  }
+  if (added.length) all.push(`new ${added.length > 1 ? "cells" : "cell"} ${few(added.map(nameOf))}`);
+  if (gone.length) all.push(`${gone.length > 1 ? "cells" : "cell"} ${few(gone.map(nameOf))} ${gone.length > 1 ? "are" : "is"} gone`);
+  all.push(...params.map(paramWords), ...lines.map(lineWords));
+  return !all.length ? ["The circuit is the same"] : all.length > most ? [...all.slice(0, most - 1), `… and ${whole(all.length - most + 1)} more`] : all;
 }
 
 // Transistors that have to match (engine/match.h): `{ title, tag, names, ratio, branches: [[names, ratio, isWrong]] }`. The
@@ -258,6 +302,13 @@ const used = (n) => (n === 0 ? "not used" : n === 1 ? "used once" : `used ${whol
 const short = (n) => (n >= 1e9 ? digits(n / 1e9, 3) + " G" : n >= 1e6 ? digits(n / 1e6, 3) + " M" : n >= 1e4 ? digits(n / 1e3, 3) + " k" : whole(n));
 const start = (text) => text[0].toUpperCase() + text.slice(1);
 const when = (time) => new Date(time).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); // `time` in milliseconds
+// The same in short: `13:05`, `yesterday at 13:05`, `3 Mar at 13:05`; and the day alone
+const clock = (time) => { const at = new Date(time); return [at.getHours(), at.getMinutes()].map((n) => String(n).padStart(2, "0")).join(":"); };
+function day(time, now = Date.now()) {
+  const [at, today] = [time, now].map((one) => new Date(one)), days = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - new Date(at.getFullYear(), at.getMonth(), at.getDate())) / 864e5);
+  return days === 0 ? "today" : days === 1 ? "yesterday" : at.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(at.getFullYear() !== today.getFullYear() && { year: "numeric" }) });
+}
+const moment = (time, now) => (day(time, now) === "today" ? clock(time) : `${day(time, now)} at ${clock(time)}`);
 
 const kind = (name) => KINDS[name] || KINDS.other, tag = (name) => TAGS[name] ?? name.toUpperCase();
 // What a list of kinds has: "2 NMOS transistors, 1 resistor"
@@ -266,6 +317,6 @@ function kinds(all) {
   for (const name of all) counts.set(kind(name), (counts.get(kind(name)) || 0) + 1);
   return [...counts].map(([words, n]) => some(n, words, /[s)]$/.test(words) ? words : undefined)).join(", ");
 }
-return { kind, kinds, tag, pin, amount, number, valuesOf, values, parameters, isLayout, brief, about, changes, waveChange, match, point, points, volts, amperes, analysis, measure, corner, whole, some, names, used, short, start, when };
+return { kind, kinds, tag, pin, amount, number, valuesOf, values, parameters, isLayout, brief, about, changes, isSmall, steps, stepWords, paramWords, lineWords, summary, waveChange, match, point, points, volts, amperes, analysis, measure, corner, whole, some, names, used, short, start, when, clock, day, moment };
 })();
 if (typeof module !== "undefined") module.exports = Words;

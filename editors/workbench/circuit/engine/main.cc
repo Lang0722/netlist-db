@@ -25,7 +25,8 @@
 //     write<TAB>FILE<TAB>PATH...     writes the cells of these levels, with all that they need, as a netlist of its own (cell_file.h)
 //     results<TAB>FILE               the operating points in a listing of HSPICE (results.h); without a file: none any more
 //     point<TAB>NUMBER               opens another one of them
-//     compare<TAB>FILE               what is different from an earlier version of the netlist (changes.h)
+//     compare<TAB>FILE               what is different from an earlier version of the netlist (changes.h); without a file: none any more
+//     before<TAB>PATH<TAB>TEXT...    the same, when files of the netlist had these texts in that version
 //     was<TAB>QUESTION               the answer of that earlier version
 //     propose<TAB>PATH<TAB>TEXT...   what would be different with these texts in place of files of the netlist, as many as
 //                                    there are; without one: nothing is proposed any more
@@ -67,7 +68,7 @@ std::vector<std::string> fields_of(const std::string& line) {
 // The pairs PATH TEXT behind a question
 view::Texts texts_of(const std::vector<std::string>& field) {
     view::Texts texts;
-    for (std::size_t k = 1; k + 1 < field.size(); k += 2) if (!field[k].empty()) texts.emplace_back(field[k], field[k + 1]);
+    for (std::size_t k = 1; k + 1 < field.size(); k += 2) if (!field[k].empty()) texts.push_back({field[k], field[k + 1]});
     return texts;
 }
 
@@ -127,7 +128,7 @@ std::string answer(view::Navigator& of, const std::vector<std::string>& field) {
 int main(int argc, char** argv) {
     std::vector<std::string> files{argv + 1, argv + argc};
     view::Texts texts;
-    for (; files.size() > 3 && files[0] == "--text"; files.erase(files.begin(), files.begin() + 3)) texts.emplace_back(files[1], files[2]);
+    for (; files.size() > 3 && files[0] == "--text"; files.erase(files.begin(), files.begin() + 3)) texts.push_back({files[1], files[2]});
     if (files.empty()) return 2;
     std::string fault;
     const Version now = read(files, texts, fault);
@@ -142,20 +143,22 @@ int main(int argc, char** argv) {
             return one.navigator == nullptr ? view::error_text(none) : answer(*one.navigator, field);
         };
         std::string text;
-        if (field[0] == "compare") {
+        if (field[0] == "compare" || field[0] == "before") {
+            const bool is_file = field[0] == "compare";
             std::vector<std::string> earlier = files; // (the further files are for both)
-            earlier.front() = field[1];
+            if (is_file) earlier.front() = field[1];
             was = {};
-            was = read(earlier, texts, fault);
-            text = was.navigator == nullptr ? view::error_text(fault) : view::changes(*was.navigator, *now.navigator);
+            if (!field[1].empty()) was = read(earlier, is_file ? texts : texts_of(field), fault);
+            text = field[1].empty() ? "{}" : was.navigator == nullptr ? view::error_text(fault) : view::changes(*was.navigator, *now.navigator, is_file ? view::Texts{} : texts_of(field));
         } else if (field[0] == "propose") {
             const view::Texts proposed = texts_of(field);
             would = {};
             if (!proposed.empty()) would = read(files, proposed, fault);
-            text = proposed.empty() ? "{}" : would.navigator == nullptr ? view::error_text(fault) : view::changes(*now.navigator, *would.navigator);
+            text = proposed.empty() ? "{}" : would.navigator == nullptr ? view::error_text(fault) : view::changes(*now.navigator, *would.navigator, proposed);
         } else if (field[0] == "since") {
-            const Version earlier = read(files, texts_of(field), fault);
-            text = earlier.navigator == nullptr ? view::error_text(fault) : view::changes(*earlier.navigator, *now.navigator);
+            const view::Texts had = texts_of(field);
+            const Version earlier = read(files, had, fault);
+            text = earlier.navigator == nullptr ? view::error_text(fault) : view::changes(*earlier.navigator, *now.navigator, had);
         } else if (field[0] == "was") {
             text = other(was, "no other version is open");
         } else if (field[0] == "would") {

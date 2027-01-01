@@ -36,8 +36,8 @@ the terminal -- agenttui -- relay --- the plugin ----- your backend
 | Part | Responsibility |
 |---|---|
 | Your backend | The model, the turns, the tools, the approvals, the saved sessions: what cli-tui expects of every backend. It needs to know nothing about the editor. |
-| agenttui | Draws the conversation, unchanged, as in any other terminal. The plugin sits between it and the backend (`circuit-agent relay`), so agenttui does not start the backend here. |
-| The plugin | Starts the backend for each conversation, and ends it. Shows a proposed change in the schematic and beside the text. Sends the messages of its commands ("Explain", "Go Through the Checks", …). |
+| agenttui | Draws the conversation, as in any other terminal. The plugin sits between it and the backend (`circuit-agent relay`), so agenttui does not start the backend here. Only edits look different: [one line for each, and all of them in one go at the end](#what-the-terminal-shows-of-edits). |
+| The plugin | Starts the backend for each conversation, and ends it. Shows a proposed change in the schematic and beside the text, and at the end of a turn all that is different from before the question. Tells the history of the netlist who has changed it, why, and for which question. Sends the messages of its commands ("Explain", "Go Through the Checks", …). |
 | `circuit-agent mcp` | Gives an agent the tools for the circuit, over MCP. |
 | `srp-mcp` | Reads the results of simulations, a server on MCP of its own: [SPICEResultParser](https://github.com/Lang0722/SPICEResultParser), with the Python that it needs. |
 
@@ -50,12 +50,14 @@ In this folder, `editors/workbench/agent`:
 | `talk.js` | One conversation: `agentOf` runs the backend, and knows its turns and its open questions. `terminal` puts agenttui in front of it. |
 | `conversation.js` | When a conversation begins, goes on with other settings, and ends. `event`, `asks` and `answered` have what the plugin does with a message. |
 | `proposed.js`, `texts.js` | A change until the person has said yes or no: in the drawing, and side by side with the text. |
+| `turns.js` | What belongs to one question: each change that is made for it, with its reason, for the history of the netlist. |
+| `edits.js`, `change.js` | What the terminal shows of the edits: `editsOf` stands between the backend and agenttui. |
 | `view.js`, `screen.js`, `media/page.js` | The page in the window, what its terminal shows, and the terminal itself. |
 | `extension.js` | Puts the plugin together. Its first comment lists the parts. |
 | `setup.js`, `connect.js` | `ownCommand` (which agent runs), `agentEnvironment`, the settings, and the way to the model of the built-in agent. |
 | `answers.js` | What the backend can ask the window, and `write` (step 5). |
 | `commands.js` | `run` and `say`: the messages that the commands of the menu make. |
-| `tools.js`, `about.js` | The tools for the circuit. What the model has to know about them (`ABOUT`), and the texts of the commands (`PROMPTS`). |
+| `tools.js`, `changes.js`, `about.js` | The tools for the circuit; those about its history and about another version of it. What the model has to know about them (`ABOUT`), and the texts of the commands (`PROMPTS`). |
 | `names.js`, `links.js` | What a name in an answer means, and where a click on it leads: into the drawing, to a file or a line of it, or to a picture. |
 | `../circuit/results.js` | Which results of simulations lie beside the netlist. `circuit_overview` tells them. |
 | `skills/` | The skills that come with the program: how a kind of work is done (step 3). |
@@ -237,7 +239,8 @@ tool_timeout_sec = 300
 | `circuit_devices` | The devices below a level that fit a filter, with their operating points, and how often there is each size. "Which are not in saturation?" |
 | `circuit_checks` | What looks like a mistake, in the whole netlist or in one block with all that is below it. |
 | `circuit_text` | The lines of a cell, or those around a device, as they are written: comments, formulas, values of the layout. |
-| `circuit_compare` | What is different from another version of the netlist. |
+| `circuit_history` | The versions of the netlist: when, who, why, for which question, and what each has changed in the circuit. With `version`, one of them with its text; with `name`, what has happened to one device or block. "Who has made M5 wider, and when?" |
+| `circuit_compare` | What is different from an earlier version of the netlist, or from the one in another file. |
 | `circuit_save_cell` | Writes a cell, or several for one testbench, to a file of its own, with all that it needs: its cells, parameters, options, models. A testbench includes that file. The answer has the line of each instance with its parameters, the ports, and what they are on in the circuit. |
 | `circuit_show` | Shows a device, a net or a block to the person, or several of one level at once, lit in the drawing. With `alone`, nothing else is drawn. |
 | `circuit_open` | Opens another netlist in the window. |
@@ -339,10 +342,15 @@ the circuit. All paths at the socket are full paths.
    the `y` and the `n` of agenttui, so the answer has the same form.
 3. **Tell that you write**, with a `patch_apply_begin` that has the
    `changes` of the question, and a `patch_apply_end` when it is done:
-   agenttui keeps the lines of the change in the conversation. A change
-   that nobody is asked about is not drawn before it is written.
-4. **Write.** Ask `{"ask":"begin","path":…}` first: the window remembers
-   what the checks say before the change, and gives `{"isOpen":…}`. If the
+   the terminal then shows a line for this edit, and at the end of the
+   turn what all of them together have changed. A change that nobody is
+   asked about is not drawn before it is written.
+4. **Write.** Ask `{"ask":"begin","path":…,"reason":…}` first: the window
+   remembers what the checks say before the change, and gives
+   `{"isOpen":…}`. The history of the netlist keeps the change as a
+   version, with this `reason` as its title and with the question of the
+   person. So give the sentence of the question (step 2) also where
+   nobody is asked, and put what belongs together in one edit. If the
    file is open, `{"ask":"write","path":…,"unified_diff":…}` changes it
    there and gives `{"done":true,"note":…}`. The difference is that of the
    question. On `{"done":false}` the person has closed the file just now:
@@ -459,8 +467,7 @@ the messages.
 
 ### What the plugin reads
 
-agenttui draws all events as it always does. The plugin does this with
-them:
+The plugin does this with the events, before agenttui draws them:
 
 | Event | What the plugin does |
 |---|---|
@@ -468,9 +475,37 @@ them:
 | `session_updated{cwd}` | Takes the new folder. |
 | `task_started`, `task_complete`, `turn_aborted` | In the main thread: the agent is at work, and there is a button to stop it. |
 | `exec_approval_request`, `apply_patch_approval_request`, `elicitation_request`; `selection_request` during a turn | A number at the tab of the page. If the page is not in sight, a notice. Helpers count, too. They are over when they are answered, when the turn of their thread ends, or at `thread_closed`. |
-| `apply_patch_approval_request` | Shows the change (step 5), until it is written or the turn ends. |
+| `apply_patch_approval_request` | Shows the change (step 5), until it is written or the turn ends. To the `reason` it adds what the change does in the circuit: "ldo: MPASS W 50 → 60 µm". |
+| `patch_apply_begin{changes}`, `patch_apply_end{success}` | One line in the terminal for the edit (see below). What is written between the two belongs to this question, also if the backend has not asked `begin` at the socket. |
+| `exec_command_begin{command,parsed_cmd}`, `exec_command_end` | What a command changes in the netlist until it ends is a version of its own, with the `reason` of its `exec_approval_request` as the title. A command whose `parsed_cmd` only reads, lists or searches is left out. |
+| `task_started`, until the turn ends | What the agent changes in this time belongs to one question: the text of the `user_input` or `slash_command` that came before, and of those that come during the turn. |
 | `tool_call_begin{server,tool,arguments}`, `tool_call_end{result}`, `agent_message` | A short name in an answer (`mm1`) is a link to the level that the agent looked at last. That needs the calls of the circuit tools as events, with their arguments as JSON. A plain word such as `vout` is a link if the answer has it in backticks. |
 | `user_message` with a text that has just come from the page | Does not show it again. |
+
+### What the terminal shows of edits
+
+An agent can change the netlist ten times until it is done, and the person
+wants to see what has come of it, not each step. So `edits.js` takes the
+`patch_apply_begin` and `patch_apply_end` out of the main thread and its
+helpers, whichever backend runs, and puts this in their place:
+
+- **For each edit one line:** `• Edited ldo.sp (+1 -1): A wider pass
+  device`. Of an edit that fails agenttui shows the `stderr`, as always.
+- **When the turn ends,** before its `task_complete`: one edit with the
+  difference of the texts, as agenttui draws an edit, and then what is
+  different in the circuit, in words. They are last, because that is where
+  one looks when the agent is done. It is the difference from before the
+  question to now, so what was changed and changed back is not in it, and
+  what a command has written is. At most 120 lines are shown; the rest is
+  counted.
+- **A saved conversation** (`initial_messages`) is shown in the same way,
+  without the words.
+
+At the same moment the schematic shows the same difference at the symbols.
+
+Nothing has to be done for this. The lines wait for the window: at most 1.5
+seconds before a question about a change, and 8 seconds at the end of a
+turn that has used a tool.
 
 ### What the plugin sends
 

@@ -447,13 +447,14 @@ test("the text of a cell from the lists, and a netlist from the list of files", 
   assert.deepEqual([w.circuit.state().deck, w.circuitContext.globalState.values.recent], [at("other.sp"), [at("other.sp"), at("ldo.sp")]]);
 });
 
-test("while the person types in the page of another plugin, the keyboard stays there", async (t) => {
-  const { w, page, at } = await start(t);
+test("while the person types in the page of another plugin, the keyboard stays there, and the list on the left stays closed", async (t) => {
+  const { w, page, at } = await start(t), list = w.views["circuit.hierarchy"];
   w.circuit.leaveKeys(Infinity);
   t.after(() => w.circuit.leaveKeys(0));
   const reveals = page.reveals;
+  Object.assign(list, { visible: false, shown: undefined }); // (the person has closed it)
   await w.circuit.open(at("ldo.sp"), "XOSC");
-  assert.deepEqual([page.last("level").level.path, page.reveals - reveals, w.done.filter((name) => name === "workbench.view.extension.circuit").length], ["XOSC", 2, 1]); // (it is shown, but without the keyboard)
+  assert.deepEqual([page.last("level").level.path, page.reveals - reveals, w.done.filter((name) => name === "workbench.view.extension.circuit").length, list.shown], ["XOSC", 2, 1, undefined]); // (it is shown, but without the keyboard)
 });
 
 test("above each cell in the text, and over its name", async (t) => {
@@ -584,7 +585,7 @@ test("compared with another version, and with what is not one", async (t) => {
   assert.deepEqual(said().slice(0, 1), ["Comparing with old.sp …"]);
   // it is read again: the comparison goes along
   await w.circuit.read();
-  assert.equal((await page.gets("changes", (m) => m.changes && m.changes.version === 2)).isNew, false);
+  assert.deepEqual([page.last("level").changes.version, page.all("changes").filter((one) => one.isNew).length], [2, 1]); // (it comes with the level, and the tab stays as it is)
   await w.run("circuit.noCompare");
   assert.deepEqual([page.last("changes").changes, w.contexts["circuit.isCompared"]], [undefined, false]);
 });
@@ -595,10 +596,10 @@ const WIDER = ["MPASS vout gate vin vin pch w=50u", "MPASS vout gate vin vin pch
 
 test("a change that is proposed is drawn in place of the netlist until it is decided", async (t) => {
   const { w, page, at } = await start(t), told = [], by = { id: "p1", texts: () => ({ [at("ldo.sp")]: changed(LDO, WIDER) }), decide: (is) => told.push(is), showText: (file, line) => told.push([path.basename(file), line]), hideText: () => told.push("hidden") };
-  assert.equal(await w.circuit.propose(by), undefined);
+  assert.deepEqual(await w.circuit.propose(by), { words: ["ldo: MPASS W 50 → 60 µm"] });
   const { level, draft, what, inView, changes, checks } = await page.gets("level", (m) => m.draft);
   assert.deepEqual([changes.cells.map(({ cell, rows }) => [cell, ...rows.map(({ element }) => element)]), checks.errors], [[["ldo", "MPASS"]], 0]);
-  assert.deepEqual([level.path, draft, level.elements.find(({ name }) => name === "MPASS").params.w], ["XLDO", { id: "p1", isNew: undefined, isDone: undefined, isSaved: undefined }, 6e-5]);
+  assert.deepEqual([level.path, draft, level.elements.find(({ name }) => name === "MPASS").params.w], ["XLDO", { id: "p1", isNew: undefined, isDone: undefined, isSaved: undefined, past: undefined, reason: undefined }, 6e-5]);
   assert.deepEqual([inView, what], [{ part: "MPASS" }, undefined]); // (it is shown, and the page keeps what the person has selected)
   assert.equal(w.circuit.state().level.path, ""); // (the netlist itself, for all others)
   page.tells("text", { what: { part: "MPASS" } });
@@ -614,6 +615,16 @@ test("a change that is proposed is drawn in place of the netlist until it is dec
   assert.deepEqual([now.draft, now.level.path, now.version], [undefined, "XLDO", 2]);
 });
 
+test("a proposal that only changes a parameter is drawn with it, at the level that is open", async (t) => {
+  const { w, page, at } = await start(t), by = { id: "p1", texts: () => ({ [at("ldo.sp")]: changed(LDO, ["vref=0.6", "vref=0.7"]) }), decide() {}, showText() {}, hideText() {} };
+  assert.deepEqual(await w.circuit.propose(by), { words: ["parameter vref 0.6 → 0.7"] });
+  const { level, draft, changes } = page.last("level");
+  assert.deepEqual([level.path, draft.id, changes.cells, changes.params], ["", "p1", [], [["vref", "0.6", "0.7"]]]);
+  assert.match(JSON.stringify(level.elements.find(({ name }) => name === "VREF")), /0\.7/); // (what is calculated with it is that)
+  await w.circuit.endProposal("p1");
+  assert.equal(page.last("level").draft, undefined);
+});
+
 test("a proposal that is not wanted, that changes nothing, or that cannot be drawn", async (t) => {
   const { w, page, at } = await start(t), by = (id, texts) => ({ id, texts: () => texts, decide() {}, showText() {}, hideText() {} });
   await w.circuit.propose(by("p1", { [at("ldo.sp")]: changed(LDO, WIDER) }));
@@ -622,7 +633,7 @@ test("a proposal that is not wanted, that changes nothing, or that cannot be dra
   await w.circuit.endProposal("p1");
   assert.deepEqual([page.last("level").draft, page.last("level").level.path], [undefined, "XLDO"]); // (where it was seen)
   const others = [["p2", { [at("ldo.sp")]: `* another first line\n${LDO}` }], ["p3", {}], ["p4", { [at("notes.txt")]: "x" }]], why = [];
-  for (const one of others) why.push(await w.circuit.propose(by(...one)));
+  for (const one of others) why.push((await w.circuit.propose(by(...one))).why);
   assert.deepEqual([why, page.last("level").draft], [["the circuit is the same", "it does not fit the text", "it is not in the netlist that is open"], undefined]);
   // the netlist is read again while it is drawn: it is drawn again on that, and it is over when the netlist has it
   await w.circuit.propose(by("p5", { [at("ldo.sp")]: changed(LDO, WIDER) }));
@@ -643,7 +654,7 @@ test("others ask what is open, and propose a change, in the moment when another 
   assert.deepEqual([now.deck, now.level.path, names(now.level.elements), now.selected.parts], [at("two.sp"), "", ["R1", "R2", "C1", "V1"], []]);
   // what is proposed stays in front, and the netlist is there when that is over
   const { changes, draft } = page.last("level");
-  assert.deepEqual([why, changes.cells[0].rows.map(({ element }) => element), draft.id, w.circuit.state().level.elements[1].params.r], [undefined, ["R2"], "n1", 1000]);
+  assert.deepEqual([why.words, changes.cells[0].rows.map(({ element }) => element), draft.id, w.circuit.state().level.elements[1].params.r], [["the top level: R2 R 1 → 3 kΩ"], ["R2"], "n1", 1000]);
   await w.circuit.endProposal("n1");
   assert.deepEqual([page.last("level").deck, page.last("level").draft, page.last("level").level.elements[1].params.r], ["two.sp", undefined, 1000]);
 });
@@ -664,6 +675,36 @@ test("a new netlist that is proposed is drawn, and opened when it is there", asy
   await w.circuit.propose({ ...by, id: "n2", texts: () => ({ [at("rc2.sp")]: text }) });
   page.tells("goBack");
   await page.gets("level", (m) => m.deck === "ldo.sp" && !m.draft && m.level.path === "" && page.says.indexOf(m) > page.says.findLastIndex((one) => one.draft && one.draft.id === "n2"));
+});
+
+test("a new netlist that nobody was asked about is opened when whoever has written it is done", async (t) => {
+  const FILTER = "* a filter\nR1 in out 1k\nC1 out 0 1p\nV1 in 0 1\n.op\n.end\n", BENCH = "* a testbench\n.include 'ldo.sp'\nrload vcore 0 1k\n.end\n", SCRIPT = `import os\nNETLIST = """\n${FILTER}"""\n`;
+  const { w, page, at } = await start(t), { circuit } = w, seen = page.all("level").length, now = () => path.basename(circuit.state().deck);
+  const written = (all) => { for (const [name, text] of Object.entries(all)) fs.writeFileSync(at(name), text); return circuit.openNew([...Object.keys(all), "gone.sp"].map(at)); };
+  // a testbench for the one that is open, and a script that has a netlist in it
+  await written({ "tb.sp": BENCH, "sizes.py": SCRIPT });
+  assert.deepEqual([now(), page.all("level").length], ["ldo.sp", seen]);
+  assert.match((await circuit.propose({ id: "n1", texts: () => ({ [at("more.py")]: SCRIPT }), decide() {}, showText() {}, hideText() {} })).why, /not in the netlist/);
+  // the last one that is a circuit of its own, with the way back
+  await written({ "rc.sp": FILTER, "rc2.sp": FILTER.replace("1k", "2k"), "tb.sp": BENCH });
+  assert.deepEqual([now(), page.last("from").from, page.last("level").level.elements[0].params.r, page.all("level").length], ["rc2.sp", "ldo.sp", 2000, seen + 1]);
+  await circuit.openNew([at("rc.sp"), at("rc2.sp")]); // (it is open)
+  assert.deepEqual([now(), page.all("level").length], ["rc2.sp", seen + 1]);
+  page.tells("goBack");
+  await until(() => now() === "ldo.sp", "the netlist that was open before");
+  // one that has the others in it, in whatever order they were written
+  await written({ "top.sp": "* top\n.include 'amp.sp'\nx1 a b 0 amp\nr1 b 0 1k\n.end\n", "amp.sp": "* amp\n.subckt amp in out vss\nm1 out in vss vss nch w=1u l=0.1u\n.ends\n" });
+  assert.equal(now(), "top.sp");
+  await circuit.open(at("ldo.sp"));
+  // the person opens another one just then
+  await Promise.all([circuit.openNew([at("rc2.sp")]), circuit.open(at("rc.sp"))]);
+  assert.equal(now(), "rc.sp");
+});
+
+test("a new netlist is opened where none was open", async (t) => {
+  const { w, page, at } = await start(t, { first: [], files: { "amp.sp": "* amp\n.subckt amp in out vss\nm1 out in vss vss nch w=1u l=0.1u\n.ends\n" } });
+  await w.circuit.openNew([at("amp.sp")]);
+  assert.deepEqual([path.basename(w.circuit.state().deck), page.last("level").from, page.all("from")], ["amp.sp", undefined, []]);
 });
 
 test("a testbench for the netlist that is open is only drawn while it is asked for", async (t) => {
@@ -1340,6 +1381,23 @@ test("all schematics in one file, as they are in Virtuoso", async (t) => {
   await save();
   page.tells("look", { look: { isCopied: false } });
   assert.deepEqual([basis(await save()), copiesOf(bridge).length], ["Drawn from the netlist: the places of the devices are not those of the original schematic.", 3]);
+});
+
+test("two versions of the netlist, both as the schematic is in Virtuoso", async (t) => {
+  const { bridge, text: was } = virtuoso(), next = [["\nmm7 ", "\nmm20 net1 clk gnd! gnd! nch w=2e-6 l=30e-9 m=1\nc20 outp gnd! 5e-15\nmm7 "], ["\nmm9 outn clk vdd! vdd! pch l=30e-9 w=1e-6 m=1", ""], ["nch l=60e-9 w=6e-6 m=1", "nch l=60e-9 w=9e-6 m=1"]].reduce((text, [from, to]) => { assert.ok(text.includes(from), from); return text.replace(from, to); }, was);
+  const { w, page, at } = await start(t, { files: { netlist: next, was }, bridge, state: { circuit: { virtuoso: true, look: { isCopied: true } } } }), ask = copyIn(page), addedIn = ({ copy }) => copy.parts.filter(({ isAdded }) => isAdded).map(({ label }) => label), goneIn = ({ copy }) => copy.parts.filter(({ gone }) => gone).map(({ label }) => label);
+  await until(() => page.last("light"), "that Virtuoso is there");
+  await w.run("circuit.compareWith", w.vscode.Uri.file(at("was")));
+  await until(() => (page.last("changes") || {}).changes, "the comparison");
+  const rows = [{ element: "c20", is: "new" }, { element: "mm20", is: "new" }, { element: "mm9", is: "gone" }], [now, before] = [await ask("xi0", { isAsked: true, rows }), await ask("xi0", { isBefore: true, rows })];
+  assert.deepEqual([addedIn(now), goneIn(now), addedIn(before), goneIn(before), now.copy.number === before.copy.number], [["C20", "M20"], ["M9"], [], [], true]);
+  const placesOf = ({ copy }) => new Map(copy.parts.map(({ label, at: place }) => [label, String(place)])), there = placesOf(before);
+  assert.deepEqual([...placesOf(now)].filter(([label, place]) => there.get(label) !== place).map(([label]) => label), ["C20", "M20"]);
+  // in one file: what is new and what is gone is marked there, and it is no fault that the schematic does not have it
+  w.answers.push([/^Save the/, () => w.vscode.Uri.file(at("all.html"))]);
+  await w.run("circuit.document");
+  const text = fs.readFileSync(at("all.html"), "utf8"), [, inner] = /(<section id="c2".*?<\/section>)/s.exec(text);
+  assert.deepEqual([[...inner.matchAll(/class="halo ([a-z]+)"/g)].map(([, is]) => is).sort(), inner.match(/class="wire added"/g).length, inner.includes("are not the same"), /different from was/i.test(inner)], [["changed", "gone", "new", "new"], 4, false, true]);
 });
 
 test("a file with all schematics when Virtuoso does not answer any more", async (t) => {

@@ -89,8 +89,9 @@ function copyingOf({ context, now, view, library, connection }) {
   // The answer for the level `at` of what is in front, or, `isBefore`, of the version that it is compared with: `{ copy, isLooking, isStill }`,
   // how it is drawn, whether Virtuoso is being asked if that is so now, and whether it has said just now that it is; `{ waits }`, it is being
   // copied; or `{ why: [what it is, what to do] }`. What Virtuoso says later the page hears as well, also that nothing is new (`isStill`). `isAsked`: the person has just
-  // said that they want it. Otherwise nobody is asked anything. `isOther`: that of another library than the one they have chosen
-  async function answerFor({ path: at, isBefore, isAsked, isOther }) {
+  // said that they want it. Otherwise nobody is asked anything. `isOther`: that of another library than the one they have chosen. `rows`: the elements that are not in
+  // both versions, as `drawnFrom` needs them
+  async function answerFor({ path: at, isBefore, isAsked, isOther, rows }) {
     const { shown } = now, isOpen = !isBefore && shown.level && shown.level.path === at;
     if (!shown.deck) return { why: ["No netlist is open", ""] };
     const level = isOpen ? shown.level : await (now.draft || now.engine).ask(...(isBefore ? ["was"] : []), "children", at);
@@ -111,29 +112,29 @@ function copyingOf({ context, now, view, library, connection }) {
     from = await library.schematicOf(level); // (they can have chosen another library)
     const copy = await copies.of(idOf(from));
     if (!copy) return { why: faults.get(idOf(from)) || [NOT_YET, !connection.isAllowed() ? "You have not allowed this program to speak to Virtuoso." : isThere ? "" : "Virtuoso is not connected now."] };
-    return { copy: await fitted(copy, from, level, file), isLooking, isStill };
+    return { copy: await fitted(copy, from, level, file, { rows, isBefore }), isLooking, isStill };
   }
   // The copy as the drawing of a level, with what is known of it besides. `file`: that of the netlist which has the cell
-  const fitted = async (copy, from, level, file) => ({ ...drawnFrom(copy, level), number: copy.number, isNewer: copy.saved > (await library.writtenAt(file)) + 60, said: from.said, fault: faults.get(idOf(from)) });
+  const fitted = async (copy, from, level, file, versions) => ({ ...drawnFrom(copy, level, versions), number: copy.number, isNewer: copy.saved > (await library.writtenAt(file)) + 60, said: from.said, fault: faults.get(idOf(from)) });
   async function answer({ id, ...question }) {
     const is = await answerFor(question).catch((e) => ({ why: ["This program has a fault", e.message] }));
     view.tell({ type: "answer", id, answer: is });
   }
 
-  // For a file with all schematics: `reader()(level)` tells how that level is drawn there; undefined, if nobody knows it. What was never copied
+  // For a file with all schematics: `reader()(level, rows)` tells how that level is drawn there; undefined, if nobody knows it. What was never copied
   // is copied now, one after the other, as long as Virtuoso answers
   function reader() {
     const start = Date.now(), deck = now.deck;
     let last = Promise.resolve();
-    const read = async (level) => {
+    const read = async (level, rows) => {
       const from = await library.schematicOf({ file: deck, ...level });
       if (!from) return undefined;
       const file = level.file || deck, known = () => copies.of(idOf(from));
       if (!(await known()) && isThere && lost < start && connection.isAllowed()) await fetch({ from, file, name: level.cell || path.basename(deck) });
-      const copy = await known(), drawn = copy && (await fitted(copy, from, level, file));
+      const copy = await known(), drawn = copy && (await fitted(copy, from, level, file, { rows }));
       return drawn && drawn.parts.some(({ is }) => is === "part") ? drawn : undefined;
     };
-    return (level) => (last = last.then(() => read(level)).catch(() => undefined));
+    return (...of) => (last = last.then(() => read(...of)).catch(() => undefined));
   }
 
   // -------------------------------------------------------------------- it can be different by now

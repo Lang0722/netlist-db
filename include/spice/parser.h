@@ -49,6 +49,15 @@ struct SuppliedText {
 // of the supplied text.
 using SupplyText = std::function<bool(const std::string& path, SuppliedText& supplied)>;
 
+// A file that is read in place of another, for a deck as it was or as it could
+// be: an include finds `path` also when the disk has no such file, and its
+// text, or that of its `.lib` section, is the one of the file `text`.
+// Everything that the parse says of it names `path`.
+struct StandIn {
+    std::string path;
+    std::string text;
+};
+
 struct ParseOptions {
     TitleLine title_line = TitleLine::Auto;
     // The first that matches a call is used; Deck::lib_override_matched
@@ -57,6 +66,8 @@ struct ParseOptions {
     unsigned threads = 0; // 0: one per processor
     // Empty: the parser reads every file
     SupplyText supply;
+    // Of several for one file the first is read. `supply` is asked before them
+    std::vector<StandIn> stand_ins;
 };
 
 // A top file of a parse: a whole file, or one `.lib` section of a library read

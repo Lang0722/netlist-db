@@ -1,0 +1,83 @@
+// An earlier version of the netlist (history.js), as it was then: its drawing in place of that of the netlist, with what was different from the version before;
+// its text beside the text of that one; and the name that the person gives it. What the agent has done for one question can be several versions: then `was` is
+// the one before all of them.
+const vscode = require("vscode");
+const path = require("path");
+const { fail, warn } = require("./boxes");
+const { homeOf } = require("./drawing");
+const { stepsOf } = require("./history");
+const Words = require("./media/words");
+
+const SCHEME = "circuit-version"; // of the texts: the address has the file, and behind it which version of which netlist
+const LARGE = 50 * 2 ** 20; // bytes: VS Code does not compare larger texts
+const whenOf = ({ name, time }) => (name ? `“${name}”` : Words.moment(time));
+
+function pastOf({ context, now, view, cursor, editors, history, comparison, proposals }) {
+  let turn = 0; // what was asked for last counts
+  // A version, its place in all of them, and the one before it that can be read
+  async function find(id, was) {
+    const of = history.open, all = of ? await history.list() : [], k = all.findIndex((one) => one.id === id), from = Math.max(k, was ? all.findIndex((one) => one.id === was) - 1 : k);
+    return { of, all, k, one: all[k], steps: stepsOf(all.slice(k, from + 1)), base: all[from + 1], before: all.slice(from + 1).find(({ isBroken }) => !isBroken) };
+  }
+
+  // Draws it in place of the netlist. The newest one is what the netlist is now: so it only marks what is different in that
+  async function show(id, was) {
+    const own = ++turn, { of, k, one, steps, before } = await find(id, was);
+    if (!one) return undefined;
+    if (one.isBroken) return showText({ id, was });
+    if (!k) return before ? comparison.withVersion(before.id) : now.draft && proposals.end(now.draft.id);
+    view.open();
+    view.tell({ type: "say", text: `Reading the version of ${Words.moment(one.time)} …` });
+    const engine = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: "Reading an earlier version" }, () => history.engineOf(id, of)).catch(({ message }) => void fail(`The version of ${Words.moment(one.time)} was not drawn: ${message}`));
+    if (!engine) return undefined;
+    const ask = (...question) => engine.ask(...question), since = before ? history.sinceThen(before.id, (texts) => ask("before", ...texts.flat()), of) : {};
+    const [changes, checks, cells, top, changed] = await Promise.all([since, ask("checks"), ask("cells"), ask("children", ""), of.repository.differences(id, of.files)]);
+    const by = { id: `version ${id}`, decide() {}, showText: (file, line) => showText({ id, was, file, line }), hideText };
+    const isThere = await proposals.put(by, { past: { id, was, time: one.time, name: one.name, steps }, engine, ask, changes: changes.cells && { ...changes, name: whenOf(before) }, checks, cells, deck: of.deck, home: homeOf(top) }, changed, () => own === turn && now.deck === of.deck);
+    return isThere && view.look.isText ? showText({ id, was }) : undefined;
+  }
+
+  // ------------------------------------------------------------------------------- texts
+
+  const uriOf = ({ deck }, id, file, part = "") => vscode.Uri.from({ scheme: SCHEME, path: part ? `${file}.diff` : file, query: `${id} ${deck}`, fragment: part });
+  async function textAt({ path: file, query, fragment: was }) {
+    const [, id, deck] = /^(\S*) (.*)$/.exec(query), read = was ? history.differenceOf(deck, was, id, file.slice(0, -5)) : history.textOf(deck, id, file);
+    return read.then(String, () => ""); // (the version does not have this file)
+  }
+  // The text of a version beside that of the one before, or beside the one that the file has now (`isNow`). `file`: which one; without it the netlist, or
+  // another one of its files if that is not different. `line`: what has to be seen
+  async function showText({ id, was: first, file, line, isNow }) {
+    const { of, one, steps, base } = await find(id, first), was = isNow ? one : base;
+    if (!one) return;
+    const changed = isNow ? await of.repository.differences(id, of.files) : await of.repository.changedIn(steps.map((step) => step.id)), own = file || (changed.includes(of.deck) ? of.deck : changed.find((one) => of.files.includes(one)) || changed[0] || of.deck);
+    const size = (await of.repository.size(id, own)) || 0, name = path.basename(own), at = { viewColumn: await editors.column(), preserveFocus: true, preview: true, ...(line && { selection: new vscode.Range(line - 1, 0, line - 1, 0) }) };
+    const now = isNow ? vscode.Uri.file(own) : uriOf(of, id, own), words = [whenOf(was || one), isNow ? "now" : whenOf(one)].join(" → ");
+    await cursor.quietly(async () => {
+      if (size <= LARGE && was && changed.includes(own)) return vscode.commands.executeCommand("vscode.diff", uriOf(of, was.id, own), now, `${name}: ${words}`, at);
+      const alone = size > LARGE && was ? uriOf(of, isNow ? of.version.id : id, own, was.id) : now; // (then only what is different, as Git writes it)
+      return vscode.window.showTextDocument(await vscode.workspace.openTextDocument(alone), at);
+    });
+  }
+  function hideText() {
+    const tabs = vscode.window.tabGroups.all.flatMap((group) => group.tabs).filter(({ input }) => input && [input.uri, input.modified, input.original].some((uri) => uri && uri.scheme === SCHEME));
+    if (tabs.length) cursor.quietly(() => vscode.window.tabGroups.close(tabs, true)).catch(() => {});
+  }
+
+  // ------------------------------------------------------------------------------- names
+
+  // Without `id`: the version that the netlist is now
+  async function name(id = (history.open || { version: {} }).version.id) {
+    const { of, one } = await find(id);
+    if (!one) return;
+    const words = await vscode.window.showInputBox({ title: `A Name for the Version of ${Words.moment(one.time)}`, value: one.name, prompt: "Such as: before the new bias. It is easy to find then, and Git has a tag for it. Without a text it has no name any more." });
+    if (words === undefined) return;
+    if ((await of.repository.name(id, words)) === false) return void warn(`Another version is called “${words.trim()}” already.`, "Choose Another Name").then((isWanted) => isWanted && name(id));
+    if (now.draft && now.draft.past && now.draft.past.id === id) { now.draft.past.name = words.trim() || undefined; view.tell({ type: "draft", draft: { id: now.draft.id, past: now.draft.past } }); }
+    await history.send();
+  }
+
+  context.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider(SCHEME, { provideTextDocumentContent: textAt }));
+  return { show, showText, name };
+}
+
+module.exports = { pastOf, whenOf };

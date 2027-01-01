@@ -14,11 +14,12 @@ window.addEventListener("error", (e) => (e.target.src || e.target.href) && api.p
 <header id="bar" role="toolbar" aria-label="Circuit"></header>
 <nav id="crumbs" aria-label="Where you are"></nav>
 <section id="point" aria-label="Operating point" hidden></section>
+<section id="change" aria-label="What has changed" hidden></section>
 <main>
   <section id="view">
     <svg id="sheet" tabindex="0" role="application" aria-label="Schematic"></svg>
     <div id="followed" hidden></div>
-    <div id="corner"><div id="only" hidden></div><div id="copied" hidden></div><div id="compared" hidden></div><div id="ahead" hidden></div></div>
+    <div id="corner"><div id="only" hidden></div><div id="copied" hidden></div><div id="ahead" hidden></div></div>
     <div id="message" hidden></div>
     <div id="box" hidden></div>
   </section>
@@ -40,11 +41,14 @@ window.addEventListener("error", (e) => (e.target.src || e.target.href) && api.p
 <script src="{{media}}/dom.js"></script>
 <script src="{{media}}/symbols.js"></script>
 <script src="{{media}}/copied.js"></script>
+<script src="{{media}}/chips.js"></script>
 <script src="{{media}}/pieces.js"></script>
 <script src="{{media}}/sketch.js"></script>
 <script src="{{media}}/motion.js"></script>
 <script src="{{media}}/canvas.js"></script>
+<script src="{{media}}/changed.js"></script>
 <script src="{{media}}/changes.js"></script>
+<script src="{{media}}/versions.js"></script>
 <script src="{{media}}/ahead.js"></script>
 <script src="{{media}}/panel.js"></script>
 <script src="{{media}}/table.js"></script>

@@ -1,6 +1,7 @@
 // The schematic as the designer has drawn it in Virtuoso. drawn.js tells what is in it, and what of it is what in the netlist. Here that
 // becomes a drawing like those of schematic.js, so the page selects, follows, marks and moves in it as in any other. But the symbols are those
-// of Virtuoso, with their figures and their texts, and all stands where the designer has put it.
+// of Virtuoso, with their figures and their texts, and all stands where the designer has put it. What only the netlist has is `isAdded`: its place is
+// not from the designer, its wires are dashed, and if Virtuoso has no symbol like it, it looks as in the other drawings (`isOwn`).
 const Copied = (() => {
 const UNIT = 160, STEP = 1.25; // px of the drawing for one unit of the schematic: a step of its grid is 10 px then, as in the other drawings; the lines of a text, in its size
 const SMALL = 16, HIGH = 600, NEXT = HIGH / 2, LARGE = 20; // px: a closed figure that is not larger is filled, as an arrow; the texts of a larger symbol are things of their own, in groups of this size; a larger text can be read from afar
@@ -95,6 +96,11 @@ function drawingOf(copy, level) {
   const placed = (own, [x, y]) => ({ look: own, x: round(x + own.x), y: round(y + own.y), width: own.width, height: own.height });
 
   const parts = [], supplies = [], marks = [], wrong = [], byNumber = copy.parts.map((one) => {
+    if (one.own) { // (its name as in the schematic, and room for what it has at the operating point, if that stands below it)
+      const [x, y] = at(one.at), { hit, dir, lines } = one.own, p = { ...one.own, x, y, hit: level.volts && dir === "h" ? { ...hit, height: hit.height + 12 } : hit, label: one.label, lines: [one.label, ...lines.slice(1)], texts: [], isOwn: true, isAdded: true };
+      parts.push(p);
+      return p;
+    }
     const own = one.symbol === undefined ? lookOf(unknownOf(one), "R0", scale) : look(one.symbol, one.orient), place = placed(own, one.symbol === undefined ? [0, 0] : at(one.at));
     let k = 0;
     const said = own.texts.map((text) => { const what = text.is === "value" ? one.values[k++] : text.is === "name" ? one.label : text.is === "term" ? "" : text.text; return { ...text, text: what || "", net: text.is === "pin" || text.is === "term" ? one.nets[text.pin] : null }; });
@@ -102,18 +108,20 @@ function drawingOf(copy, level) {
     if (element) {
       const several = one.elements.length, e = several > 1 ? { ...element, name: one.label, mosfets: (element.mosfets || 0) * several, pins: own.pins.map(([pin], n) => [pin, one.nets[n] ?? "", (element.pins[n] || [])[2]]) } : element;
       one.elements.slice(1).forEach((name) => drawnAs.set(name, first));
-      parts.push(Object.assign(all, { name: first, e, kind: Schematic.isDevice(element) ? element.kind : "block", polarity: element.polarity, count: several > 1 ? several : undefined, hit: { x: -3, y: -3, width: own.width + 6, height: own.height + 6 }, pins: own.pins.map(([pin, x, y], n) => [pin, x, y, one.nets[n], pin]) }));
+      parts.push(Object.assign(all, { name: first, e, kind: Schematic.isDevice(element) ? element.kind : "block", polarity: element.polarity, count: several > 1 ? several : undefined, isAdded: !!one.isAdded, hit: { x: -3, y: -3, width: own.width + 6, height: own.height + 6 }, pins: own.pins.map(([pin, x, y], n) => [pin, x, y, one.nets[n], pin]) }));
     } else if (one.is === "supply" && one.nets.some((net) => net !== null)) supplies.push(Object.assign(all, { net: one.nets.find((net) => net !== null) }));
-    else marks.push(Object.assign(all, { isApart: one.is === "apart", isIgnored: !!one.isIgnored }));
+    else marks.push(Object.assign(all, { isApart: one.is === "apart", isIgnored: !!one.isIgnored, gone: one.gone, hit: { x: -3, y: -3, width: own.width + 6, height: own.height + 6 } }));
     return all;
   });
   for (const { part, at: pin, net, here } of differences.wrong) { const one = byNumber[part], [, x, y] = one.look.pins[pin]; wrong.push({ net, here, x: round(one.x + x), y: round(one.y + y), isLeft: x < one.width / 2 }); }
 
+  const open = (copy.open || []).map(({ at: place, net, isLeft }) => { const [x, y] = at(place); return { net, x, y, isLeft }; });
+
   // ---- the wires: all of a net are one, and one that nobody knows has no name
   const wires = new Map();
-  for (const [points, net, isWide] of copy.wires) {
-    const key = `${isWide} ${net}`, all = points.map(at), d = lineOf(all);
-    if (!wires.has(key)) wires.set(key, { net, isBus: !!isWide, d: "", pieces: [] });
+  for (const [points, net, isWide, isAdded] of copy.wires) {
+    const key = `${isWide} ${isAdded} ${net}`, all = points.map(at), d = lineOf(all);
+    if (!wires.has(key)) wires.set(key, { net, isBus: !!isWide, ...(isAdded && { isAdded }), d: "", pieces: [] });
     const one = wires.get(key);
     if (!/[HVL]/.test(d)) continue;
     one.d += d;
@@ -135,29 +143,39 @@ function drawingOf(copy, level) {
   const rails = Schematic.railsOf(level);
   for (const [name, nets] of Object.entries(buses)) { const [one, ...more] = new Set(nets.map((net) => rails.get(net) || "")); if (one && !more.length) rails.set(name, one); }
   const drawing = {
-    isCopied: true, copy, parts, supplies, ports, marks, wrongs: wrong, wires: [...wires.values()].filter(({ d }) => d), dots, labels, notes: sayings.filter(({ isPort }) => !isPort), figures: figuresOf(copy.notes.filter(([shape]) => !isText(shape)).map(([shape]) => shape), at, false),
+    isCopied: true, copy, parts, supplies, ports, marks, wrongs: wrong, open, wires: [...wires.values()].filter(({ d }) => d), dots, labels, notes: sayings.filter(({ isPort }) => !isPort), figures: figuresOf(copy.notes.filter(([shape]) => !isText(shape)).map(([shape]) => shape), at, false),
     drawnAs, buses: new Map(Object.entries(buses)), rails, voltage: 0, wrong: [],
   };
   drawing.box = boxOf(drawing, Schematic.style.measure);
   return drawing;
 }
 
-// The room that it takes. A frame around all of it is not counted: one looks at what is in it
-function boxOf({ parts, supplies, ports, marks, wires, labels, notes, figures }, measure) {
-  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-  const add = ([a, b, c, d]) => { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, c); y1 = Math.max(y1, d); }, moved = ([a, b, c, d], { x, y }) => [a + x, b + y, c + x, d + y];
-  const symbol = (one, all) => { add([one.x, one.y, one.x + one.width, one.y + one.height]); for (const text of all) if (text.text) add(moved(roomOf(text.text, text, measure), one)); };
+// Where all stands that is in it, as in symbols.js. A frame around all of it is not counted: one looks at what is in it
+const around = (rooms) => { let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]; for (const [x, y, u, v] of rooms) { x0 = Math.min(x0, x, u); y0 = Math.min(y0, y, v); x1 = Math.max(x1, x, u); y1 = Math.max(y1, y, v); } return [x0, y0, x1, y1]; };
+function roomsOf({ parts, supplies, ports, marks, wires, labels, notes, open }, measure) {
+  const things = [], symbol = (one, all) => {
+    if (one.isOwn) return void things.push(Symbols.roomOf(one));
+    things.push([one.x, one.y, one.x + one.width, one.y + one.height]);
+    for (const text of all) if (text.text) { const [x, y, u, v] = roomOf(text.text, text, measure); things.push([x + one.x, y + one.y, u + one.x, v + one.y]); }
+  };
   for (const one of [...parts, ...supplies]) symbol(one, one.texts);
   for (const one of ports) symbol(one, [one.says]);
-  for (const { pieces } of wires) for (const [x, y, u, v] of pieces) add([Math.min(x, u), Math.min(y, v), Math.max(x, u), Math.max(y, v)]);
-  for (const one of labels) add(roomOf(one.text, one, measure));
-  const isAround = (one) => x0 <= x1 && one.x <= x0 && one.y <= y0 && one.x + one.width >= x1 && one.y + one.height >= y1;
+  for (const one of labels) things.push(roomOf(one.text, one, measure));
+  for (const one of open) things.push(roomOf(one.net, besideIt(one), measure));
+  const pieces = wires.flatMap((one) => one.pieces), [x0, y0, x1, y1] = around([...things, ...pieces]), isAround = (one) => x0 <= x1 && one.x <= x0 && one.y <= y0 && one.x + one.width >= x1 && one.y + one.height >= y1;
   for (const one of marks) if (!isAround(one)) symbol(one, one.texts);
-  for (const one of notes) add(roomOf(one.text, one, measure));
-  for (const { d } of figures) add(sidesOf([...d.matchAll(/([ML])([-\d.]+) ([-\d.]+)/g)].map(([, , x, y]) => [+x, +y])));
+  for (const one of notes) things.push(roomOf(one.text, one, measure));
+  return { things, wires: pieces };
+}
+function boxOf(drawing, measure) {
+  const { things, wires } = roomsOf(drawing, measure), figures = drawing.figures.flatMap(({ d }) => [...d.matchAll(/([ML])([-\d.]+) ([-\d.]+)/g)].map(([, , x, y]) => [+x, +y, +x, +y]));
+  let [x0, y0, x1, y1] = around([...things, ...wires, ...figures]);
   if (x0 > x1) [x0, y0, x1, y1] = [0, 0, 0, 0];
   return { x: x0 - 8, y: y0 - 8, width: x1 - x0 + 16, height: y1 - y0 + 16 };
 }
+
+// The name of a net beside a pin that has a ring
+const besideIt = ({ x, y, isLeft }) => ({ x: isLeft ? x - 8 : x + 8, y, size: 10, anchor: isLeft ? "end" : "start", row: "center", isUp: false });
 
 const SAYS = { name: "name", value: "size", text: "cell", pin: "pin" }; // the classes of the texts of a symbol
 const isNet = (net) => net !== null && net !== undefined;
@@ -193,10 +211,12 @@ function draw(drawing, point, put = atOnce, on = (net, node) => node) {
     return node;
   }, of(one, lookFor(one.isApart ? "apart" : "mark", one)));
   for (const p of drawing.parts) {
-    const value = point && point.values.get(p.name), texts = value ? [...p.texts, { ...p.look.valueAt, text: value, class: "value", net: undefined }] : p.texts, cls = p.kind === "block" ? "part block" : "part";
+    const value = point && point.values.get(p.name);
+    if (p.isOwn) { Symbols.putPart(parts, p, value, put, lights); continue; }
+    const texts = value ? [...p.texts, { ...p.look.valueAt, text: value, class: "value", net: undefined }] : p.texts, cls = p.kind === "block" ? "part block" : "part";
     put(parts, roomFor(p), () => symbol(p, cls, { "data-name": p.name, ...(p.kind === "block" && { "data-cell": p.e.cell || "" }) }, texts), { part: p.name, ...of(p, lookFor(cls, p), ...texts.filter(({ text }) => text).map(({ net }) => net)) });
   }
-  for (const w of drawing.wires) put(wires, w.pieces, () => onNet(w.net, make("path", { d: w.d, class: w.isBus ? "wire bus" : "wire" })), { nets: [w.net].filter(isNet) });
+  for (const w of drawing.wires) put(wires, w.pieces, () => onNet(w.net, make("path", { d: w.d, class: `wire${w.isBus ? " bus" : ""}${w.isAdded ? " added" : ""}` })), { nets: [w.net].filter(isNet) });
   for (const d of drawing.dots) put(wires, near(d), () => onNet(d.net, make("circle", { cx: d.x, cy: d.y, r: 2.8, class: "dot" })), of(d, "dot", d.net));
   const beside = (volt, one) => ({ is: "volt", text: volt, class: "volt", x: one.width + 3, y: one.height / 2, size: 10, anchor: "start", row: "center", isUp: false });
   for (const s of drawing.supplies) put(names, roomFor(s), () => { const volt = voltOf(s.net); return onNet(s.net, symbol(s, "supply", {}, volt && volt !== "0V" ? [...s.texts, beside(volt, s)] : s.texts)); }, of(s, lookFor("supply", s), s.net));
@@ -207,8 +227,11 @@ function draw(drawing, point, put = atOnce, on = (net, node) => node) {
   }, of(p, lookFor("port", p), p.net));
   for (const l of drawing.labels) put(names, near(l), () => onNet(l.net, withVolt(words(l.text, l, "net"), l.net)), { ...of(l, "text", l.net), isLarge: l.size > LARGE });
   if (point) for (const one of voltsOf(drawing)) if (voltOf(one.net)) put(names, near(one), () => onNet(one.net, words(voltOf(one.net), one, "net volt")), of(one, "text", one.net));
-  // where the netlist has another net than the schematic at a pin: the one of the netlist, as that is what is simulated
-  for (const { net, here, x, y, isLeft } of drawing.wrongs) put(names, near({ x, y }), () => onNet(net, make("g", { class: "other", transform: `translate(${x},${y})` }, make("circle", { r: 5, class: "ring" }), words(net, { x: isLeft ? -8 : 8, y: 0, size: 10, anchor: isLeft ? "end" : "start", row: "center", isUp: false }, "net"), make("title", {}, `In the netlist this pin is on ${net}. In the schematic it is on ${here}`))), of({ x, y }, "other", net));
+  // where the netlist has another net than the schematic at a pin: the one of the netlist, as that is what is simulated. And the pins of what was added for which
+  // there was no room for a wire
+  const ringed = ({ net, x, y, isLeft }, cls, title) => put(names, near({ x, y }), () => onNet(net, make("g", { class: cls, transform: `translate(${x},${y})` }, make("circle", { r: 5, class: "ring" }), words(net, besideIt({ x: 0, y: 0, isLeft }), "net"), make("title", {}, title))), of({ x, y }, cls, net));
+  for (const one of drawing.wrongs) ringed(one, "other", `In the netlist this pin is on ${one.net}. In the schematic it is on ${one.here}`);
+  for (const one of drawing.open) ringed(one, "end", `This pin is on ${one.net}`);
   return { world: make("g", { id: "world", class: "copied" }, back, parts, wires, names), parts };
 }
 // Where the voltage of a net stands that has no name in the schematic: where Virtuoso shows it at a pin, or at the longest piece of its wire
@@ -222,19 +245,34 @@ function voltsOf({ parts, wires, labels, ports, supplies, buses }) {
   return all;
 }
 
-// Can a level be shown so, with what is different from another version of the netlist? Virtuoso has only one of two versions: not both, if devices
-// or connections are other ones. `change`: as the engine tells it
-const isFor = (change) => !change || !change.rows.some((r) => r.is === "new" || r.is === "gone" || r.pins);
+// Two versions of a level are both drawn so, each with what only it has (drawn.js): then all stays where it is when one looks at the other one. But that is for what a
+// designer has changed. `change`: what is different, as the engine tells it
+const MANY = 40, isFor = (change) => !change || change.rows.filter(({ is }) => is === "new" || is === "gone").length <= MANY;
+// What drawn.js has to know of it: the elements that the other version does not have, or has with another name
+const rowsOf = (change) => (change ? change.rows.filter((row) => row.is !== "changed" || row.was).map(({ element, was, is }) => ({ element, was, is })) : []);
 
+// What is not the same in the schematic and in the netlist. When two versions are compared, the schematic can have what is the other one of them: the person sees
+// that already, and only the rest is told. `isOther`: there was something of that. `change`: as in `isFor`; `isBefore`: the older one is in front
+function differencesOf({ differences, parts = [] }, change, isBefore) {
+  if (!change) return { ...differences, isOther: false };
+  const low = (name) => String(name).toLowerCase(), { missing, wrong, values } = differences, all = { missing, extra: differences.extra, wrong, values };
+  // (one name can be another device in each of them)
+  const own = new Map(change.rows.filter((row) => row.is !== (isBefore ? "new" : "gone")).map((row) => [low((isBefore && row.was) || row.element), row])), of = (name) => own.get(low(name)) || {};
+  const left = {
+    missing: missing.filter((name) => of(name).is !== (isBefore ? "gone" : "new")), extra: parts.filter((one) => one.is === "apart" && !one.isIgnored && !one.gone).map(({ label }) => label),
+    wrong: wrong.filter(({ name, pin }) => !(of(name).pins || []).some(([one]) => one === pin)), values: values.filter(({ name }) => !(of(name).values || of(name).of)),
+  };
+  return { ...left, isOther: Object.keys(left).some((key) => left[key].length < all[key].length) };
+}
 // What one has to know of a copy, and of its differences to the netlist, what matters most first: `[in a few words, in full]`, or
-// `[in a few words, [[each of them, the element that it is about]]]`. `copy`: what drawn.js gives, with what copying.js knows besides
-function doubtsOf({ differences: { missing, extra, wrong, values }, isNewer, isEdited, isCurrent, fault }) {
-  const { some } = Words, all = [];
+// `[in a few words, [[each of them, the element that it is about]], what else there is to say]`. `copy`: what drawn.js gives, with what copying.js knows besides
+function doubtsOf(copy, change, isBefore) {
+  const { some } = Words, all = [], { isNewer, isEdited, isCurrent, fault, parts = [] } = copy, { missing, extra, wrong, values } = differencesOf(copy, change, isBefore), drawn = new Set(parts.map(({ name }) => name));
   if (wrong.length) all.push([`${some(wrong.length, "pin")} on another net`, wrong.map(({ name, pin, net, here }) => [`${name}, pin ${pin}: on ${net} in the netlist, on ${here} in the schematic`, name])]);
-  if (missing.length) all.push([`${some(missing.length, "element")} only in the netlist`, missing.map((name) => [name, name])]);
+  if (missing.length) all.push([`${some(missing.length, "element")} only in the netlist`, missing.map((name) => [name, name]), ...(missing.some((name) => !drawn.has(name)) ? [`At most ${MANY} of them get a place in this drawing.`] : [])]);
   if (extra.length) all.push([`${some(extra.length, "element")} only in the schematic`, `${Words.names(extra, 12)} ${extra.length > 1 ? "are" : "is"} dim in the drawing.`]);
   if (values.length) all.push([`${some(values.length, "value")} not as in the schematic`, values.map(({ name, field, here, now }) => [`${name}: ${field} is ${now} in the netlist, and is drawn so. In the schematic it is ${here}`, name])]);
-  if (all.length && isNewer) all.push(["The schematic is newer", "It was saved after this netlist was written: that can be why. Write the netlist again, so that both are the same."]);
+  if (all.length && isNewer) all.push(["The schematic is newer", "It was saved after this netlist was written: that can be why. Write the netlist again, so that both are the same. What was changed only in the netlist is not in the new one: update the schematic first."]);
   if (!isCurrent && !isEdited) all.push(["It was not checked", "It was changed in Virtuoso after the last “Check and Save”, so a wire can be on another net than it says."]);
   if (fault) all.push(["It can be another one by now", `Virtuoso was asked whether it is still the same. ${fault[0]}.`]);
   return all;
@@ -263,11 +301,13 @@ const css = `
 .copied .apart .wire, .copied .apart .box { stroke: var(--text); stroke-dasharray: 4 3; }
 .copied .other .ring { fill: none; stroke: #e2a400; stroke-width: calc(2px * var(--thick, 1)); }
 .copied .other .net { fill: #e2a400; font-weight: 600; }
-.copied .hot.other .ring { stroke: var(--lit); }
+.copied .end .ring { fill: none; stroke: var(--wire); stroke-width: calc(1.2px * var(--thick, 1)); }
+.copied .wire.added { stroke-dasharray: 4 3; }
+.copied .hot.other .ring, .copied .hot.end .ring { stroke: var(--lit); }
 .copied .hot.port path:not(.pins) { stroke: var(--lit); }
 .copied .hot.port text:not(.volt), .copied .hot.supply text:not(.volt) { fill: var(--lit); }
 .copied .near.port path:not(.pins) { stroke: var(--lit); }
 `;
 
-return { drawingOf, draw, isFor, doubtsOf, css };
+return { drawingOf, draw, roomsOf, MANY, isFor, rowsOf, differencesOf, doubtsOf, css };
 })();

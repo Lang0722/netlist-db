@@ -41,7 +41,7 @@ function simulationOf({ context, now, kept, view, lists, drawing, proposals, ope
     vscode.commands.executeCommand("setContext", "circuit.hasPoint", now.result !== undefined);
     lists.showBlocks();
     if (now.level) await drawing.go(now.level.path, { again: true });
-    if (now.draft && !now.draft.isNew) await proposals.again();
+    await proposals.again();
   }
 
   // `file`: the listing; without one the user chooses it

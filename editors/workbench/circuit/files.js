@@ -1,4 +1,5 @@
-// The files on the disk: what kind of file one is, and when another program has written it anew.
+// The files on the disk: what kind of file one is, when another program has written it anew, and how a new text gets into it.
+const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -36,6 +37,10 @@ function whyNot(text, isEmpty) {
   if (COMMAND.test(text) && !isEmpty) return undefined;
   return SPECTRE.test(text) ? ["it is a Spectre netlist", EXPORT] : VERILOG.test(text) ? ["it is Verilog", EXPORT] : undefined;
 }
+
+// Whether a text that somebody has just written, or is to write, is a netlist to draw. One that is not called so has to begin like one: a script or a report
+// can have a netlist in it
+const isNewNetlist = (file, text) => (isCalledNetlist(file) || (/^\s*(\*|\.[a-z])/i.test(text) && COMMAND.test(text))) && !whyNot(text);
 
 // ------------------------------------------------------------------------------- when it changes
 
@@ -81,4 +86,53 @@ async function withTexts(texts, act) {
   }
 }
 
-module.exports = { ENDINGS, COMMAND, START, short, startOf, isCalledNetlist, isListing, isNetlist, whyNot, stampOf, stampsOf, watcher, withTexts };
+// ------------------------------------------------------------------------- a new text for a file
+
+const { access, chmod, chown, mkdir, open, readFile, realpath, rename, rm, stat, writeFile } = fs.promises;
+// May the person not write it? (A new file could still take its place, but where a design is under version control this is how a file says that it is not
+// checked out)
+async function isLocked(file) {
+  const { mode } = await stat(file).catch(() => ({}));
+  return mode !== undefined && (!(mode & 0o222) || (await access(file, fs.constants.W_OK).then(() => false, () => true)));
+}
+// Puts `data` into a file in one step: so nobody reads half of it. One that has other names, or is in a folder that takes no new file, is written in place.
+// If there is no room for it, the file stays as it was
+async function replace(file, data) {
+  const target = await realpath(file).catch(() => file), old = await stat(target).catch(() => undefined), next = path.join(path.dirname(target), `.circuit-${crypto.randomBytes(6).toString("hex")}`);
+  if (!old) await mkdir(path.dirname(target), { recursive: true });
+  if (!old || old.nlink === 1) {
+    try {
+      const own = await open(next, "wx");
+      await own.writeFile(data).then(() => own.datasync()).finally(() => own.close()); // (only then it is sure that there was room)
+      if (old) {
+        const { uid, gid } = await stat(next);
+        await chmod(next, old.mode & 0o777);
+        if (uid !== old.uid || gid !== old.gid) await chown(next, old.uid, old.gid);
+      }
+      return await rename(next, target);
+    } catch (e) {
+      if (!old || /^(ENOSPC|EDQUOT)$/.test(e.code)) throw e;
+    } finally {
+      await rm(next, { force: true });
+    }
+  }
+  const had = await readFile(target);
+  await writeFile(target, data).catch(async (e) => { await writeFile(target, had); throw e; });
+}
+
+// All of these files get their new text, `{ file: data }`, or none of them
+async function replaceAll(texts) {
+  const all = Object.entries(texts), did = [], left = [];
+  try {
+    for (const [file, data] of all) {
+      const had = all.length > 1 ? await readFile(file).catch((e) => { if (e.code !== "ENOENT") throw e; }) : undefined; // (one alone stays as it was if it cannot be written)
+      await replace(file, data);
+      did.push([file, had]);
+    }
+  } catch (e) {
+    for (const [file, had] of did) await (had ? replace(file, had) : rm(file, { force: true })).catch(() => left.push(path.basename(file)));
+    throw left.length ? new Error(`${e.message}. And what ${left.join(", ")} had before could not be written again: it is in the history`) : e;
+  }
+}
+
+module.exports = { ENDINGS, START, short, startOf, isCalledNetlist, isListing, isNetlist, isNewNetlist, whyNot, stampOf, stampsOf, watcher, withTexts, isLocked, replace, replaceAll };

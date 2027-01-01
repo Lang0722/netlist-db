@@ -10,6 +10,18 @@ const path = require("path");
 const { setTimeout: later } = global;
 global.setTimeout = (act, time, ...more) => { const one = later(act, time, ...more); return time >= 3000 ? one.unref() : one; };
 
+// A folder of a test. Git can still be at work there, and write a file while the others are being deleted
+function remove(folder) {
+  for (let k = 0; ; k++) {
+    try {
+      return fs.rmSync(folder, { recursive: true, force: true });
+    } catch (e) {
+      if (k > 50) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); // (ms)
+    }
+  }
+}
+
 // ------------------------------------------------------------------------ the small parts of the API
 
 class Disposable {
@@ -404,7 +416,7 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
       for (const one of subscriptions.splice(0).reverse()) one.dispose();
       subscriptions.push = (one) => one.dispose(); // (what is only there now, a socket for example, would keep a test that has failed from its end)
     }
-    fs.rmSync(own, { recursive: true, force: true });
+    remove(own);
   };
   // (the modules of the plugins keep the API that they have found: the next window has another one)
   for (const file of Object.keys(require.cache)) if (inPlugins(file)) delete require.cache[file];
@@ -413,4 +425,4 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
   return w;
 }
 
-module.exports = { windowOf, until, Uri, Document };
+module.exports = { windowOf, until, remove, Uri, Document };

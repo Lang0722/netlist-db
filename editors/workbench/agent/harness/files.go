@@ -68,7 +68,7 @@ var fileTools = []*tool{
 	},
 	{
 		name:  "edit_file",
-		about: "Changes a file: each edit puts `new` in the place of `old`. `old` is text of the file, exactly as it stands there (without the line numbers of read_file), and it must stand there once; give more of the text around it if it does not, or set `all`. Give all changes of one file in one call: the person is asked once for each call and sees the difference.",
+		about: "Changes a file: each edit puts `new` in the place of `old`. `old` is text of the file, exactly as it stands there (without the line numbers of read_file), and it must stand there once; give more of the text around it if it does not, or set `all`. Give all changes of one file that belong together in one call: each call is a version in the history of the netlist, and the person is asked once for it.",
 		schema: json.RawMessage(`{"type":"object","properties":{
 			"path":{"type":"string"},
 			"edits":{"type":"array","minItems":1,"items":{"type":"object","properties":{
@@ -76,7 +76,7 @@ var fileTools = []*tool{
 				"new":{"type":"string"},
 				"all":{"type":"boolean","description":"Change it everywhere it stands."}},
 				"required":["old","new"],"additionalProperties":false}},
-			"reason":{"type":"string","description":"What the change does in the circuit and why, in one short sentence. The person reads it when they are asked."}},
+			"reason":{"type":"string","description":"What the change does in the circuit and why, in one short sentence. The history of the netlist keeps it with the change, and the person reads it when they are asked."}},
 			"required":["path","edits"],"additionalProperties":false}`),
 		run: editFile,
 	},
@@ -86,7 +86,7 @@ var fileTools = []*tool{
 		schema: json.RawMessage(`{"type":"object","properties":{
 			"path":{"type":"string"},
 			"text":{"type":"string","description":"All of the file."},
-			"reason":{"type":"string","description":"What the file is for, in one short sentence. The person reads it when they are asked."}},
+			"reason":{"type":"string","description":"What the file is for, or why it is changed, in one short sentence. The history of the netlist keeps it, and the person reads it when they are asked."}},
 			"required":["path","text"],"additionalProperties":false}`),
 		run: writeFile,
 	},
@@ -761,7 +761,7 @@ func (t *turn) change(path, reason, before, after string, edits []udiff.Edit, is
 	}
 	id := a.nextID("patch")
 	a.tell(protocol.PatchApplyBegin{CallID: id, AutoApproved: !isSeen, Changes: map[string]protocol.FileChange{path: shownOf(what)}})
-	note, err := a.write(t.ctx, path, before, after, what)
+	note, err := a.write(t.ctx, path, reason, before, after, what)
 	if err != nil {
 		a.tell(protocol.PatchApplyEnd{CallID: id, Stderr: err.Error()})
 		return wrong(err.Error()), nil
@@ -785,8 +785,9 @@ func isForEditor(text string) bool {
 }
 
 // write puts the text in the file, if that is still what it was. The answer
-// is what the workbench has to say to the change.
-func (a *agent) write(ctx context.Context, path, before, after string, change protocol.FileChange) (string, error) {
+// is what the workbench has to say to the change, which it keeps with the
+// reason.
+func (a *agent) write(ctx context.Context, path, reason, before, after string, change protocol.FileChange) (string, error) {
 	now, err := a.all(ctx, path)
 	switch isNew := change.Kind == protocol.ChangeAdd; {
 	case isNew && err == nil:
@@ -796,8 +797,12 @@ func (a *agent) write(ctx context.Context, path, before, after string, change pr
 	case !isNew && now != before:
 		return "", errors.New("the file changed while the person was asked. Nothing was written: read it again")
 	}
-	if a.bench != nil && isForEditor(before) {
-		isDone, note, err := a.bench.write(ctx, path, change.UnifiedDiff)
+	if a.bench != nil {
+		inEditor := change.UnifiedDiff
+		if !isForEditor(before) {
+			inEditor = ""
+		}
+		isDone, note, err := a.bench.write(ctx, path, reason, inEditor)
 		if isDone || err != nil {
 			return note, err
 		}

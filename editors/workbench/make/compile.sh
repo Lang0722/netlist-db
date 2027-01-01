@@ -2,6 +2,7 @@
 # Compiles the C and C++ parts for glibc 2.17, with nothing but the compiler:
 #
 #     compile.sh engine  ZIG OUT             circuit-engine and netlist-lsp, from the sources of this repository
+#     compile.sh git     ZIG GIT OUT         git, one program with all its commands that need no network
 #     compile.sh modules ZIG NODE SOURCE     the native modules of the editor, each in its place in SOURCE/node_modules
 #
 # ZIG_GLOBAL_CACHE_DIR names the folder where the compiler keeps what it has compiled before.
@@ -24,6 +25,52 @@ if [ "$what" = engine ]; then
   "$zig" c++ $target -s -pthread tools/netlist_lsp.o "${common[@]}" -o netlist-lsp
   "$zig" c++ $target -s -pthread editors/workbench/circuit/engine/*.o "${common[@]}" -o circuit-engine
   exit
+fi
+
+if [ "$what" = git ]; then
+  export out=$4; cd "$3"
+  cat > "$out/build.h" << 'END'
+// What Git is told of the system: CentOS 7, so without getrandom of glibc 2.25. No network, translations or other tools.
+#define NO_CURL
+#define NO_OPENSSL
+#define NO_GETTEXT
+#define NO_ICONV
+#define NO_STRLCPY
+#define FREAD_READS_DIRECTORIES
+#define HAVE_ALLOCA_H
+#define HAVE_PATHS_H
+#define HAVE_LINUX_MAGIC_H
+#define HAVE_DEV_TTY
+#define HAVE_CLOCK_GETTIME
+#define HAVE_CLOCK_MONOTONIC
+#define HAVE_SYNC_FILE_RANGE
+#define HAVE_SYSINFO
+#define HAVE_GETDELIM
+#define SHA256_BLK
+#define SHA1_DC
+#define SHA1DC_NO_STANDARD_INCLUDES
+#define SHA1DC_INIT_SAFE_HASH_DEFAULT 0
+#define SHA1DC_CUSTOM_INCLUDE_SHA1_C "git-compat-util.h"
+#define SHA1DC_CUSTOM_INCLUDE_UBC_CHECK_C "git-compat-util.h"
+#define GIT_HOST_CPU "x86_64"
+#define SHELL_PATH "/bin/sh"
+#define PAGER_ENV "LESS=FRX LV=-c"
+#define ETC_GITCONFIG "/etc/gitconfig"
+#define ETC_GITATTRIBUTES "/etc/gitattributes"
+#define BINDIR "bin"
+#define GIT_EXEC_PATH "libexec/git-core"
+#define GIT_LOCALE_PATH "share/locale"
+#define DEFAULT_GIT_TEMPLATE_DIR "share/git-core/templates"
+#define FALLBACK_RUNTIME_PREFIX "/usr"
+#define GIT_HTML_PATH "share/doc/git-doc"
+#define GIT_MAN_PATH "share/man"
+#define GIT_INFO_PATH "share/info"
+#define HAVE_HIDDEN // (of zlib)
+END
+  export flags="$target -O2 -DNDEBUG -w -I. -Izlib"
+  find . -name '*.c' | sort | xargs -P "$cores" -I{} bash -c 'o=$out/${1%.c}.o; mkdir -p "$(dirname "$o")"; "$zig" cc $flags -include "$out/build.h" -c "$1" -o "$o"' - {}
+  mapfile -t objects < <(cd "$out"; find . -name '*.o' | sort); cd "$out"; "$zig" cc $target -s -pthread "${objects[@]}" -o git
+  ./git version; exit
 fi
 
 node=$3 modules=$4/node_modules work=$ZIG_GLOBAL_CACHE_DIR/modules; mkdir -p "$work"

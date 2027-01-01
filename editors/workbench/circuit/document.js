@@ -113,7 +113,7 @@ function differencesOf(changes, change, isTop) {
 const countOf = (n, copies, Words) => [n ? `${Words.short(n)} MOS` : "", copies > 1 ? `×${Words.short(copies)}` : ""].filter(Boolean).join(" ");
 
 // `path`: the level to start with; `netlist`: `{ name, time }`; `changes`: what is different from another version; `point`: the
-// operating point that is shown, `{ words, beside }`; `copyOf(level)`: how the designer has drawn it (drawn.js), if that is wanted
+// operating point that is shown, `{ words, beside }`; `copyOf(level, rows)`: how the designer has drawn it (drawn.js), if that is wanted
 // and known. `pens`: each draws one level at a time
 async function make(ask, { path, netlist, changes, point, copyOf }, tell, pens) {
   const { Words, Symbols, Copied } = toolsOf(), found = await levelsOf(ask, path), levels = found.slice(0, MOST), places = new Map(levels.map((one, k) => [one.definition, `c${k + 1}`])), parts = [], marks = [];
@@ -123,9 +123,9 @@ async function make(ask, { path, netlist, changes, point, copyOf }, tell, pens) 
     const one = levels[k], level = await ask("children", one.path), isTop = !one.path && !one.cell, change = changes && changes.cells.find((c) => c.definition === one.definition), isNew = isNewHere(one), size = level.count;
     const to = (e) => isBlock(e) && places.get(e.definition), links = new Map(level.elements.filter(to).map((e) => [e.name, `#${to(e)}`])), halos = (change ? change.rows : []).filter((r) => isMark(r) && r.is !== "gone").map((r) => ({ part: r.element, is: r.is }));
     const differences = differencesOf(changes, change, isTop), lists = [differences, isTop ? simulationOf(await ask("simulation")) : "", partsOf(level, to)].join("");
-    const copy = copyOf && size <= LARGE && Copied.isFor(change) ? await copyOf(level) : undefined, own = { level, links, halos, beside: point && point.beside }, there = copy && (await draw({ ...own, copy })), sheet = size > LARGE ? undefined : there || (await draw(own));
+    const copy = copyOf && size <= LARGE && Copied.isFor(change) ? await copyOf(level, Copied.rowsOf(change)) : undefined, own = { level, links, halos, beside: point && point.beside }, there = copy && (await draw({ ...own, copy })), sheet = size > LARGE ? undefined : there || (await draw(own));
     if (there) copies++;
-    const doubts = there ? Copied.doubtsOf(copy).map(([title]) => title) : [];
+    const doubts = there ? Copied.doubtsOf(copy, change).map(([title]) => title) : [];
     const example = one.copies > 1 ? (level.volts ? `the values are those of ${one.path}` : level.defaults || level.passed ? `the sizes are those of ${one.path}` : `for example as ${one.path}`) : one.copies ? `as ${one.path}` : "";
     const said = [one.mosfets && Words.some(one.mosfets, "transistor"), one.cell && one.path !== one.cell && [Words.used(one.copies), example].filter(Boolean).join(", "), isNew && `not in ${changes.name}`, there && `as ${copy.lib}/${copy.cell} in Virtuoso`].filter(Boolean).join(" · ");
     const isWide = sheet && sheet.width > WIDE, isLarge = isWide || (sheet && sheet.height > HIGH), none = size > LARGE ? `${Words.whole(size)} elements: too many for one drawing.` : size ? "It could not be drawn." : "There is nothing in it.";

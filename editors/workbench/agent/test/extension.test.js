@@ -362,7 +362,7 @@ function socketOf(t) {
 test("the tools: the circuit, files that are open, and changes in the editor", { skip }, async (t) => {
   const { w, at } = await start(t, { files: { "ldo.sp": LDO, "note.txt": "one\ntwo\n", "other.txt": "" } }), ask = socketOf(t);
   const { about, tools, prompts } = await ask("tools");
-  assert.ok(about && tools.length === 11 && prompts.length > 3);
+  assert.ok(about && tools.length === 12 && prompts.length > 3);
   const { text } = await ask("call", { name: "circuit_level", arguments: { path: "XLDO.XAMP" } });
   assert.match(text, /error_amp/);
   assert.deepEqual(await ask("nothing"), { error: "there is no question nothing" });
@@ -569,6 +569,7 @@ test("a change that the person does not want, and a new netlist", { skip }, asyn
   await shows("Circuit Agent");
   says("Make R1 half as large");
   await drawing.gets("level", (m) => m.draft);
+  await shows("Proposed Change ldo.sp"); // (before that the terminal takes a letter for a part of the next message)
   type("d"); // (no, and go on)
   await shows("Then not.");
   await isBusy(false);
@@ -577,6 +578,7 @@ test("a change that the person does not want, and a new netlist", { skip }, asyn
   says("Write a test bench");
   const { draft, level } = await drawing.gets("level", (m) => m.draft);
   assert.deepEqual([draft.isNew, level.elements.some(({ name }) => name === "R9"), fs.existsSync(at("tb.sp"))], [true, true, false]);
+  await shows("Proposed Change tb.sp");
   type("y");
   await shows("Written:");
   await isBusy(false);
@@ -637,6 +639,132 @@ test("a change is over with its conversation, and one that is not in the netlist
   type("y");
   await shows("You said approved");
   assert.deepEqual([besideText(w), drawing.all("level").slice(seen).filter((m) => m.draft)], [0, []]);
+});
+
+// ------------------------------------------------------------------------ all that an answer has changed, in one go
+
+const edit = (old, now, reason, file = "ldo.sp") => ({ name: "edit_file", input: { path: file, edits: [{ old, new: now }], ...(reason && { reason }) } }), run = (cmd, reason) => ({ name: "exec_command", input: { cmd, ...(reason && { reason }) } });
+const MPASS = "MPASS vout gate vin vin pch w=50u l=0.2u m=16", readFile = (path) => ({ name: "read_file", input: { path } });
+const kept = async (w) => (await w.circuit.history.list(20)).map(({ by, title, asked, words }) => [by, title, asked, ...(words || [])]); // the history of the netlist, the newest first
+
+test("while it changes files there is one line for each, and when it is done all of it is shown once", { skip }, async (t) => {
+  const model = await serve(t, [READ, readFile("notes.txt")], ["First the divider.", edit("R1 vout vfb 120k", "R1 vout vfb 60k", "Half the upper resistor")], [edit("R1 vout vfb 60k", "R1 vout vfb 80k", "More is enough")],
+    [edit(MPASS, MPASS.replace("50u", "60u"), "A wider pass device")], [edit("old", "new", "The list of changes", "notes.txt")], ["Both are changed."], ["Nothing to do."]);
+  const { w, drawing, shows, says, isBusy, text } = await start(t, { files: { "ldo.sp": LDO, "notes.txt": "old\n" }, settings: { "agent.baseUrl": model.url, "agent.approval": "edit" } }), asked = "Lower the output and make the pass device wider";
+  await shows("Circuit Agent");
+  says(asked);
+  await shows("First the divider.", "• Edited ldo.sp (+1 -1): Half the upper resistor", "• Edited ldo.sp (+1 -1): More is enough", "• Edited ldo.sp (+1 -1): A wider pass device", "• Edited notes.txt (+1 -1): The list of changes", "Both are changed.");
+  await shows("• Edited 2 files (+3 -3)", "ldo.sp (+2 -2)", `-${MPASS}`, "-R1 vout vfb 120k", `+${MPASS.replace("50u", "60u")}`, "+R1 vout vfb 80k", "notes.txt (+1 -1)", "-old", "+new", "• In the circuit:", "ldo: R1 R 120 → 80 kΩ", "ldo: MPASS W 50 → 60 µm");
+  await isBusy(false);
+  assert.ok(!/[-+]R1 vout vfb 60k/.test(text())); // (what was there on the way is only in the history)
+  // the drawing has the same, from before the question, and each edit is a version of its own
+  const { since, changes } = await drawing.gets("changes", ({ since }) => since && !since.isWork);
+  assert.deepEqual([since.title, since.steps.length, changes.cells.map(({ cell, rows }) => [cell, rows.length])], ["First version here", 3, [["ldo", 2]]]);
+  assert.deepEqual(await until(async () => { const all = await kept(w); return all.every(([, , , words], k) => words || k === 3) && all; }, "the words of each version"), [
+    ["agent", "A wider pass device", asked, "ldo: MPASS W 50 → 60 µm"], ["agent", "More is enough", asked, "ldo: R1 R 60 → 80 kΩ"], ["agent", "Half the upper resistor", asked, "ldo: R1 R 120 → 60 kΩ"], ["first", "First version here", undefined]]);
+  // an answer that changes nothing ends as it always did
+  says("And now?");
+  await shows("Nothing to do.");
+  await isBusy(false);
+  await pause(300);
+  assert.equal(text().split("In the circuit").length, 2);
+});
+
+test("a new netlist that it may write without a question is opened when it is done, with the way back", { skip }, async (t) => {
+  const RC = "* a filter\nR1 in out 1k\nC1 out 0 1p\nV1 in 0 1\n.op\n.end\n", write = (path, text, reason) => ({ name: "write_file", input: { path, text, ...(reason && { reason }) } });
+  const model = await serve(t, [write("rc.sp", RC, "A filter of first order")], [edit("1k", "2k", "Half the bandwidth", "rc.sp")], ["The filter is there."],
+    [write("tb.sp", "* its testbench\n.include 'rc.sp'\nRL out 0 1Meg\n"), write("sizes.py", `NETLIST = """\n${RC}"""\n`)], ["The testbench is there."],
+    [edit("1p", "2p", "Half of it again", "rc.sp"), write("try.sp", RC)], ["It is tried."]);
+  const { w, drawing, at, shows, says, isBusy } = await start(t, { settings: { "agent.baseUrl": model.url, "agent.approval": "edit" } }), asked = "Write a filter of first order", now = () => path.basename(w.circuit.state().deck), seen = drawing.all("level").length;
+  await shows("Circuit Agent");
+  says(asked);
+  await shows("• Added rc.sp (+6 -0): A filter of first order", "• Edited rc.sp (+1 -1): Half the bandwidth", "The filter is there.");
+  await until(() => now() === "rc.sp", "the new netlist");
+  // nothing of it was drawn on the way, and all of it is new: so nothing is marked in it. Its history has the steps
+  const [level, ...more] = drawing.all("level").slice(seen);
+  assert.deepEqual([level.deck, level.level.elements[0].params.r, more, (await drawing.gets("from")).from, w.circuit.state().changes], ["rc.sp", 2000, [], "ldo.sp", undefined]);
+  assert.deepEqual((await until(async () => { const all = await kept(w); return all.length === 2 && all; }, "its history")).map(([by, title, asked]) => [by, title, asked]), [["agent", "Half the bandwidth", asked], ["agent", "A filter of first order", asked]]);
+  // a testbench for it, and a script, are no other circuit
+  says("Now a testbench");
+  await shows("The testbench is there.");
+  await isBusy(false);
+  await pause(300);
+  assert.deepEqual([now(), drawing.all("level").length, fs.existsSync(at("tb.sp"))], ["rc.sp", seen + 1, true]);
+  // it has changed this one, and written another one to try something: this one is what the person wants to see
+  says("Slower");
+  await shows("It is tried.", "In the circuit:", "C1 C 1 → 2 pF");
+  const { since } = await drawing.gets("changes", ({ since }) => since && !since.isWork);
+  await pause(300);
+  assert.deepEqual([now(), since.steps.length, fs.existsSync(at("try.sp"))], ["rc.sp", 1, true]);
+  drawing.tells("goBack");
+  await until(() => now() === "ldo.sp", "the netlist that was open before");
+});
+
+test("the question about a change says what it does in the circuit, and at the end it is shown with what a command has changed", { skip }, async (t) => {
+  const model = await serve(t, [run("sed -i s/120k/90k/ ldo.sp", "Both resistors smaller")], [READ], [edit(MPASS, MPASS.replace("50u", "60u").replace("m=16", "m=20"), "A wider pass device")], ["Done."]);
+  const { w, shows, says, type, isBusy } = await start(t, { settings: { "agent.baseUrl": model.url } }), asked = "Make it stronger";
+  await shows("Circuit Agent");
+  says(asked);
+  await shows("Both resistors smaller", "$ sed");
+  type("y");
+  await shows("Reason: A wider pass device", "In the circuit: ldo: MPASS W 50 → 60 µm, M 16 → 20", "Proposed Change ldo.sp (+1 -1)");
+  type("y");
+  await shows("• Edited ldo.sp (+1 -1): A wider pass device", "Done.", "• Edited ldo.sp (+3 -3)", "• In the circuit:", "ldo: R1 R 120 → 90 kΩ", "ldo: R2 R 120 → 90 kΩ", "ldo: MPASS W 50 → 60 µm, M 16 → 20");
+  await isBusy(false);
+  const all = await kept(w), [, command] = await w.circuit.history.list(20);
+  assert.deepEqual(all.map(([by, title, asked]) => [by, title, asked]), [["agent", "A wider pass device", asked], ["agent", "Both resistors smaller", asked], ["first", "First version here", undefined]]);
+  assert.equal(command.text, "$ sed -i s/120k/90k/ ldo.sp");
+});
+
+test("the agent has changed a netlist so that nobody can read it, and one that is not open", { skip }, async (t) => {
+  const model = await serve(t, [run("printf '\\0\\0' > ldo.sp"), readFile("tb.sp")], [edit("1k", "2k", "A lighter load", "tb.sp")], ["Done."], [run("cp old.sp ldo.sp")], ["It is back."]);
+  const { w, at, shows, says, type, isBusy } = await start(t, { files: { "ldo.sp": LDO, "old.sp": LDO, "tb.sp": "* tb\nr1 a 0 1k\n.end\n" }, settings: { "agent.baseUrl": model.url, "agent.approval": "edit" } });
+  await shows("Circuit Agent");
+  says("Break it");
+  await shows("$ printf");
+  type("y");
+  await shows("• Edited tb.sp (+1 -1): A lighter load", "Done.", "• Edited 2 files", "tb.sp (+1 -1)", "+r1 a 0 2k", "⚠ The netlist cannot be read now: it is not a text");
+  await isBusy(false);
+  says("Put it back");
+  await shows("$ cp");
+  type("y");
+  await shows("It is back.");
+  await isBusy(false);
+  await until(() => w.circuit.state().since === undefined, "the netlist is as it was");
+  assert.equal(fs.readFileSync(at("ldo.sp"), "utf8"), LDO);
+  assert.deepEqual(await until(async () => { const all = await kept(w); return all[0].length > 3 && all; }, "its words"), [
+    ["agent", "With a command", "Put it back", "The circuit is the same"], ["agent", "With a command", "Break it", "The netlist cannot be read: it is not a text"], ["first", "First version here", undefined]]);
+  // the other one has its history, too: when it is opened, the drawing shows what was changed
+  await w.circuit.open(at("tb.sp"));
+  const { since, changes } = await until(() => w.circuit.state().changes && w.circuit.state(), "what has happened to it");
+  assert.deepEqual([since.steps.map(({ by, title, asked }) => [by, title, asked]), changes.cells[0].rows.map(({ element }) => element), (await kept(w)).length], [[["agent", "A lighter load", "Break it"]], ["r1"], 2]);
+});
+
+test("the agent can look up what has happened to the netlist, and hears what others have changed since it was there", { skip }, async (t) => {
+  const model = await serve(t, [READ], [edit("R1 vout vfb 120k", "R1 vout vfb 60k", "Half the upper resistor")], [edit(MPASS, MPASS.replace("50u", "60u"), "A wider pass device")], ["Done."]);
+  const { w, at, folder, shows, says, isBusy } = await start(t, { settings: { "agent.baseUrl": model.url, "agent.approval": "edit" } }), history = (name, input) => ({ name: `circuit_${name}`, input });
+  await shows("Circuit Agent");
+  says("Make it stronger");
+  await shows("• In the circuit:");
+  await isBusy(false);
+  assert.ok(!JSON.stringify(model.asked[0].messages).includes("Changed since"));
+  fs.writeFileSync(at("ldo.sp"), fs.readFileSync(at("ldo.sp"), "utf8").replace("R1 vout vfb 60k", "R1 vout vfb 70k"));
+  const all = await until(async () => { const all = await w.circuit.history.list(9); return all.length === 4 && all.every(({ words }, k) => words || k === 3) && all; }, "the version of the other program"), [by, wider, half, first] = all.map(({ id }) => id.slice(0, 8));
+  model.answers.push([history("history", {})], [history("history", { name: "XLDO.R1" }), history("history", { version: wider })], [history("compare", { version: first }), history("history", { version: "feedbeef" })], ["I have seen it."]);
+  says("What did you do?");
+  await shows("I have seen it.");
+  await isBusy(false);
+  assert.match(JSON.stringify(model.asked[4].messages.slice(model.asked[3].messages.length)), /\\nChanged since the agent has changed it last:\\n- \w{8} \d\d:\d\d, Changed by another program; ldo: R1 R 60 → 70 kΩ\\n/);
+  const told = (k) => model.asked[k].messages.slice(model.asked[k - 1].messages.length).filter(({ role }) => role === "tool").map(({ content }) => String(content).replace(/\d\d:\d\d/g, "TIME").replaceAll(`${folder}/`, "")), [list] = told(5), [device, one] = told(6), [different, none] = told(7);
+  assert.equal(list, `The versions of ldo.sp, the newest first, each with what it has changed in the circuit:
+${by} TIME, Changed by another program\n  ldo: R1 R 60 → 70 kΩ
+${wider} TIME, the agent: A wider pass device\n  for “Make it stronger”\n  ldo: MPASS W 50 → 60 µm
+${half} TIME, the agent: Half the upper resistor\n  ldo: R1 R 120 → 60 kΩ
+${first} TIME, First version here`);
+  assert.equal(device, `What has happened to R1 in the cell ldo, the newest first:\n${by} TIME, Changed by another program: R 60 → 70 kΩ\n${half} TIME, the agent: Half the upper resistor: R 120 → 60 kΩ`);
+  assert.ok(one.startsWith(`${wider} TIME, the agent: A wider pass device\nThe person had asked: “Make it stronger”\nIn the circuit: ldo: MPASS W 50 → 60 µm\n\nldo.sp, was → now:\n@@ `) && one.includes(`\n-${MPASS}\n+${MPASS.replace("50u", "60u")}\n`), one);
+  assert.equal(different, `ldo.sp, compared with the version of TIME (${first}) (was → now):\nCell ldo (XLDO): 2 differences\n  changed R1 (line 74): Resistance 120 kΩ → 70 kΩ\n  changed MPASS (line 73): Width 50 µm → 60 µm`);
+  assert.match(none, /No version of this netlist begins with feedbeef/);
 });
 
 // ------------------------------------------------------------------------ the way to the model

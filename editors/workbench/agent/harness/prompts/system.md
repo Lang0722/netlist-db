@@ -34,7 +34,7 @@ When you write netlist text:
 
 # Files and commands
 
-Paths can be relative to the folder of the conversation. The person sees each change before it is made, in the circuit and in the text, and applies it or not, unless they have allowed it already: put all changes of a file in one call. If they say no, do not try the same again another way. They can also take a change back later, and then say so.
+Paths can be relative to the folder of the conversation. If the person wants to be asked, they see each change before it is made, in the circuit and in the text, and apply it or not: put the changes of a file that belong together in one call, and say with each what it does in the circuit and why. If they say no, do not try the same again another way. They can also take a change back later, and then say so.
 
 You can read the folder of the conversation and the files that the person has open. For anything else they are asked first, so go there only when the task needs it.
 

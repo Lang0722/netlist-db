@@ -101,6 +101,24 @@ void add_semicolon_error(SourceFile& file, const std::vector<std::uint32_t>& lin
     error.at = Span(error.pos.start + column, error.pos.start + column + 1, *first);
 }
 
+// ParseOptions::stand_ins, by the one spelling of their paths
+class StandIns {
+  public:
+    explicit StandIns(const std::vector<StandIn>& given) {
+        for (const StandIn& one : given) texts_.emplace(one_spelling(one.path), one.text);
+    }
+
+    // The file that is read for `path`: most often `path` itself
+    const std::string& file_for(const std::string& path) const {
+        if (texts_.empty()) return path;
+        const auto found = texts_.find(one_spelling(path));
+        return found == texts_.end() ? path : found->second;
+    }
+
+  private:
+    std::unordered_map<std::string, std::string> texts_;
+};
+
 class Loader {
   public:
     Loader(const std::vector<TopFile>& tops, const ParseOptions& options);
@@ -139,6 +157,8 @@ class Loader {
 
     const std::vector<TopFile>& tops_;
     const ParseOptions& options_;
+    const StandIns stand_ins_;
+    const HasFile has_file_;
     // Where a relative include is looked for after the including file's
     // folder: the folders of the top files, then the working folder
     std::vector<std::string> roots_;
@@ -176,6 +196,8 @@ class FileIncludes : public IncludeSink {
 Loader::Loader(const std::vector<TopFile>& tops, const ParseOptions& options)
     : tops_(tops),
       options_(options),
+      stand_ins_(options.stand_ins),
+      has_file_([this](const std::string& path) { return file_exists(stand_ins_.file_for(path)); }),
       top_files_(tops.size(), kNoFile),
       override_matched_(options.lib_overrides.size(), false),
       pool_(thread_count(options)) {
@@ -236,7 +258,7 @@ std::uint32_t Loader::request_include(const std::string& folder, string_view fil
     if (!section.empty()) {
         request.section = overridden_section(request.file_name, std::move(section));
     }
-    const bool found = find_include(roots_, folder, request.file_name, request.where);
+    const bool found = find_include(roots_, folder, request.file_name, request.where, has_file_);
     {
         std::lock_guard<std::mutex> lock(mutex_);
         request.line = static_cast<std::uint32_t>(includes_.size());
@@ -309,15 +331,16 @@ void Loader::read_and_parse(std::uint32_t index, bool top) {
 
 // The text supplied by ParseOptions::supply, else the bytes of the file
 bool Loader::read_whole_text(SourceFile& file, bool top, TextNotes& notes, std::string& error) {
+    const std::string& read_path = stand_ins_.file_for(file.path);
     // A top file is read as it is; an include line must name a regular file
-    if (!top && !is_regular_file(file.path, error)) return false;
+    if (!top && !is_regular_file(read_path, error)) return false;
     SuppliedText source;
     if (options_.supply && options_.supply(file.path, source)) {
         error = std::move(source.error);
         if (!error.empty()) return false;
     } else {
         std::string bytes;
-        if (!read_file(file.path, bytes, error)) return false;
+        if (!read_file(read_path, bytes, error)) return false;
         source.text = decode_text(std::move(bytes));
     }
     notes.is_binary = source.text.is_binary;
@@ -375,7 +398,9 @@ const LibFile* Loader::library(const std::string& path, const std::string& key,
     }
     std::call_once(library->read_once, [&] {
         std::string bytes;
-        if (is_regular_file(path, library->error) && read_file(path, bytes, library->error)) {
+        const std::string& read_path = stand_ins_.file_for(path);
+        if (is_regular_file(read_path, library->error) &&
+            read_file(read_path, bytes, library->error)) {
             library->file = std::make_unique<LibFile>(decode_bytes(std::move(bytes)));
         }
     });
@@ -475,7 +500,7 @@ bool Loader::find_in_search_folders(const std::vector<std::string>& folders,
                                     const std::string& file_name, IncludePath& where) {
     for (const std::string& folder : folders) {
         for (const std::string& root : roots_) {
-            if (find_in_folder(join_path(root, folder), file_name, where)) return true;
+            if (find_in_folder(join_path(root, folder), file_name, where, has_file_)) return true;
         }
     }
     return false;

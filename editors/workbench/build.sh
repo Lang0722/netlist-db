@@ -64,6 +64,10 @@ printf '\n== engine and language server\n'
 id=$(files CMakeLists.txt include src tools/netlist_lsp.cc editors/workbench/circuit/engine editors/workbench/make/compile.sh); engine=engine-$id
 step engine "$id" "$here/make/compile.sh" engine "$zig"
 
+printf '\n== Git, which keeps the history of the netlists\n'
+id=$(files editors/workbench/make/compile.sh); history=history-$id
+step history "$id" "$here/make/compile.sh" git "$zig" "$git"
+
 printf '\n== the programs of the agent\n'
 agent() (
   cd "$here/agent/harness"; cores=$(nproc)
@@ -125,13 +129,15 @@ package() {
   take "$here/agent" "$plugins/circuit-agent" "harness|test"; cp "$xterm"/* "$font"/* "$plugins/circuit-agent/media"
   take "$repo/editors/vscode" "$plugins/hspice-netlist" "node_modules|server"; cp -r "$modules/hspice-netlist" "$plugins"
   install -D "$work/$engine/circuit-engine" "$plugins/circuit/bin/circuit-engine"; install -D "$work/$engine/netlist-lsp" "$plugins/hspice-netlist/server/netlist-lsp"
+  # (the GPL 2 wants that the source of Git goes with it)
+  install "$work/$history/git" "$plugins/circuit/bin/git"; cat "$git"/{COPYING,zlib/LICENSE} > "$plugins/circuit/bin/git.LICENSE.txt"; cp "$parts/git.tar.xz" "$plugins/circuit/bin/git.source.tar.xz"
   mkdir "$plugins/circuit-agent/bin"; cp "$work/$agent"/{circuit-agent,agenttui,LICENSES.txt} "$plugins/circuit-agent/bin"; cp -al "$work/$results" "$plugins/circuit-agent/bin/results"
   sed -i "s/@@COMMIT@@/$commit/; s/@@DATE@@/$(date -u +%FT%TZ)/" "$app/resources/app/product.json"
   printf '\n== check: nothing in the package may ask for more than glibc 2.17\n'
   "$node" "$here/make/glibc.js" "$app"
   tar -C "$1" --owner=0 --group=0 --mode=a+rX,go-w -czf "$1/circuit-workbench-linux-x64.tar.gz" circuit-workbench
 }
-id=$(echo "$engine $agent $results $editor $commit $(files editors/workbench/{circuit,agent,picture-viewer} editors/vscode editors/workbench/{build.sh,make/glibc.js}) $(known "$here"/{circuit,agent,picture-viewer} "$repo/editors/vscode" | sum)" | sum)
+id=$(echo "$engine $history $agent $results $editor $commit $(files editors/workbench/{circuit,agent,picture-viewer} editors/vscode editors/workbench/{build.sh,make/glibc.js}) $(known "$here"/{circuit,agent,picture-viewer} "$repo/editors/vscode" | sum)" | sum)
 step program "$id" package
 ln -f "$work/program-$id/circuit-workbench-linux-x64.tar.gz" "$work/circuit-workbench-linux-x64.tar.gz"
 printf '\nTo start it: %s\n' "$work/latest/program/circuit-workbench/bin/circuit-workbench"; ls -lh "$work/circuit-workbench-linux-x64.tar.gz"

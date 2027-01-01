@@ -1,11 +1,11 @@
 // The conversation on the page, one at a time. It begins when the page is there; with other settings the same one goes on; and what is said to it
-// meanwhile waits. talk.js has the programs behind it, and screen.js what the terminal shows of it.
+// meanwhile waits. talk.js has the programs behind it, screen.js what the terminal shows of it, and turns.js what the history of the netlist gets to know.
 const { screenOf } = require("./screen");
 const { namesUs } = require("./setup");
 const { terminal } = require("./talk");
 
 // `isServed`: a promise. Then the agent can ask about the circuit
-function conversationOf({ files, names, proposed, setup, view, isServed }) {
+function conversationOf({ files, names, proposed, setup, turns, view, isServed }) {
   const screen = screenOf(view);
   let one, hasSaid = false, beginning = 0; // the conversation, something was said in it
   let goesOn, chosen = "", isComing = false; // until it is there: the saved conversation that comes first, and the model that the person has just chosen for it
@@ -26,8 +26,8 @@ function conversationOf({ files, names, proposed, setup, view, isServed }) {
     const cwd = files.workIn(), missing = setup.missing();
     if (missing) return over(`${missing} is not there: this plugin was built without its programs (see editors/workbench/build.sh)`);
     const own = (one = terminal({
-      cwd, earlier, agentEnv, command: setup.command(), tools: setup.programs, socket: setup.pageSocket(), size: screen.size, env: setup.pageEnvironment(),
-      tell: Object.fromEntries(Object.entries({ asks, answered, busy, event, out: screen.out, over, waits: view.waits }).map(([name, act]) => [name, (...all) => own === one && act(...all)])),
+      cwd, earlier, agentEnv, command: setup.command(), tools: setup.programs, socket: setup.pageSocket(), size: screen.size, env: setup.pageEnvironment(), names: { fullOf: files.fullOf, shortOf: files.shortOf, reasonOf: turns.reasonOf },
+      tell: Object.fromEntries(Object.entries({ asks, answered, busy, event, out: screen.out, over, said: turns.asks, waits: view.waits }).map(([name, act]) => [name, (...all) => (own === one ? act(...all) : undefined)])),
     }));
     if (!goesOn) goesOn = undefined; // (the list is there now)
     isComing = false;
@@ -65,15 +65,25 @@ function conversationOf({ files, names, proposed, setup, view, isServed }) {
     [goesOn, chosen, isComing] = [undefined, "", false];
     view.tell("over", { text: why ? `The agent has ended: ${why}.` : "The conversation has ended.", acts: [["Start again", "again", "Enter does it, too"], ["Earlier conversations", "earlier"]] });
   }
+  // At the end of a turn the answer is what it has changed, for the terminal
   function busy(is) {
-    if (is) hasSaid = true;
-    else proposed.end();
+    if (is) {
+      hasSaid = true;
+      turns.begin();
+    } else proposed.end();
     view.busy(is);
-    if (!is && isDue) queueMicrotask(renewWhenDone); // (the terminal gets the last event of the turn first)
+    if (!is && isDue) queueMicrotask(goOn);
+    return is ? undefined : turns.end();
+  }
+  async function goOn() {
+    const own = one;
+    if (own) await own.settled(); // (the terminal shows the end of the turn first)
+    if (own === one && isDue) renewWhenDone();
   }
   function event(m, helper) {
     const { type, message = "", cwd } = m;
     names.hear(m, helper);
+    turns.hear(m);
     if (/^session_(configured|updated)$/.test(type) && cwd) files.workIn(cwd);
     if (type === "session_configured") {
       if ((m.initial_messages || []).length) hasSaid = true; // (it is a saved one)
@@ -86,10 +96,11 @@ function conversationOf({ files, names, proposed, setup, view, isServed }) {
     if (type === "task_started") setup.notice(); // (what was wrong may be over)
     if (/^(error|warning)$/.test(type) && namesUs(message)) setup.notice(message);
   }
+  // The answer to a question about a change is what that does to the circuit, for the terminal
   function asks(m, waiting) {
     view.count(waiting);
-    if (m.type === "apply_patch_approval_request") proposed.asked(m, async (isWanted) => (one && (await one.decide(m.call_id, isWanted))) || view.focus()); // (else they have to answer in the terminal)
-    return view.call();
+    view.call();
+    return m.type === "apply_patch_approval_request" ? proposed.asked(m, async (isWanted) => (one && (await one.decide(m.call_id, isWanted))) || view.focus()) : undefined; // (else they have to answer in the terminal)
   }
   function answered(key, op, waiting) {
     view.count(waiting);

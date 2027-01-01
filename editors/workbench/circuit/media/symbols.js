@@ -163,6 +163,9 @@ const lookOf = ({ kind, polarity, dir, flip, sourceAt, first, turn, e, width, he
 // Where a part stands: [x0, y0, x1, y1]
 const roomOf = ({ kind, x, y, width, height, hit }) => (kind === "block" ? [x, y, x + width, y + height] : [x + hit.x, y + hit.y, x + hit.x + hit.width, y + hit.y + hit.height]);
 
+// One part of a drawing. `value`: what stands at it for an operating point. (copied.js has some that are drawn so, too)
+const putPart = (group, p, value, put, on) => put(group, [roomOf(p)], () => symbol({ ...p, value }, on, put), { part: p.name, nets: netsOf(p), at: [p.x, p.y], look: lookOf(p) });
+
 // A drawing: the group with all of it, and in that the one of the parts. `point`: the texts of an operating point (Schematic.pointOf).
 // `on(net, node)`: this node lights up with the net; it is given back. `put(group, rooms, make, whose)`: a thing that stands in these rooms,
 // each [x, y, u, v], two of its corners. `whose`: `{ part, nets }`, what it shows; `at`, its place; and `look`: two things with the same have the
@@ -173,7 +176,7 @@ function draw(drawing, point, put = atOnce, on = (net, node) => node) {
   const voltOf = (net) => (point && point.volts.get(net)) || "", [parts, wires, names] = [make("g"), make("g"), make("g")];
   for (const w of drawing.wires) put(wires, w.pieces, () => onNet(w.net, line(w.d, w.isBus)), { nets: [w.net] });
   for (const d of drawing.dots) put(wires, near(d, 3), () => onNet(d.net, make("circle", { cx: d.x, cy: d.y, r: 2.8, class: "dot" })), { nets: [d.net], at: [d.x, d.y], look: "dot" });
-  for (const p of drawing.parts) put(parts, [roomOf(p)], () => symbol(point ? { ...p, value: point.values.get(p.name) } : p, on, put), { part: p.name, nets: netsOf(p), at: [p.x, p.y], look: lookOf(p) });
+  for (const p of drawing.parts) putPart(parts, p, point && point.values.get(p.name), put, on);
   for (const s of drawing.supplies) put(names, [[s.x + s.shift - 11, s.y, s.x + s.shift + 11, s.y + (s.up ? -14 : 14)]], () => on(s.net, supply(s, voltOf(s.net))), { nets: [s.net], at: [s.x, s.y], look: ["supply", s.isGround, s.up, s.shift].join() });
   for (const p of drawing.ports) put(names, [[p.x, p.y - 9, p.x + p.width * p.side, p.y + 9]], () => on(p.net, port(p, voltOf(p.net))), { nets: [p.net] });
   for (const l of drawing.labels) put(names, near(l, 15), () => onNet(l.net, named(l.x, l.y, l.isBare ? "" : l.net, voltOf(l.net), l.anchor)), { nets: [l.net], look: "text" });
@@ -181,20 +184,26 @@ function draw(drawing, point, put = atOnce, on = (net, node) => node) {
   return { world: make("g", { id: "world" }, parts, wires, names), parts };
 }
 
-// The room that a drawing takes, for a place without a browser that measures it. `measure(text, size)`: the width of a text
-function boxOf(drawing, measure) {
-  const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
-  const add = (x, y) => { box.x0 = Math.min(box.x0, x); box.x1 = Math.max(box.x1, x); box.y0 = Math.min(box.y0, y); box.y1 = Math.max(box.y1, y); };
-  const text = (x, y, words, size, anchor, more = 0) => { const w = measure(words, size) + more, from = anchor === "end" ? x - w : anchor === "middle" ? x - w / 2 : x; add(from, y - size); add(from + w, y + 3); };
-  for (const { pieces } of drawing.wires) for (const [x, y, u, v] of pieces) { add(x, y); add(u, v); }
-  for (const p of drawing.parts) {
-    if (p.kind === "block") { add(p.x, p.y - (p.count ? 5 : 0)); add(p.x + p.width + (p.count ? 5 : 0), p.y + p.height); continue; }
-    add(p.x + p.hit.x, p.y + p.hit.y); add(p.x + p.hit.x + p.hit.width, p.y + p.hit.y + p.hit.height);
+// Where all stands that a drawing has, for a place without a browser that measures it: `things`, each [x0, y0, x1, y1], and the pieces of the `wires`.
+// `measure(text, size)`: the width of a text
+function roomsOf({ parts, supplies, ports, labels, notes, wires, voltage }, measure) {
+  const things = [], add = (x, y, u, v) => things.push([Math.min(x, u), Math.min(y, v), Math.max(x, u), Math.max(y, v)]);
+  const text = (x, y, words, size, anchor, more = 0) => { const w = measure(words, size) + more, from = anchor === "end" ? x - w : anchor === "middle" ? x - w / 2 : x; add(from, y - size, from + w, y + 3); };
+  for (const { kind, x, y, width, height, hit, count } of parts) {
+    if (kind === "block") add(x, y - (count ? 5 : 0), x + width + (count ? 5 : 0), y + height);
+    else add(x + hit.x, y + hit.y, x + hit.x + hit.width, y + hit.y + hit.height);
   }
-  for (const s of drawing.supplies) text(s.x + s.shift, s.y + (s.up ? -12 : 20), s.net, 10, s.anchor, drawing.voltage);
-  for (const p of drawing.ports) { add(p.x, p.y - 10); add(p.x + (p.width + drawing.voltage) * p.side, p.y + 10); }
-  for (const l of drawing.labels) text(l.x, l.y, l.isBare ? "" : l.net, 10, l.anchor, drawing.voltage);
-  for (const n of drawing.notes) text(n.x, n.y, n.text, 10);
+  for (const s of supplies) { add(s.x + s.shift - 11, s.y, s.x + s.shift + 11, s.y + (s.up ? -9 : 9)); text(s.x + s.shift, s.y + (s.up ? -12 : 20), s.net, 10, s.anchor, voltage); }
+  for (const p of ports) add(p.x, p.y - 10, p.x + (p.width + voltage) * p.side, p.y + 10);
+  for (const l of labels) text(l.x, l.y, l.isBare ? "" : l.net, 10, l.anchor, voltage);
+  for (const n of notes) text(n.x, n.y, n.text, 10);
+  return { things, wires: wires.flatMap(({ pieces }) => pieces) };
+}
+// The room that all of it takes together
+function boxOf(drawing, measure) {
+  const { things, wires } = roomsOf(drawing, measure), box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  const add = (x, y) => { box.x0 = Math.min(box.x0, x); box.x1 = Math.max(box.x1, x); box.y0 = Math.min(box.y0, y); box.y1 = Math.max(box.y1, y); };
+  for (const all of [things, wires]) for (const [x, y, u, v] of all) { add(x, y); add(u, v); }
   return { x: box.x0 - 8, y: box.y0 - 8, width: box.x1 - box.x0 + 16, height: box.y1 - box.y0 + 16 };
 }
 
@@ -204,10 +213,11 @@ function badge(level) {
   return make("g", { class: `badge ${level}` }, make("path", { d: shape }), make("path", { d: level === "error" ? "M-3 -3L3 3M3 -3L-3 3" : "M0 -3.5V2M0 4.9V5.1", class: "sign" }));
 }
 
-// What lies behind a part that is different from another version of the netlist: `changed`, `new` or `gone`
-function halo(p, is) {
-  const { x, y, width, height } = p.kind === "block" ? { x: -6, y: -6, width: p.width + 12, height: p.height + 12 } : p.hit;
-  return make("rect", { x: p.x + x, y: p.y + y, width, height, rx: 6, class: `halo ${is}` });
+// What lies behind a part that is different from another version of the netlist: `changed`, `new` or `gone`; or that only the netlist has, in a schematic that is
+// copied from Virtuoso: `added`. And the room that this takes: a bit more than the part
+const groundOf = (p) => { const far = p.kind === "block" ? 6 : 3, [x0, y0, x1, y1] = roomOf(p); return [x0 - far, y0 - far, x1 + far, y1 + far]; };
+function halo(p, is, [x, y, u, v] = groundOf(p)) {
+  return make("rect", { x, y, width: u - x, height: v - y, rx: 6, class: `halo ${is}` });
 }
 
 // One symbol for the help and the panel: `nmos`, `resistor`, `block`, `supply` ...
@@ -259,9 +269,10 @@ text.volt, tspan.volt, text.value { font-size: 10px; fill: var(--volt); }
 .halo.changed { color: #e2a400; }
 .halo.new { color: #2ea043; }
 .halo.gone { color: #e5484d; }
+.halo.added { color: #e2a400; fill-opacity: 0; stroke-dasharray: 1.5 4; stroke-linecap: round; }
 .sample { overflow: visible; }
 `;
-const print = "--text: #111; --wire: #1552a8; --device: #1d7a3a; --supply: #a85a00; --pin: #b3261e; --box: #f6f8f6; --lit: #e07b00; --volt: #7a1fa2;";
+const print = "--sheet: #fff; --text: #111; --wire: #1552a8; --device: #1d7a3a; --supply: #a85a00; --pin: #b3261e; --box: #f6f8f6; --lit: #e07b00; --volt: #7a1fa2;";
 
-return { draw, roomOf, boxOf, badge, halo, sample, css, print };
+return { draw, putPart, roomOf, groundOf, roomsOf, boxOf, badge, halo, sample, css, print };
 })();
