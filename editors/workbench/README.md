@@ -92,7 +92,8 @@ not read: the program says so when you open one, as it does for other files that
 On the left are the blocks of the netlist, one inside the other, and its cells. In the
 middle is the drawing of one level. On the right is what you clicked. All commands are
 buttons above the drawing, and in the menu "Circuit"; a right click on a thing offers
-what can be done with it. `?` explains the symbols and the keys.
+what can be done with it. `?` explains the symbols and the keys. In a narrow window some of
+the buttons have only a picture: the tip says the name, and so does `?`.
 
 | In the drawing | |
 |---|---|
