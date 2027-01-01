@@ -8,7 +8,9 @@ const { homeOf } = require("./drawing");
 const { asNetlist } = require("./editors");
 const { ENDINGS, isListing, stampOf, stampsOf, startOf, watcher, whyNot } = require("./files");
 
-function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, recent, proposals, simulation, comparison, ahead, lens }) {
+const QUICK = 400; // ms that a netlist takes to be read: then what is different in it comes with the drawing, and not after it
+
+function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, recent, proposals, simulation, history, comparison, ahead, lens }) {
   async function openNetlist(file, at = "") {
     if (!file) {
       const [picked] = (await vscode.window.showOpenDialog({ title: "Open a Netlist", openLabel: "Open", defaultUri: now.deck && vscode.Uri.file(path.dirname(now.deck)), filters: { "All files": ["*"], Netlists: ENDINGS } })) || [];
@@ -51,13 +53,16 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
     [now.engine, now.deck, now.files, now.fault, now.unread, now.result, now.rows, now.top] = [next, file, new Set(files), undefined, undefined, point, all, { ...top, file: top.file || file }];
     now.version++;
     if (!again) {
-      [now.level, now.other, now.changes, now.before, now.picked] = [];
+      [now.level, now.other, now.since, now.changes, now.before, now.picked] = [];
       recent.remember(file);
     }
     watch();
     simulation.watch();
     vscode.workspace.textDocuments.filter((d) => now.files.has(d.uri.fsPath)).forEach(asNetlist);
     now.home = homeOf(top);
+    const follow = () => history.read(next).then((told) => comparison.follow(told)).finally(() => (next.isFollowed = true)), isQuick = again && next.took < QUICK;
+    if (isQuick) await follow();
+    if (next !== now.engine) return;
     lists.begin(top);
     await vscode.commands.executeCommand("setContext", "circuit.isOpen", true);
     vscode.commands.executeCommand("setContext", "circuit.files", Object.fromEntries([...now.files].map((file) => [file, true]))); // (for the keys in a text that VS Code takes for something else)
@@ -66,14 +71,22 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
     lens.renew();
     if (again) {
       await drawing.go(await drawing.placeAgain() || now.home || "", { again });
-      if (now.draft && !now.draft.isNew) await proposals.again();
+      await proposals.again();
       ahead.find(next, stamp);
-      return comparison.again();
+      if (!isQuick) await follow();
+      if (next !== now.engine) return;
+      if (!isQuick) drawing.tellChanges();
+      return history.after(next);
     }
     await lists.arrange(view.elsewhere > began + 500); // (a dialog that closes gives the keyboard back to where it was)
     const to = typeof at === "function" ? await at() : { at };
     await drawing.go((to && to.at) || now.home || "", { isFirst: true, ...(to && { what: to.what, isFromText: typeof at === "function" }) });
     ahead.find(next, stamp);
+    follow().then(() => { // (nobody waits for this)
+      if (next !== now.engine) return undefined;
+      if (now.since) drawing.tellChanges();
+      return history.after(next);
+    });
   }
 
   function failed(file, again, why, more = "") {
@@ -83,7 +96,10 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
       return recent.remember(file, true);
     }
     const what = `${name} was not ${again ? "read again" : "opened"}`;
-    if (again) now.unread = why;
+    if (again) {
+      now.unread = why;
+      history.broken(why);
+    }
     view.tell({ type: "say", text: what });
     // (without a button VS Code would cut a long text)
     vscode.window.showErrorMessage(`${what}: ${why}${more && `. ${more}`}`, "Open Another Netlist").then((isWanted) => isWanted && openNetlist());
@@ -118,7 +134,7 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
   // The same, and waits for it. Answers why it cannot be read
   async function readNow() {
     if (!now.coming || !(await isRead())) await readAgain();
-    while (now.coming) await new Promise((done) => setTimeout(done, 50)); // (somebody else has asked for it as well)
+    while (now.coming || (now.engine && !now.engine.isFollowed)) await new Promise((done) => setTimeout(done, 50)); // (somebody else has asked for it as well; and what is different in it belongs to it)
     return now.unread;
   }
   // (the version that the netlist is compared with can change as well)

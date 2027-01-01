@@ -63,3 +63,38 @@ it("a cell gets other pins: the same is told of them in the cell and where it is
     assert.deepEqual([own && [own.new, own.gone, own.renamed], x1.pins], [ports, pins], now.join());
   }
 });
+
+it("an element that is new or gone is told with its nets, and a block with many pins is not", async (t) => {
+  const pins = (n) => Array.from({ length: n }, (_, k) => `p${k}`).join(" "), cells = `.subckt small ${pins(8)}\nr1 p0 p1 1k\n.ends\n.subckt large ${pins(9)}\nr1 p0 p1 1k\n.ends\n`;
+  const text = (lines) => `* a version\n${cells}.model nch nmos\nv1 a 0 1\nr1 a b 1k\nxs ${pins(8)} small\nxl ${pins(9)} large\n${lines.join("\n")}\n.end\n`;
+  const { cells: [{ rows }] } = await changesOf(t, text(["cold out 0 1p", "m1 a b 0 0 nch w=1u l=1u"]), text(["rnew b out 5k", `xs2 ${pins(8)} small`, `xl2 ${pins(9)} large`]));
+  const on = Object.fromEntries(rows.map((row) => [`${row.is} ${row.element}`, row.on && row.on.map((both) => both.join("="))]));
+  assert.deepEqual(on, { "gone cold": ["1=out", "2=0"], "gone m1": ["d=a", "g=b", "s=0", "b=0"], "new rnew": ["1=b", "2=out"], "new xs2": pins(8).split(" ").map((pin) => `${pin}=${pin}`), "new xl2": undefined });
+});
+
+it("the netlist as its files were before is kept, and answers questions, until another one takes its place", async (t) => {
+  const old = ".subckt amp in out\nm1 out in 0 0 nch w=1u l=1u\n.ends\n", now = old.replace("w=1u", "w=2u"), deck = "* a deck\n.include 'amp.inc'\n.model nch nmos\nx1 a b amp\nr1 a b 1k\n.end\n";
+  const ask = await asker(t, { "deck.sp": deck, "amp.inc": now, "amp.was": old, "deck.was": deck.replace("r1 a b 1k", "r1 a b 2k"), "other.sp": deck.replace("x1", "xother") });
+  const width = async (...of) => (await ask(...of, "children", "x1")).elements.map(({ params, given }) => Words.number({ ...params, ...given }.w)), isOpen = () => ask("was", "children", "").then(({ error }) => !error);
+  assert.equal(await isOpen(), false);
+  const one = await ask("before", ask.file("amp.inc"), ask.file("amp.was"));
+  assert.deepEqual(one.cells.map(({ cell, rows }) => [cell, rows.map((row) => Words.changes(row))]), [["amp", [[["Width", "1 µm", "2 µm"]]]]]);
+  assert.deepEqual([await width("was"), await width()], [[1e-6], [2e-6]]);
+  const both = await ask("before", ask.file("deck.sp"), ask.file("deck.was"), ask.file("amp.inc"), ask.file("amp.was"));
+  assert.deepEqual(both.cells.map(({ cell }) => cell).sort(), ["", "amp"]);
+  assert.equal((await ask("compare", ask.file("other.sp"))).cells.length, 1);
+  assert.deepEqual((await ask("was", "children", "")).elements.map(({ name }) => name), ["xother", "r1"]);
+  assert.deepEqual([await ask("compare"), await isOpen()], [{}, false]); // (then it needs no memory)
+});
+
+it("how much is different inside of a cell, also far below and in a cell with other parameters, each change once", async (t) => {
+  const text = ({ inv = "w=1u", buf = "1k", top = "1p", layout = "ad=1p", names = "x2", extra = "" }) => `* a version\n.model nch nmos\n.subckt inv a y\nm1 y a 0 0 nch ${inv} l=0.1u\nm2 y a 0 0 nch w=1u l=0.1u ${layout}\n.ends
+.subckt buf a y w=1u${extra}\nx1 a n inv\n${names} n y inv\nr1 y 0 ${buf}\n.ends\n.subckt pair a y\nx1 a n buf w=2u\nx2 n y buf w=3u\nx3 a y inv\n.ends\n.subckt idle a y\nr1 a y 1k\n.ends\nx1 in out pair\nx2 in out idle\nc1 out 0 ${top}\n.end\n`;
+  const answer = await changesOf(t, text({}), text({ inv: "w=2u", buf: "2k", top: "3p", layout: "ad=2p", names: "xlast" })), real = Object.fromEntries(answer.cells.map((one) => [one.cell, [one.real, one.count]]));
+  assert.deepEqual(answer.inside, { pair: 2, buf: 2, inv: 1 });
+  assert.deepEqual(real, { "": [1, 1], buf: [1, 2], inv: [1, 2] }); // (not another name, nor other values of the layout)
+  // the cell itself: one change, whatever is different in it
+  const { inside, cells: [{ real: itself, count }] } = await changesOf(t, text({}), text({ extra: " l=2u k=3" }));
+  assert.deepEqual([inside, itself, count], [{ pair: 1, buf: 1 }, 1, 0]);
+  assert.deepEqual((await changesOf(t, text({}), text({ names: "xlast" }))).inside, {});
+});

@@ -109,3 +109,8 @@ it("a cell with one transistor is a device when its pins are in the order of an 
     assert.deepEqual([turned, wrong], [device ? [] : ["x1 d", "x1 s"], ["x1 d", "x1 g"]], ports);
   }
 });
+
+it("of each cell that is in an included file is told in which one", async (t) => {
+  const ask = await asker(t, { "deck.sp": "* a deck\n.include 'amp.inc'\n.subckt own a b\nx1 a b amp\n.ends\nx1 a b own\nr1 a 0 1\n.end\n", "amp.inc": ".subckt amp in out\nr1 in out 1k\n.ends\n" });
+  assert.deepEqual((await ask("cells")).map(({ cell, file }) => [cell, file]), [["own", undefined], ["amp", ask.file("amp.inc")]]);
+});

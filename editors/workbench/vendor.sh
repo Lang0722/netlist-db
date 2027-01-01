@@ -104,6 +104,15 @@ mkdir -p "$new/python/licenses"; tar -xzf "$get/python.tgz" -C "$new/python" --s
 git --git-dir="$get/python-$STANDALONE.git" archive $LICENSES LICENSE.{bzip2,cpython,expat,libffi,liblzma,libuuid,mpdecimal,openssl-3,zlib}.txt | tar -x -C "$new/python/licenses"
 "$new/python/bin/python3.13" -I -m pip install --quiet --disable-pip-version-check --cache-dir "$get/pip" --require-hashes --no-deps --only-binary=:all: --no-compile --requirement "$here/make/python.txt"
 
+say "Git, which keeps the history of the netlists, and zlib for it. From Ubuntu, which has the same files as their authors"
+GIT=2.55.0 ZLIB=1.3.2 from=https://archive.ubuntu.com/ubuntu/pool/main
+get git.tar.xz 457fdb04dc8728e007d4688695e6912e6f680727920f2a40bf11eacc17505357 $from/g/git/git_$GIT.orig.tar.xz
+get zlib.tar.gz 7b6903eb019983987b7112eccf90f1703f1c6c0e0cede36564bf611d19ca579d $from/z/zlib/zlib_1.3.dfsg+really$ZLIB.orig.tar.gz
+mkdir -p "$new/git/zlib"; tar -xJf "$get/git.tar.xz" -C "$new/git" --strip-components=1; tar -xzf "$get/zlib.tar.gz" -C "$new/git/zlib" --strip-components=1
+(cd "$new/git" # four headers that its Makefile writes, three of them from the documentation
+  sh tools/generate-cmdlist.sh . command-list.h; sh tools/generate-configlist.sh . config-list.h; sh tools/generate-hooklist.sh . hook-list.h
+  GIT_VERSION=$GIT GIT_BUILT_FROM_COMMIT="" GIT_USER_AGENT=git/$GIT sh GIT-VERSION-GEN . version-def.h.in version-def.h)
+
 say "pack, without what the build never reads"
 # out of Electron: its own example, and texts in 54 other languages; the editor is English
 also pack electron "$new/electron" ! -path './resources/*' ! -name version \( ! -path './locales/*' -o -name en-US.pak \)
@@ -120,6 +129,11 @@ small() { # one after the other
   pack go "$new/go/golang.org/toolchain@v0.0.1-go$GO.linux-amd64" -path ./LICENSE -o -path ./PATENTS -o -path ./VERSION -o -path ./go.env -o -path ./bin/go -o -path './pkg/include/*' \
     -o -path './pkg/tool/*/asm' -o -path './pkg/tool/*/compile' -o -path './pkg/tool/*/link' -o -path './src/*' ! -path './src/cmd/*' ! -path '*/testdata/*' ! -name '*_test.go'
   pack vscode "$new/vscode" -true; pack xterm "$new/xterm" -true; pack font "$new/font" -true
+  # out of Git: its documentation, tests, translations and scripts, other systems, and the programs for a network
+  pack git "$new/git" -path './*.h' ! -path './*/*' -o -path './*.c' ! -path './*/*' ! -name 'http*' ! -name daemon.c ! -name imap-send.c ! -name remote-curl.c ! -name scalar.c ! -name sh-i18n--envsubst.c ! -name shell.c \
+    -o -path './builtin/*' -o -path './compat/*.h' ! -path './compat/*/*' -o -path './compat/[foqst]*.c' \( -name fopen.c -o -name open.c -o -name qsort_s.c -o -name strlcpy.c -o -name terminal.c \) -o -path './compat/fsmonitor/*.h' -o -path ./compat/linux/procinfo.c -o -path ./compat/nonblock.c -o -path ./compat/obstack.c \
+    -o -path './compiler-tricks/*' -o -path './ewah/*' -o -path './negotiator/*' -o -path './odb/*' -o -path './refs/*' -o -path './reftable/*' -o -path './sha1dc/*' -o -path './sha256/*' -o -path './trace2/*' -o -path './xdiff/*' \
+    -o -path './zlib/*.[ch]' ! -path './zlib/*/*' ! -path './zlib/gz*.c' -o -path ./zlib/LICENSE -o -path ./COPYING -o -path ./LGPL-2.1
 }
 also small
 # out of Python: tests, what its developers need, windows, terminals, databases, and the kinds of pictures and fonts that

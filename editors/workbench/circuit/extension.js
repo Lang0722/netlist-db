@@ -7,8 +7,10 @@
 //     editors.js      the text of the netlist. places.js: where a line of it is in the drawing (text.js); cursor.js: where the person is in it;
 //                     lens.js: what is shown in it
 //     simulation.js   the operating point. results.js: what else simulations have left beside the netlist
+//     history.js      what has happened to the netlist: each state of it is a version by itself (versions.js: Git keeps them)
 //     comparison.js   what is different from another version
 //     proposals.js    what somebody proposes to change
+//     past.js         an earlier version, as it was then. restore.js: back to one, or one change taken back
 //     connect.js      the connection to Virtuoso (virtuoso.js). bridge.js, far.js: the ways to it, on this machine and on another one
 //     jump.js         the schematic there (library.js, origin.js). back.js: and back to the drawing (post.js)
 //     copying.js      the schematic as it is drawn there (copies.js, drawn.js)
@@ -35,6 +37,7 @@ const { copyingOf } = require("./copying");
 const { cursorOf } = require("./cursor");
 const { drawingOf, titleOf } = require("./drawing");
 const { editorsOf } = require("./editors");
+const { historyOf } = require("./history");
 const { jumpOf } = require("./jump");
 const { keptOf } = require("./kept");
 const { lensOf } = require("./lens");
@@ -43,10 +46,12 @@ const { listsOf } = require("./lists");
 const Picked = require("./media/picked");
 const { netlistOf } = require("./netlist");
 const { Origins } = require("./origin");
+const { pastOf } = require("./past");
 const { toolsOf } = require("./picture");
 const { placesOf } = require("./places");
 const { proposalsOf } = require("./proposals");
 const { recentOf } = require("./recent");
+const { restoreOf } = require("./restore");
 const { resultsOf } = require("./results");
 const { savingOf } = require("./saving");
 const { simulationOf } = require("./simulation");
@@ -73,8 +78,10 @@ function activate(context) {
     place: "", // where the user went: `level` is above it while the netlist does not have the instance. (Also in the last session, begin.js, and in what was proposed, proposals.js)
     // simulation.js, comparison.js, proposals.js
     result: undefined, // the operating point that is shown, as the page wants it
-    other: undefined, changes: undefined, // the file of the version that the netlist is compared with, and what is different
-    draft: undefined, // what somebody proposes, while it is drawn in place of the netlist
+    other: undefined, // the file of the version that the netlist is compared with,
+    since: undefined, // or the earlier state of its own: `{ id, time, by, title, name, steps: [what has happened since then], isAsked, isNotice }`
+    changes: undefined, // what is different
+    draft: undefined, // what somebody proposes, or an earlier version, while it is drawn in place of the netlist
     before: undefined, // the netlist `{ file, at }` that a new one has taken the place of
     // the page
     picked: undefined, // what is selected in the drawing: `{ at, parts: [names], nets: [{ net, full: its name in all levels }] }`, `at` is the path of the level
@@ -85,7 +92,7 @@ function activate(context) {
   context.subscriptions.push(moved);
 
   const take = { // what the page asks for
-    ask: async ({ id, question }) => view.tell({ type: "answer", id, answer: now.draft || now.engine ? await (now.draft || now.engine).ask(...question) : { error: "no netlist is open" } }),
+    ask: async ({ id, question: [what, ...more] }) => view.tell({ type: "answer", id, answer: what === "history" ? await history.ofElement(...more) : now.draft || now.engine ? await (now.draft || now.engine).ask(what, ...more) : { error: "no netlist is open" } }),
     go: (m) => drawing.go(m.path),
     decide: (m) => now.draft && now.draft.id === m.id && now.draft.by.decide(m.is),
     goBack: () => (now.draft && now.draft.isNew ? proposals.end(now.draft.id) : now.before && netlist.open(now.before.file, now.before.at)),
@@ -104,6 +111,8 @@ function activate(context) {
     leaveFile: (m) => netlist.leaveFile(m.path),
     compare: () => comparison.compare(),
     noCompare: () => comparison.end(),
+    agree: () => comparison.agree(),
+    history: ({ do: step, ...more }) => STEPS[step] && STEPS[step](more),
     listing: () => simulation.open(),
     showListing: () => simulation.show(),
     noListing: () => simulation.hide(),
@@ -113,6 +122,17 @@ function activate(context) {
     schematic: (m) => copying.answer(m),
     connect: () => connection.connect(),
     ahead: ({ do: step, ...more }) => ahead.step(step, more),
+  };
+  const STEPS = { // with the versions of the netlist, each one by its `id`
+    look: ({ is }) => history.look(is),
+    more: () => history.more(),
+    show: ({ id }) => past.show(id),
+    close: () => now.draft && now.draft.past && proposals.end(now.draft.id),
+    text: (m) => past.showText(m),
+    name: ({ id }) => past.name(id),
+    compare: ({ id }) => comparison.withVersion(id),
+    back: ({ id }) => restore.back(id),
+    undo: (m) => restore.undo(m),
   };
 
   // ------------------------------------------------------------------------- the parts
@@ -126,6 +146,7 @@ function activate(context) {
       connection.begin();
       recent.send();
       sendOffers();
+      history.send();
       if (drawing.begin()) ahead.send();
       else if (now.coming) view.tell({ type: "reading", name: now.coming.name });
     },
@@ -137,16 +158,17 @@ function activate(context) {
   const lists = listsOf({ context, now, view }), recent = recentOf({ context, now, view }), cursor = cursorOf({ context, now, view }), editors = editorsOf({ context, now, view, cursor });
   const drawing = drawingOf({ now, view, lists, moved, renewed: () => places.renewed() });
   const places = placesOf({ context, now, view, cursor, drawing, editors }), lens = lensOf({ context, now, view, lists, places });
-  const proposals = proposalsOf({ context, now, tool, view, lists, drawing, recent, openNetlist });
+  const history = historyOf({ context, now, tool, kept, view }), proposals = proposalsOf({ context, now, tool, view, lists, drawing, recent, openNetlist });
   const simulation = simulationOf({ context, now, kept, view, lists, drawing, proposals, openFirst, openNetlist });
-  const comparison = comparisonOf({ now, view, drawing, proposals, openFirst, watch: () => netlist.watch() });
+  const comparison = comparisonOf({ now, view, drawing, proposals, history, openFirst, watch: () => netlist.watch() });
+  const past = pastOf({ context, now, view, cursor, editors, history, comparison, proposals }), restore = restoreOf({ now, view, history, readNow: () => netlist.readNow() });
   const base = new Base(path.join(context.globalStorageUri.fsPath, "netlists")), origins = new Origins(base);
   const library = libraryOf({ now, base, origins }), connection = connectOf({ context, view, recent, seen: (all) => [back, copying].forEach((one) => one.enter(all)) });
   const jump = jumpOf({ now, view, library, connection }), copying = copyingOf({ context, now, view, library, connection }), button = buttonOf({ kept, base, virtuoso: connection.virtuoso });
   const back = backOf({ context, now, view, drawing, editors, origins, connection, button, read: (...given) => netlist.read(...given), readNow: () => netlist.readNow() });
   const ahead = aheadOf({ context, now, tool, view, connection, jump, base, origins });
-  const netlist = netlistOf({ context, now, tool, kept, view, lists, drawing, editors, recent, proposals, simulation, comparison, ahead, lens });
-  const saving = savingOf({ now, view, copying }), commands = commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, saving, connection, jump, back });
+  const netlist = netlistOf({ context, now, tool, kept, view, lists, drawing, editors, recent, proposals, simulation, history, comparison, ahead, lens });
+  const saving = savingOf({ now, view, copying }), commands = commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, past, saving, connection, jump, back });
 
   context.subscriptions.push(...Object.entries(commands.all).map(([name, act]) => vscode.commands.registerCommand(`circuit.${name}`, act)));
   // The line `{ file, line }` in the text, and its place in the drawing, as when the person puts the cursor there
@@ -164,12 +186,16 @@ function activate(context) {
     // nets: [{ net, full }] }`, with the name of a net in all levels
     state() {
       const level = now.level || now.top, { parts, nets } = now.picked && level && now.picked.at === level.path ? now.picked : { parts: [], nets: [] };
-      return level && { deck: now.deck, files: [...now.files], version: now.version, level, result: now.result, changes: now.changes, selected: { parts, nets } };
+      return level && { deck: now.deck, files: [...now.files], version: now.version, level, result: now.result, changes: now.changes, since: now.since, selected: { parts, nets } };
     },
     onDidMove: moved.event, // another netlist, level or selection, or the same one with new values
     ask: async (...question) => (now.engine ? now.engine.ask(...question) : { error: "no netlist is open" }), // (engine/main.cc has the questions)
     results: async () => resultsOf(now.deck, [...now.files]), // what simulations have left beside the netlist (results.js)
     library: toolsOf, // `{ Words, Schematic, Devices }`: how the page names things and writes values
+    // What has happened to the netlist (history.js). Whoever writes a file says so: `begin(file, { by, title, text, turn, asked })`, and `end(file)` when
+    // it is written. `command({ text, turn, asked })`: one is at work that can write, until the answer is called. `list(most)`: the versions, the newest
+    // first; `ofElement(cell, element)`: those that have changed it
+    history: { begin: history.begin, end: history.end, command: history.command, list: history.list, ofElement: history.ofElement },
     open: netlist.open, compare: comparison.compare, showText: editors.show, showLine, columnOfText: editors.column,
     // When the person was last in a page of another plugin: a netlist that is read meanwhile leaves the keyboard there.
     // Infinity: whatever is shown leaves it where it is, until this is called again

@@ -1,4 +1,5 @@
-// The files on the disk: what kind of file one is, and when another program has written it anew.
+// The files on the disk: what kind of file one is, when another program has written it anew, and how a new text gets into it.
+const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -81,4 +82,38 @@ async function withTexts(texts, act) {
   }
 }
 
-module.exports = { ENDINGS, COMMAND, START, short, startOf, isCalledNetlist, isListing, isNetlist, whyNot, stampOf, stampsOf, watcher, withTexts };
+// ------------------------------------------------------------------------- a new text for a file
+
+const { access, chmod, chown, mkdir, open, readFile, realpath, rename, rm, stat, writeFile } = fs.promises;
+// May the person not write it? (A new file could still take its place, but where a design is under version control this is how a file says that it is not
+// checked out)
+async function isLocked(file) {
+  const { mode } = await stat(file).catch(() => ({}));
+  return mode !== undefined && (!(mode & 0o222) || (await access(file, fs.constants.W_OK).then(() => false, () => true)));
+}
+// Puts `data` into a file in one step: so nobody reads half of it. One that has other names, or is in a folder that takes no new file, is written in place.
+// If there is no room for it, the file stays as it was
+async function replace(file, data) {
+  const target = await realpath(file).catch(() => file), old = await stat(target).catch(() => undefined), next = path.join(path.dirname(target), `.circuit-${crypto.randomBytes(6).toString("hex")}`);
+  if (!old) await mkdir(path.dirname(target), { recursive: true });
+  if (!old || old.nlink === 1) {
+    try {
+      const own = await open(next, "wx");
+      await own.writeFile(data).then(() => own.datasync()).finally(() => own.close()); // (only then it is sure that there was room)
+      if (old) {
+        const { uid, gid } = await stat(next);
+        await chmod(next, old.mode & 0o777);
+        if (uid !== old.uid || gid !== old.gid) await chown(next, old.uid, old.gid);
+      }
+      return await rename(next, target);
+    } catch (e) {
+      if (!old || /^(ENOSPC|EDQUOT)$/.test(e.code)) throw e;
+    } finally {
+      await rm(next, { force: true });
+    }
+  }
+  const had = await readFile(target);
+  await writeFile(target, data).catch(async (e) => { await writeFile(target, had); throw e; });
+}
+
+module.exports = { ENDINGS, COMMAND, START, short, startOf, isCalledNetlist, isListing, isNetlist, whyNot, stampOf, stampsOf, watcher, withTexts, isLocked, replace };

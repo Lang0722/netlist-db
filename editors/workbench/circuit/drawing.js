@@ -6,17 +6,17 @@ const above = (at) => at.slice(0, Math.max(0, at.lastIndexOf(".")));
 const titleOf = ({ deck: file, level: { path: at, top, cell } }) => (!at ? path.basename(file) : at === top ? cell : `${at.split(".").pop()} : ${cell}`);
 // In a netlist of definitions alone: its largest top cell
 const homeOf = (top) => (top.definitions && top.elements.length ? top.elements.reduce((most, cell) => (most.mosfets >= cell.mosfets ? most : cell)).name : undefined);
-const draftOf = ({ id, isNew, isDone, isSaved }) => ({ id, isNew, isDone, isSaved }); // (for the page)
+const draftOf = ({ id, isNew, isDone, isSaved, past, by: { reason } }) => ({ id, isNew, isDone, isSaved, past, reason }); // (for the page)
 
 // `moved`: other plugins are told there that the person goes elsewhere. `renewed`: the netlist was read again, and its level is there
 function drawingOf({ now, view, lists, moved, renewed }) {
-  let told; // the differences that the page has
+  let told = []; // the differences that the page has, and since when they are
   function send(more) {
-    const { deck: file, level: on, version, result, changes, checks } = now.shown, from = now.draft ? now.draft.isNew && now.deck : now.before && now.before.file;
+    const { deck: file, level: on, version, result, changes, checks } = now.shown, since = now.draft ? undefined : now.since, isTold = changes === told[0] && since === told[1], from = now.draft ? now.draft.isNew && now.deck : now.before && now.before.file;
     // (a level with very many elements has no drawing: the page asks for the one that is picked)
     const level = on.count > on.elements.length ? { ...on, elements: [] } : on;
-    view.tell({ type: "level", level, deck: path.basename(file), file, version, extra: now.engine && now.engine.more, result, state: { deck: now.deck, at: now.draft && now.draft.isNew ? now.place : on.path }, from: from ? path.basename(from) : undefined, draft: now.draft && draftOf(now.draft), ...(changes !== told && { changes: changes || null, checks }), ...more });
-    told = changes;
+    view.tell({ type: "level", level, deck: path.basename(file), file, version, extra: now.engine && now.engine.more, result, state: { deck: now.deck, at: now.draft && now.draft.isNew ? now.place : on.path }, from: from ? path.basename(from) : undefined, draft: now.draft && draftOf(now.draft), ...(!isTold && { changes: changes || null, since: since || null, checks }), ...more });
+    told = [changes, since];
   }
 
   // Selects `what` in the open level, for the text
@@ -64,8 +64,8 @@ function drawingOf({ now, view, lists, moved, renewed }) {
   function tellChanges(isNew) {
     lists.mark();
     if (now.draft) return; // (they come when that is over)
-    view.tell({ type: "changes", changes: now.changes, isNew });
-    told = now.changes;
+    view.tell({ type: "changes", changes: now.changes, since: now.since, isNew });
+    told = [now.changes, now.since];
   }
 
   // The place in the netlist that was read again: the same instance, the same cell when the instance is gone, or a level above
@@ -82,7 +82,7 @@ function drawingOf({ now, view, lists, moved, renewed }) {
     go, arrive, select, placeAgain, tellChanges,
     // A page that knows nothing yet gets all of it
     begin() {
-      told = undefined;
+      told = [];
       if (!now.shown.level) return false;
       send(view.wanted);
       view.wanted = undefined;

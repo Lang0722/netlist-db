@@ -764,6 +764,7 @@ string Navigator::cells() const {
         out.number("mosfets", below_[one.cell]);
         out.string("first", one.path);
         if (const string_view kind = devices_.kind_of(cell); !kind.empty()) out.string("device", kind);
+        if (cell.def->file->path != session_.deck().files.front()->path) out.string("file", usual_path(cell.def->file->path)); // an included one
         out.end_object();
     }
     out.end_array();

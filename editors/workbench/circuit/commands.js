@@ -5,9 +5,9 @@ const Picked = require("./media/picked");
 const Words = require("./media/words");
 const { wordAt } = require("./text");
 
-const PAGE = ["back", "forward", "up", "into", "find", "only", "fit", "zoomIn", "zoomOut", "checks", "properties", "devices", "text", "copied", "update", "picture", "pictureSvg", "copyPicture", "help"];
+const PAGE = ["back", "forward", "up", "into", "find", "only", "fit", "zoomIn", "zoomOut", "checks", "properties", "devices", "text", "copied", "update", "picture", "pictureSvg", "copyPicture", "help", "history", "nextChange", "previousChange"];
 
-function commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, saving, connection, jump, back }) {
+function commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, past, saving, connection, jump, back }) {
   // The schematic of what the text is about: of the cell that holds the line, of the block that an X line makes (`isInto`),
   // or of the whole netlist. Without a `line` it is the one of the cursor, or all lines that are selected. `isNet`: the net under
   // the cursor
@@ -97,7 +97,7 @@ function commandsOf({ context, now, view, drawing, editors, places, netlist, sim
     readAgain: netlist.readAgain, addFile: netlist.addFile, document: saving.saveDocument,
     compare: () => comparison.compare(),
     compareWith: (uri) => uri && comparison.compare(uri.fsPath),
-    noCompare: comparison.end,
+    noCompare: comparison.end, nameVersion: () => past.name(),
     listing: (uri) => (uri && uri.fsPath ? simulation.openWithNetlist(uri.fsPath) : simulation.open()),
     noListing: simulation.hide,
     virtuoso: (uri) => (uri && uri.fsPath ? textToVirtuoso(uri) : view.command("virtuoso")),

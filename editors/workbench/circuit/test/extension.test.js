@@ -584,7 +584,7 @@ test("compared with another version, and with what is not one", async (t) => {
   assert.deepEqual(said().slice(0, 1), ["Comparing with old.sp …"]);
   // it is read again: the comparison goes along
   await w.circuit.read();
-  assert.equal((await page.gets("changes", (m) => m.changes && m.changes.version === 2)).isNew, false);
+  assert.deepEqual([page.last("level").changes.version, page.all("changes").filter((one) => one.isNew).length], [2, 1]); // (it comes with the level, and the tab stays as it is)
   await w.run("circuit.noCompare");
   assert.deepEqual([page.last("changes").changes, w.contexts["circuit.isCompared"]], [undefined, false]);
 });
@@ -598,7 +598,7 @@ test("a change that is proposed is drawn in place of the netlist until it is dec
   assert.equal(await w.circuit.propose(by), undefined);
   const { level, draft, what, inView, changes, checks } = await page.gets("level", (m) => m.draft);
   assert.deepEqual([changes.cells.map(({ cell, rows }) => [cell, ...rows.map(({ element }) => element)]), checks.errors], [[["ldo", "MPASS"]], 0]);
-  assert.deepEqual([level.path, draft, level.elements.find(({ name }) => name === "MPASS").params.w], ["XLDO", { id: "p1", isNew: undefined, isDone: undefined, isSaved: undefined }, 6e-5]);
+  assert.deepEqual([level.path, draft, level.elements.find(({ name }) => name === "MPASS").params.w], ["XLDO", { id: "p1", isNew: undefined, isDone: undefined, isSaved: undefined, past: undefined, reason: undefined }, 6e-5]);
   assert.deepEqual([inView, what], [{ part: "MPASS" }, undefined]); // (it is shown, and the page keeps what the person has selected)
   assert.equal(w.circuit.state().level.path, ""); // (the netlist itself, for all others)
   page.tells("text", { what: { part: "MPASS" } });

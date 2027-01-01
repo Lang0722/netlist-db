@@ -37,6 +37,10 @@
       { "command": "circuit.compare", "title": "Compare with Another Version...", "category": "Circuit", "icon": "$(git-compare)", "enablement": "circuit.isOpen" },
       { "command": "circuit.compareWith", "title": "Compare with the Open Netlist, by Circuit", "category": "Circuit" },
       { "command": "circuit.noCompare", "title": "Stop Comparing", "category": "Circuit", "enablement": "circuit.isCompared" },
+      { "command": "circuit.history", "title": "History of the Netlist", "category": "Circuit", "icon": "$(history)", "enablement": "circuit.isOpen" },
+      { "command": "circuit.nameVersion", "title": "Name This Version...", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.nextChange", "title": "Go to the Next Change", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.previousChange", "title": "Go to the Previous Change", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.listing", "title": "Show the Operating Point of a Simulation...", "category": "Circuit", "icon": "$(graph-line)" },
       { "command": "circuit.noListing", "title": "Hide the Operating Point", "category": "Circuit", "enablement": "circuit.hasPoint" },
       { "command": "circuit.open", "title": "Show the Drawing", "category": "Circuit" },
@@ -82,8 +86,10 @@
         { "command": "circuit.readAgain", "group": "1_file@3" },
         { "command": "circuit.addFile", "group": "1_file@4" },
         { "command": "circuit.compare", "group": "1_file@5" },
-        { "command": "circuit.listing", "group": "1_file@6", "when": "circuit.isOpen" },
-        { "command": "circuit.noListing", "group": "1_file@7", "when": "circuit.hasPoint" },
+        { "command": "circuit.history", "group": "1_file@6" },
+        { "command": "circuit.nameVersion", "group": "1_file@7" },
+        { "command": "circuit.listing", "group": "1_file@8", "when": "circuit.isOpen" },
+        { "command": "circuit.noListing", "group": "1_file@9", "when": "circuit.hasPoint" },
         { "command": "circuit.into", "group": "2_way@1" },
         { "command": "circuit.up", "group": "2_way@2" },
         { "command": "circuit.back", "group": "2_way@3" },
@@ -171,6 +177,18 @@
           "patternErrorMessage": "The IP address or the name of a machine, a colon, and the port, as in 10.1.2.3:65432",
           "markdownDescription": "Where the bridge in Virtuoso (virtuoso-bridge-lite) is, if Virtuoso runs on another machine: `10.1.2.3:65432`, or `me@ws7:65432` for a user with another name there. The command *Connect to Virtuoso on Another Machine...* asks for it, and says what is wrong if the bridge is not reached. Empty: Virtuoso runs on this machine"
         },
+        "circuit.history": {
+          "type": "boolean",
+          "default": true,
+          "description": "Keep each state of a netlist as a version by itself, whoever has changed it: the agent, you, Virtuoso or another program"
+        },
+        "circuit.historyFolder": {
+          "type": "string",
+          "scope": "machine",
+          "default": "",
+          "markdownDescription": "Where the versions are: a folder with a Git repository for each folder that has netlists. Empty: in the folder of this program. Nothing is written beside your netlists. (It is taken at the next start)"
+        },
+        "circuit.git": { "type": "string", "scope": "machine", "default": "", "description": "The program git that keeps the versions, in place of the one that comes with this program" },
         "circuit.engine": { "type": "string", "scope": "machine", "default": "", "description": "The engine to run in place of the one that comes with the program" }
       }
     },
