@@ -679,7 +679,7 @@ test("a new netlist that it may write without a question is opened when it is do
   await shows("Circuit Agent");
   says(asked);
   await shows("• Added rc.sp (+6 -0): A filter of first order", "• Edited rc.sp (+1 -1): Half the bandwidth", "The filter is there.");
-  await until(() => now() === "rc.sp", "the new netlist");
+  await until(() => now() === "rc.sp" && drawing.all("level").length > seen, "the new netlist");
   // nothing of it was drawn on the way, and all of it is new: so nothing is marked in it. Its history has the steps
   const [level, ...more] = drawing.all("level").slice(seen);
   assert.deepEqual([level.deck, level.level.elements[0].params.r, more, (await drawing.gets("from")).from, w.circuit.state().changes], ["rc.sp", 2000, [], "ldo.sp", undefined]);

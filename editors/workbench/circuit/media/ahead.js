@@ -20,13 +20,14 @@ function Ahead({ section, list, link }, tell) {
   const KEEP = "Check it, and save it, as the button Check and Save does in Virtuoso", BACK = "The schematic is then as it was saved the last time, as with Discard Edits in Virtuoso", idsOf = (all) => ({ ids: all.map(({ id }) => id) });
   const answers = (all) => [h("button.answer", { onclick: () => tell.ahead("keep", idsOf(all)), title: KEEP }, "Check and save"), h("button.answer.second", { onclick: () => tell.ahead("back", idsOf(all)), title: BACK }, "Discard edits")];
 
-  // What was changed here before Virtuoso wrote this netlist, and is missing in it: `count` changes can go into it, and those of `left` cannot
+  // What was changed here before Virtuoso wrote this netlist, and is missing in it: `count` changes can go into it, and those of `left` cannot. `found`: what is open or wrong
+  // then, as both sides have changed something there. Whoever brings them over sees that first
   const lacks = ({ count, left: others }) => { const n = count || others.length; return `${Words.some(n, "change")} made here ${n > 1 ? "are" : "is"} not in this new netlist`; }, DROP = "They are still in the history";
   const bring = ({ count, words }, isShort) => count > 0 && h("button.answer", { onclick: () => tell.ahead("bring", { isShort }), title: `Put ${count > 1 ? "them" : "it"} into this netlist, too:\n${words.join("\n")}` }, count > 1 ? "Bring them over" : "Bring it over");
   function lost(missing) {
-    const { count, words, left: others } = missing, few = (all) => [...all.slice(0, 8).map((text) => h("p", {}, text)), all.length > 8 && h("p", {}, `… and ${Words.whole(all.length - 8)} more`)];
+    const { count, words, left: others, found = [] } = missing, few = (all) => [...all.slice(0, 8).map((text) => h("p", {}, text)), all.length > 8 && h("p", {}, `… and ${Words.whole(all.length - 8)} more`)];
     const rest = few(others.map(({ cell, element: name, why, words: what }) => `${[cell, [name, what].filter(Boolean).join(" ")].filter(Boolean).join(": ")}. ${Words.start(why)}`));
-    return h("div.card.warning.lost", {}, icon("warning"), h("div", {}, h("b", {}, lacks(missing)), few(words), !count && rest, h("p.answers", {}, bring(missing), h("button.answer.second", { onclick: () => tell.ahead("drop"), title: DROP }, !count ? "OK" : count + others.length > 1 ? "Leave them out" : "Leave it out")),
+    return h("div.card.warning.lost", {}, icon("warning"), h("div", {}, h("b", {}, lacks(missing)), few(words), !count && rest, found.length > 0 && [h("p", {}, "Virtuoso has changed something there, too. Look at this afterwards:"), few(found.map(({ cell, title, more }) => `${cell && `${cell}: `}${title}. ${more}`))], h("p.answers", {}, bring(missing), h("button.answer.second", { onclick: () => tell.ahead("drop"), title: DROP }, !count ? "OK" : count + others.length > 1 ? "Leave them out" : "Leave it out")),
       count > 0 && others.length > 0 && [h("p", {}, `${others.length > 1 ? "These do" : "This does"} not fit into it:`), rest]));
   }
 
@@ -35,7 +36,7 @@ function Ahead({ section, list, link }, tell) {
     const { count, unsaved, atWork, missing } = ahead;
     if (atWork && (atWork !== "look" || unsaved.length)) return [h("span.wheel"), h("span", {}, doing(ahead))];
     if (unsaved.length) return [icon("away"), h("button.words", { onclick: open, title: "Show what was changed in it" }, h("b", {}, namesOf(unsaved)), ` ${are(unsaved)} changed in Virtuoso, not saved yet`), ...answers(unsaved)];
-    if (missing) return [icon("warning", "warning"), h("button.words", { onclick: open, title: "Show what it lacks" }, lacks(missing)), bring(missing, true) || h("button.answer", { onclick: open }, "Show"), h("button.plain", { title: `Leave this out. ${DROP}`, "aria-label": "Leave this out", onclick: () => tell.ahead("drop") }, icon("close"))].filter(Boolean);
+    if (missing) return [icon("warning", "warning"), h("button.words", { onclick: open, title: "Show what it lacks" }, lacks(missing)), (!missing.found && bring(missing, true)) || h("button.answer", { onclick: open }, "Show"), h("button.plain", { title: `Leave this out. ${DROP}`, "aria-label": "Leave this out", onclick: () => tell.ahead("drop") }, icon("close"))].filter(Boolean);
     if (!count) return undefined;
     const isByHand = ahead.sheets.every((sheet) => sheet.isLooked && !sheet.no && !sheet.rows.some((row) => !row.isDone && (row.state === "do" || isFree(sheet, row)))), [words, title, act] = isByHand ? [`${Words.some(count, "change")} ${count > 1 ? "are" : "is"} left to do by hand in Virtuoso`, "Show what these are", "Show"] : [`${Words.some(count, "change")} ${count > 1 ? "are" : "is"} not in Virtuoso yet`, "See what goes into the schematic, before anything is changed there", "Update Virtuoso …"];
     return [icon("away"), h("span", { title: "Only the netlist has it. The next one that Virtuoso writes does not" }, words), h("button.answer", { onclick: open, title }, act), h("button.plain", { title: "Hide this. It stays in the menu Circuit", "aria-label": "Hide this", onclick: hide }, icon("close"))];

@@ -12,7 +12,8 @@ function page() {
   const Ahead = vm.runInContext(`${code}\nAhead`, world), parts = { link: (words, onclick) => h("link", { onclick }, words), list: (key, rows, make) => rows.map(make), section: (title, count, ...inside) => h("section", {}, title, inside) };
   const list = Ahead(parts, { render() {}, go() {}, ahead: (step, more) => sent.push(JSON.parse(JSON.stringify([step, more]))) });
   const find = (nodes, is) => [nodes].flat(9).filter((one) => one && one.tag).flatMap((one) => [...(is(one) ? [one] : []), ...find(one.inside, is)]);
-  return { sent, find: (ahead, is) => find(list.content(ahead), is)[0], box: (ahead) => find(list.content(ahead), ({ tag }) => tag === "input")[0].props };
+  const textOf = (one) => (one && one.tag ? textOf(one.inside) : Array.isArray(one) ? one.map(textOf).join("\n") : String(one ?? ""));
+  return { sent, text: (ahead) => textOf(list.content(ahead)), line: (ahead) => list.line(ahead, () => sent.push(["open"])), find: (ahead, is) => find(list.content(ahead), is)[0], box: (ahead) => find(list.content(ahead), ({ tag }) => tag === "input")[0].props };
 }
 const DO = { state: "do", what: "value", name: "w", was: "1u", now: "2u" }, OTHER = { state: "other", isFree: true, here: "5", what: "value", name: "m", was: "1", now: "2" };
 const aheadOf = (state, ...items) => ({ count: 1, unsaved: [], new: [], params: [], lines: [], globals: [], sheets: [{ id: "a", name: "amp", lib: "lib", path: "x1", isLooked: true, rows: [{ element: "mm1", is: "changed", kind: "nmos", state, items }] }] });
@@ -35,4 +36,13 @@ it("what is not ticked does not go in, also when it was to be written over", () 
   assert.equal(box(both).checked, true);
   find(both, isUpdate).props.onclick();
   assert.deepEqual(sent, [["change", { skip: {}, over: { a: ["mm1"] }, isKept: false }]]);
+});
+it("what both sides leave open together is told before it goes into the new netlist: the corner leads to it", () => {
+  const { sent, text, line } = page(), found = [{ cell: "amp", title: "One end of rg is open", more: "Its net gate has no other connection." }];
+  const missing = (more) => ({ ...aheadOf("do"), count: 0, sheets: [], missing: { count: 1, words: ["amp: new rg (1 kΩ)"], left: [], ...more } }), button = (ahead) => line(ahead).find(({ tag }) => tag === "button.answer");
+  assert.deepEqual([missing(), missing({ found })].map((ahead) => button(ahead).inside), [["Bring it over"], ["Show"]]);
+  button(missing({ found })).props.onclick();
+  assert.deepEqual(sent, [["open"]]);
+  assert.match(text(missing({ found })), /new rg[^]*Look at this afterwards:\namp: One end of rg is open\. Its net gate has no other connection\.\nBring it over/);
+  assert.doesNotMatch(text(missing()), /afterwards/);
 });

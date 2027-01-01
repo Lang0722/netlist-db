@@ -138,7 +138,7 @@ class Sync {
 
   // What the page shows; undefined: Virtuoso has not written the netlist. `count`: how many changes are not in the schematics
   view() {
-    const { about, atWork, now, isSlow, fault } = this, missing = this.missing && (({ count, words, left }) => ({ count, words, left }))(this.missing), unsaved = [...this.unsaved.values()].map(({ id, name }) => ({ id, name }));
+    const { about, atWork, now, isSlow, fault } = this, missing = this.missing && (({ count, words, left, found }) => ({ count, words, left, ...(found.length && { found }) }))(this.missing), unsaved = [...this.unsaved.values()].map(({ id, name }) => ({ id, name }));
     if (!about) return unsaved.length || fault ? { count: 0, sheets: [], unsaved, atWork, now, isSlow, fault, new: [], params: [], lines: [], globals: [] } : undefined;
     const sheets = this.sheets.map((sheet) => this.viewOf(sheet)), dated = about.files.filter(({ isUnknown }) => !isUnknown), globals = about.lines.filter((line) => isGlobal(line) && !isByName(line));
     return { sheets, unsaved, missing, atWork, now, isSlow, fault, new: about.new, params: about.params, lines: about.lines.filter((line) => !isGlobal(line)), globals, count: sheets.reduce((sum, { rows, ports, defaults }) => sum + rows.filter(({ state, isDone }) => !isDone && state !== "is").length + (ports ? 1 : 0) + (defaults || []).length, about.new.length + globals.length),

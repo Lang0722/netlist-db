@@ -45,13 +45,13 @@ const LATER = ["10:12:45", "11:30:00"]; // Virtuoso has written it again
 
 // `own`: what was changed here in WAS; `there`: what the designer has changed in the schematic meanwhile, [[a text, what takes its place]]. The answer also has `is(...all)`:
 // whether the text is the new netlist with just that
-async function carried(t, own, there = [], was = WAS) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "carry-")), file = path.join(folder, "netlist"), next = change(was, LATER, ...there), open = (texts) => new Engine(process.env.CIRCUIT_ENGINE, file, () => {}, [], texts);
+async function carried(t, own, there = [], was = WAS, program = () => process.env.CIRCUIT_ENGINE) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "carry-")), file = path.join(folder, "netlist"), next = change(was, LATER, ...there), open = (texts) => new Engine(program(), file, () => {}, [], texts);
   fs.writeFileSync(file, next);
   t.after(() => fs.rmSync(folder, { recursive: true }));
-  const { text, count, words, left } = await carry(file, { was, own: change(was, ...own) }, open);
+  const { text, count, words, left, found } = await carry(file, { was, own: change(was, ...own) }, open);
   assert.equal(fs.readFileSync(file, "utf8"), next);
-  return { text, count, words, left: left.map(({ cell, element, why, words: what }) => `${[cell, element, what].filter(Boolean).join(" ")}: ${why}`), next, is: (...all) => assert.equal(text, change(next, ...all)) };
+  return { text, count, words, left: left.map(({ cell, element, why, words: what }) => `${[cell, element, what].filter(Boolean).join(" ")}: ${why}`), found: found.map(({ cell, title, more }) => `${cell}: ${title}. ${more}`), next, is: (...all) => assert.equal(text, change(next, ...all)) };
 }
 
 it("one value that was changed here goes into the new netlist, with what the designer has done meanwhile", async (t) => {
@@ -130,6 +130,29 @@ it("names that went from one device to another", async (t) => {
   const own = [["mm5 net3 net3 vdd! vdd! pch l=30e-9 w=2e-6 m=1\nmm4 out", "mm5 out"]], { is, count, left } = await carried(t, own, [["l=30e-9 w=4e-6 m=2", "l=30e-9 w=5e-6 m=2"]]); // (M5 is gone, and what was M4 is M5 now)
   is(...own);
   assert.deepEqual([count, left], [2, []]);
+});
+
+it("each side is right for itself, and both together leave something open or wrong: that is told", async (t) => {
+  const added = (line) => ["vclk clk gnd! DC=1\n", `vclk clk gnd! DC=1\n${line}\n`];
+  // here nothing is on the net any more, and there something new is
+  const alone = await carried(t, [["mm7 net1 clk gnd!", "mm7 net1 inp gnd!"], ["vclk clk gnd! DC=1\n", ""]], [added("c5 clk gnd! 1e-15")]);
+  assert.deepEqual([alone.count, alone.left, alone.found], [2, [], ["amp: One end of c5 is open. Its net clk has no other connection."]]);
+  // a resistor before a gate, and the gate is on another net there, so it stays there
+  const inSeries = await carried(t, [["mm0 out inn net1", "mm0 out mid net1"], added("r1 inn mid 1000")], [["mm0 out inn net1", "mm0 out inp net1"]]);
+  assert.deepEqual([inSeries.words, inSeries.left, inSeries.found], [["amp: new r1 (1 kΩ)"], ["amp mm0 Gate inn → mid: it was changed in Virtuoso, too, to Gate inp"], ["amp: One end of r1 is open. Its net mid has no other connection."]]);
+  // a cell has one more pin here, and is used once more there
+  const pins = await carried(t, [[".subckt amp inn inp out", ".subckt amp inn inp out en"], ["mm7 net1 clk gnd!", "mm7 net1 en gnd!"], ["xi0 a b c amp", "xi0 a b c a amp"]], [["c0 c gnd! 5e-15\n", "c0 c gnd! 5e-15\nxi1 b a c amp\n"]]);
+  assert.deepEqual([pins.count, pins.left, pins.found], [3, [], [": xi1 has 3 pins, its cell has 4. The cell is amp. A simulator refuses such a line, so the block is drawn without its cell."]]);
+  // so it is in a netlist with more open ends than the list of the checks tells, also when the first one of these cells is gone here
+  const many = change(WAS, ["** Library name: comp_lib\n** Cell name: amp", `.subckt dummy a\n${Array.from({ length: 1100 }, (_, k) => `r${k} a n${k} 1000\n`).join("")}.ends dummy\n** Library name: comp_lib\n** Cell name: amp`], ["xi0 a b c amp\n", "xi9 a dummy\nxi0 a b c amp\nxi1 b a c amp\n"]);
+  for (const more of [[], [["xi0 a b c amp\n", ""]]]) assert.deepEqual((await carried(t, [["mm7 net1 clk gnd!", "mm7 net1 inp gnd!"], ["vclk clk gnd! DC=1\n", ""], ...more], [added("c5 clk gnd! 1e-15")], many)).found, alone.found);
+  // what one of the two has already is nothing new: here a resistor that ends nowhere, and there another one; and in both of them a line that nobody can read
+  const known = await carried(t, [added("r1 inn here 1000")], [["c0 c gnd! 5e-15\n", "c0 c gnd! 5e-15\nr2 a there 1000\n"]], change(WAS, ["c0 c gnd! 5e-15\n", "c0 c gnd! 5e-15\n( )\n"]));
+  assert.deepEqual([known.count, known.left, known.found], [1, [], []]);
+  // and if nobody can look at it, what is missing is told all the same
+  let begun = 0;
+  const dark = await carried(t, [added("r1 inn here 1000")], [], WAS, () => (++begun > 2 ? "/nowhere/engine" : process.env.CIRCUIT_ENGINE));
+  assert.deepEqual([begun, dark.count, dark.words, dark.found], [3, 1, ["amp: new r1 (1 kΩ)"], []]);
 });
 
 it("a statement that both have changed, word by word", () => {
