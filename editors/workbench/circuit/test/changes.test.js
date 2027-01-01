@@ -47,6 +47,18 @@ it("a pin on another net, when nets have other names as well", async (t) => {
   assert.deepEqual(Words.changes(mm2), [["Source", "net1 (now tail)", "net1"]]);
 });
 
+it("a device that has other values keeps its name, also when a new one is like it was", async (t) => {
+  const mos = (name, w, more = "nch") => `${name} outp clk tail gnd! ${more} l=30e-9 w=${w}e-6 m=1`, rest = ["mm0 tail inp gnd! gnd! nch l=30e-9 w=9e-6 m=1", "mm1 outn inn tail gnd! nch l=30e-9 w=9e-6 m=1"], said = async (was, now) => (await changesOf(t, { amp: [...rest, ...was] }, { amp: [...rest, ...now] })).cells.flatMap(({ rows }) => rows.map(({ is, element, was: old }) => [is, old, element].filter(Boolean).join(" "))).sort();
+  assert.deepEqual(await said([mos("mm20", 2)], [mos("mm20", 3), mos("mm21", 2)]), ["changed mm20", "new mm21"]);
+  assert.deepEqual(await said([mos("mm20", 2), mos("mm21", 4)], [mos("mm20", 4)]), ["changed mm20", "gone mm21"]);
+  assert.deepEqual(await said([mos("mm20", 2)], [mos("mm20", 2, "pch"), mos("mm21", 2)]), ["changed mm20", "new mm21"]);
+  // without one of its old name it has got another one
+  assert.deepEqual(await said([mos("mm20", 2)], [mos("mm22", 3), mos("mm21", 2)]), ["new mm22", "renamed mm20 mm21"]);
+  // the netlister has given new numbers to all: then it is not the names that tell which one it is
+  const chain = (numbers) => numbers.map((k, n) => `mm${3 + k} ${n ? `n${n}` : "outp"} clk n${n + 1} gnd! nch l=30e-9 w=${n + 1}e-6 m=1`);
+  assert.deepEqual(await said(chain([0, 1, 2, 3, 4, 5]), chain([1, 2, 3, 4, 5, 6]).slice(0, 6)), [0, 1, 2, 3, 4, 5].map((k) => `renamed mm${3 + k} mm${4 + k}`));
+});
+
 it("a cell gets other pins: the same is told of them in the cell and where it is used", async (t) => {
   const text = ([ports, nets]) => `* a version\n.subckt amp ${ports}\nr1 b c 1k\n.ends\nx1 ${nets} amp\n${[1, 2, 3, 4, 5].map((k) => `r${k} n${k} 0 ${k}k\n`).join("")}.end\n`;
   for (const [was, now, ports, pins] of [

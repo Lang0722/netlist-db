@@ -301,7 +301,7 @@ private:
     static bool is_same_text(const ElementLine& a, const ElementLine& b);
     bool has_same_pins(const SubcktDef* was, const SubcktDef* now);
     bool is_untouched(const Side& a, const Side& b);
-    static bool is_same_element(Side& a, Side& b, const Element& x, const Element& y, const Nets& nets);
+    static bool is_same_device(const Element& x, const Element& y);
     static std::uint64_t look_of(const Element& e);
     static void make_looks(Side& a, Side& b);
     struct Places {
@@ -398,10 +398,11 @@ bool Changes::is_same_text(const ElementLine& a, const ElementLine& b) {
     }
 }
 
-bool Changes::is_same_element(Side& a, Side& b, const Element& x, const Element& y, const Nets& nets) {
+// Whether they are the same but for their names and what is on their pins
+bool Changes::is_same_device(const Element& x, const Element& y) {
     if (x.kind != y.kind || !equals_ignore_case(x.of, y.of)) return false;
     bool with_layout = false;
-    return (is_same_text(*x.line, *y.line) || differences(values_of(*x.line, x.of), values_of(*y.line, y.of), with_layout).empty()) && pin_differences(a, b, x, y, nets).empty();
+    return is_same_text(*x.line, *y.line) || differences(values_of(*x.line, x.of), values_of(*y.line, y.of), with_layout).empty();
 }
 
 void Changes::pair(Side& a, size_t j, Side& b, size_t k) {
@@ -656,14 +657,15 @@ void Changes::pair_by_nets(Side& a, Side& b, const Nets& nets) {
 // Elements belong together by their names. But some netlisters number all of them anew, and then a name tells nothing: the
 // same goes for the nets. So there are three ways, and that counts which leaves less that is different
 Changes::Nets Changes::match(Side& a, Side& b) const {
-    // An element that is different costs two, one with another name costs one
+    // An element that is different costs two. One with another name costs one, and so does one that has only other values: where a device gets wider and a new
+    // one like it stands beside it, both have the names that they should have
     const auto cost_of = [&](const Nets& nets) {
         size_t cost = 2 * (a.all.size() + b.all.size());
         for (const Element& y : b.all) {
             if (y.partner == kNone) continue;
             const Element& x = a.all[y.partner];
-            cost -= is_same_element(a, b, x, y, nets) ? 4 : 2;
-            cost += !equals_ignore_case(y.line->name(), x.line->name());
+            const bool is_same = is_same_device(x, y), has_name = equals_ignore_case(y.line->name(), x.line->name()), has_nets = (is_same || has_name) && pin_differences(a, b, x, y, nets).empty();
+            cost -= is_same && has_nets ? 3 + has_name : has_nets ? 3 : 1 + has_name;
         }
         return cost;
     };
