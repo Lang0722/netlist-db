@@ -291,7 +291,7 @@ it("what the agent changes for one question is shown in one go, when it is done"
   const { since: told, changes } = page.last("level");
   assert.deepEqual([told.isWork, told.steps.length, changes], [true, 1, null]);
   await agent("ldo.sp", { title: "And a zero", turn: "2" }, MORE);
-  await agent("ldo.sp", { title: "No zero", turn: "2" }, MORE.toReversed()); // (so there is nothing to tell of it)
+  await agent("ldo.sp", { title: "No zero", turn: "2" }, [...MORE].reverse()); // (so there is nothing to tell of it)
   await edit("ldo.sp", LOWER); // (the person is at work as well)
   assert.deepEqual([since()[1], state()], [["Changed by hand", "No zero", "And a zero", "A wider pass device"], [true, undefined]]);
   const count = page.all("changes").length, { words, texts, files } = await over();
@@ -392,13 +392,13 @@ it("the agent writes with commands, breaks the netlist on its way, and changes o
   write("other.sp", LOWER);
   await history.end(at("other.sp"));
   const { words, texts } = await over();
-  assert.deepEqual([words.toSorted(), Object.entries(texts).map(([file, { type, content }]) => [path.basename(file), type, content])], [["ldo: MPASS W 50 → 60 µm, M 16 → 20", "new: .include load.inc", "the top level: CLOAD C 50 → 80 fF"], [["ldo.sp", "update", undefined], ["load.inc", "add", "CLOAD clk_div 0 80f\n"]]]);
+  assert.deepEqual([[...words].sort(), Object.entries(texts).map(([file, { type, content }]) => [path.basename(file), type, content])], [["ldo: MPASS W 50 → 60 µm, M 16 → 20", "new: .include load.inc", "the top level: CLOAD C 50 → 80 fF"], [["ldo.sp", "update", undefined], ["load.inc", "add", "CLOAD clk_div 0 80f\n"]]]);
   assert.ok(place && marks().length === 2);
   // the other one tells of it when it is opened, and both of them until the person has seen it
   for (const [name, what] of [["other.sp", ["ldo R2 changed"]], ["ldo.sp", [" CLOAD changed", "ldo MPASS changed"]], ["other.sp", ["ldo R2 changed"]]]) {
     await w.circuit.open(at(name));
     await until(() => marks(), `what is different in ${name}`);
-    assert.deepEqual([marks().toSorted(), w.circuit.state().since.isNotice], [what, undefined]);
+    assert.deepEqual([[...marks()].sort(), w.circuit.state().since.isNotice], [what, undefined]);
   }
   page.tells("agree");
   await until(() => !since(), "the end of it");

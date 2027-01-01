@@ -45,7 +45,7 @@ async function wayOf(t, port, cuts = (all) => all, steps = 1) {
 // The names of the machines that this one knows, `{ name: address }`: nobody is asked for others
 function namesOf(t, names) {
   const { lookup } = dns, { lookup: ask } = dns.promises, find = (name) => { const address = net.isIP(name) ? name : names[name]; if (!address) throw Object.assign(new Error(`getaddrinfo ENOTFOUND ${name}`), { code: "ENOTFOUND" }); return address; };
-  dns.lookup = (name, options, done) => { try { done(null, find(name), 4); } catch (e) { done(e); } };
+  dns.lookup = (name, ...more) => { const done = more.pop(); try { done(null, find(name), 4); } catch (e) { done(e); } }; // (options can be between the two)
   dns.promises.lookup = async (name) => [{ address: find(name), family: 4 }];
   t.after(() => { dns.lookup = lookup; dns.promises.lookup = ask; });
 }
