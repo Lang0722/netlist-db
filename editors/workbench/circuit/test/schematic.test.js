@@ -218,6 +218,54 @@ test("what no wire joins fills the window: the highest first, small ones below e
   assert.deepEqual([...devices].sort((a, b) => a[1] - b[1] || a[0] - b[0]), devices);
 });
 
+// ------------------------------------------------------------------- another version
+
+const LDO = require("fs").readFileSync(require.resolve("../example/ldo.sp"), "utf8");
+// The pairs of parts that stand the other way round in `other`, and the parts that are turned
+function jumps(one, other) {
+  const at = new Map(other.parts.map((p) => [p.name, p])), both = one.parts.filter((p) => at.has(p.name)).map((p) => [p, at.get(p.name)]), all = [];
+  for (const [i, [p, a]] of both.entries()) for (const [q, b] of both.slice(i + 1)) if ((q.x - p.x) * (b.x - a.x) < 0 || (q.y - p.y) * (b.y - a.y) < 0) all.push(`${p.name} ${q.name}`);
+  return [...all, ...both.filter(([p, a]) => p.flip !== a.flip || p.turn !== a.turn).map(([p]) => p.name)];
+}
+const standing = ({ parts, ports }) => [parts.map(({ name, x, y, flip, turn }) => [name, x, y, flip, turn]), ports.map(({ net, x, y }) => [net, x, y])];
+// Both versions of a cell, and the one before drawn by itself and like the one of now
+async function versions(t, path, [old, text]) {
+  assert.ok(LDO.includes(old), old);
+  const [before, now] = await Promise.all([LDO, LDO.replace(old, text)].map(async (deck) => (await asker(t, { "ldo.sp": deck }))("children", path))), draw = (level, like) => Schematic.layout(level, elk, false, like), last = await draw(now);
+  return { now: last, alone: await draw(before), like: await draw(before, Schematic.placesOf(last)), again: await draw(now, Schematic.placesOf(last)) };
+}
+
+it("another version is drawn like the one that is known: what is the same in both stays where it is", async (t) => {
+  // (by itself, each of them has other devices on the left)
+  for (const [path, edit] of [["XLDO.XAMP", ["MPD2 mirror pd_n vdd", "MPD2 mirror pdb vdd"]], ["XLDO", ["CFF vout vfb 2p\n", "CFF vout vfb 3p\nRZ gate nz 1k\nCC nz vout 4p\n"]]]) {
+    const { now, alone, like, again } = await versions(t, path, edit);
+    assert.deepEqual([now.isBoard, like.isBoard, like.wrong, jumps(now, like)], [false, false, [], []], path);
+    assert.ok(jumps(now, alone).length > 3, path);
+    assert.deepEqual(standing(again), standing(now), path); // (one that is like itself is the same one)
+  }
+});
+
+it("elk gets the places of the blocks, and what is new stands behind that which leads to it", async (t) => {
+  // (each has a cell of its own: a chain of equal ones is one block)
+  const cell = (k) => `.subckt c${k} a y vdd vss\nmp y a vdd vdd pch w=${k + 2}u l=30n\nmn y a vss vss nch w=1u l=30n\n.ends\n`, all = Array.from({ length: 16 }, (_, k) => k);
+  const chain = (gone) => `* chain\n${all.map(cell).join("")}${all.map((k) => (k === gone ? "" : `xg${k} s${k} s${k + 1} vdd 0 c${k}\n`)).join("")}v1 vdd 0 1\n.end\n`;
+  const [before, now] = await Promise.all([undefined, 8].map(async (gone) => (await asker(t, { "chain.sp": chain(gone) }))("children", ""))), asked = [], sees = { layout: (graph) => { asked.push(structuredClone(graph)); return elk.layout(graph); } };
+  const last = await Schematic.layout(now, sees), isFree = asked[0].children.every(({ x }) => x === undefined), from = asked.length, like = await Schematic.layout(before, sees, false, Schematic.placesOf(last));
+  assert.deepEqual([last.isBoard, like.isBoard, isFree, like.wrong, jumps(last, like)], [true, true, true, [], []]);
+  const { children, edges, layoutOptions } = asked[from], ends = (net) => { const { sources, targets } = edges.find(({ sources: [a] }) => a.endsWith(` ${net}`)); return [...sources, ...targets].map((end) => children.find(({ id }) => id === end.split(" ")[0])); };
+  assert.deepEqual(["cycleBreaking", "layering", "crossingMinimization"].map((step) => layoutOptions[`elk.layered.${step}.strategy`]), Array(3).fill("INTERACTIVE"));
+  const [x2, x3] = ["xg2", "xg3"].map((name) => last.parts.find((p) => p.name === name)), [a, b] = ends("s3"), [x7, x8] = ends("s8");
+  assert.deepEqual([b.x - a.x, b.y - a.y, x8.x, x8.y], [x3.x - x2.x, x3.y - x2.y, x7.x + x7.width + 40, x7.y]);
+});
+
+it("but not if that makes a much worse drawing of it", async (t) => {
+  // (XI3 joins two halves of the ring: where it is missing they stand apart)
+  const { now, alone, like } = await versions(t, "XOSC", ["XI3 ", "*XI3 "]);
+  assert.equal(now.parts.length, alone.parts.length - 1);
+  assert.ok(now.cost < alone.cost);
+  assert.deepEqual(standing(like), standing(alone));
+});
+
 // ------------------------------------------------------------------- the threads
 
 const level = (name, count = 2) => ({ path: name, cell: name, count, ports: [["a", "a", "in"], ["y", "y", "out"], ["vss", "0", "supply"]], elements: Array.from({ length: count }, (_, k) => ({ name: `${name}${k}`, kind: "mosfet", polarity: "n", pins: [["d", k ? `n${k}` : "y"], ["g", "a"], ["s", k < count - 1 ? `n${k + 1}` : "vss"], ["b", "vss"]], params: { w: 1e-6, l: 3e-8 } })) });
@@ -244,6 +292,18 @@ function threads({ isRefused } = {}) {
   Drawings.start(() => ({ a: 1 }));
   return { Drawings, log, turn };
 }
+
+test("a thread gets the places of the other version too, and that is a drawing of its own", async () => {
+  const { Drawings, log, turn } = threads(), one = level("m"), pair = { ...one, elements: one.elements.map((e, k) => ({ ...e, pins: [["d", `y${k}`], ["g", "a"], ["s", "vss"], ["b", "vss"]] })) }, made = Drawings.of(pair);
+  await turn();
+  const own = await made, places = Schematic.placesOf(own), [[, first], [, second]] = places.parts, other = { ...places, parts: [["m0", second], ["m1", first]] }, like = Drawings.of(pair, false, other); // (there the two stand the other way round)
+  await turn();
+  const sideOf = ({ parts }) => Math.sign(parts.find((p) => p.name === "m1").x - parts.find((p) => p.name === "m0").x);
+  assert.notEqual(sideOf(own), 0);
+  assert.deepEqual([log.flatMap(({ levels }) => levels), sideOf(await like)], [["m", "m"], -sideOf(own)]);
+  assert.equal(await Drawings.of(pair, false, other), await like);
+  assert.equal(await Drawings.of(pair), own);
+});
 
 test("a drawing is made in a thread, once", async () => {
   const { Drawings, log, turn } = threads(), one = Drawings.of(level("m")), same = Drawings.of(level("m"));

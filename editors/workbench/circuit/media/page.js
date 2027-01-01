@@ -7,7 +7,8 @@
 // is compared with another version (with `since`, if that is an earlier state of its own: what has happened since then, as ../comparison.js tells
 // it), and `result` if the operating point of a simulation is shown: what the engine says of its
 // listing (engine/results.h), with a `name`, an `id` that is a new one for each point, and `isOld`: the netlist is newer. While the
-// other version is shown, `level` is its one, and `now` the one of the netlist (`left`: the part of each that was drawn then).
+// other version is shown, `level` is its one, and `now` the one of the netlist (`left`: the part of each that was drawn then). `like`: where
+// all is in the version that it is compared with (placesHere), if it is drawn like that one.
 //
 // `selection`: what is selected (picked.js). `group`: all elements that its symbols stand for, as equal ones are drawn as one. What
 // the engine knows of it: `net` of a single net, `around` of several things.
@@ -375,7 +376,8 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
     if (!next.what && !isFromText && isUp) next.what = { part: left.path.slice(inside.length).split(".")[0] }; // the block that was left
   }
   const isNew = at.version !== version || idOf(at.result) !== idOf(result); // it was read, or read again
-  Object.assign(at, { level, deck, file, version, extra, result, from, draft, drawing: undefined, only: next.only, copied: undefined, content: undefined, now: undefined, ...NOTHING });
+  const like = isAgain && draft && draft.past ? (at.draft && at.draft.past && likeNow()) || placesHere(way.nameIn) : undefined; // (all earlier versions like the first one of them, and that like the netlist)
+  Object.assign(at, { level, deck, file, version, extra, result, from, draft, like, drawing: undefined, only: next.only, copied: undefined, content: undefined, now: undefined, ...NOTHING });
   if (changes !== undefined) at.changes = changes || undefined;
   if (since !== undefined) at.since = since || undefined;
   if (checks) at.checks = checks;
@@ -448,7 +450,7 @@ async function draw(was, way, said) {
   let fault; // (then the drawing of another level must not stay)
   const copied = mayCopy() ? said || (await askCopy()) : undefined;
   if (!isOver() && !only) at.copied = copied;
-  const drawing = (!isOver() && !only && copyOf(level)) || (await Drawings.of(shown).catch((e) => void (fault = e)));
+  const drawing = (!isOver() && !only && copyOf(level)) || (await Drawings.of(shown, false, at.like).catch((e) => void (fault = e)));
   clearTimeout(late);
   if (isOver()) return false;
   $("sheet").classList.remove("is-old");
@@ -462,6 +464,16 @@ async function draw(was, way, said) {
   showMessage(fault);
   canvas.look();
   return true;
+}
+
+// What the netlist is drawn like (or the earlier version), also while the one before it is in front
+const likeNow = () => (at.now ? at.left.like : at.like);
+// Where all is in the drawing in front, for that of another version (`at.like`): what is the same in both does not move then. `nameIn`: the names there
+function placesHere(nameIn) {
+  const { drawing } = at;
+  if (!drawing || drawing.isCopied) return undefined; // (the designer's own drawing has other symbols)
+  const places = Schematic.placesOf(drawing);
+  return { ...places, parts: places.parts.map(([name, one]) => [nameIn(name), one]).filter(([name]) => name) };
 }
 
 // Says what of `what` is not in this level
@@ -704,8 +716,8 @@ async function showVersion(isBefore, what = chosen(), isPicked) {
   }
   // (one version can write MM1, and the other one mm1)
   const names = new Map(level.elements.map((e) => [lower(e.name), e.name])), otherIn = namesIn(change, isBefore), nameIn = (name) => names.get(lower(otherIn(name))) || otherIn(name);
-  const target = Picked.again(what, nameIn), next = isBefore ? Only.again(at.only, nameIn) : onlyNow();
-  Object.assign(at, { level, now: isBefore ? now : undefined, left: isBefore ? { own: at.only, other: next } : undefined, only: next, drawing: undefined, content: undefined, ...NOTHING });
+  const target = Picked.again(what, nameIn), next = isBefore ? Only.again(at.only, nameIn) : onlyNow(), like = isBefore ? placesHere(nameIn) : likeNow();
+  Object.assign(at, { level, like, now: isBefore ? now : undefined, left: isBefore ? { own: at.only, other: next, like: at.like } : undefined, only: next, drawing: undefined, content: undefined, ...NOTHING });
   known.clear();
   readNames();
   showPoint();

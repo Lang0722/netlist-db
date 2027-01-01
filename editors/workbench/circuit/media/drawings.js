@@ -20,7 +20,7 @@ const Drawings = (() => {
     self.onmessage = async ({ data }) => {
       if (data.widths) return void (widths = data.widths);
       try {
-        const { sheet, ...drawing } = (await Schematic.layout(data.level, elk, data.hasPoint)) || { isNone: true };
+        const { sheet, ...drawing } = (await Schematic.layout(data.level, elk, data.hasPoint, data.like)) || { isNone: true };
         self.postMessage({ drawing });
       } catch (e) {
         self.postMessage({ fault: String((e && e.message) || e) });
@@ -66,7 +66,7 @@ const Drawings = (() => {
   // (one after the other: they share the desk of the router)
   const drawHere = (job) => (line = line.then(async () => {
     try {
-      const { sheet, ...drawing } = (await Schematic.layout(structuredClone(job.level), elkHere, job.hasPoint)) || { isNone: true };
+      const { sheet, ...drawing } = (await Schematic.layout(structuredClone(job.level), elkHere, job.hasPoint, job.like)) || { isNone: true };
       finish(job, drawing);
     } catch (e) {
       job.fail(e);
@@ -100,14 +100,14 @@ const Drawings = (() => {
       if (isAlone) { drawHere(job); continue; }
       const free = threads.filter((thread) => !thread.job), one = (job.isAhead ? threads.length === THREADS && free.at(-1) : free[0]) || begin();
       one.job = job;
-      one.isReady.then(() => one.job === job && one.worker.postMessage({ level: job.level, hasPoint: job.hasPoint }), () => {});
+      one.isReady.then(() => one.job === job && one.worker.postMessage({ level: job.level, hasPoint: job.hasPoint, like: job.like }), () => {});
     }
   }
 
   // The drawing of a level (Schematic.layout), or undefined if it has none. With an operating point there is room for its values,
-  // whatever they are: so another point has the same drawing
-  function of(level, isAhead = false) {
-    const hasPoint = Boolean(level.volts), key = Schematic.keyOf(level, hasPoint);
+  // whatever they are: so another point has the same drawing. `like`: where all is in another version (Schematic.placesOf), so that little moves
+  function of(level, isAhead = false, like = undefined) {
+    const hasPoint = Boolean(level.volts), key = Schematic.keyOf(level, hasPoint) + (like ? JSON.stringify(like) : "");
     if (kept.has(key)) {
       const one = kept.get(key);
       keep(key, one);
@@ -119,7 +119,7 @@ const Drawings = (() => {
       run();
       return known.drawing;
     }
-    const job = { key, level, hasPoint, isAhead, isBegun: false };
+    const job = { key, level, hasPoint, like, isAhead, isBegun: false };
     job.drawing = new Promise((done, fail) => Object.assign(job, { done, fail: (e) => { jobs.delete(key); fail(e); } }));
     jobs.set(key, job);
     run();
