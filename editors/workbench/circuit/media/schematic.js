@@ -451,9 +451,10 @@ function prepare(level, hasPoint) {
   }
   // The only ground needs no name at its symbol; beside `vss`, the net `0` is another one
   const grounds = uniq(elements.flatMap((e) => e.pins.map((pin) => pin[1]))).filter((net) => /^(0|v?gnd|vss)!?$/i.test(net) && rail(net) === "n");
-  const several = new Map([...all.nets].filter(([, nets]) => nets.length > 1)); // the name of a bus → its nets in the netlist
+  const several = new Map([...all.nets].filter(([, nets]) => nets.length > 1)), isOn = new Set(elements.flatMap((e) => e.pins.map((pin) => pin[1]))); // the name of a bus → its nets in the netlist
+  const bits = new Set([...several].filter(([name]) => isOn.has(name)).flatMap(([, nets]) => nets)); // (those of the buses that are drawn)
   const lifted = hasPoint ? liftedOf(level.volts) : [], isPower = (net) => rail(net) === "p", isGround = (net) => rail(net) === "n", isBare = (net) => grounds.length === 1 && net === grounds[0] && !lifted.includes(net);
-  return { elements, ports, drawnAs, buses: several, bits: new Set([...several.values()].flat()), isPower, isGround, isSupply, rail, isBare, named: new Set(), cut: new Set(), notes: [], hasPoint, isFed: (level.globals || []).some(isPower), open: new Set(level.open), isPart: level.open !== undefined, stands: new Map((level.stands || []).map(([name, ...how]) => [name, how])) };
+  return { elements, ports, drawnAs, buses: several, bits, isPower, isGround, isSupply, rail, isBare, named: new Set(), cut: new Set(), notes: [], hasPoint, isFed: (level.globals || []).some(isPower), open: new Set(level.open), isPart: level.open !== undefined, stands: new Map((level.stands || []).map(([name, ...how]) => [name, how])) };
 }
 
 // ------------------------------------------- 1. the direction of each device
@@ -990,7 +991,7 @@ function asThere(groups, ctx) {
 }
 // What `layout` takes of a drawing for that. `wired`: see `drawBoard`
 const placesOf = ({ isBoard, cost, wired, parts, ports }) => ({ isBoard, cost, wired, ports: ports.map(({ net, x, y }) => [net, [x, y]]),
-  parts: parts.map(({ name, dir, x, y, flip, turn, line = 0, pins }) => [name, { x, y, flip, turn: !!turn, line, pins: dir === "x" ? pins.map(([pin, x, y]) => [pin, { isEast: x > 0 !== flip, y }]) : [] }]) });
+  parts: parts.map(({ name, dir, x, y, flip, turn, line = 0, piece, pins }) => [name, { x, y, flip, turn: !!turn, line, piece, pins: dir === "x" ? pins.map(([pin, x, y]) => [pin, { isEast: x > 0 !== flip, y }]) : [] }]) });
 function likeOf({ isBoard, wired = [], parts, ports }) {
   let wide = 0, lines = 1;
   for (const [, { x, line }] of parts) { wide = Math.max(wide, x / G + 20); lines = Math.max(lines, line + 1); }
@@ -2065,7 +2066,7 @@ function toDrawing(sheet) {
     for (const pin of shape.pins) if (pin.rail) supplies.push({ ...pin.rail, net: pin.net, x: (x + pin.x) * G, y: (y + pin.y) * G, shift: pin.rail.shift * G });
     const pinName = (q) => p.dir === "x" ? q.pin : p.kind === "mosfet" ? (q.isGate ? "g" : "channel") : p.gate === undefined ? "two" : p.e.pins[q.isGate ? 1 : q.pin === p.sourceAt ? 2 : 0][0];
     const [x0, y0, x1, y1] = [0, 1, 2, 3].map((k) => Math[k < 2 ? "min" : "max"](...shape.boxes.map((b) => b[k])) * G), top = p.dir === "h" ? 8 : 4; // (the name of a level one is at the top)
-    const one = { name: p.name, e: p.e, kind: p.kind, polarity: p.polarity, dir: p.dir, flip: !!state.flip, sourceAt: p.sourceAt, first: p.first, turn: state.turn, ...(line && { line }), lines: p.lines, hasValue: !!p.value, x: x * G, y: y * G,
+    const one = { name: p.name, e: p.e, kind: p.kind, polarity: p.polarity, dir: p.dir, flip: !!state.flip, sourceAt: p.sourceAt, first: p.first, turn: state.turn, ...(line && { line }), ...(p.piece !== undefined && { piece: p.piece }), lines: p.lines, hasValue: !!p.value, x: x * G, y: y * G,
       hit: { x: x0 - 4, y: y0 - top, width: x1 - x0 + 8, height: y1 - y0 + top + 4 }, pins: shape.pins.map((q) => [pinName(q), q.x * G, q.y * G, q.net, q.text]) };
     if (p.body !== undefined) one.body = bodyOf(p, one, sheet.ctx);
     return p.dir === "x" ? Object.assign(one, { width: p.width * G, height: p.height * G, rails: p.rails, count: p.e.count }) : one;
@@ -2248,6 +2249,29 @@ function giveThem(children, edges, there) {
   for (const one of children) [one.x, one.y] = at.get(one.id) || [0, 0];
 }
 
+// Which nets of a board are wires, and which are names. What goes to many places is a name at each of them. The wires of a large level are a
+// forest: trees of some groups each, which can be drawn without a crossing. The rest are names, or wires if they are near.
+// (One gate less, and all of that can come out in another way: then others stand together. So the wires of the other version come first, and its
+// names stay names where nothing is new. And no wire joins what is in two pieces there: some of its ends have the name then.)
+// `nets`: net → group → …. `cut`: the names. `endsOf`: the groups that the wire of a net joins
+function wiresOf(groups, nets, isLarge, { cut: already, like }) {
+  const cut = new Set(already), { find, join } = union(), size = new Map(), wired = like ? like.wired : new Map(), isWire = (net) => wired.get(net) === true;
+  const known = (g) => like.parts.get((g.parts.find((p) => like.parts.has(p.name)) || {}).name), isName = (net, on) => wired.get(net) === false && [...on.keys()].every(known);
+  const there = new Map(like && isLarge ? groups.map((g) => [g, (known(g) || {}).piece]) : []), apart = new Map(); // tree → the piece that it is in there; net → its ends that have the name
+  const endsOf = (net) => [...nets.get(net).keys()].filter((g) => !(apart.get(net) || []).includes(g));
+  for (const [net, on] of [...nets].sort((a, b) => isWire(b[0]) - isWire(a[0]) || a[1].size - b[1].size)) {
+    const its = [...on.keys()].map((g) => there.get(find(g))), count = (piece) => its.filter((one) => one === piece).length;
+    const [main] = its.filter((piece) => piece !== undefined).sort((a, b) => count(b) - count(a));
+    apart.set(net, [...on.keys()].filter((_, k) => its[k] !== undefined && its[k] !== main));
+    const ends = endsOf(net), trees = isLarge ? uniq(ends.map(find)) : [], sum = trees.reduce((n, tree) => n + (size.get(tree) || 1), 0);
+    if (on.size > (isLarge ? 4 : 9) || (isLarge && (trees.length < ends.length || sum > 60)) || isName(net, on) || ends.length < 2) { if (on.size > 1) cut.add(net); continue; }
+    for (const tree of trees) join(tree, trees[0]);
+    size.set(find(ends[0]), sum);
+    there.set(find(ends[0]), main);
+  }
+  return { cut, endsOf, isWire };
+}
+
 async function drawBoard(parts, ctx, elk) {
   const groups = toGroups(parts, ctx), isLarge = groups.length > 150, { like } = ctx;
   followSignals(parts, ctx);
@@ -2258,18 +2282,7 @@ async function drawBoard(parts, ctx, elk) {
     const role = roleOf(q, pin), on = nets.get(net);
     on.set(g, Math.max(on.get(g) ?? -1, role || 0));
   });
-  // What goes to many places is a name at each of them. The wires of a large level are a forest: trees
-  // of some groups each, which can be drawn without a crossing. The rest are names, or wires if they are near.
-  // (One gate less, and all of that can come out in another way: then others stand together. So the wires of the other version come first, and its names
-  // stay names where nothing is new)
-  const cut = new Set(ctx.cut), { find, join } = union(), size = new Map(), wired = like ? like.wired : new Map(), isWire = (net) => wired.get(net) === true;
-  const isName = (net, on) => wired.get(net) === false && [...on.keys()].every((g) => g.parts.some((p) => like.parts.has(p.name)));
-  for (const [net, on] of [...nets].sort((a, b) => isWire(b[0]) - isWire(a[0]) || a[1].size - b[1].size)) {
-    const trees = isLarge ? uniq([...on.keys()].map(find)) : [], sum = trees.reduce((n, tree) => n + (size.get(tree) || 1), 0);
-    if (on.size > (isLarge ? 4 : 9) || (isLarge && (trees.length < on.size || sum > 60)) || isName(net, on)) { if (on.size > 1) cut.add(net); continue; }
-    for (const tree of trees) join(tree, trees[0]);
-    size.set(find(trees[0]), sum);
-  }
+  const { cut, endsOf, isWire } = wiresOf(groups, nets, isLarge, ctx);
   // The one group at which the pin of the cell stands, when its net is not a wire: that which drives an output, or reads an input, but
   // the current of a mirror comes in where its gate and its drain are together
   const home = new Map(), isInto = (net) => ([{ parts }]) => parts.some((p) => p.gate === net && (p.a === net || p.b === net));
@@ -2288,7 +2301,7 @@ async function drawBoard(parts, ctx, elk) {
     const ends = new Map(), ports = new Map(), mine = new Set(), own = new Map(); // net → at a block, on which side
     for (const p of g.parts) eachPin(p, (net, q, pin) => { if (!ctx.isSupply(net)) own.set(net, pin.isEast || own.get(net)); });
     for (const net of own.keys()) {
-      const on = nets.get(net), isWire = on && on.size > 1 && !cut.has(net);
+      const on = nets.get(net), isWire = on && on.size > 1 && !cut.has(net) && endsOf(net).includes(g);
       if (isWire) ends.set(net, (g.isBlock ? own.get(net) : on.get(g) > 0) ? "east" : "west");
       else {
         if (ctx.ports.has(net) && home.get(net) === g) ports.set(net, ctx.ports.get(net));
@@ -2339,7 +2352,7 @@ async function drawBoard(parts, ctx, elk) {
     const at = new Map(groups.map((g, k) => [g, k])), edges = [], pins = [];
     for (const [net, on] of nets) {
       if (on.size < 2 || cut.has(net)) continue;
-      const way = ctx.ports.get(net), list = [...on].sort((a, b) => b[1] - a[1]).map(([g]) => `n${at.get(g)} ${net}`);
+      const way = ctx.ports.get(net), list = endsOf(net).sort((a, b) => on.get(b) - on.get(a)).map((g) => `n${at.get(g)} ${net}`);
       if (ctx.ports.has(net)) {
         const wide = flagWidth(net, true, ctx), isEast = way === "out" || (way !== "in" && Math.max(...on.values()) > 0), id = "p" + pins.length;
         pins.push({ net, way, isEast, wide });
@@ -2376,7 +2389,11 @@ async function drawBoard(parts, ctx, elk) {
     if (!bad.length) break;
     for (const n of isLarge ? bad : bad.slice(0, Math.ceil(bad.length / 2))) cut.add(n.net);
   }
-  sheet.wired = [...nets].filter(([, on]) => on.size > 1).map(([net]) => [net, !cut.has(net)]); // which nets are wires, and which are names: for another version
+  // For another version: which nets are wires, and which are names; and what the wires join
+  sheet.wired = [...nets].filter(([, on]) => on.size > 1).map(([net]) => [net, !cut.has(net)]);
+  const last = union(), number = new Map(groups.map((g, k) => [g, k]));
+  for (const net of nets.keys()) if (!cut.has(net)) endsOf(net).forEach((g, _, [first]) => last.join(g, first));
+  for (const g of groups) for (const p of g.parts) p.piece = number.get(last.find(g));
   if (sheet.width * sheet.height > SEARCHABLE) return sheet;
   if (!isLarge) return finish(sheet, 1.5e6);
   sheet.routeAll(1, 2e7);
@@ -2545,6 +2562,6 @@ async function drawLevel(level, elk, hasPoint, like) {
   return Object.assign(drawing, { isBoard, wired: sheet.wired, cost: sheet.total(), drawnAs: ctx.drawnAs, buses: ctx.buses, rails, voltage: hasPoint ? style.measure(VOLTS, 10) : 0, wrong: check(sheet, drawing.labels), sheet });
 }
 
-return { MOST, layout, placesOf, onlyOf, symbolsOf, vector, pointOf, keyOf, suppliesOf, railsOf, supplyOf, currentsOf, marginOf, bulkOf, regionText, voltText, AT_TRANSISTORS, style, shortCount, kindOf, prepare, isDevice, toParts, toBlocks, orient, toGroups, toRows, arrange, followSignals, drawSheet, drawBoard, pack, toDrawing, check, Sheet, desk };
+return { MOST, layout, placesOf, onlyOf, symbolsOf, vector, pointOf, keyOf, suppliesOf, railsOf, supplyOf, currentsOf, marginOf, bulkOf, regionText, voltText, AT_TRANSISTORS, style, shortCount, kindOf, prepare, isDevice, toParts, toBlocks, orient, toGroups, toRows, arrange, followSignals, drawSheet, drawBoard, wiresOf, pack, toDrawing, check, Sheet, desk };
 })();
 if (typeof module !== "undefined") module.exports = Schematic;

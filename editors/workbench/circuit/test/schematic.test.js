@@ -301,7 +301,7 @@ it("another value of a device moves nothing", async (t) => {
 });
 
 const block = (name, cell, ...pins) => ({ name, kind: "instance", cell, pins }), cellOf = (elements, ports) => ({ path: "x", cell: "x", count: elements.length, ports, elements });
-test("one gate less in a block: the same nets are wires in both versions, and the other gates stay together", async () => {
+test("one gate less in a block: the other gates stay where they are", async () => {
   for (const count of [60, 200]) {
     // logic as synthesis makes it: a gate reads what others near to it drive, and now and then something far away
     let seed = 3;
@@ -310,12 +310,33 @@ test("one gate less in a block: the same nets are wires in both versions, and th
       const cell = Object.keys(inputs)[chance(6)], net = () => { const from = k - 1 - chance(chance(5) ? 8 : 60); return from < 0 ? `in${chance(9)}` : `n${from}`; };
       return block(`xu${k}`, cell, ...["a", "b", "c"].slice(0, inputs[cell]).map((pin) => [pin, net(), "in"]), ["y", `n${k}`, "out"]);
     });
-    const logic = (elements) => cellOf(elements, Array.from({ length: 9 }, (_, k) => [`in${k}`, `in${k}`, "in"])), gone = `xu${count / 2}`, near = new Set(all[count / 2].pins.map(([, net]) => net));
-    const now = await Schematic.layout(logic(all.filter(({ name }) => name !== gone)), elk), before = await Schematic.layout(logic(all), elk, false, Schematic.placesOf(now));
-    const moved = jumps(now, before).length / (count * (count - 1) / 2), wires = ({ wired }) => wired.filter(([net, is]) => is && !near.has(net)).map(([net]) => net).sort();
-    assert.deepEqual([now.wrong, before.wrong, wires(before)], [[], [], wires(now)]);
-    assert.ok(moved < 0.15 && before.width < 1.3 * now.width && before.height < 1.3 * now.height, `${count} gates: ${Math.round(100 * moved)} % of the pairs, ${now.width} × ${now.height}, and then ${before.width} × ${before.height}`);
+    const logic = (elements) => cellOf(elements, Array.from({ length: 9 }, (_, k) => [`in${k}`, `in${k}`, "in"]));
+    const now = await Schematic.layout(logic(all.filter(({ name }) => name !== `xu${count / 2}`)), elk), before = await Schematic.layout(logic(all), elk, false, Schematic.placesOf(now));
+    const moved = jumps(now, before).length / (count * (count - 1) / 2);
+    assert.deepEqual([now.wrong, before.wrong], [[], []]);
+    assert.ok(moved < 0.05 && before.width < 1.2 * now.width && before.height < 1.2 * now.height, `${count} gates: ${Math.round(100 * moved)} % of the pairs, ${now.width} × ${now.height}, and then ${before.width} × ${before.height}`);
   }
+});
+
+test("the same nets are wires in both versions of a large level, and none joins two pieces of the other one", () => {
+  // `nets`: net → the names of its gates. `there`: the pieces of the other version, and its names
+  const wires = (nets, there, others = []) => {
+    const groups = new Map(Object.values(nets).flat().map((name) => [name, { parts: [{ name }] }])), on = new Map(Object.entries(nets).map(([net, all]) => [net, new Map(all.map((name) => [groups.get(name), 0]))]));
+    const like = there && { wired: new Map([...there.flatMap(({ wires }) => wires.map((net) => [net, true])), ...others.map((net) => [net, false])]), parts: new Map(there.flatMap(({ gates }, piece) => gates.map((name) => [name, { piece }]))) };
+    const { cut, endsOf } = Schematic.wiresOf([...groups.values()], on, true, { cut: [], like });
+    return Object.fromEntries(Object.keys(nets).map((net) => [net, cut.has(net) ? "name" : endsOf(net).map((g) => g.parts[0].name).join(" ")]));
+  };
+  // a ring needs a name somewhere: that of the net which comes last, or where the other version has it
+  const ring = { n1: ["a", "b"], n2: ["b", "c"], n3: ["c", "a"] };
+  assert.deepEqual(wires(ring), { n1: "a b", n2: "b c", n3: "name" });
+  assert.deepEqual(wires(ring, [{ gates: ["a", "b", "c"], wires: ["n2", "n3"] }], ["n1"]), { n1: "name", n2: "b c", n3: "c a" });
+  // `x` is not in the other version, and is on wires of two pieces there: it is at one of them, and has the name of the net at the other one
+  const two = [{ gates: ["a", "b", "c"], wires: ["n1", "n2"] }, { gates: ["d", "e"], wires: ["n3"] }, { gates: ["f"], wires: [] }];
+  assert.deepEqual(wires({ n1: ["a", "b"], n2: ["b", "c", "x"], n3: ["d", "e", "x"], n4: ["x", "f"] }, two), { n1: "a b", n2: "b c x", n3: "d e", n4: "name" });
+  // `f` was on the wire of another piece
+  assert.deepEqual(wires({ n1: ["a", "b"], n2: ["b", "c"], n3: ["d", "e", "f"] }, two), { n1: "a b", n2: "b c", n3: "d e" });
+  // a buffer between two gates that are joined without it there
+  assert.deepEqual(wires({ n1: ["a", "x"], n2: ["b", "c"], y: ["x", "b"] }, two), { n1: "a x", n2: "b c", y: "x b" });
 });
 
 test("pieces that no line divides stand as they do in the other version, and not all in one row", () => {
