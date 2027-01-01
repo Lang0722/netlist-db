@@ -569,6 +569,7 @@ test("a change that the person does not want, and a new netlist", { skip }, asyn
   await shows("Circuit Agent");
   says("Make R1 half as large");
   await drawing.gets("level", (m) => m.draft);
+  await shows("Proposed Change ldo.sp"); // (before that the terminal takes a letter for a part of the next message)
   type("d"); // (no, and go on)
   await shows("Then not.");
   await isBusy(false);
@@ -577,6 +578,7 @@ test("a change that the person does not want, and a new netlist", { skip }, asyn
   says("Write a test bench");
   const { draft, level } = await drawing.gets("level", (m) => m.draft);
   assert.deepEqual([draft.isNew, level.elements.some(({ name }) => name === "R9"), fs.existsSync(at("tb.sp"))], [true, true, false]);
+  await shows("Proposed Change tb.sp");
   type("y");
   await shows("Written:");
   await isBusy(false);
