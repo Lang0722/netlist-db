@@ -80,7 +80,7 @@ test("the edits of any agent are one line each, and at the end all of them are s
   one.say("edit", `tell ${JSON.stringify([...edit("1", 1, 2), ...edit("2", 2, 3, { success: false, stderr: "the disk is full" }), ...edit("3", 2, 4), ["agent_message", { message: "It is wider." }]])}`);
   one.say("hello");
   await until(() => text().includes("I got: hello"), "the next answer"); // (that waits for the end of this turn)
-  const shown = ["• Edited ldo.sp (+1 -1)", "✘ Failed to apply patch", "ldo.sp: the disk is full", "• Edited ldo.sp (+1 -1)", "It is wider.", "• In the circuit: ldo: M1 W 1 → 4 µm", "• Edited ldo.sp (+1 -1)", "7 -m1 w=1u", "7 +m1 w=4u", "› hello"], places = [];
+  const shown = ["• Edited ldo.sp (+1 -1)", "✘ Failed to apply patch", "ldo.sp: the disk is full", "• Edited ldo.sp (+1 -1)", "It is wider.", "• Edited ldo.sp (+1 -1)", "7 -m1 w=1u", "7 +m1 w=4u", "• In the circuit: ldo: M1 W 1 → 4 µm", "› hello"], places = [];
   for (const one of shown) places.push(text().indexOf(one, places.length ? places.at(-1) + 1 : 0));
   assert.ok(places.every((at, k) => at > (places[k - 1] ?? -1)), `${places}\n${text().slice(-3000)}`);
   assert.ok(!/w=[23]u/.test(text()));

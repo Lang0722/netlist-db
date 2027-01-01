@@ -60,10 +60,10 @@ function Changes({ section, list, link }, tell) {
       change.count > change.rows.length && h("p.hint", {}, `The first ${Words.whole(change.rows.length)} of ${Words.whole(change.count)} are listed.`));
   }
 
-  // Who it was and why, step by step. (A step that says only who it was says no more than the title)
-  function story(steps) {
-    const asked = [...new Set(steps.map((one) => one.asked).filter(Boolean))].reverse(), told = steps.filter(({ title, text }) => text || !Changed.IS_PLAIN.test(title)), isMany = steps.length > 1;
-    return [asked.map((text) => h("p.asked", {}, `“${text}”`)), list("story", isMany && told.length ? steps : told, ({ time, by, title, text }) => h("div.step-of", {}, h("small", {}, Words.clock(time)), h("div", {}, h("p", {}, title, isMany && !Changed.IS_PLAIN.test(title) && by !== "agent" && h("small", {}, ` ${Changed.WHO[by] || ""}`)), text && h("p.hint", {}, text))), 5)];
+  // Who it was and why, step by step, in the order in which it was done. (A step that says only who it was says no more than the title)
+  function story(newestFirst) {
+    const steps = [...newestFirst].reverse(), asked = [...new Set(steps.map((one) => one.asked).filter(Boolean))], told = steps.filter(({ title, text }) => text || !Changed.IS_PLAIN.test(title)), isMany = steps.length > 1;
+    return [asked.map((text) => h("p.asked", {}, `“${text}”`)), list("story", isMany && told.length ? steps : told, ({ time, by, title, text }) => h("div.step-of", {}, h("small", {}, Words.clock(time)), h("div", {}, h("p", {}, title, isMany && !Changed.IS_PLAIN.test(title) && by !== "agent" && h("small", {}, ` ${Changed.WHO[by] || ""}`)), text && h("p.hint", {}, text))), 8)];
   }
   // What it is that is listed here
   function top(changes, { deck, draft, since, here }) {

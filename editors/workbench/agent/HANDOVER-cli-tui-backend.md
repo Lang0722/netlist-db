@@ -491,12 +491,13 @@ helpers, whichever backend runs, and puts this in their place:
 
 - **For each edit one line:** `• Edited ldo.sp (+1 -1): A wider pass
   device`. Of an edit that fails agenttui shows the `stderr`, as always.
-- **When the turn ends,** before its `task_complete`: what is different in
-  the circuit from before the question, in words, and then one edit with
-  the difference of the texts, as agenttui draws an edit. It is the
-  difference from before the question to now, so what was changed and
-  changed back is not in it, and what a command has written is. At most 120
-  lines are shown; the rest is counted.
+- **When the turn ends,** before its `task_complete`: one edit with the
+  difference of the texts, as agenttui draws an edit, and then what is
+  different in the circuit, in words. They are last, because that is where
+  one looks when the agent is done. It is the difference from before the
+  question to now, so what was changed and changed back is not in it, and
+  what a command has written is. At most 120 lines are shown; the rest is
+  counted.
 - **A saved conversation** (`initial_messages`) is shown in the same way,
   without the words.
 

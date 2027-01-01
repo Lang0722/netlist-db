@@ -1,5 +1,5 @@
-// What the page says of a change: beside the symbols (../media/chips.js), in the line above the drawing (../media/changed.js), and in the list of the
-// versions (../media/versions.js). Some of it needs the engine:
+// What the page says of a change: beside the symbols (../media/chips.js), in the line above the drawing (../media/changed.js), in the list of what is
+// different (../media/changes.js), and in the one of the versions (../media/versions.js). Some of it needs the engine:
 //   CIRCUIT_ENGINE=…/circuit-engine node --test
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -14,7 +14,7 @@ const h = (tag, props = {}, ...inside) => ({ tag, props, inside: inside.flat(Inf
 const textOf = (node) => (Array.isArray(node) ? node.map(textOf).join("") : node && node.inside ? node.inside.map(textOf).join("") : String(node ?? "")), nodesIn = (node) => [node, ...((node && node.inside) || []).flatMap(nodesIn)];
 const find = (nodes, tag) => [nodes].flat(Infinity).flatMap(nodesIn).filter((node) => node && node.tag && (node.tag === tag || node.tag.startsWith(`${tag}.`)));
 const Chips = load("chips.js", "Chips", { Words, Symbols, make }), Changed = load("changed.js", "Changed", { Words, h, icon });
-const fromTo = (words, was, now) => h("span.diff", {}, `${words} ${was} → ${now}`), Versions = load("versions.js", "Versions", { Words, Changed, h, icon, fromTo });
+const fromTo = (words, was, now) => h("span.diff", {}, `${words} ${was} → ${now}`), Versions = load("versions.js", "Versions", { Words, Changed, h, icon, fromTo }), Changes = load("changes.js", "Changes", { Words, Changed, h, icon });
 
 const { measure } = Schematic.style, LDO = fs.readFileSync(path.join(__dirname, "../example/ldo.sp"), "utf8");
 const row = (is, element, more) => ({ is, element, kind: "nmos", about: "nch w=1u l=100n", ...more }), none = { cells: [], new: [], gone: [], params: [], lines: [], same: 3, inside: {} };
@@ -155,6 +155,19 @@ test("the line above the drawing: at work, not compared, asked for, not readable
   assert.deepEqual([past.title, past.why, saysOf(past)], ["ldo.sp as it was at 13:20", "changed then by the agent: A zero", ["Text history text", "Compare with now history compare", "Go back to it history back", "Close history close"]]);
   // another file, and nothing at all
   assert.deepEqual([line({ changes: { ...ALL, name: "old.sp", place: "in old" } }).title, line({ changes: undefined })], ["Compared with old.sp", undefined]);
+});
+
+test("the list of what is different: who has done it and why, in the order in which it was done, and each change can be taken back", () => {
+  const told = [], tell = new Proxy({}, { get: (_, name) => (...all) => told.push([name, ...all]) }), link = (words, onclick) => h("button.link", { onclick }, words), section = (title, count, ...inside) => h("section", {}, title, inside);
+  const content = Changes({ section, link, list: (key, rows, make, most) => rows.slice(0, most).map(make) }, tell), open = new Map(), asked = "More phase margin", cells = [{ cell: "ldo", definition: 3, path: "xldo", copies: 1, real: 2, count: 2, rows: [row("changed", "MPASS", { values: [["w", "50u", "60u"]] }), row("gone", "RZ")] }];
+  const steps = [step("agent", "1 kΩ puts it where the load pole is", { asked }), step("agent", "A zero in the loop", { asked, time: at(14, 31) })], nodes = content({ ...none, cells }, { deck: "ldo.sp", since: since(steps), open, here: 3 });
+  assert.match(textOf(find(nodes, "div.versions")), /^Changed by the agent .*at 14:32“More phase margin”14:31A zero in the loop14:321 kΩ puts it where the load pole is$/);
+  assert.match(textOf(nodes), /1 cell is different, 3 are the same\..*MPASS.*Width 50 µm → 60 µm.*RZ/);
+  const press = (node) => { node.props.onclick({}); return told.splice(0)[0]; };
+  assert.deepEqual([...find(nodes, "button.change"), ...find(nodes, "button.plain")].map(press), [["go", "xldo", { part: "MPASS" }], ["before", cells[0], { part: "RZ" }], ["undo", cells[0], cells[0].rows[0]], ["undo", cells[0], cells[0].rows[1]]]);
+  // what is not of this netlist, or only proposed, can't be taken back
+  for (const about of [{ draft: { id: "p1", reason: "A zero" } }, {}]) assert.equal(find(content({ ...none, cells, name: "old.sp", place: "in old" }, { deck: "ldo.sp", open, here: 3, ...about }), "button.plain").length, 0);
+  assert.match(textOf(content(none, { deck: "ldo.sp", since: since(steps), open, here: 3 })), /The circuit is the same\./);
 });
 
 test("how much is different, in words", () => {

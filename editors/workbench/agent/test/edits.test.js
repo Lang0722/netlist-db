@@ -54,16 +54,16 @@ test("the circuit plugin knows more: the words, and what a command has changed",
   says("task_started");
   change({ "ldo.sp": update("w=1u", "w=2u", 3), "notes.txt": update("a", "b") });
   await end({ words: ["ldo: M1 W 1 → 3 µm"], texts: { "/w/ldo.sp": diff }, files: ["/w/ldo.sp"] });
-  assert.deepEqual(tells().slice(2), ["In the circuit: ldo: M1 W 1 → 3 µm", { "/w/ldo.sp": diff, "/w/notes.txt": update("a", "b") }, "task_complete"]);
+  assert.deepEqual(tells().slice(2), [{ "/w/ldo.sp": diff, "/w/notes.txt": update("a", "b") }, "In the circuit: ldo: M1 W 1 → 3 µm", "task_complete"]);
   says("task_started");
   says("exec_command_begin", { call_id: "c1", command: ["sed"] });
   await end({ words: ["ldo: M1 W 1 → 3 µm", "ldo: R1 is new"], texts: { "/w/ldo.sp": diff }, files: ["/w/ldo.sp"] });
-  assert.deepEqual(tells().slice(2), ["In the circuit:\nldo: M1 W 1 → 3 µm\nldo: R1 is new", { "/w/ldo.sp": diff }, "task_complete"]);
+  assert.deepEqual(tells().slice(2), [{ "/w/ldo.sp": diff }, "In the circuit:\nldo: M1 W 1 → 3 µm\nldo: R1 is new", "task_complete"]);
   // the edits take each other back; only a comment is different; nobody can read it
   for (const [told, ...want] of [
     [{ texts: {}, files: ["/w/ldo.sp"] }, "The files are as they were before the question."],
-    [{ words: [], texts: { "/w/ldo.sp": diff }, files: ["/w/ldo.sp"] }, "The circuit is the same: only the text of the netlist is different.", { "/w/ldo.sp": diff }],
-    [{ fault: "line 3 has no end", texts: { "/w/ldo.sp": diff }, files: ["/w/ldo.sp"] }, "warning", { "/w/ldo.sp": diff }],
+    [{ words: [], texts: { "/w/ldo.sp": diff }, files: ["/w/ldo.sp"] }, { "/w/ldo.sp": diff }, "The circuit is the same: only the text of the netlist is different."],
+    [{ fault: "line 3 has no end", texts: { "/w/ldo.sp": diff }, files: ["/w/ldo.sp"] }, { "/w/ldo.sp": diff }, "warning"],
   ]) {
     says("task_started");
     change({ "ldo.sp": update("w=1u", "w=2u") });
@@ -132,7 +132,7 @@ test("everything stays in its order while a line waits, and it does not wait for
   says("agent_message");
   assert.deepEqual(tells(), []);
   await edits.settled();
-  assert.deepEqual(tells(), ["In the circuit: R1 R 1 → 2 Ω", { "/w/ldo.sp": update("1", "2") }, "task_complete", "session_title", "task_started", "Edited ldo.sp (+1 -1)", { "/w/ldo.sp": update("2", "3") }, "task_complete", "agent_message"]);
+  assert.deepEqual(tells(), [{ "/w/ldo.sp": update("1", "2") }, "In the circuit: R1 R 1 → 2 Ω", "task_complete", "session_title", "task_started", "Edited ldo.sp (+1 -1)", { "/w/ldo.sp": update("2", "3") }, "task_complete", "agent_message"]);
   // an answer of the circuit plugin that does not come. (Here a second has ten milliseconds)
   const wait = global.setTimeout, began = Date.now();
   t.after(() => (global.setTimeout = wait));

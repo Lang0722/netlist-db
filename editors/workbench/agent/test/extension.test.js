@@ -652,7 +652,7 @@ test("while it changes files there is one line for each, and when it is done all
   await shows("Circuit Agent");
   says(asked);
   await shows("First the divider.", "• Edited ldo.sp (+1 -1): Half the upper resistor", "• Edited ldo.sp (+1 -1): More is enough", "• Edited ldo.sp (+1 -1): A wider pass device", "• Edited notes.txt (+1 -1): The list of changes", "Both are changed.");
-  await shows("• In the circuit:", "ldo: R1 R 120 → 80 kΩ", "ldo: MPASS W 50 → 60 µm", "• Edited 2 files (+3 -3)", "ldo.sp (+2 -2)", `-${MPASS}`, "-R1 vout vfb 120k", `+${MPASS.replace("50u", "60u")}`, "+R1 vout vfb 80k", "notes.txt (+1 -1)", "-old", "+new");
+  await shows("• Edited 2 files (+3 -3)", "ldo.sp (+2 -2)", `-${MPASS}`, "-R1 vout vfb 120k", `+${MPASS.replace("50u", "60u")}`, "+R1 vout vfb 80k", "notes.txt (+1 -1)", "-old", "+new", "• In the circuit:", "ldo: R1 R 120 → 80 kΩ", "ldo: MPASS W 50 → 60 µm");
   await isBusy(false);
   assert.ok(!/[-+]R1 vout vfb 60k/.test(text())); // (what was there on the way is only in the history)
   // the drawing has the same, from before the question, and each edit is a version of its own
@@ -677,7 +677,7 @@ test("the question about a change says what it does in the circuit, and at the e
   type("y");
   await shows("Reason: A wider pass device", "In the circuit: ldo: MPASS W 50 → 60 µm, M 16 → 20", "Proposed Change ldo.sp (+1 -1)");
   type("y");
-  await shows("• Edited ldo.sp (+1 -1): A wider pass device", "Done.", "• In the circuit:", "ldo: R1 R 120 → 90 kΩ", "ldo: R2 R 120 → 90 kΩ", "ldo: MPASS W 50 → 60 µm, M 16 → 20", "• Edited ldo.sp (+3 -3)");
+  await shows("• Edited ldo.sp (+1 -1): A wider pass device", "Done.", "• Edited ldo.sp (+3 -3)", "• In the circuit:", "ldo: R1 R 120 → 90 kΩ", "ldo: R2 R 120 → 90 kΩ", "ldo: MPASS W 50 → 60 µm, M 16 → 20");
   await isBusy(false);
   const all = await kept(w), [, command] = await w.circuit.history.list(20);
   assert.deepEqual(all.map(([by, title, asked]) => [by, title, asked]), [["agent", "A wider pass device", asked], ["agent", "Both resistors smaller", asked], ["first", "First version here", undefined]]);
@@ -691,7 +691,7 @@ test("the agent has changed a netlist so that nobody can read it, and one that i
   says("Break it");
   await shows("$ printf");
   type("y");
-  await shows("• Edited tb.sp (+1 -1): A lighter load", "Done.", "⚠ The netlist cannot be read now: it is not a text", "• Edited 2 files", "tb.sp (+1 -1)", "+r1 a 0 2k");
+  await shows("• Edited tb.sp (+1 -1): A lighter load", "Done.", "• Edited 2 files", "tb.sp (+1 -1)", "+r1 a 0 2k", "⚠ The netlist cannot be read now: it is not a text");
   await isBusy(false);
   says("Put it back");
   await shows("$ cp");

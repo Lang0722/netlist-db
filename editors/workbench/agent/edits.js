@@ -1,5 +1,5 @@
 // What the terminal shows of the changes that the agent makes. It can change files many times until it is done: so each time is one short line
-// there, and at the end of the turn comes all that is different from before the question, in one go: in words of the circuit, and in the texts.
+// there, and at the end of the turn comes all that is different from before the question, in one go: in the texts, and in words of the circuit.
 // agenttui would draw each edit with its difference, whichever agent makes it. So what the agent says goes through here on its way there (talk.js).
 const fs = require("fs");
 const { countsOf, fitting, joined } = require("./change");
@@ -56,9 +56,6 @@ function turnOf({ fullOf, shortOf, reasonOf }) {
     total({ words, fault, texts = {}, files = [] } = {}, isAborted = false) {
       if (!isAborted) for (const changes of open.values()) made.push(...changes); // (not every agent says when it is done)
       const all = [...Object.entries(texts), ...others(files)], said = [], shown = {}, more = [];
-      if (fault) said.push({ type: "warning", message: `The netlist cannot be read now: ${fault}` });
-      else if (words && words.length) said.push(info(`In the circuit:${words.length > 1 ? "\n" : " "}${words.join("\n")}`));
-      else if (words && Object.keys(texts).length) said.push(info("The circuit is the same: only the text of the netlist is different."));
       let room = MOST;
       for (const [file, change] of all) {
         const isLong = change.content === undefined && change.unified_diff === undefined, [part, left] = isLong || room < FEW ? [] : fitting(change, room); // (of a very long one the plugin tells only that it is there)
@@ -70,6 +67,10 @@ function turnOf({ fullOf, shortOf, reasonOf }) {
       }
       if (Object.keys(shown).length) said.push({ type: "patch_apply_begin", call_id: "all", auto_approved: true, changes: shown }, { type: "patch_apply_end", call_id: "all", success: true });
       if (more.length) said.push(info(`Not shown here: ${more.join(", ")}.${Object.keys(texts).length ? " “Text” above the drawing shows all of the netlist." : ""}`));
+      // (what a person wants to know first is last: it stands right above the place where they type)
+      if (fault) said.push({ type: "warning", message: `The netlist cannot be read now: ${fault}` });
+      else if (words && words.length) said.push(info(`In the circuit:${words.length > 1 ? "\n" : " "}${words.join("\n")}`));
+      else if (words && Object.keys(texts).length) said.push(info("The circuit is the same: only the text of the netlist is different."));
       if (made.length && !all.length) said.push(info("The files are as they were before the question."));
       return said;
     },
