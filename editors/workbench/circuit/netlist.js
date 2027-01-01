@@ -6,7 +6,7 @@ const { inform } = require("./boxes");
 const { Engine } = require("./client");
 const { homeOf } = require("./drawing");
 const { asNetlist } = require("./editors");
-const { ENDINGS, isListing, stampOf, stampsOf, startOf, watcher, whyNot } = require("./files");
+const { ENDINGS, isListing, nearFirst, stampOf, stampsOf, startOf, watcher, whyNot } = require("./files");
 
 const QUICK = 400; // ms that a netlist takes to be read: then what is different in it comes with the drawing, and not after it
 
@@ -101,7 +101,7 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
     if (again) {
       now.unread = why;
       const { by } = (await history.broken(why).catch(() => {})) || {};
-      if (by === "agent" && comparison.isAtWork) return undefined; // (it hears of that, and has not done yet)
+      if (comparison.isAtWork && (by === "agent" || !fs.existsSync(file))) return undefined; // (it hears of that, and has not done yet)
       if (now.unread !== why) return undefined; // (it was read meanwhile)
     }
     view.tell({ type: "say", text: what });
@@ -154,14 +154,15 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
     await isFollowed();
   }
   // (the version that the netlist is compared with can change as well)
-  const watched = () => [...now.files, ...(now.other ? [now.other] : [])];
+  const watched = () => [...(now.other ? [now.other] : []), ...(now.deck ? nearFirst(now.deck, now.files) : [])];
   // Is it read already as it is on the disk now, or just being read? The disk tells of a change some seconds after VS Code does,
   // and a large netlist takes that long to be read
   async function isRead() {
     const had = await (now.coming || now.engine || {}).stamps, is = await stampsOf(watched());
     return had !== undefined && [...is].every(([file, stamp]) => stamp !== undefined && stamp === had.get(file));
   }
-  const watchAll = watcher(1000, async () => (await isRead()) || readAgain()), watch = () => watchAll(watched());
+  // (a program that writes the netlist anew can delete it first, and write what it includes before it: it is read when it is back)
+  const watchAll = watcher(1000, async () => fs.existsSync(now.deck) && ((await isRead()) || readAgain())), watch = () => watchAll(watched());
   function end() {
     watchAll([]);
     for (const one of [now.engine, now.coming]) if (one) one.dispose();

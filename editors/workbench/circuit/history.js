@@ -238,6 +238,8 @@ function historyOf({ context, now, tool, kept, view, elsewhere }) {
     // The text that a file had in a version of a netlist
     textOf: async (deck, id, file) => (await versions.of(deck)).text(id, file),
     differenceOf: async (deck, was, id, file) => (await versions.of(deck)).difference(was, id, file),
+    // Has the netlist the same text now as in this version of it?
+    isAsIn: async (id) => open !== undefined && open.repository.isSame(id, open.version.id, open.files),
     // For the agent: what is different in the circuit now from a version, as the engine tells it; and what in the files between two versions, of each not more
     // than `most` letters
     async changesSince(id) { return open ? sinceThen(id, (all) => now.engine.ask("since", ...all.flat())) : { error: "its history is not kept" }; },
@@ -252,9 +254,9 @@ function historyOf({ context, now, tool, kept, view, elsewhere }) {
       isSeen = is;
       fill();
     },
-    // It was changed, and nobody can read it now. The answer is that version
+    // It was changed, and nobody can read it now. The answer is that version. (There is none while the netlist is away)
     async broken(why) {
-      const told = open && open.deck === now.deck && (await record(open));
+      const told = open && open.deck === now.deck && fs.existsSync(now.deck) && (await record(open));
       if (!told) return undefined;
       Object.assign(open, told);
       if (told.before && !told.version.words) {

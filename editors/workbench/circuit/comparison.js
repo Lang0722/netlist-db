@@ -4,8 +4,9 @@
 // know. The agent can change a netlist many times for one question. Each of these changes is in the history, but the drawing shows all of them in one go,
 // when the agent is done: what is different now from before the question. Until then a line says that it is at work.
 const vscode = require("vscode");
+const fs = require("fs");
 const path = require("path");
-const { fail } = require("./boxes");
+const { fail, inform } = require("./boxes");
 const { ENDINGS, short, startOf, whyNot } = require("./files");
 const { nameOf, sinceOf } = require("./history");
 const Words = require("./media/words");
@@ -20,9 +21,10 @@ const NOTHING = { texts: {}, files: [] };
 const isNothing = (all) => [all.cells, all.new, all.gone, all.params, all.lines].every((one) => !one.length);
 
 // `openFirst`: asks for a netlist when none is open. `watch`: looks after the files of the netlist, and after the other version
-function comparisonOf({ now, view, drawing, proposals, history, openFirst, watch }) {
+function comparisonOf({ now, view, drawing, proposals, history, kept, openFirst, watch }) {
   let deck, seen; // the netlist that was read last, and the id of its newest version then
-  const agreed = new Map(), unseen = new Set(); // by netlist: the version with which the person has agreed; and where something has changed since then
+  // Has something changed in this netlist since the person has agreed with it? That is kept until they do, also when the program ends meanwhile
+  const isUnseen = (file) => Boolean(kept.seenOf(file).isUnseen), keepUnseen = (file, is) => isUnseen(file) !== is && kept.keepSeen(file, { isUnseen: is });
   let work; // what the agent does for one question of the person, `{ turn, hasShown: on its way it has shown a comparison with another file }`
   let turn = 0; // what was asked for last counts
 
@@ -64,7 +66,7 @@ function comparisonOf({ now, view, drawing, proposals, history, openFirst, watch
     if (now.engine) now.engine.ask("compare"); // (it can forget it)
     [now.other, now.since, now.changes] = [];
     watch();
-    const [all, k] = unseen.has(now.deck) ? await find(baseOf) : [[], -1];
+    const [all, k] = isUnseen(now.deck) ? await find(baseOf) : [[], -1];
     if (k > 0) await renew(sinceOf(all, k));
     drawing.tellChanges();
   }
@@ -91,14 +93,21 @@ function comparisonOf({ now, view, drawing, proposals, history, openFirst, watch
     let last = one.by === "agent" && one.turn ? all.findLastIndex(({ by, turn }) => by === "agent" && turn === one.turn) : from;
     if (last < 0) return -1;
     while (one.by === "program" && (all[last + 1] || {}).by === "program" && all[last].time - all[last + 1].time < PAUSE) last++;
-    return placeIn(all, ({ id, isBroken }, k) => (k > last || id === agreed.get(now.deck)) && !isBroken);
+    const { agreed } = kept.seenOf(now.deck);
+    return placeIn(all, ({ id, isBroken }, k) => (k > last || id === agreed) && !isBroken);
   }
 
   // The netlist was read, and `told` is what the history has of it now
   async function follow(told) {
-    const { version } = told || {}, isFirst = deck !== now.deck, isNew = version && (isFirst ? told.isNew : version.id !== seen), isBack = isFirst && unseen.has(now.deck); // (another one was open before)
+    const isGone = now.other !== undefined && !fs.existsSync(now.other);
+    if (isGone) { // (somebody has deleted it: so what has changed in the netlist itself is told again)
+      inform(`${path.basename(now.other)} is not there any more, so ${path.basename(now.deck)} is not compared with it.`);
+      [now.other, now.changes] = [];
+      watch();
+    }
+    const { version } = told || {}, isFirst = deck !== now.deck, isNew = version && (isFirst ? told.isNew : version.id !== seen), isBack = (isFirst || isGone) && isUnseen(now.deck); // (another one was open before, or the program was closed)
     [deck, seen] = [now.deck, version && version.id];
-    if (version && isNew && !IS_OWN.test(version.by)) unseen.add(deck);
+    if (version && isNew && !IS_OWN.test(version.by)) keepUnseen(deck, true);
     if (now.other) return compare(now.other, { again: true });
     let { since } = now;
     const own = ++turn;
@@ -117,10 +126,15 @@ function comparisonOf({ now, view, drawing, proposals, history, openFirst, watch
     if (!history.open) return void ([now.since, now.changes] = []); // (it is not kept any more)
     if (!since.isAsked && work && since.steps.some((one) => one.turn === work.turn)) return void ([now.since, now.changes] = [{ ...since, isWork: true }]);
     if (!since.isAsked && now.unread) return void ([now.since, now.changes] = [{ ...since, fault: now.unread }]);
-    if (!since.isAsked && !isWanted && (isLater || engine.took > QUICK)) return void ([now.since, now.changes] = [{ ...since, isNotice: true }]);
+    if (!since.isAsked && !isWanted && (isLater || engine.took > QUICK)) {
+      const isSame = await history.isAsIn(since.id).catch(() => false); // (that takes no time: when somebody has taken all of it back, there is nothing to say)
+      if (engine !== now.engine || own !== turn) return undefined;
+      if (isSame) keepUnseen(now.deck, false);
+      return void ([now.since, now.changes] = isSame ? [] : [{ ...since, isNotice: true }]);
+    }
     const answer = await history.sinceThen(since.id, (all) => engine.ask("before", ...all.flat())).catch((e) => ({ error: e.message }));
     if (engine !== now.engine || own !== turn) return undefined;
-    if (!answer.error && !since.isAsked && isNothing(answer)) unseen.delete(now.deck);
+    if (!answer.error && !since.isAsked && isNothing(answer)) keepUnseen(now.deck, false);
     if (answer.error || (!since.isAsked && isNothing(answer))) [now.since, now.changes] = [];
     else [now.since, now.changes] = [since, { ...answer, name: nameOf(since), version: now.version }];
     return answer.error;
@@ -177,8 +191,7 @@ function comparisonOf({ now, view, drawing, proposals, history, openFirst, watch
 
   // The person has seen it
   function agree() {
-    agreed.set(now.deck, seen);
-    unseen.delete(now.deck);
+    kept.keepSeen(now.deck, { agreed: seen, isUnseen: false });
     return stop();
   }
 
@@ -199,7 +212,7 @@ function comparisonOf({ now, view, drawing, proposals, history, openFirst, watch
     },
     get isAtWork() { return work !== undefined; },
     // The agent has changed a netlist that is not open: that is shown when it is
-    wait: (one) => void unseen.add(one),
+    wait: (one) => void keepUnseen(one, true),
   };
 }
 

@@ -161,7 +161,7 @@ function activate(context) {
   const places = placesOf({ context, now, view, cursor, drawing, editors }), lens = lensOf({ context, now, view, lists, places });
   const history = historyOf({ context, now, tool, kept, view, elsewhere: (deck) => comparison.wait(deck) }), proposals = proposalsOf({ context, now, tool, view, lists, drawing, recent, openNetlist });
   const simulation = simulationOf({ context, now, kept, view, lists, drawing, proposals, openFirst, openNetlist });
-  const comparison = comparisonOf({ now, view, drawing, proposals, history, openFirst, watch: () => netlist.watch() });
+  const comparison = comparisonOf({ now, view, drawing, proposals, history, kept, openFirst, watch: () => netlist.watch() });
   const past = pastOf({ context, now, view, cursor, editors, history, comparison, proposals }), restore = restoreOf({ now, view, history, readNow: () => netlist.readNow() });
   const base = new Base(path.join(context.globalStorageUri.fsPath, "netlists")), origins = new Origins(base);
   const library = libraryOf({ now, base, origins }), connection = connectOf({ context, view, recent, seen: (all) => [back, copying].forEach((one) => one.enter(all)) });

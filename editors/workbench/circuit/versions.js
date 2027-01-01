@@ -126,6 +126,11 @@ class Repository {
     }
     return told;
   }
+  // Are these files the same in two versions?
+  async isSame(one, other, files) {
+    const [a, b] = [await this.treeOf(one), await this.treeOf(other)];
+    return files.every((file) => a.get(this.nameOf(file)) === b.get(this.nameOf(file)));
+  }
   // Which files are different in a version and on the disk. `files`: those of the netlist. It can have had others then: of these, those that are not as in the
   // newest version, or are gone, and small ones that somebody has changed since, when nobody here looked after them any more
   async differences(id, files) {
@@ -161,7 +166,8 @@ class Repository {
       await this.begin();
       const ids = await this.keep(files);
       for (;;) {
-        const head = await this.head(), tree = await this.treeOf(head), changed = files.filter((file) => tree.get(this.nameOf(file)) !== ids.get(file));
+        // (without the netlist itself it is no state of it: a program that writes it anew can delete it first)
+        const head = await this.head(), tree = await this.treeOf(head), changed = ids.has(files[0]) ? files.filter((file) => tree.get(this.nameOf(file)) !== ids.get(file)) : [];
         if (changed.length) {
           const added = changed.filter((file) => !tree.has(this.nameOf(file))), isFirst = added.includes(files[0]), [last] = isFirst ? [] : await this.list([files[0]], { most: 1 });
           if (!(await this.commit(head, new Map(changed.map((file) => [this.nameOf(file), ids.get(file)])), await who({ changed, added, isFirst, before: last })))) continue;
