@@ -291,7 +291,8 @@ function Canvas(tell) {
     return names.flatMap((net) => {
       const [wire, spots] = roomsOf(net), [[x, y] = []] = wire, [x0, y0, x1, y1] = around(wire);
       if ([...wire, ...spots].some((room) => isPartlyIn(room, seen))) return [];
-      return [!wire.length ? spots[0] : names.length === 1 && (x1 - x0 > seen[2] - seen[0] || y1 - y0 > seen[3] - seen[1]) ? [x, y, x, y] : [x0, y0, x1, y1]];
+      if (!wire.length) return spots.slice(0, 1); // (a supply is not drawn at all where there are only blocks)
+      return [names.length === 1 && (x1 - x0 > seen[2] - seen[0] || y1 - y0 > seen[3] - seen[1]) ? [x, y, x, y] : [x0, y0, x1, y1]];
     });
   }
   // Shows the place of it, large enough to read it if `isClose`
