@@ -136,6 +136,7 @@ main { flex: 1; min-height: 0; display: flex; }
 #copied .wheel, #change .wheel, #ahead .wheel { width: 12px; height: 12px; flex: none; }
 #ahead { animation: come 0.35s ease-out; }
 #ahead > .icon { color: var(--vscode-charts-green); }
+#ahead > .icon.warning { color: var(--warning); }
 #ahead > .icon + * { max-width: calc(100% - 28px); text-align: left; }
 #ahead .words:hover { text-decoration: underline; }
 @keyframes come { from { opacity: 0; transform: translateY(-5px); } }
@@ -320,13 +321,17 @@ button.change:hover { background: var(--vscode-list-hoverBackground); }
 .mark .icon.note { opacity: 0.7; }
 .mark input { margin: 0; width: 14px; height: 14px; accent-color: var(--vscode-button-background); cursor: pointer; }
 .change.is-left > :not(.mark) { opacity: 0.5; }
+.answers > .big { flex: 1 1 auto; justify-content: center; }
 .diff.small { font-size: 12px; opacity: 0.8; }
 .change + .good, .rows + .good, .rows + .card, .foot + .card, .card + .rows { margin-top: 6px; }
 .basis { display: flex; flex-direction: column; gap: 5px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; }
 
 /* what lies above the page */
 #found, #menu, #tip { position: fixed; z-index: 10; background: var(--vscode-editorWidget-background); color: var(--vscode-editorWidget-foreground, inherit); border: 1px solid var(--vscode-widget-border, var(--line)); border-radius: 6px; box-shadow: 0 4px 16px var(--vscode-widget-shadow, #0006); }
+.diff.small.is-other { opacity: 1; display: flex; gap: 5px; }
+.diff.small .icon { flex: none; width: 12px; height: 12px; margin-top: 3px; }
 #found { max-height: min(60vh, 520px); overflow: hidden auto; padding: 5px; box-sizing: border-box; }
+.lost .answers { margin: 6px 0 4px; }
 #found .row { margin: 0; box-sizing: border-box; align-items: center; padding: 3px 8px; }
 #found .row[aria-selected=true] { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
 #found .what { flex: 1 1 34%; }

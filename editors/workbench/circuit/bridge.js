@@ -12,6 +12,7 @@ const path = require("path");
 // `isLost`: the question was sent, and nobody knows what has become of it
 class Fault extends Error {
   constructor(kind, text, more) { super(text); Object.assign(this, more, { kind }); }
+  get isNobody() { return /^(off|token|far)$/.test(this.kind); }
   // For what is caught: all else is a fault of this program, which nobody may take for one of the connection
   static of(e) {
     if (!(e instanceof Fault)) throw e;

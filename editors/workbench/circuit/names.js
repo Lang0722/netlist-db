@@ -110,13 +110,15 @@ function howFar(chains, has) {
 function netsOf({ nets = [], ports: { renamed = [] } = {} }, { elements }) {
   const all = [...nets, ...renamed], after = new Map(all.filter(([, was]) => was).map(([, was, now]) => [low(was), now])), before = new Map(all.filter(([, was, now]) => was && now).map(([, was, now]) => [low(now), was]));
   const fresh = all.filter(([, was]) => !was).map(([, , now]) => now), taken = fresh.filter((net) => after.has(low(net))), names = new Set(taken.length ? elements.flatMap(({ pins }) => pins.map(([, net]) => low(net))) : []);
-  for (const net of taken) {
-    const [, base, bit = ""] = /^(.*?)(<\d+>)?$/.exec(net), name = (k) => `${base}_${k}${bit}`;
-    let k = 2;
-    while (after.has(low(name(k))) || names.has(low(name(k)))) k++;
-    before.set(low(net), name(k));
-  }
+  for (const net of taken) before.set(low(net), freeName(net, (name) => after.has(name) || names.has(name)));
   return { before, after, fresh: new Set(fresh.map(low)) };
 }
+// A name like that of this net, which no other one has: q<1> is q_2<1>. `isTaken` gets it in lower case
+function freeName(net, isTaken) {
+  const [, base, bit = ""] = /^(.*?)(<\d+>)?$/.exec(net), name = (k) => `${base}_${k}${bit}`;
+  let k = 2;
+  while (isTaken(low(name(k)))) k++;
+  return name(k);
+}
 
-module.exports = { low, plain, loose, spread, bare, isMade, isGlobal, isName, isNet, Names, cut, nameFor, namesIn, chainsOf, howFar, netsOf };
+module.exports = { low, plain, loose, spread, bare, isMade, isGlobal, isName, isNet, Names, cut, nameFor, namesIn, chainsOf, howFar, netsOf, freeName };

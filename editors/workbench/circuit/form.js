@@ -70,7 +70,8 @@ class Form {
     if (type === "float") return x === undefined ? undefined : { float: x };
     return type === "boolean" ? undefined : value === "" ? "" : written(value, old, own);
   }
-  // What has to be done for one value. `fingers`: their number before and now, as a form can have the width of one of them
+  // What has to be done for one value. `fingers`: their number before and now, as a form can have the width of one of them. With "other" it
+  // can say, too, how the field would get the value all the same
   change(name, was, now, { own, usual, fingers: [before, after] = [1, 1] } = {}) {
     const places = this.places(name, usual), isWidth = name.toLowerCase() === "w", part = (value, n) => { const x = Words.number(value); return x === undefined ? value : x / n; };
     let isLocked = false;
@@ -86,7 +87,9 @@ class Form {
     if (isLocked) return { state: "hand", why: "its form does not let this be changed" };
     const [open] = places.filter((one) => !one.isLocked), to = open && was === "" ? this.write(open, now, own) : undefined; // (the netlist did not say it before)
     if (to !== undefined) return { state: "do", place: open, to };
-    return places.length ? { state: "other", here: String(places[0].value ?? "") } : { state: "hand", why: `its form has no field for ${name}` };
+    if (!places.length) return { state: "hand", why: `its form has no field for ${name}` };
+    const [place] = places, isClear = !place.isLocked && !(isWidth && (before > 1 || after > 1)), over = isClear ? this.write(place, now, own) : undefined; // (is it the width of one finger, or of all? Somebody has changed it, so nothing tells)
+    return { state: "other", here: String(place.value ?? ""), ...(over !== undefined && { place, to: over }) };
   }
   // Where a value of a new device goes: { place, to: what the field gets }, or { why } it has to be set by hand. `old`: the value that
   // the device has whose form this is, which tells the field

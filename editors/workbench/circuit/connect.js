@@ -11,14 +11,14 @@ const { startLine } = require("./starter");
 const { Virtuoso } = require("./virtuoso");
 
 const START = "In a terminal, on the machine of Virtuoso or on the computer where you have the bridge, type: virtuoso-bridge start. It prints a line that begins with load: paste that into the main window of Virtuoso (the CIW).";
-const HOW = `Circuit Workbench speaks to Virtuoso through virtuoso-bridge-lite, version 1.1 or later. ${START} This program runs on ${os.hostname()}. If Virtuoso runs on another machine, give its address.`;
+const HOW = `${START} (The command is that of virtuoso-bridge-lite, version 1.1 or later.)\nThis program runs on ${os.hostname()}. If Virtuoso runs on another machine, give its address.`; // (a new line is a paragraph in the list for Virtuoso)
 const MENU = 'in the main window of Virtuoso (the CIW), in the menu RAMIC > "RAMIC Bridge..."';
 
 // What is wrong, and what helps: the kinds of a Fault (bridge.js), and for the one at an address why it is not reached (far.js). `was`: where
 // the bridge was started the last time, if its files name another machine
 const FAULTS = {
-  off: (e, was) => ["Virtuoso is not connected", !was ? HOW : `The bridge was last started on ${was.on}, and this program runs on ${os.hostname()}. If Virtuoso still runs on ${was.on}, connect to that machine. If it runs here now, type in a terminal: virtuoso-bridge start, and paste the line that it prints into the main window of Virtuoso (the CIW).`],
-  token: (e, was) => (was ? FAULTS.off(e, was) : ["The bridge on this machine does not know this program", `It is the one of another user, it has another key, or it is too old. ${HOW}`]),
+  off: (e, was) => ["Virtuoso is not connected", !was ? HOW : `The bridge was last started on ${was.on}, and this program runs on ${os.hostname()}. If Virtuoso still runs on ${was.on}, connect to that machine.\nIf it runs here now, type in a terminal: virtuoso-bridge start, and paste the line that it prints into the main window of Virtuoso (the CIW).`],
+  token: (e, was) => (was ? FAULTS.off(e, was) : ["The bridge on this machine does not know this program", `It is the one of another user, it has another key, or it is too old.\n${HOW}`]),
   far(e, was) {
     const [title, detail] = FAR[e.why](e);
     return [title, was ? `${detail} The bridge was last started on ${was.on}, at port ${was.port}.` : detail];
@@ -88,18 +88,25 @@ function connectOf({ context, view, recent, seen }) {
     return was && !(isSame(was.on, on) && was.port === port) ? was : undefined;
   }
   const faultOf = (e) => wordsOf(e, lastOne(e));
+  // The ways out when nobody is there, each one by what its button says. `again`: tries the same once more, if the user has no other button
+  // for that
+  function waysOf(e, again) {
+    const was = lastOne(e), isFar = e.kind === "far", ways = new Map();
+    if (!e.isNobody) return ways;
+    if (was) ways.set(`Connect to ${was.on}:${was.port}`, () => use(`${was.on}:${was.port}`).then(connect));
+    if (isFar && e.why === "key") ways.set("Give the Key...", () => giveKey(e));
+    else if (isFar && e.why !== "address" && again) ways.set("Try Again", again);
+    return ways.set(isFar ? "Another Address..." : "Another Machine...", connectFar);
+  }
   // What is wrong, with a button for each way out of it. (Nobody waits for the answer: the box can stay open while the user goes on.)
   // `other`: what helps without a bridge: `{ text, line, words }`, `line()` is a line for Virtuoso, and `words` say what to do with it. It
   // names a file of ours, which is not on another machine
   function tellFault(e, other) {
     if (!e.kind) throw e;
-    const was = lastOne(e), text = wordsOf(e, was).join(". "), isFar = e.kind === "far", ways = new Map();
-    if (!/^(off|token|far)$/.test(e.kind)) return void (/^(skill|words)$/.test(e.kind) ? tellError : warn)(text);
-    if (was) ways.set(`Connect to ${was.on}:${was.port}`, () => use(`${was.on}:${was.port}`).then(connect));
-    if (isFar && e.why !== "address") ways.set(...(e.why === "key" ? ["Give the Key...", () => giveKey(e)] : ["Try Again", connect]));
-    ways.set(isFar ? "Another Address..." : "Another Machine...", connectFar);
-    if (other && !isFar) ways.set("Copy a Line for Virtuoso", () => vscode.env.clipboard.writeText(other.line()).then(() => view.report(other.words)));
-    warn(other && other.text && !isFar ? `${text} ${other.text}` : text, ...ways.keys()).then((chosen) => chosen && ways.get(chosen)());
+    const text = faultOf(e).join(". ").replace(/\n/g, " "), ways = waysOf(e, connect), isHere = other && e.kind !== "far";
+    if (!ways.size) return void (/^(skill|words)$/.test(e.kind) ? tellError : warn)(text);
+    if (isHere) ways.set("Copy a Line for Virtuoso", () => vscode.env.clipboard.writeText(other.line()).then(() => view.report(other.words)));
+    warn(isHere && other.text ? `${text} ${other.text}` : text, ...ways.keys()).then((chosen) => chosen && ways.get(chosen)());
   }
 
   // The first time the user is asked: a program that can give commands to Virtuoso should not do it unasked. `found`: the one that is there
@@ -197,7 +204,7 @@ function connectOf({ context, view, recent, seen }) {
   );
 
   return {
-    virtuoso, isAllowed, allow, connect, connectFar, faultOf, tellFault, showLight,
+    virtuoso, isAllowed, allow, connect, connectFar, faultOf, waysOf, tellFault, showLight,
     // A page that knows nothing yet needs it as well
     begin() {
       [light, asked] = [undefined, 0];

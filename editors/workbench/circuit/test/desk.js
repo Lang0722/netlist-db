@@ -5,6 +5,7 @@ const os = require("os");
 const path = require("path");
 const { Engine } = require("../client");
 const { Base } = require("../base");
+const { carry } = require("../carry");
 const { stampOf } = require("../files");
 const { Origins } = require("../origin");
 const { Bridge, Fault } = require("../bridge");
@@ -60,7 +61,11 @@ async function desk(t, { libraries = samples(), lib = "comp_lib", cell = "tb_com
       const stamp = await stampOf(file), one = (engine = new Engine(tool, file, () => {}));
       await one.ask("cells");
       const since = async (texts) => { const all = Object.entries(texts).map(([name, what], k) => { const at = path.join(folder, `old${k}`); fs.writeFileSync(at, what, "latin1"); return [name, at]; }); return one.ask("since", ...all.flat()); };
-      await sync.read({ deck: file, files: await one.ask("files"), stamp, ask: (...question) => one.ask(...question), since, isOpen: () => one === engine });
+      await sync.read({
+        deck: file, files: await one.ask("files"), stamp, ask: (...question) => one.ask(...question), since, isOpen: () => one === engine,
+        carry: (name, texts) => carry(name, texts, (all) => new Engine(tool, file, () => {}, [], all)),
+        put: async (name, what, words, then) => { fs.writeFileSync(name, what, "latin1"); await then(); await own.read(); return true; },
+      });
       return own;
     },
     // [[a text of it, what takes its place]]
@@ -74,7 +79,7 @@ async function desk(t, { libraries = samples(), lib = "comp_lib", cell = "tb_com
     schematic: (name) => v.file(lib, name, "schematic").what,
     // Virtuoso netlists again. What is different from the netlist here: nothing, if all of it has come over
     again: () => differences(read(netlist(v, lib, cell)), read(inTest(fs.readFileSync(file, "utf8")))),
-    netlist: () => netlist(v, lib, cell, { date: "Mar  4 09:00:00 2025" }),
+    netlist: (date) => netlist(v, lib, cell, { date }),
   };
   t.after(() => { if (engine) engine.dispose(); fs.rmSync(folder, { recursive: true }); });
   write(own.was);

@@ -703,12 +703,12 @@ function tellLook() {
   isLooked = is;
 }
 
-// What was changed in the netlist and is not in Virtuoso yet, in the same corner. It is not needed while the tab says it; and while
-// something is proposed or compared, only what waits there for an answer is shown
+// What was changed in the netlist and is not in Virtuoso yet, in the same corner. It is not needed while the tab says it; and while something is
+// proposed, the agent has not done yet, or the person compares the netlist with another one, only what waits there for an answer is shown
 let quiet; // the netlist of which the designer does not want to know it
 function showAhead() {
-  const { ahead, file } = at, isTab = isShown("ahead"), waits = ahead && (ahead.unsaved.length > 0 || ahead.atWork), hide = () => { quiet = file; showAhead(); };
-  const line = ahead && !isTab && (waits || !(quiet === file || at.draft || at.changes)) ? panel.line(ahead, COMMANDS.update, hide) : undefined;
+  const { ahead, file, since } = at, isTab = isShown("ahead"), isBusy = at.draft || (since ? since.isWork || since.isAsked || since.fault : at.changes), waits = ahead && (ahead.unsaved.length > 0 || ahead.atWork || (ahead.missing && !isBusy)), hide = () => { quiet = file; showAhead(); };
+  const line = ahead && !isTab && (waits || !(quiet === file || isBusy)) ? panel.line(ahead, COMMANDS.update, hide) : undefined;
   $("ahead").hidden = !line;
   if (line) $("ahead").replaceChildren(...line);
   // once the designer has allowed it, the open tab looks by itself at a schematic of which it does not know how it is
@@ -808,11 +808,17 @@ const COMMANDS = {
   devices: () => (look.isTable ? setLook({ isTable: false }) : openTable()), point: () => api.postMessage({ type: at.result ? "noListing" : "showListing" }),
   text: () => { setLook(look.isText ? { isText: false, isTextClosed: true } : { isText: true }); api.postMessage(look.isText ? inText() : { type: "noText" }); }, only: () => toggleOnly(), leaveOut: () => leaveOut(),
   clear: () => { if (!at.selection || at.selection.net !== undefined) follow(); pick(); }, // (first the selection, then the net that is followed)
-  virtuoso: () => toVirtuoso(), copied: () => turnCopied(), update: () => openSide("ahead"), history: () => (isShown("history") ? setLook({ isSide: false }) : openSide("history")), nextChange: () => toChange(1), previousChange: () => toChange(-1), turnVersion: () => turnVersion(), picture: () => savePicture("png"), pictureSvg: () => savePicture("svg"), copyPicture: () => copyPicture(), help: () => showHelp(),
+  virtuoso: () => toVirtuoso(), copied: () => turnCopied(), update: () => toUpdate(), history: () => (isShown("history") ? setLook({ isSide: false }) : openSide("history")), nextChange: () => toChange(1), previousChange: () => toChange(-1), turnVersion: () => turnVersion(), picture: () => savePicture("png"), pictureSvg: () => savePicture("svg"), copyPicture: () => copyPicture(), help: () => showHelp(),
 };
 // The schematic in Virtuoso, with all that is selected here, or that of another level
 function toVirtuoso(path) {
   api.postMessage({ type: "virtuoso", ...(path !== undefined ? { at: path } : at.now ? {} : { what: inNetlist() }) });
+}
+// What goes into the schematics in Virtuoso. Whoever asks for that wants to look there, too: so the first time it asks if it may
+function toUpdate() {
+  const { ahead } = at;
+  openSide("ahead");
+  if (ahead && ahead.sheets.length && !ahead.atWork && (ahead.fault || !ahead.isAllowed)) api.postMessage({ type: "ahead", do: "look" }); // (or else the tab does it, see showAhead)
 }
 const isShown = (tab) => look.isSide && panel.tab() === tab;
 function openSide(tab) {
@@ -1304,7 +1310,13 @@ const TAKE = {
   say(m) { const now = () => say(m.text); showing.then(now, now); }, // (a level that is being drawn would write over it)
   offers: (m) => (offers = m.offers),
   light: (m) => { at.light = m.light; showBar(); },
-  ahead: (m) => { at.ahead = m.ahead; showAhead(); panel.update(at); },
+  ahead({ ahead }) {
+    const { atWork } = at.ahead || {}, isOver = atWork && atWork !== "look" && ahead && !ahead.atWork;
+    at.ahead = ahead;
+    if (isOver && !isShown("ahead") && (ahead.fault || ahead.sheets.some(({ said }) => said && /^(error|warning)$/.test(said[0])))) openSide("ahead"); // (asked for in the corner, which has no room to say what is wrong)
+    showAhead();
+    panel.update(at);
+  },
   copied({ at: path, isStill }) { // Virtuoso has told how the schematic is drawn, or that it is still as it was, or why it does not
     if (!at.level || !isSame(path, at.level.path)) return;
     if (!isStill) return redraw();

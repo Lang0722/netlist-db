@@ -3,7 +3,7 @@
 // the schematic as it is now (CwbRead of virtuoso.il). So of each change one of these is true, and the designer sees which:
 //   "do"     the schematic has what the old netlist had: it can be changed
 //   "is"     it has what the netlist has now
-//   "other"  it has something else (`here`): somebody has changed it there, and that is not written over
+//   "other"  it has something else (`here`): somebody has changed it there, and that is not written over, unless the designer wants it
 //   "hand"   it has to be done in Virtuoso itself, and `why`
 const Words = require("./media/words");
 const { Form, pair, isOne, isSame, waveOf } = require("./form");
@@ -45,12 +45,12 @@ function otherEnd({ kind: line, device: kind = line, pins }, k) {
 // `cell`: one of the cells in the answer of the engine to `since`. `level`: its answer to `children` for it. `look`: the
 // schematic. `origins`: the { lib, cell, view } of the cells of the netlist, by their names. `symbols`: what CwbSymbols has told,
 // by "lib/name/view"; what is missing there is in `wanted`, and then the plan is made once more. `skip`: the elements whose
-// changes are left out.
-// { rows: [{ row, part: its name in the schematic, items: [{ what, name, was, now, state, why, here, note }] }], steps, shown: the
-// devices to look at after it, wanted: { "lib/name/view": [lib, name, view] } }
+// changes are left out. `over`: those whose changes go in although somebody has changed the same in the schematic.
+// { rows: [{ row, part: its name in the schematic, items: [{ what, name, was, now, state, why, here, note, isFree: it can be written
+// over }] }], steps, shown: the devices to look at after it, wanted: { "lib/name/view": [lib, name, view] } }
 class Plan {
-  constructor({ cell, level, look, origins = {}, symbols = {}, skip = [] }) {
-    Object.assign(this, { cell, level, symbols, wanted: new Map(), sheet: new Sheet(look), values: [], fills: [], names: [], shown: new Set(), made: new Map(), numbers: new Map(), ...netsOf(cell, level) });
+  constructor({ cell, level, look, origins = {}, symbols = {}, skip = [], over = [] }) {
+    Object.assign(this, { cell, level, symbols, wanted: new Map(), over: new Set(over.map(low)), sheet: new Sheet(look), values: [], fills: [], names: [], shown: new Set(), made: new Map(), numbers: new Map(), ...netsOf(cell, level) });
     this.forms = new Map((look.forms || []).map(([name, form]) => [name, new Form(form)]));
     // (an entry like progn(bn), for a bulk that is no pin, is a list)
     this.orders = new Map((look.orders || []).map(([lib, name, order]) => [`${lib}/${name}`, (order || []).filter(Boolean).flatMap((one) => (Array.isArray(one) ? [""] : spread(one.word || one)))]));
@@ -88,6 +88,15 @@ class Plan {
       if (!(e instanceof Refusal)) throw e;
       to.items.push({ ...item, state: "hand", why: e.message });
     }
+  }
+  // Somebody has changed it in the schematic: it has `here`. `check` throws a Refusal when that cannot be written over from here, and `act` does it, if
+  // the designer wants that
+  other(here, check, act) {
+    try { check(); } catch (e) {
+      if (!(e instanceof Refusal)) throw e;
+      return { state: "other", here };
+    }
+    return this.isOver ? { state: "do", ...act() } : { state: "other", here, isFree: true };
   }
   symbol(lib, name, view) {
     const key = `${lib}/${name}/${view}`;
@@ -188,6 +197,7 @@ class Plan {
     // it can stand for several devices of the netlist: a step for it is right when all of them are changed alike. The first one does it
     const twins = part && part.count > 1 ? this.todo.filter((one) => this.devices.get(one).part === part) : [row], way = ({ is, was, of, values, pins }) => (was ? NaN : JSON.stringify([is, of, values, pins]));
     this.isAll = twins.length === ((part && part.count) || 1) && (twins.length === 1 || twins.every((one) => way(one) === way(row)));
+    this.isOver = twins.some((one) => this.over.has(low(one.element)));
     const [first] = this.isAll && row.is !== "new" ? this.rows.filter((one) => one !== to && one.items.length && twins.includes(one.row)) : [];
     if (first) return void to.items.push(...first.items.map((one) => (one.what === whole.what ? { ...one, ...whole } : one)));
     if (row.is === "new") return this.add(to, whole, () => (part ? this.same(row, element, part) : hits.length ? { state: "other", here: many } : this.create(row, element)));
@@ -213,8 +223,9 @@ class Plan {
     const has = (name) => { const [, was, now] = row.values.find(([one]) => low(one) === name) || [], is = { ...element.params, ...element.given }[name]; return [was ?? is, now ?? is].map((one) => Words.number(one) || 1); };
     const fingers = [has("nf"), has("ng")].find((all) => all.some((n) => n > 1)), pairs = [], { own } = this;
     const set = (name, was, now, usual, words) => this.add(to, { what: "value", name, was, now, words }, () => {
-      const { place, to: value, ...item } = form.change(usual ? usual[0] : name, was, now, { own, fingers, usual });
-      if (place) { this.whole(part); pairs.push(pair(place, value)); }
+      const { place, to: value, ...item } = form.change(usual ? usual[0] : name, was, now, { own, fingers, usual }), check = () => this.whole(part), act = () => void pairs.push(pair(place, value));
+      if (place && item.state === "other") return this.other(item.here, check, act);
+      if (place) { check(); act(); }
       return item;
     });
     for (const [name, was, now] of row.values) {
@@ -231,21 +242,25 @@ class Plan {
   // Another model or cell: the device gets another symbol, or its form has a field for it
   model(row, part, form) {
     const [was, now] = row.of.map(low), like = this.steady.find(({ element }) => low(element.model || element.cell) === now), [old, fresh] = [this.origins.get(was), this.origins.get(now) || (like && like.part)], [field] = form.params.filter(({ value }) => typeof value === "string" && [was, now].includes(low(value)));
-    if (low(part.cell) === low(fresh ? fresh.cell : now)) return { state: "is" };
-    if (low(part.cell) === low(old ? old.cell : was)) {
+    const symbol = () => {
       const lib = fresh ? fresh.lib : part.lib, own = this.symbol(part.lib, part.cell, part.view), other = this.symbol(lib, fresh ? fresh.cell : row.of[1], part.view), places = ({ pins }) => pins.map(([name, , ...boxes]) => `${name} ${JSON.stringify(boxes)}`).sort().join();
       if (!other || !own) throw new Refusal(`the library ${lib} has no symbol for ${row.of[1]}`);
       if (places(own) !== places(other)) throw new Refusal(`the symbol of ${row.of[1]} has its pins in other places`);
       this.whole(part);
-      this.values.push(["symbol", part.name, other.lib, other.cell, other.view]);
+      return ["symbol", part.name, other.lib, other.cell, other.view];
+    }, value = (one) => {
+      if (one.isLocked) throw new Refusal("its form does not let this be changed");
+      this.whole(part);
+      return ["value", part.name, [pair(one, row.of[1])]];
+    };
+    if (low(part.cell) === low(fresh ? fresh.cell : now) || (field && low(field.value) === now && low(part.cell) !== low(old ? old.cell : was))) return { state: "is" };
+    if (low(part.cell) === low(old ? old.cell : was) || field) {
+      this.values.push(low(part.cell) === low(old ? old.cell : was) ? symbol() : value(field));
       return { state: "do" };
     }
-    if (!field) return { state: "other", here: part.cell };
-    if (low(field.value) === now) return { state: "is" };
-    if (field.isLocked) throw new Refusal("its form does not let this be changed");
-    this.whole(part);
-    this.values.push(["value", part.name, [pair(field, row.of[1])]]);
-    return { state: "do" };
+    // it has a third one: the field of its form for the model says it, or else its symbol
+    const said = form.params.find(({ name, value: one, isLocked }) => /^model(_?name)?$/i.test(name) && typeof one === "string" && one && !isLocked), make = () => (said ? value(said) : symbol());
+    return this.other(said ? said.value : part.cell, make, () => void this.values.push(make()));
   }
 
   // A pin on another net. `was` is empty for a new pin of a cell, and `now` for one that is gone: the symbol gets these by hand
@@ -265,10 +280,10 @@ class Plan {
     if (one.net === to) return { state: "is" };
     // (a new pin hangs free until it is connected, and Virtuoso has a net of its own for it)
     const isFree = one.net === null || (!was && isMade(one.net) && this.sheet.pins().filter(({ net }) => net === one.net).length === 1);
-    if (one.net !== from && !isFree) return { state: "other", here: one.net };
+    const act = () => { this.sheet.connect(one.pin, to); return { note: this.noteOn([now]) }; };
+    if (one.net !== from && !isFree) return this.other(one.net, () => { this.whole(part); this.sheet.probe(act); }, act);
     this.whole(part);
-    this.sheet.connect(one.pin, to);
-    return { state: "do", note: this.noteOn([now]) };
+    return { state: "do", ...act() };
   }
 
   rename(row, part) {
@@ -317,14 +332,19 @@ class Plan {
   }
   // A new device of the netlist that the schematic has already: is it the same?
   same(row, element, part) {
-    const here = this.pinsOf(element, this.bits(part, element.name), this.orderOf(part)), form = this.forms.get(part.name) || new Form(), differs = [], left = [];
-    element.pins.forEach(([pin, net], k) => { if (here[k] && here[k].net !== this.net(net)) differs.push(`${pin} on ${here[k].net || "nothing"}`); });
+    const here = this.pinsOf(element, this.bits(part, element.name), this.orderOf(part)), form = this.forms.get(part.name) || new Form(), differs = [], left = [], pins = [], pairs = [];
+    element.pins.forEach(([pin, net], k) => { if (here[k] && here[k].net !== this.net(net)) { differs.push(`${pin} on ${here[k].net || "nothing"}`); pins.push([here[k].pin, net]); } });
     for (const [key, value, usual, isNot] of valuesOf(row, form)) {
-      const places = form.places(key, usual), why = isNot || form.put(key, value, { usual }).why;
+      const places = form.places(key, usual), { place, to, why } = isNot ? { why: isNot } : form.put(key, value, { usual, own: this.own });
       if (places.some((one) => isSame(one.value, value))) continue;
-      if (why) left.push([key, value, why]); else differs.push(`${key}=${places[0].value || "?"}`);
+      if (why) left.push([key, value, why]); else { differs.push(`${key}=${places[0].value || "?"}`); pairs.push(pair(place, to)); }
     }
-    return { left, ...(differs.length ? { state: "other", here: differs.slice(0, 4).join(", ") } : { state: "is" }) };
+    const wire = () => pins.forEach(([pin, net]) => this.sheet.connect(pin, this.net(net, true)));
+    return { left, ...(differs.length ? this.other(differs.slice(0, 4).join(", "), () => { this.whole(part); this.sheet.probe(wire); }, () => {
+      wire();
+      if (pairs.length) this.values.push(["value", part.name, pairs]);
+      this.shown.add(part.name);
+    }) : { state: "is" }) };
   }
 
   // What of the schematic each element and each net of the netlist is: { pairs: [{ element, part, name: as `part` is found, here: for each pin of the

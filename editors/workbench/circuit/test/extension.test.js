@@ -1260,7 +1260,7 @@ test("a Virtuoso that does not take the button is told of once", async (t) => {
 });
 
 test("a change of the netlist goes into the schematic in Virtuoso, and is saved there", async (t) => {
-  const { v, bridge, text } = virtuoso(), { w, page, edit, at } = await start(t, { files: { netlist: text }, first: [], bridge, state: { circuit: { virtuoso: true } } });
+  const { v, bridge, text } = virtuoso(), { w, page, edit, at, said } = await start(t, { files: { netlist: text }, first: [], bridge, state: { circuit: { virtuoso: true } } });
   const until_ = (is, what) => until(() => { const m = page.last("ahead"); return m && m.ahead && is(m.ahead) && m.ahead; }, what), width = () => v.file("comp_lib", "strongarm", "schematic").what.parts.M7[4].w;
   fs.utimesSync(at("netlist"), new Date("2025-03-03T10:12:45"), new Date("2025-03-03T10:12:45")); // (nobody has changed it since then)
   await w.circuit.open(at("netlist"));
@@ -1277,6 +1277,92 @@ test("a change of the netlist goes into the schematic in Virtuoso, and is saved 
   page.tells("ahead", { do: "keep", ids: unsaved.map(({ id }) => id) });
   const { sheets: [sheet], count } = await until_((ahead) => !ahead.unsaved.length && !ahead.now, "that it is saved");
   assert.deepEqual([sheet.said, count, width()], [["good", "It is checked and saved", ""], 0, "8u"]);
+  await until(() => said().includes("Saved in Virtuoso: strongarm"), "that it is said");
+  // somebody has changed it there, and it is written over and saved in one step
+  const at_ = '"comp_lib" "strongarm" "schematic"';
+  v.ask(`CwbChange(${at_} '(("value" "M7" (("w" "8u" "5u")))) nil)`);
+  v.ask(`CwbKeep(${at_})`);
+  await edit("netlist", ["nch l=30e-9 w=8e-6 m=2", "nch l=30e-9 w=9e-6 m=2"]);
+  await until_((ahead) => ahead.count === 1, "the next change");
+  page.tells("ahead", { do: "look" });
+  const { sheets: [{ id, rows: [row] }] } = await until_((ahead) => ahead.sheets.length && ahead.sheets[0].rows[0].state === "other" && !ahead.atWork, "what somebody has changed");
+  assert.deepEqual(row.items.map(({ here, isFree }) => [here, isFree]), [["5u", true]]);
+  const before = said().length;
+  page.tells("ahead", { do: "change", over: { [id]: ["mm7"] }, isKept: true });
+  await until(() => said().slice(before).includes("Saved in Virtuoso: strongarm"), "that it is saved, too");
+  assert.deepEqual([width(), w.answers], ["9u", []]);
+});
+
+test("Virtuoso writes over a change that no schematic has yet: one click brings it into the new netlist", async (t) => {
+  const LATER = ["Mar  3 10:12:45 2025", "Mar  3 11:30:00 2025"], WIDE = ["mm7 net1 clk gnd! gnd! nch l=30e-9 w=4e-6", "mm7 net1 clk gnd! gnd! nch l=30e-9 w=8e-6"], { bridge, text } = virtuoso(), { w, page, edit, at, said } = await start(t, { files: { netlist: text }, first: [], bridge, settings: { "circuit.git": process.env.CIRCUIT_GIT } });
+  const is = (one, what) => until(() => { const { ahead } = page.last("ahead") || {}; return ahead && !ahead.atWork && one(ahead) && ahead; }, what), now = () => fs.readFileSync(at("netlist"), "utf8"), virtuosoWrites = async (...more) => { fs.writeFileSync(at("netlist"), changed(text, LATER, ...more)); await w.circuit.read(); };
+  fs.utimesSync(at("netlist"), new Date("2025-03-03T10:12:45"), new Date("2025-03-03T10:12:45"));
+  await w.circuit.open(at("netlist"));
+  await is(({ count, made }) => made && count === 0, "what Virtuoso has written");
+  await edit("netlist", WIDE);
+  await is(({ count }) => count === 1, "the change");
+  await virtuosoWrites(["c0 q<0> gnd! 5e-15", "c0 q<0> gnd! 6e-15"]);
+  const { missing, count } = await is((ahead) => ahead.missing, "what is missing");
+  assert.deepEqual([missing, count], [{ count: 1, words: ["strongarm: mm7 W 4 → 8 µm"], left: [] }, 0]);
+  // what somebody has not saved in an editor is not written over
+  const document = await w.workspace.openTextDocument(at("netlist"));
+  await w.show(at("netlist"));
+  Object.assign(document, { text: `${now()}* mine\n`, isDirty: true });
+  page.tells("ahead", { do: "bring" });
+  await until(() => w.boxes.length, "why not");
+  assert.deepEqual([w.boxes.pop().text, now().includes(WIDE[1])], ["netlist has edits that are not saved. Save them first, or close it without that.", false]);
+  Object.assign(document, { text: now(), isDirty: false });
+  page.tells("ahead", { do: "bring" });
+  await is((ahead) => !ahead.missing && ahead.count === 1, "that it is there");
+  await until(() => said().length, "the answer");
+  assert.deepEqual([now(), said(), w.boxes], [changed(text, LATER, ["c0 q<0> gnd! 5e-15", "c0 q<0> gnd! 6e-15"], WIDE), ["Brought over strongarm: mm7 W 4 → 8 µm"], []]);
+  if (process.env.CIRCUIT_GIT) assert.equal((await until(() => ((page.last("history") || {}).versions || []).find(({ title }) => title === "Brought over strongarm: mm7 W 4 → 8 µm"), "the version")).by, "back");
+  // the next one lacks it once more, and now nobody wants it
+  fs.writeFileSync(at("netlist"), changed(text, ["Mar  3 10:12:45 2025", "Mar  3 12:00:00 2025"]));
+  await w.circuit.read();
+  await is((ahead) => ahead.missing, "what is missing now");
+  page.tells("ahead", { do: "drop" });
+  await is((ahead) => !ahead.missing, "that it is forgotten");
+  assert.equal(now().includes(WIDE[1]), false);
+});
+
+test("the button in Virtuoso, and the netlist from before was changed here: that goes into the new one, too", async (t) => {
+  const { w, page, said, press, comes, deck, written } = await startButton(t), missing = () => ((page.last("ahead") || {}).ahead || {}).missing, widthIn = (file) => /^mm1 y a vdd! vdd! pch l=30e-9 (w=\S+)/m.exec(fs.readFileSync(file, "utf8"))[1];
+  press();
+  await comes(() => true);
+  await until(() => said().length, "the answer");
+  const document = await w.workspace.openTextDocument(written());
+  document.text = document.getText().replace("pch l=30e-9 w=600e-9", "pch l=30e-9 w=900e-9");
+  await document.save();
+  press();
+  await until(() => said().length > 1, "the answer");
+  await until(missing, "what the new one lacks");
+  assert.deepEqual([deck(), missing()], [written(1), { count: 1, words: ["inv: mm1 W 600 → 900 nm"], left: [] }]);
+  page.tells("ahead", { do: "bring" });
+  await until(() => !missing(), "that it is there");
+  assert.deepEqual([widthIn(written()), widthIn(written(1))], ["w=900e-9", "w=900e-9"]);
+});
+
+test("nobody answers, and then Virtuoso is there: the list can look without being asked", async (t) => {
+  const { bridge, text } = virtuoso(), { w, page, edit, at } = await start(t, { files: { netlist: text }, first: [], bridge, state: { circuit: { virtuoso: true } } });
+  const is = (one, what) => until(() => { const { ahead } = page.last("ahead") || {}; return ahead && !ahead.atWork && one(ahead) && ahead; }, what), near = bridge.near;
+  fs.utimesSync(at("netlist"), new Date("2025-03-03T10:12:45"), new Date("2025-03-03T10:12:45"));
+  await w.circuit.open(at("netlist"));
+  await is(({ count, made }) => made && count === 0, "what Virtuoso has written");
+  await edit("netlist", ["mm7 net1 clk gnd! gnd! nch l=30e-9 w=4e-6", "mm7 net1 clk gnd! gnd! nch l=30e-9 w=8e-6"]);
+  await is(({ count }) => count === 1, "the change");
+  bridge.near = async () => [[], new Fault("off", "")];
+  page.tells("ahead", { do: "look" });
+  const { fault, ways } = await is(({ fault }) => fault, "why not");
+  assert.deepEqual([fault[0], ways], ["Virtuoso is not connected", ["Another Machine..."]]);
+  page.tells("ahead", { do: "way", words: ways[0] });
+  await until(() => w.boxes.some(({ text }) => /^Virtuoso on Another Machine/.test(text)), "the question for its address");
+  w.boxes.length = 0;
+  bridge.near = near;
+  w.focus(false);
+  w.focus(true);
+  await is(({ fault }) => !fault, "that it is over");
+  assert.deepEqual(w.boxes, []);
 });
 
 test("the list for Virtuoso: Virtuoso hears nothing of it before the user has said yes", async (t) => {
@@ -1426,8 +1512,8 @@ test("the list for Virtuoso: forgotten, taken back, and compared with another ne
   ask("change", { skip: {} });
   const { unsaved: [{ id }] } = await is((ahead) => ahead.unsaved.length, "the change in Virtuoso");
   ask("back", { ids: [id] }); // (the person closes the question)
-  await until(() => w.boxes.at(-1).text.startsWith("Take back all"), "the question");
-  w.answers.push([/^Take back all/, "Take It Back"]);
+  await until(() => w.boxes.at(-1).text.startsWith("Discard all"), "the question");
+  w.answers.push([/^Discard all/, "Discard Edits"]);
   ask("back", { ids: [id] });
   await is((ahead) => !ahead.unsaved.length, "that it is taken back");
   ask("show", { path: "xi0" });
