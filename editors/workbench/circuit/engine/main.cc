@@ -149,15 +149,16 @@ int main(int argc, char** argv) {
             if (is_file) earlier.front() = field[1];
             was = {};
             if (!field[1].empty()) was = read(earlier, is_file ? texts : texts_of(field), fault);
-            text = field[1].empty() ? "{}" : was.navigator == nullptr ? view::error_text(fault) : view::changes(*was.navigator, *now.navigator);
+            text = field[1].empty() ? "{}" : was.navigator == nullptr ? view::error_text(fault) : view::changes(*was.navigator, *now.navigator, is_file ? view::Texts{} : texts_of(field));
         } else if (field[0] == "propose") {
             const view::Texts proposed = texts_of(field);
             would = {};
             if (!proposed.empty()) would = read(files, proposed, fault);
-            text = proposed.empty() ? "{}" : would.navigator == nullptr ? view::error_text(fault) : view::changes(*now.navigator, *would.navigator);
+            text = proposed.empty() ? "{}" : would.navigator == nullptr ? view::error_text(fault) : view::changes(*now.navigator, *would.navigator, proposed);
         } else if (field[0] == "since") {
-            const Version earlier = read(files, texts_of(field), fault);
-            text = earlier.navigator == nullptr ? view::error_text(fault) : view::changes(*earlier.navigator, *now.navigator);
+            const view::Texts had = texts_of(field);
+            const Version earlier = read(files, had, fault);
+            text = earlier.navigator == nullptr ? view::error_text(fault) : view::changes(*earlier.navigator, *now.navigator, had);
         } else if (field[0] == "was") {
             text = other(was, "no other version is open");
         } else if (field[0] == "would") {

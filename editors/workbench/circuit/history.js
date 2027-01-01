@@ -72,12 +72,17 @@ function historyOf({ context, now, tool, kept, view, elsewhere }) {
     const { stamp, who } = written.get(file) || {};
     return writerOf(file) || (stamp && (await stamp) === (await stampOf(file).catch(() => undefined)) ? who : undefined) || (kept.wroteAt(file) === mtimeMs && mtimeMs !== undefined ? { by: "virtuoso" } : undefined);
   }
+  // The command that was at work at this time, or the nearest one short before or after it
+  function commandAt(time) {
+    const far = ({ from, to }) => Math.max(from - time, time - to, 0);
+    return commands.filter((one) => far(one) <= NEAR).reduce((best, one) => (best && far(best) < far(one) ? best : one), undefined);
+  }
   const TITLES = { first: "First version here", hand: "Changed by hand", virtuoso: "New netlist from Virtuoso", program: "Changed by another program", agent: "Changed by the agent" };
   // These files are `changed`, of which `added` were in no version before. `isLater`: the netlist was not open here meanwhile
   async function makerOf(deck, { changed, added, isFirst, before }, isLater) {
     const times = await Promise.all(changed.map((file) => fs.promises.stat(file).then(({ mtimeMs }) => mtimeMs, () => undefined))), made = madeIn(await startOf(deck).catch(() => "")).replace(/ +/g, " "); // (`Mar  3`: as Git keeps it)
     const last = Math.min(Date.now(), Math.max(...times.map((time) => time ?? Date.now()))), known = (await Promise.all(changed.map((file, k) => knownFor(file, times[k])))).find(Boolean);
-    const command = commands.findLast(({ from, to }) => last >= from - NEAR && last <= to + NEAR), isJoined = !isFirst && added.length === changed.length;
+    const command = commandAt(last), isJoined = !isFirst && added.length === changed.length;
     const who = known || (isFirst ? { by: "first" } : isJoined ? { ...before, text: "", title: `${Words.names(added.map((file) => path.basename(file)), 3)} ${added.length > 1 ? "are parts" : "is a part"} of it now` }
       : made && before && made !== before.made ? { by: "virtuoso" } : command ? { by: "agent", title: "With a command", ...command } : { by: "program" });
     const { by, title = TITLES[isFirst && by === "hand" ? "first" : by], text = "", turn, asked } = who;
@@ -221,6 +226,10 @@ function historyOf({ context, now, tool, kept, view, elsewhere }) {
     // The text that a file had in a version of a netlist
     textOf: async (deck, id, file) => (await versions.of(deck)).text(id, file),
     differenceOf: async (deck, was, id, file) => (await versions.of(deck)).difference(was, id, file),
+    // For the agent: what is different in the circuit now from a version, as the engine tells it; and what in the files between two versions, of each not more
+    // than `most` letters
+    async changesSince(id) { return open ? sinceThen(id, (all) => now.engine.ask("since", ...all.flat())) : { error: "its history is not kept" }; },
+    textsOf: (was, id, most) => open.repository.changesSince(was, id, open.files, most),
     get open() { return open && open.deck === now.deck ? open : undefined; },
     more() {
       most += 4 * MANY;
@@ -276,12 +285,16 @@ function historyOf({ context, now, tool, kept, view, elsewhere }) {
       if (told && told.isNew && told.before && of.deck !== now.deck) elsewhere(of.deck);
       done(file);
     },
-    // A command of the agent is at work: what is different in a file then is from it. `about`: `{ title, text, turn, asked }`. The answer ends it
+    // A command of the agent is at work: what is different in a file then is from it. `about`: `{ title, text, turn, asked }`. The answer ends it. `isTold`:
+    // all that it has written was told with `begin`, so nothing else is from it
     command(about) {
       const one = { ...about, from: Date.now(), to: Infinity };
       commands.push(one);
       commands.splice(0, commands.length - 50);
-      return () => void (one.to = Date.now());
+      return (isTold) => {
+        one.to = Date.now();
+        if (isTold && commands.includes(one)) commands.splice(commands.indexOf(one), 1);
+      };
     },
   };
 }

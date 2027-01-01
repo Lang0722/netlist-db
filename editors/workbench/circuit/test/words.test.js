@@ -41,10 +41,11 @@ test("what is different in a netlist, a line for each place", () => {
     new: [{ cell: "buf" }], gone: [{ cell: "a" }, { cell: "b" }], params: [["vdd", "1.2", "1.8"]], lines: [[".temp 25", ".temp 125"], ["", ".op"], [".ac dec 10 1 1g", ""]],
   };
   const all = ["ldo: new pin en", "ldo: pins a and b are gone", "ldo: pin c is d now", "ldo: its pins are in another order", "ldo: wn 1u is gone", "ldo: MPASS W 50 → 60 µm, M 16 → 20", "ldo: new RZ (1 kΩ)", "ldo: MX (nch 1 µm / 100 nm) and MY (nch 1 µm / 100 nm) are gone", "ldo: other values of the layout in 1 device", "ldo: M1 is M2 now", "ldo: 6 more",
-    "the top level: V1 DC 1.2 → 1.8 V", "new cell buf", "cells a and b are gone", "vdd 1.2 → 1.8", ".temp 25 → .temp 125", "new: .op", "gone: .ac dec 10 1 1g"];
+    "the top level: V1 DC 1.2 → 1.8 V", "new cell buf", "cells a and b are gone", "parameter vdd 1.2 → 1.8", ".temp 25 → .temp 125", "new: .op", "gone: .ac dec 10 1 1g"];
   assert.deepEqual(Words.summary(changes), all);
   assert.deepEqual(Words.summary(changes, 3), [...all.slice(0, 2), "… and 16 more"]);
   assert.deepEqual(Words.summary({ cells: [], new: [], gone: [], params: [], lines: [] }), ["The circuit is the same"]);
+  assert.deepEqual(Words.summary({ params: [["wn", "", "2u"], ["model nch vth0", "0.5", "0.45"]] }), ["parameter wn 2u is new", "model nch vth0 0.5 → 0.45"]);
 });
 
 test("when something has happened, as one says it on that day", () => {

@@ -162,7 +162,8 @@ test("how much is different, in words", () => {
   assert.equal(sum({ cells: [cell("a", 1, 1)] }), "1 change here");
   assert.equal(sum({ cells: [cell("a", 2, 1), cell("", 3, 3)] }), "1 change in a and 3 in the top level");
   assert.equal(sum({ cells: [cell("a", 1, 2), ...["b", "c", "d", "e"].map((name, k) => cell(name, k + 2, 5))] }), "2 changes here and 20 in 4 other cells");
-  assert.equal(sum({ new: [{ cell: "buf", definition: 7 }], gone: [{ cell: "old" }, { cell: "older" }], params: [["vdd", "1", "2"]], lines: [["", ".op"], [".tran 1n", ""]] }), "A new cell buf, 2 cells are gone, 1 parameter and 2 commands");
+  assert.equal(sum({ new: [{ cell: "buf", definition: 7 }], gone: [{ cell: "old" }, { cell: "older" }], params: [["vdd", "1", "2"]], lines: [["", ".op"], [".tran 1n", ""]] }), "A new cell buf, 2 cells are gone, parameter vdd 1 → 2 and 2 commands");
+  assert.deepEqual([sum({ params: [["vdd", "1", "2"]] }), sum({ cells: [cell("a", 1, 1)], params: [["vdd", "1", "2"], ["vss", "0", "1"]], lines: [[".temp 25", ".temp 125"]] }), sum({ lines: [["", `.meas tran ${"x".repeat(40)}`]] })], ["Parameter vdd 1 → 2", "1 change here, 2 parameters and .temp 25 → .temp 125", "1 command"]);
   assert.equal(sum({ new: [{ cell: "buf", definition: 1 }] }), "This cell is new");
   assert.deepEqual([sum({ cells: [cell("a", 1, 0)] }), sum({})], ["Only names, or values of the layout, are different", "The circuit is the same"]);
 });

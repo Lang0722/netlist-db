@@ -6,7 +6,7 @@ const { Engine } = require("./client");
 const { homeOf, draftOf } = require("./drawing");
 const { COMMAND, isCalledNetlist, whyNot, withTexts } = require("./files");
 
-const isNothing = (all) => all && !all.cells.length && !all.new.length && !all.gone.length;
+const isNothing = (all) => all && [all.cells, all.new, all.gone, all.params].every((one) => !one.length); // (the drawing has nothing of the commands)
 
 // `openNetlist`: opens another one
 function proposalsOf({ context, now, tool, view, lists, drawing, recent, openNetlist }) {

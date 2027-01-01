@@ -1,11 +1,11 @@
-// Files that another program writes anew (../files.js, `watcher`):
+// Files that another program writes anew, and a new text for a file (../files.js, `watcher` and `replace`):
 //   node --test
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { watcher } = require("../files");
+const { isLocked, replace, watcher } = require("../files");
 
 const REST = 250, pause = (time) => new Promise((done) => setTimeout(done, time));
 
@@ -66,4 +66,28 @@ test("the files that are watched change: a change that is waited for is not lost
   assert.deepEqual(watched(), ["a.sp"]);
   await pause(3 * REST);
   assert.equal(acts.length, 1);
+});
+
+test("a file gets a new text in one step, and stays what it was", async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "circuit-files-")), at = (name) => path.join(folder, name), textOf = (name) => fs.readFileSync(at(name), "utf8"), idOf = (name) => fs.statSync(at(name)).ino;
+  t.after(() => fs.rmSync(folder, { recursive: true }));
+  fs.writeFileSync(at("own.sp"), "* was\n", { mode: 0o640 });
+  fs.writeFileSync(at("two.sp"), "* was\n");
+  fs.linkSync(at("two.sp"), at("other.sp"));
+  fs.symlinkSync("own.sp", at("link.sp"));
+  const two = idOf("two.sp"), own = fs.openSync(at("own.sp"), "r");
+  await replace(at("link.sp"), Buffer.from("* now\n"));
+  assert.deepEqual([textOf("own.sp"), fs.lstatSync(at("link.sp")).isSymbolicLink(), fs.statSync(at("own.sp")).mode & 0o777], ["* now\n", true, 0o640]);
+  assert.equal(fs.readFileSync(own, "utf8"), "* was\n"); // (who reads it at that moment has all of the old one)
+  fs.closeSync(own);
+  await replace(at("two.sp"), "* now\n"); // (it has another name: both of them go on as the same file)
+  assert.deepEqual([textOf("other.sp"), idOf("two.sp"), idOf("other.sp")], ["* now\n", two, two]);
+  await replace(at("parts/new/amp.inc"), "* new\n");
+  assert.equal(textOf("parts/new/amp.inc"), "* new\n");
+  assert.deepEqual(fs.readdirSync(folder).sort(), ["link.sp", "other.sp", "own.sp", "parts", "two.sp"]);
+  assert.deepEqual(fs.readdirSync(at("parts/new")), ["amp.inc"]);
+  await assert.rejects(replace(at("parts"), "* no\n")); // (a folder)
+  assert.deepEqual([fs.readdirSync(at("parts")), fs.readdirSync(folder).length], [["new"], 5]);
+  fs.chmodSync(at("own.sp"), 0o440);
+  assert.deepEqual([await isLocked(at("own.sp")), await isLocked(at("two.sp")), await isLocked(at("none.sp"))], [true, false, false]);
 });

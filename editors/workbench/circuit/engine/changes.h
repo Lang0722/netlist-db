@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "load.h"
 #include "navigator.h"
 
 namespace view {
@@ -28,6 +29,9 @@ namespace view {
 // source, is one value, with a blank between its entries and none in them: `'vh / 2'` is `vh/2`. "nets" are those inside of the cell
 // that have another name, or are in one version only. So `now` of a pin can be the name that another net had in `was`; "isNow" is
 // what the net of `was` is called now, if that is another name)
-std::string changes(const Navigator& was, const Navigator& now);
+//
+// What is in a `.lib` section does not count: it is that of the PDK, which can be another one there. `texts`: one of the two was read with these in place of
+// files. So these files are written by the person, and their sections count
+std::string changes(const Navigator& was, const Navigator& now, const Texts& texts = {});
 
 } // namespace view

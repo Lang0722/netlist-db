@@ -9,6 +9,7 @@
 #include <unordered_set>
 #include <utility>
 
+#include "deck/paths.h"
 #include "query/analyses.h"
 #include "query/show.h"
 #include "query/subckts.h"
@@ -252,7 +253,9 @@ void write(JsonWriter& out, const char* name, const std::vector<Row>& rows) {
 
 class Changes {
 public:
-    Changes(const Navigator& was, const Navigator& now) : was_(was), now_(now), has_same_globals_(are_same(was.circuit_.shared_nodes, now.circuit_.shared_nodes)) {}
+    Changes(const Navigator& was, const Navigator& now, const Texts& texts) : was_(was), now_(now), has_same_globals_(are_same(was.circuit_.shared_nodes, now.circuit_.shared_nodes)) {
+        for (const auto& one : texts) written_.insert(one_spelling(one.path));
+    }
     string answer();
 
 private:
@@ -323,6 +326,7 @@ private:
     const Navigator& was_;
     const Navigator& now_;
     const bool has_same_globals_;
+    std::unordered_set<string> written_; // files that the person writes: a `.lib` section in them counts
     std::unordered_map<const SubcktDef*, const SubcktDef*> alike_; // cells of was_: the one of now_ that has the same pins
     std::unordered_map<string, size_t> was_places_, now_places_; // of the definitions, by name
     std::unordered_map<size_t, size_t> renamed_;                 // definitions of now_ that have another name in was_
@@ -921,10 +925,10 @@ bool Changes::compare(size_t was, size_t now, JsonWriter& out) {
 }
 
 // The parameters of the top level, and its other commands: nets of all levels, analyses, measures, options, model cards, files
-// with models. Not what is in a `.lib` section: it is that of the PDK
+// with models. Not what is in a `.lib` section, unless the person writes that file
 void Changes::write_lines(JsonWriter& out) const {
     struct Lines { std::vector<Written> params; std::vector<std::pair<string, string>> lines; }; // (text, key)
-    const auto read = [](const Navigator& in) {
+    const auto read = [this](const Navigator& in) {
         Lines all;
         const Session& session = in.session_;
         const auto add = [&](const string& text) { all.lines.emplace_back(text, key_of(text)); };
@@ -936,7 +940,7 @@ void Changes::write_lines(JsonWriter& out) const {
                 const SourceFile* file = to.ok() ? session.deck().files[to.file].get() : nullptr;
                 const string path = file != nullptr ? file->path : to.path, section = file != nullptr ? file->section : to.section;
                 add((section.empty() ? ".include " : ".lib ") + path.substr(path.rfind('/') + 1) + (section.empty() ? "" : " " + section));
-                if (file != nullptr && section.empty() && own.insert(file).second) files.push_back(file);
+                if (file != nullptr && (section.empty() || written_.count(one_spelling(file->path)) != 0) && own.insert(file).second) files.push_back(file);
             }
         }
         const Level& level = session.netlist().top;
@@ -1142,6 +1146,6 @@ string Changes::answer() {
     return out.take();
 }
 
-string changes(const Navigator& was, const Navigator& now) { return Changes(was, now).answer(); }
+string changes(const Navigator& was, const Navigator& now, const Texts& texts) { return Changes(was, now, texts).answer(); }
 
 } // namespace view

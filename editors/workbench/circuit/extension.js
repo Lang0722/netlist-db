@@ -44,6 +44,7 @@ const { lensOf } = require("./lens");
 const { libraryOf } = require("./library");
 const { listsOf } = require("./lists");
 const Picked = require("./media/picked");
+const Words = require("./media/words");
 const { netlistOf } = require("./netlist");
 const { Origins } = require("./origin");
 const { pastOf } = require("./past");
@@ -193,14 +194,16 @@ function activate(context) {
     results: async () => resultsOf(now.deck, [...now.files]), // what simulations have left beside the netlist (results.js)
     library: toolsOf, // `{ Words, Schematic, Devices }`: how the page names things and writes values
     // What has happened to the netlist (history.js). Whoever writes a file says so: `begin(file, { by, title, text, turn, asked })`, and `end(file)` when
-    // it is written. `command({ title, text, turn, asked })`: one is at work that can write, until the answer is called. `turn({ turn })`: the agent begins
+    // it is written. `command({ title, text, turn, asked })`: one is at work that can write, until the answer is called (with true: all that it has
+    // written was told with `begin`). `turn({ turn })`: the agent begins
     // with what the person has asked for. All that it changes until the answer is called is shown in one go then (comparison.js), and that answers what is
     // different. `list(most)`: the versions, the newest first; `ofElement(cell, element)`: those that have changed it
     history: {
-      begin: history.begin, end: history.end, command: history.command, list: history.list, ofElement: history.ofElement,
+      begin: history.begin, end: history.end, list: history.list, ofElement: history.ofElement, changesSince: history.changesSince, textsOf: history.textsOf,
+      command(about) { const end = history.command(about); return (isTold) => { end(isTold); netlist.settled().catch(() => {}); }; }, // (what it has changed is a version of its own, and the next one can come soon)
       turn(about) { const done = comparison.begin(about); return () => done(netlist.settled); },
     },
-    open: netlist.open, compare: comparison.compare, showText: editors.show, showLine, columnOfText: editors.column,
+    open: netlist.open, compare: comparison.show, showText: editors.show, showLine, columnOfText: editors.column,
     // When the person was last in a page of another plugin: a netlist that is read meanwhile leaves the keyboard there.
     // Infinity: whatever is shown leaves it where it is, until this is called again
     leaveKeys: view.leaveKeys,
@@ -224,8 +227,13 @@ function activate(context) {
       if (view.look.isText) await editors.showShown({ what });
     },
     // What somebody wants to change in the netlist, or a new netlist, before it is written (above). `state` and `ask` go on with
-    // the netlist as it is
-    propose: proposals.propose, endProposal: proposals.end, openDraft: proposals.openDraft,
+    // the netlist as it is. The answer is `{ why }`, why it is not drawn, or `{ words }`, what would be different in the circuit
+    async propose(by) {
+      await netlist.upToDate(); // (or what was written just before would be a part of it)
+      const why = await proposals.propose(by), { by: shown, changes } = now.draft || {};
+      return why ? { why } : { words: changes && shown === by ? Words.summary(changes) : [] };
+    },
+    endProposal: proposals.end, openDraft: proposals.openDraft,
     // Lights up a level, or `{ part }` or `{ net }` in it, while the mouse is on its name in another page; nothing: that is over
     glance: (at, what) => view.tell({ type: "glance", at, what }),
     // An entry for the right click in the drawing: `{ title, key, run }`. `state` says what it is for

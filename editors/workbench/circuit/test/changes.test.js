@@ -98,3 +98,15 @@ it("how much is different inside of a cell, also far below and in a cell with ot
   assert.deepEqual([inside, itself, count], [{ pair: 1, buf: 1 }, 1, 0]);
   assert.deepEqual((await changesOf(t, text({}), text({ names: "xlast" }))).inside, {});
 });
+
+// The PDK can be another one in the other version, with thousands of parameters that are different. But the library that the person writes belongs to the netlist
+it("what is in a .lib section counts only if the person writes that file", async (t) => {
+  const own = (gain, vth) => `.lib slow\n.param gain=${gain}\n.model nch nmos vth0=${vth}\n.lib 'own.lib' more\n.endl\n.lib more\n.param load=1p\n.endl\n.lib fast\n.param gain=7\n.endl\n`, top = "* top\n.include 'parts.inc'\n.lib 'own.lib' slow\nR1 a 0 gain\nV1 a 0 1\n.end\n";
+  const ask = await asker(t, { "top.sp": top, "parts.inc": ".param more=1\n", "own.lib": own(1, 0.5), "was.lib": own(3, 0.45).replace("1p", "2p").replace("=7", "=9"), "was.sp": top.replace("slow", "fast"), "was.inc": ".param more=2\n" }), { file } = ask, what = ({ params, lines }) => [params, lines];
+  assert.deepEqual(what(await ask("since", file("own.lib"), file("was.lib"))), [[["gain", "3", "1"], ["load", "2p", "1p"], ["model nch vth0", "0.45", "0.5"]], []]);
+  assert.deepEqual(what(await ask("propose", file("own.lib"), file("was.lib"))), [[["gain", "1", "3"], ["load", "1p", "2p"], ["model nch vth0", "0.5", "0.45"]], []]);
+  // the other files are as they are: so nothing is told of the library but that the netlist takes another section
+  assert.deepEqual(what(await ask("since", file("parts.inc"), file("was.inc"))), [[["more", "2", "1"]], []]);
+  assert.deepEqual(what(await ask("since", file("top.sp"), file("was.sp"))), [[], [[".lib own.lib fast", ".lib own.lib slow"]]]);
+  assert.deepEqual(what(await ask("compare", file("was.sp"))), [[], [[".lib own.lib fast", ".lib own.lib slow"]]]);
+});

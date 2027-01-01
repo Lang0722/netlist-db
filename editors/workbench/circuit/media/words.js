@@ -176,6 +176,8 @@ function steps(one) {
   });
 }
 const stepWords = ([what, was, now]) => (was && now ? `${what} ${was} → ${now}` : `${what} ${now || was} ${now ? "is new" : "is gone"}`);
+// The same of a parameter of the whole netlist, or of one in a model card, and of a command
+const paramWords = (row) => `${/^model /i.test(row[0]) ? "" : "parameter "}${stepWords(row)}`, lineWords = ([was, now]) => (was && now ? `${was} → ${now}` : now ? `new: ${now}` : `gone: ${was}`);
 
 // What is different in another version of the netlist, a line for each place: for the list of versions, for Git, and where the agent asks. Devices that are
 // new or gone are told together. `most`: so many lines
@@ -201,8 +203,7 @@ function summary({ cells = [], new: added = [], gone = [], params = [], lines = 
   }
   if (added.length) all.push(`new ${added.length > 1 ? "cells" : "cell"} ${few(added.map(nameOf))}`);
   if (gone.length) all.push(`${gone.length > 1 ? "cells" : "cell"} ${few(gone.map(nameOf))} ${gone.length > 1 ? "are" : "is"} gone`);
-  for (const row of params) all.push(stepWords(row));
-  for (const [was, now] of lines) all.push(was && now ? `${was} → ${now}` : now ? `new: ${now}` : `gone: ${was}`);
+  all.push(...params.map(paramWords), ...lines.map(lineWords));
   return !all.length ? ["The circuit is the same"] : all.length > most ? [...all.slice(0, most - 1), `… and ${whole(all.length - most + 1)} more`] : all;
 }
 
@@ -316,6 +317,6 @@ function kinds(all) {
   for (const name of all) counts.set(kind(name), (counts.get(kind(name)) || 0) + 1);
   return [...counts].map(([words, n]) => some(n, words, /[s)]$/.test(words) ? words : undefined)).join(", ");
 }
-return { kind, kinds, tag, pin, amount, number, valuesOf, values, parameters, isLayout, brief, about, changes, isSmall, steps, stepWords, summary, waveChange, match, point, points, volts, amperes, analysis, measure, corner, whole, some, names, used, short, start, when, clock, day, moment };
+return { kind, kinds, tag, pin, amount, number, valuesOf, values, parameters, isLayout, brief, about, changes, isSmall, steps, stepWords, paramWords, lineWords, summary, waveChange, match, point, points, volts, amperes, analysis, measure, corner, whole, some, names, used, short, start, when, clock, day, moment };
 })();
 if (typeof module !== "undefined") module.exports = Words;

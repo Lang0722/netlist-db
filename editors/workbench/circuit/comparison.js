@@ -15,19 +15,21 @@ const LATE = 6000; // ms: the answer for the terminal does not wait longer for a
 const PAUSE = 600000; // ms: what another program changes with no longer pause than that belongs together
 const LONG = 200000; // letters: nobody reads more of a difference in a terminal
 const IS_OWN = /^(hand|back|first)$/; // who it was: the person knows of it
+const NOTHING = { texts: {}, files: [] };
 const isNothing = (all) => [all.cells, all.new, all.gone, all.params, all.lines].every((one) => !one.length);
 
 // `openFirst`: asks for a netlist when none is open. `watch`: looks after the files of the netlist, and after the other version
 function comparisonOf({ now, view, drawing, proposals, history, openFirst, watch }) {
   let deck, seen; // the netlist that was read last, and the id of its newest version then
   const agreed = new Map(), unseen = new Set(); // by netlist: the version with which the person has agreed; and where something has changed since then
-  let work; // what the agent does for one question of the person, `{ turn }`
+  let work; // what the agent does for one question of the person, `{ turn, hasShown: on its way it has shown a comparison with another file }`
   let turn = 0; // what was asked for last counts
 
   // ----------------------------------------------------------------------- with another file
 
-  // `file`: the other version; without one the user chooses it. `again`: one of the two was read again
-  async function compare(file, again) {
+  // `file`: the other version; without one the user chooses it. `again`: one of the two was read again. `isShown`: the agent shows it, and so it gives way to
+  // what the agent has changed in the end. One that the person wants does not
+  async function compare(file, { again, isShown } = {}) {
     if (!now.engine) return openFirst("First open the netlist, then choose the version to compare it with.");
     if (!file) {
       const [picked] = (await vscode.window.showOpenDialog({ title: `Choose the Version to Compare ${path.basename(now.deck)} With`, openLabel: "Compare", defaultUri: vscode.Uri.file(path.dirname(now.other || now.deck)), filters: { "All files": ["*"], Netlists: ENDINGS } })) || [];
@@ -45,6 +47,7 @@ function comparisonOf({ now, view, drawing, proposals, history, openFirst, watch
       view.open();
       view.tell({ type: "say", text: `Comparing with ${name} …` });
     }
+    if (work && !again) work.hasShown = Boolean(isShown);
     const why = whyNot(await startOf(file).catch(() => ""));
     if (why) return again ? undefined : say(...why); // (it is being written)
     const answer = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: `Comparing with ${name}` }, () => asked.ask("compare", file));
@@ -86,7 +89,7 @@ function comparisonOf({ now, view, drawing, proposals, history, openFirst, watch
     const { version } = told || {}, isFirst = deck !== now.deck, isNew = version && (isFirst ? told.isNew : version.id !== seen), isBack = isFirst && unseen.has(now.deck); // (another one was open before)
     [deck, seen] = [now.deck, version && version.id];
     if (version && isNew && !IS_OWN.test(version.by)) unseen.add(deck);
-    if (now.other) return compare(now.other, true);
+    if (now.other) return compare(now.other, { again: true });
     let { since } = now;
     const own = ++turn;
     if (version && (isNew || isBack)) {
@@ -131,26 +134,31 @@ function comparisonOf({ now, view, drawing, proposals, history, openFirst, watch
 
   // ------------------------------------------------------------------ what the agent does
 
-  // The agent has done what it was asked for: all that it has changed is shown. The answer is that for the terminal: what is different in the circuit, and in
-  // the files of the netlist, `{ words: […], texts: { file: { type, content | unified_diff } } }`
-  async function over({ turn: id }) {
+  // The agent has done what it was asked for: all that it has changed is shown. The answer is that for the terminal: `{ words: what is different in the
+  // circuit, texts: what is different in its files, { file: { type, content | unified_diff } }, files: those that it knows this of }`. In place of `words`
+  // it can have `fault`, why nobody can read the netlist now; or neither, when that takes longer
+  async function over({ turn: id, hasShown }) {
     const all = history.open ? await history.list(200) : [], k = baseOf(all, id), { engine, since } = now;
-    if (k <= 0) return { words: [], texts: {} };
-    const base = all[k].id, { repository, files } = history.open, isOwn = !now.other && !(since && since.isAsked); // (else the person looks at another comparison)
-    const words = (async () => {
+    if (k <= 0) return NOTHING;
+    const base = all[k].id, { repository, files } = history.open, isOwn = hasShown || (!now.other && !(since && since.isAsked)); // (else the person looks at another comparison)
+    if (hasShown) {
+      now.other = undefined;
+      watch();
+    }
+    const inCircuit = (async () => {
       if (isOwn) {
         await renew(sinceOf(all, k), { isWanted: true });
         drawing.tellChanges(true);
       }
-      if (now.unread) return [`The netlist cannot be read now: ${now.unread}`];
+      if (now.unread) return { fault: now.unread };
       const told = (isOwn && now.since && now.since.id === base && now.changes) || (await history.sinceThen(base, (texts) => engine.ask("since", ...texts.flat())));
-      if (!told.cells) return [];
+      if (!told.cells) return {};
       // (if all of these versions are from this turn, the history has the sum of them with the last one)
       if (k > 1 && all.slice(0, k).every(({ by, turn }) => by === "agent" && turn === id)) repository.together(all[0].id, k, Words.summary(told)).then(history.send).catch(() => {});
-      return Words.summary(told);
-    })().catch(() => []);
+      return { words: isNothing(told) ? [] : Words.summary(told) };
+    })().catch(() => ({}));
     const texts = await repository.changesSince(base, all[0].id, files, LONG);
-    return { words: await Promise.race([words, new Promise((done) => setTimeout(() => done([]), LATE))]), texts };
+    return { ...(await Promise.race([inCircuit, new Promise((done) => setTimeout(() => done({}), LATE))])), texts, files };
   }
 
   // The person has seen it
@@ -161,7 +169,9 @@ function comparisonOf({ now, view, drawing, proposals, history, openFirst, watch
   }
 
   return {
-    compare, follow, withVersion, agree,
+    follow, withVersion, agree,
+    compare: (file) => compare(file),
+    show: (file) => compare(file, { isShown: true }),
     // No comparison any more. After one that the person has asked for there can be something that they have not seen yet
     end: () => (now.other || (now.since && now.since.isAsked) ? stop() : agree()),
     // The agent begins with what the person has asked for, `{ turn }`. The answer is to be called when it is done, and answers as `over`
@@ -170,7 +180,7 @@ function comparisonOf({ now, view, drawing, proposals, history, openFirst, watch
       return async (settled) => {
         await settled();
         if (work === about) work = undefined;
-        return over(about).catch(() => ({ words: [], texts: {} })); // (the history is not there any more)
+        return over(about).catch(() => NOTHING); // (the history is not there any more)
       };
     },
     get isAtWork() { return work !== undefined; },

@@ -38,6 +38,8 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
     const point = await simulation.pointOf(next, file), [all, top, text, files] = await Promise.all([answer, next.ask("children", ""), startOf(file).catch(() => ""), next.ask("files")]);
     if (next !== now.coming) return;
     next.took = Date.now() - began;
+    // (nobody knew which files it includes before they were read. One that is older than that is still the same)
+    if (!files.error) next.stamps = Promise.all([next.stamps, stampsOf(files)]).then(([had, is]) => new Map([...[...is].filter(([, stamp]) => parseFloat(stamp) < began), ...had]));
     const said = all.error || top.error, why = said ? [said] : whyNot(text, !top.count);
     if (why) {
       now.coming = undefined;
@@ -139,10 +141,16 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
     await isFollowed();
     return now.unread;
   }
-  const isFollowed = async () => { while (now.coming || (now.engine && !now.engine.isFollowed)) await new Promise((done) => setTimeout(done, 50)); }; // (somebody else can have asked for it as well; and what is different in it belongs to it)
-  // All that was written until now is read, and the history has it
-  async function settled() {
+  const pause = () => new Promise((done) => setTimeout(done, 50));
+  const isFollowed = async () => { for (let k = 0; now.coming || (now.engine && !now.engine.isFollowed && k < 1200); k += now.coming ? 0 : 1) await pause(); }; // (somebody else can have asked for it as well; and what is different in it belongs to it)
+  // All that was written until now is read. (Nobody waits for another netlist that is just being opened)
+  async function upToDate() {
     if (now.engine && !(await isRead())) await readAgain();
+    while (now.coming && now.coming.again) await pause();
+  }
+  // The same, and the history has it
+  async function settled() {
+    await upToDate();
     await isFollowed();
   }
   // (the version that the netlist is compared with can change as well)
@@ -162,7 +170,7 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
   context.subscriptions.push({ dispose: end },
     vscode.workspace.onDidSaveTextDocument((document) => now.files.has(document.uri.fsPath) && readAgain()));
   return {
-    open: openNetlist, read, readAgain, readNow, settled, failed, addFile, watch,
+    open: openNetlist, read, readAgain, readNow, upToDate, settled, failed, addFile, watch,
     leaveFile: (one) => kept.keepMore(now.deck, kept.moreOf(now.deck).filter((file) => file !== one)).then(readAgain),
   };
 }

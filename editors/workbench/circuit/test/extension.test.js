@@ -595,7 +595,7 @@ const WIDER = ["MPASS vout gate vin vin pch w=50u", "MPASS vout gate vin vin pch
 
 test("a change that is proposed is drawn in place of the netlist until it is decided", async (t) => {
   const { w, page, at } = await start(t), told = [], by = { id: "p1", texts: () => ({ [at("ldo.sp")]: changed(LDO, WIDER) }), decide: (is) => told.push(is), showText: (file, line) => told.push([path.basename(file), line]), hideText: () => told.push("hidden") };
-  assert.equal(await w.circuit.propose(by), undefined);
+  assert.deepEqual(await w.circuit.propose(by), { words: ["ldo: MPASS W 50 → 60 µm"] });
   const { level, draft, what, inView, changes, checks } = await page.gets("level", (m) => m.draft);
   assert.deepEqual([changes.cells.map(({ cell, rows }) => [cell, ...rows.map(({ element }) => element)]), checks.errors], [[["ldo", "MPASS"]], 0]);
   assert.deepEqual([level.path, draft, level.elements.find(({ name }) => name === "MPASS").params.w], ["XLDO", { id: "p1", isNew: undefined, isDone: undefined, isSaved: undefined, past: undefined, reason: undefined }, 6e-5]);
@@ -614,6 +614,16 @@ test("a change that is proposed is drawn in place of the netlist until it is dec
   assert.deepEqual([now.draft, now.level.path, now.version], [undefined, "XLDO", 2]);
 });
 
+test("a proposal that only changes a parameter is drawn with it, at the level that is open", async (t) => {
+  const { w, page, at } = await start(t), by = { id: "p1", texts: () => ({ [at("ldo.sp")]: changed(LDO, ["vref=0.6", "vref=0.7"]) }), decide() {}, showText() {}, hideText() {} };
+  assert.deepEqual(await w.circuit.propose(by), { words: ["parameter vref 0.6 → 0.7"] });
+  const { level, draft, changes } = page.last("level");
+  assert.deepEqual([level.path, draft.id, changes.cells, changes.params], ["", "p1", [], [["vref", "0.6", "0.7"]]]);
+  assert.match(JSON.stringify(level.elements.find(({ name }) => name === "VREF")), /0\.7/); // (what is calculated with it is that)
+  await w.circuit.endProposal("p1");
+  assert.equal(page.last("level").draft, undefined);
+});
+
 test("a proposal that is not wanted, that changes nothing, or that cannot be drawn", async (t) => {
   const { w, page, at } = await start(t), by = (id, texts) => ({ id, texts: () => texts, decide() {}, showText() {}, hideText() {} });
   await w.circuit.propose(by("p1", { [at("ldo.sp")]: changed(LDO, WIDER) }));
@@ -622,7 +632,7 @@ test("a proposal that is not wanted, that changes nothing, or that cannot be dra
   await w.circuit.endProposal("p1");
   assert.deepEqual([page.last("level").draft, page.last("level").level.path], [undefined, "XLDO"]); // (where it was seen)
   const others = [["p2", { [at("ldo.sp")]: `* another first line\n${LDO}` }], ["p3", {}], ["p4", { [at("notes.txt")]: "x" }]], why = [];
-  for (const one of others) why.push(await w.circuit.propose(by(...one)));
+  for (const one of others) why.push((await w.circuit.propose(by(...one))).why);
   assert.deepEqual([why, page.last("level").draft], [["the circuit is the same", "it does not fit the text", "it is not in the netlist that is open"], undefined]);
   // the netlist is read again while it is drawn: it is drawn again on that, and it is over when the netlist has it
   await w.circuit.propose(by("p5", { [at("ldo.sp")]: changed(LDO, WIDER) }));
@@ -643,7 +653,7 @@ test("others ask what is open, and propose a change, in the moment when another 
   assert.deepEqual([now.deck, now.level.path, names(now.level.elements), now.selected.parts], [at("two.sp"), "", ["R1", "R2", "C1", "V1"], []]);
   // what is proposed stays in front, and the netlist is there when that is over
   const { changes, draft } = page.last("level");
-  assert.deepEqual([why, changes.cells[0].rows.map(({ element }) => element), draft.id, w.circuit.state().level.elements[1].params.r], [undefined, ["R2"], "n1", 1000]);
+  assert.deepEqual([why.words, changes.cells[0].rows.map(({ element }) => element), draft.id, w.circuit.state().level.elements[1].params.r], [["the top level: R2 R 1 → 3 kΩ"], ["R2"], "n1", 1000]);
   await w.circuit.endProposal("n1");
   assert.deepEqual([page.last("level").deck, page.last("level").draft, page.last("level").level.elements[1].params.r], ["two.sp", undefined, 1000]);
 });

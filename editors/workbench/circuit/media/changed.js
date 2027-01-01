@@ -6,6 +6,7 @@ const WHO = { agent: "by the agent", hand: "by hand", back: "by hand", virtuoso:
 const PICTURES = { agent: "spark", hand: "hand", back: "undo", virtuoso: "away", program: "file", first: "history" }; // (dom.js)
 const IS_PLAIN = /^(First version here|Changed by |New netlist from )/; // a title that has only who it was
 const SEVERAL = 3; // places that are told one by one
+const BRIEF = 40; // letters: a single parameter or command that is not longer is told itself
 
 const when = (time, now) => Words.moment(time, now).replace(/^(?=\d+:)/, "at "), flat = (text) => text.replace(/\s+/g, " ").trim();
 const versionOf = ({ name, time }, now) => (name ? `“${name}”` : `the version of ${Words.moment(time, now)}`);
@@ -21,14 +22,15 @@ const tipOf = (steps, now) => [...new Set(steps.map(({ asked }) => asked && `“
 
 // ------------------------------------------------------------------- how much, and where
 
-// "4 changes here, 2 in error_amp and a new cell". `on`: the cell that is open
+// "4 changes here, 2 in error_amp, a new cell buf and parameter vdd 1.2 → 1.8". `on`: the cell that is open
 function sumOf({ cells, new: added, gone, params, lines }, on) {
+  const lineOf = (list, words, what) => { const [one = ""] = list.map(words); return list.length && (list.length === 1 && one.length <= BRIEF ? one : Words.some(list.length, what)); };
   const nameOf = ({ cell }) => cell || "the top level", real = cells.filter((one) => one.real > 0), here = real.find((one) => one.definition === on), isNew = added.some((one) => one.definition === on), others = real.filter((one) => one !== here);
   const all = [...(here ? [[here.real, "here"]] : []), ...(others.length > SEVERAL ? [[others.reduce((sum, one) => sum + one.real, 0), `in ${Words.whole(others.length)} ${here ? "other " : ""}cells`]] : others.map((one) => [one.real, `in ${nameOf(one)}`]))];
   const words = all.map(([n, where], k) => `${k ? Words.whole(n) : Words.some(n, "change")} ${where}`), cellsOf = (list, one, many) => list.length && (list.length > 1 ? `${Words.whole(list.length)} ${many}` : one(nameOf(list[0])));
   if (isNew) words.unshift("This cell is new");
   words.push(...[cellsOf(added.filter((one) => one.definition !== on), (name) => `${isNew ? "another" : "a"} new cell ${name}`, `${isNew ? "other " : ""}new cells`), cellsOf(gone, (name) => `the cell ${name} is gone`, "cells are gone"),
-    params.length && Words.some(params.length, "parameter"), lines.length && Words.some(lines.length, "command")].filter(Boolean));
+    lineOf(params, Words.paramWords, "parameter"), lineOf(lines, Words.lineWords, "command")].filter(Boolean));
   if (!words.length) return cells.length ? "Only names, or values of the layout, are different" : "The circuit is the same";
   return Words.start(Words.names(words, words.length));
 }
