@@ -129,6 +129,8 @@ class Carry {
       }
       if (!nexts[k].length) return is === "gone" ? undefined : leave("it is gone in the new netlist");
       if (is === "gone") return areSame(...[olds[k], nexts[k]].map((lines) => wordsOf(textOf(lines)))) ? add([]) : leave(CHANGED);
+      const lost = (row.pins || []).map(([, , to]) => to).find((net) => net && isGone(net));
+      if (lost) return leave(`its net ${lost} is gone in the new netlist`); // (it would be on a net where nothing else is)
       const { lines, isLeft, keys } = merged(olds[k], owns[k], nexts[k]);
       if (isLeft) leave(CHANGED, keys);
       return textOf(lines) === textOf(nexts[k]) ? undefined : add(lines);

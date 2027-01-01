@@ -10,7 +10,8 @@ function Ahead({ section, list, link }, tell) {
   // Can a change go into the schematic from here? And one that somebody has made otherwise there, can it be written over? That is wanted for just what
   // the schematic has now, and not for what somebody puts there later
   const isOpen = (sheet, row) => row.state === "do" && !row.isDone && !sheet.no, others = ({ items }) => items.filter(({ state }) => state === "other"), isFree = (sheet, row) => !row.isDone && !sheet.no && others(row).length > 0 && others(row).every((one) => one.isFree);
-  const overKey = (row) => JSON.stringify([row.element, ...others(row).map(({ what, name, here }) => [what, name, here])]), isOver = (sheet, row) => isFree(sheet, row) && isIn(over, sheet, overKey(row)), goes = (sheet, row) => (isOpen(sheet, row) && !isIn(left, sheet, row.element)) || isOver(sheet, row);
+  const overKey = (row) => JSON.stringify([row.element, ...others(row).map(({ what, name, here }) => [what, name, here])]), isLeft = (sheet, row) => isOpen(sheet, row) && isIn(left, sheet, row.element); // (one that was left out, and that somebody has changed there since then, has to be asked for anew)
+  const isOver = (sheet, row) => isFree(sheet, row) && !isLeft(sheet, row) && isIn(over, sheet, overKey(row)), goes = (sheet, row) => (isOpen(sheet, row) && !isLeft(sheet, row)) || isOver(sheet, row);
   const namesOf = (all, most) => Words.names(all.map(({ name }) => name), most), are = (all) => (all.length > 1 ? "are" : "is");
   const DOING = { look: "Looking at", change: "Changing", keep: "Checking and saving", back: "Discarding the edits in" };
   const doing = ({ atWork, now }) => (now ? `${DOING[atWork]} ${now} …` : "Asking Virtuoso …");
@@ -59,7 +60,7 @@ function Ahead({ section, list, link }, tell) {
     const choose = (all, one, isAll) => { turn(all, sheet, one, isAll); tell.render(); if ($(key)) $(key).focus(); }; // (the button says how many there are)
     const tick = (title, onchange) => h("input", { id: key, type: "checkbox", checked: isTicked, title, "aria-label": `${name}: put it into the schematic`, onchange });
     const mark = isOpen(sheet, row) ? tick(undefined, ({ target }) => choose(left, name, !target.checked)) : isOnly ? tick("Somebody has changed this in the schematic. Tick it to write over that", ({ target }) => choose(over, overKey(row), target.checked)) : { is: icon("ok", "ok"), other: icon("warning", "warning"), hand: icon("note") }[state] || signOf(is);
-    const done = (state === "hand" || state === "other") && !items.some((one) => one.state === "do") && !isWritten && link([state === "hand" ? "I have done this" : "Leave it so"], () => tell.ahead("done", { id: sheet.id, element: name }), "Take it off this list"), write = isFree(sheet, row) && link([isWritten ? "Don’t write over it" : "Write over it"], () => choose(over, overKey(row), !isWritten), isWritten ? "Leave it as it is in the schematic" : "The schematic gets what the netlist has");
+    const done = (state === "hand" || state === "other") && !items.some((one) => one.state === "do") && !isWritten && link([state === "hand" ? "I have done this" : "Leave it so"], () => tell.ahead("done", { id: sheet.id, element: name }), "Take it off this list"), write = isFree(sheet, row) && link([isWritten ? "Don’t write over it" : "Write over it"], () => { if (!isWritten) turn(left, sheet, name, false); choose(over, overKey(row), !isWritten); }, isWritten ? "Leave it as it is in the schematic" : "The schematic gets what the netlist has");
     const settle = (write || done) && small(write, write && done && " · ", done);
     return h(`div.change${isOpen(sheet, row) && !isTicked ? ".is-left" : ""}`, { data: { is, part: name, state: state || "" } }, h("span.mark", { title: isOnly ? undefined : SAYS[isDone && row.state !== "is" ? "done" : state] }, mark),
       h("span.what", {}, h("button.link", { onclick: () => tell.go(sheet.path, is === "gone" ? undefined : { part: name }), title: is === "gone" ? "Show the cell" : "Show it in the drawing" }, name), h("span.kind", {}, `${Words.tag(kind)}${is === "new" ? " · new" : is === "gone" ? " · goes away" : ""}`)),
@@ -98,7 +99,7 @@ function Ahead({ section, list, link }, tell) {
     const chosen = sheets.map((sheet) => [sheet, sheet.rows.filter((row) => goes(sheet, row))]).filter(([, rows]) => rows.length), rows = chosen.flatMap(([, all]) => all), isDrawn = rows.some(({ items }) => items.some(({ what }) => /^(new|pin|device)$/.test(what)));
     const update = (isKept) => {
       const named = (pick) => Object.fromEntries(sheets.map((sheet) => [sheet.id, sheet.rows.filter((row) => pick(sheet, row)).map(({ element: name }) => name)]).filter(([, all]) => all.length));
-      tell.ahead("change", { skip: named((sheet, row) => isIn(left, sheet, row.element)), over: named(isOver), isKept });
+      tell.ahead("change", { skip: named(isLeft), over: named(isOver), isKept });
       over.clear(); // (the next time somebody has to say it again)
     };
     const change = rows.length > 0 && [h("p.answers", {}, h("button.big", { id: "ahead-change", onclick: () => update(false) }, chosen.length > 1 ? `Update ${chosen.length} schematics` : "Update the schematic"), h("button.big.second", { id: "ahead-both", title: "Then it is checked, too, and saved if the check of Virtuoso finds no error", onclick: () => update(true) }, "Update and save")),
