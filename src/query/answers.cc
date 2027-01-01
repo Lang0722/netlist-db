@@ -109,4 +109,24 @@ bool read_trace_dir(std::string_view text, TraceDir& direction, QueryError& erro
     return true;
 }
 
+bool read_signal_dir(std::string_view text, SignalDir& direction, QueryError& error) {
+    const std::string name = ascii_lower(trim(text));
+    if (name != "back" && name != "forward") {
+        return bad_argument(error, "direction `" + std::string(text) +
+                                       "` is not one of `back`, `forward`");
+    }
+    direction = name == "back" ? SignalDir::Back : SignalDir::Forward;
+    return true;
+}
+
+bool read_register_rule(std::string_view text, bool& goes_through, QueryError& error) {
+    const std::string name = ascii_lower(trim(text));
+    if (!name.empty() && name != "stop" && name != "through") {
+        return bad_argument(error, "registers `" + std::string(text) +
+                                       "` is not one of `stop`, `through`");
+    }
+    goes_through = name == "through";
+    return true;
+}
+
 } // namespace spice::query

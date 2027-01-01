@@ -2,12 +2,10 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <numeric>
-#include <utility>
 #include <vector>
 
+#include "elab/cell_pins.h"
 #include "elab/circuit_names.h"
-#include "text/name_table.h"
 
 namespace spice {
 
@@ -17,28 +15,11 @@ namespace {
 
 using PinVisitor = std::function<void(const Instance&, const Device&, std::size_t)>;
 
-// A place of a line of a cell where a node is: `line` is the number of a device (`device_at`),
-// or that of a call, counted on from the last device
-struct Pin {
-    std::uint32_t line = 0;
-    std::uint32_t place = 0;
-};
-
-// The pins of a cell, by the node. Of a call, only the ports that lead to a device.
-struct CellPins {
-    std::vector<Pin> pins;
-    // Where the pins of a node start, for each NodeId of the cell and the one after them
-    std::vector<std::uint32_t> first;
-
-    bool has(NodeId node) const { return first[node] < first[node + 1]; }
-};
-
 } // namespace
 
 struct CircuitIndex::Tables {
     explicit Tables(const Circuit& circuit);
 
-    void add_pins(const Cell& cell);
     // Those on the node `node` of the cell of `at`, in `at` and in the instances below
     void visit_pins(const Instance& at, NodeId node, const PinVisitor& f) const;
     Instance instance_at(const Way& way) const;
@@ -52,53 +33,19 @@ struct CircuitIndex::Tables {
 CircuitIndex::Tables::Tables(const Circuit& circuit)
     : circuit(circuit), root(circuit.root_cell), names(circuit) {
     pins.reserve(circuit.cells.size());
+    // (The cells that a cell calls come before it.)
+    const auto leads = [this](CellId below, NodeId port) { return pins[below].has(port); };
     for (CellId id = 0; id < circuit.cells.size(); ++id) {
         names.make_tables(id);
-        add_pins(circuit.cells[id]);
+        pins.emplace_back(circuit, circuit.cells[id], leads);
     }
-}
-
-// (The cells that `cell` calls come before it.)
-void CircuitIndex::Tables::add_pins(const Cell& cell) {
-    const std::size_t shared = circuit.shared_nodes.size();
-    const auto for_each_pin = [&](auto f) {
-        std::uint32_t line = 0;
-        for_each_list(cell, [&](const auto& list) {
-            for (const Device& device : list) {
-                for (std::uint32_t k = 0; k < device.nodes.size(); ++k) {
-                    f(device.nodes[k], Pin{line, k});
-                }
-                ++line;
-            }
-        });
-        for (const Call& call : cell.calls) {
-            for (std::uint32_t k = 0; k < call.nodes.size(); ++k) {
-                const auto port = static_cast<NodeId>(shared + k);
-                if (pins[call.cell].has(port)) f(call.nodes[k], Pin{line, k});
-            }
-            ++line;
-        }
-    };
-    const std::size_t nodes = shared + cell.ports + cell.nodes.size() + cell.inner_nodes.size();
-    CellPins made;
-    // The numbers of the pins, two places on: their sums are in `first[node + 1]` where those of
-    // `node` start, and go to where they end as the pins come in.
-    std::vector<std::uint32_t>& first = made.first;
-    first.resize(nodes + 2);
-    for_each_pin([&](NodeId node, Pin) { ++first[node + 2]; });
-    std::partial_sum(first.begin(), first.end(), first.begin());
-    made.pins.resize(first.back());
-    for_each_pin([&](NodeId node, Pin pin) { made.pins[first[node + 1]++] = pin; });
-    first.pop_back();
-    pins.push_back(std::move(made));
 }
 
 void CircuitIndex::Tables::visit_pins(const Instance& at, NodeId node, const PinVisitor& f) const {
     const Cell& cell = *at.cell;
     const CellPins& own = pins[static_cast<std::size_t>(at.cell - circuit.cells.data())];
     const std::size_t devices = device_count(cell);
-    for (std::uint32_t k = own.first[node]; k < own.first[node + 1]; ++k) {
-        const Pin pin = own.pins[k];
+    for (const Pin pin : own.on(node)) {
         if (pin.line < devices) {
             f(at, device_at(cell, pin.line), pin.place);
         } else {

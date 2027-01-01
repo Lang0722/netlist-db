@@ -7,6 +7,7 @@
 #include <map>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "query/page.h"
@@ -233,6 +234,7 @@ struct DeviceRow {
     // The full names of its nodes in lower case, in the order of the line: the pins with one
     // name are joined
     std::vector<std::string> nodes;
+    std::vector<std::string> pins; // on each of the nets that were asked: `s, b`
     // Its model card, for a MOSFET the bin; for an `instance` the subckt. Empty: none
     std::string model;
     std::string model_type; // `nmos`; empty: the deck has no card of the model
@@ -251,6 +253,7 @@ struct DeviceRow {
 
 // The answer of `devices`
 struct Devices {
+    std::vector<std::string> nets; // the full names of those that were asked
     Paged<DeviceRow> devices;
     std::vector<std::string> caveats;
 };
@@ -565,6 +568,160 @@ struct NetTrace {
     // As `NetInfo::connectivity_incomplete`, for any net of the trace
     bool connectivity_incomplete = false;
     std::vector<std::string> incomplete_due_to; // as instance paths
+    std::vector<std::string> caveats;
+};
+
+// ---------------------------------------------------------------- signals
+//
+// The names in these answers are full names from the root, in lower case. What differs only in the
+// numbers of its names is one row (patterns.h): `x{i}.y` with the range `i=0..31`; a name alone has
+// the ranges in it: `x{0..31}.y`.
+
+// Which way `trace_signal` goes from a net
+enum class SignalDir : std::uint8_t {
+    Back,    // to what decides it
+    Forward, // to what follows it
+};
+
+// `back` or `forward`, in any letter case
+bool read_signal_dir(std::string_view text, SignalDir& direction, QueryError& error);
+// Whether a trace goes on through each register: `through`, or `stop` (empty: the same)
+bool read_register_rule(std::string_view text, bool& goes_through, QueryError& error);
+
+// One step of a signal: a net, and what gives it its voltage
+struct SignalRow {
+    std::uint32_t step = 0; // from 1; resistors and sources between two nets do not count
+    std::string net;
+    // The instance that is the step, with its subckt `cell` and the port `pin` on the net. Or the
+    // instance that has the devices of the step (empty: the root), which are of the type `through`:
+    // `transistors`, `pass transistor`, `resistor`, ...
+    std::string by;
+    std::string cell;
+    std::string pin;
+    std::string through;
+    // The net follows `from` only through a state. Made of transistors, the state is on the nets
+    // `holds` too.
+    bool is_register = false;
+    std::vector<std::string> holds;
+    bool inverts = false;
+    // The pins that the signal comes in by, with their nets: of `cell`, or of the devices
+    // (`m3.g`). Forward and on the way to a net only that of the signal
+    std::vector<std::pair<std::string, std::string>> from;
+    std::string range;     // `i=0..31, j=0..7`; empty for one step
+    std::size_t count = 1; // the steps that are in the row
+};
+
+// Where a trace ends, by the kind of the end
+struct SignalEnds {
+    // `register`, `source` (a V or I line), `port` (of the root), `supply` (the signal switches it),
+    // `undriven`, `constant` (its gates are on supplies), `inside` (it goes into a cell, and no pin
+    // of the cell follows it), `unread`, `unknown` (the deck does not have the subckt), `depth`
+    std::string end;
+    std::size_t count = 0;
+    std::vector<std::string> at; // pins, sources or nets, as patterns: `x{0..31}.xff.d`
+};
+
+// The answer of `trace_signal`
+struct SignalTraceInfo {
+    std::string net;
+    // `back`, `forward`, or `path`: from `net` to the net `to`
+    std::string direction;
+    std::string to;
+    bool is_found = false; // `path`: there is a way
+    // `path`: whether `to` goes down when `net` goes up, where that is known
+    bool has_sense = false;
+    bool inverts = false;
+    Paged<SignalRow> steps; // nearest first; on a path in its order
+    std::size_t all_steps = 0; // that are in the rows of all pages
+    std::vector<SignalEnds> ends;
+    std::vector<std::string> supplies; // of the transistors of the steps, without the ground
+    bool truncated = false; // it stopped before its end: there are too many steps
+    std::vector<std::string> caveats;
+};
+
+// The pins of one kind on a net: of the devices of one model, or of the instances of a small cell
+// (one that is a single step of `trace_signal`, as a gate)
+struct NetPins {
+    std::string kind; // `mosfet`, `resistor`, ...; of a small cell empty
+    std::string model; // or the subckt; empty for none
+    std::string pin;
+    std::uint64_t count = 0;
+    std::string first;   // one of them: `x1.m3`
+    bool drives = false; // of a small cell: the pin is an output
+};
+
+// A line of one level with pins on the net: a device, or an instance that has some in it
+struct NetPart {
+    std::string name; // of many lines that no few ranges name, the first one
+    std::string kind;  // of a device; empty for an instance
+    std::string model; // or the subckt
+    std::string pin;   // `vdd`; `s, b` for more than one
+    std::uint64_t pins = 0; // of devices, in each one of the row
+    std::string range;     // empty for one line, and for many that `name` is the first of
+    std::size_t count = 1; // the lines that are in the row
+};
+
+// The answer of `net_summary`
+struct NetSummary {
+    std::string net;
+    std::string supply; // `power` or `ground`; empty: a signal
+    // Other names of the net where it is named, as patterns: what joins them is a wire
+    std::vector<std::string> names;
+    std::uint64_t pins = 0;  // of devices, in the instance asked and below
+    std::uint64_t wires = 0; // the resistors that are a wire of the net; they are not in `pins`
+    bool has_outside = false;
+    std::uint64_t outside = 0; // the pins outside of the instance asked
+    std::vector<NetPins> devices; // the most pins first
+    std::vector<NetPins> cells;
+    std::string level;   // the instance whose lines are `parts`; empty: the root
+    Paged<NetPart> parts; // the most pins first
+    std::vector<std::string> caveats;
+};
+
+// Pins with their nets. Of a bus, one pair: `d[{0..7}]` and `n{8..15}`
+struct PinGroup {
+    // Of the ports of a cell `in`, `out`, `inout`, `supply` or `unused` (no device is on it in
+    // there); of the pins of a device `pins`
+    std::string role;
+    std::vector<std::pair<std::string, std::string>> pins;
+};
+
+// A line of a level: an instance of a cell, or a device
+struct LevelLine {
+    std::string name;
+    std::string kind;  // of a device; empty for an instance
+    std::string model; // or the subckt
+    std::uint64_t transistors = 0; // in an instance
+    std::vector<PinGroup> pins;
+    // The sizes and the value of a device, computed; the parameters of an instance as written
+    std::vector<DeviceValue> params;
+    std::string range;
+    std::size_t count = 1; // the lines that are in the row
+};
+
+// The lines of a level of one cell or model
+struct LevelKind {
+    std::string kind; // as in LevelLine
+    std::string model;
+    std::size_t count = 0;
+    std::uint64_t transistors = 0; // in each instance
+};
+
+// The answer of `level_info`. The names of `lines` are those in the instance; `ports` have the
+// full names of the nets outside
+struct LevelInfo {
+    std::string path; // empty: the root
+    std::string cell;
+    std::uint64_t transistors = 0; // in it and below
+    std::size_t nets = 0;          // its own, without the ports
+    std::vector<PinGroup> ports;
+    std::vector<LevelKind> kinds; // the largest first
+    // Left out of `lines`: what an extraction wrote of the wires
+    std::size_t wire_resistors = 0;
+    std::size_t wire_capacitors = 0;
+    // The instances with the most transistors first, then the devices
+    Paged<LevelLine> lines;
+    std::size_t all_lines = 0; // that are in the rows of all pages
     std::vector<std::string> caveats;
 };
 

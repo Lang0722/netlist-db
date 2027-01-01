@@ -25,7 +25,9 @@
 #include "query/element_info.h"
 #include "query/instances_of.h"
 #include "query/json.h"
+#include "query/level_info.h"
 #include "query/net_info.h"
+#include "query/net_summary.h"
 #include "query/resolve_element.h"
 #include "query/resolve_model.h"
 #include "query/resolve_param.h"
@@ -33,6 +35,7 @@
 #include "query/subckts.h"
 #include "query/summary.h"
 #include "query/trace_net.h"
+#include "query/trace_signal.h"
 #include "test_kit.h"
 
 namespace query_kit {
@@ -121,9 +124,10 @@ class Net {
             return spice::query::analyses(*session_, page, answer, error);
         });
     }
-    Reply<Devices> devices(std::string_view path, std::string_view kind, const Page& page) const {
+    Reply<Devices> devices(std::string_view path, std::string_view kind, const Page& page,
+                           const std::vector<std::string>& nets = {}) const {
         return ask<Devices>([&](auto& answer, auto& error) {
-            return spice::query::devices(*session_, path, kind, page, answer, error);
+            return spice::query::devices(*session_, path, kind, nets, page, answer, error);
         });
     }
     Reply<Paged<SubcktRow>> list_subckts(std::string_view filter, SubcktSort sort,
@@ -179,6 +183,25 @@ class Net {
         return ask<NetTrace>([&](auto& answer, auto& error) {
             return spice::query::trace_net(*session_, scope_path, net, direction, depth, page,
                                            answer, error);
+        });
+    }
+    Reply<SignalTraceInfo> trace_signal(std::string_view scope_path, std::string_view net,
+                                        const SignalTraceOptions& options = {},
+                                        const Page& page = Page()) const {
+        return ask<SignalTraceInfo>([&](auto& answer, auto& error) {
+            return spice::query::trace_signal(*session_, scope_path, net, options, page, answer,
+                                              error);
+        });
+    }
+    Reply<NetSummary> net_summary(std::string_view scope_path, std::string_view net,
+                                  const Page& page = Page()) const {
+        return ask<NetSummary>([&](auto& answer, auto& error) {
+            return spice::query::net_summary(*session_, scope_path, net, page, answer, error);
+        });
+    }
+    Reply<LevelInfo> level_info(std::string_view path, const Page& page = Page()) const {
+        return ask<LevelInfo>([&](auto& answer, auto& error) {
+            return spice::query::level_info(*session_, path, page, answer, error);
         });
     }
 

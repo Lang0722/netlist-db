@@ -17,13 +17,16 @@
 //     subckt_info     NAME  LIMIT  CURSOR
 //     subckt_text     NAME  LIMIT  CURSOR
 //     instances_of    NAME  LIMIT  CURSOR
-//     devices         PATH  KIND  LIMIT  CURSOR
+//     devices         PATH  KIND  LIMIT  CURSOR  [NET,PIN=NET...]
 //     element_info    PATH
 //     resolve_param   SCOPE_PATH  NAME
 //     resolve_element PATH
 //     resolve_model   PATH  NAME,NAME...  LIMIT  CURSOR
 //     net_info        SCOPE_PATH  NET  VIEW  LIMIT  CURSOR
 //     trace_net       SCOPE_PATH  NET  DIRECTION  DEPTH  LIMIT  CURSOR
+//     trace_signal    SCOPE_PATH  NET  DIRECTION  TO  DEPTH  REGISTERS  LIMIT  CURSOR
+//     net_summary     SCOPE_PATH  NET  LIMIT  CURSOR
+//     level_info      PATH  LIMIT  CURSOR
 //
 // `load` answers `{"ok": true}` or the error of the load; after a failed
 // load, every question gets that error.
@@ -47,7 +50,9 @@
 #include "query/element_info.h"
 #include "query/instances_of.h"
 #include "query/json.h"
+#include "query/level_info.h"
 #include "query/net_info.h"
+#include "query/net_summary.h"
 #include "query/resolve_element.h"
 #include "query/resolve_model.h"
 #include "query/resolve_param.h"
@@ -55,6 +60,7 @@
 #include "query/subckts.h"
 #include "query/summary.h"
 #include "query/trace_net.h"
+#include "query/trace_signal.h"
 #include "query_explore.h"
 
 using namespace spice::query;
@@ -149,10 +155,11 @@ string answer(const Session& deck, string_view line) {
     if (query == "subckt_info" && count == 4) return paged(subckt_info, deck, f);
     if (query == "subckt_text" && count == 4) return paged(subckt_text, deck, f);
     if (query == "instances_of" && count == 4) return paged(instances_of, deck, f);
-    if (query == "devices" && count == 5) {
+    if (query == "devices" && (count == 5 || count == 6)) {
         Devices rows;
+        const std::vector<string> nets = names_of(count == 6 ? f[5] : "");
         return reply(read_page(f[3], f[4], page, error) &&
-                         devices(deck, f[1], f[2], page, rows, error),
+                         devices(deck, f[1], f[2], nets, page, rows, error),
                      rows, error);
     }
     if (query == "element_info" && count == 2) {
@@ -189,6 +196,25 @@ string answer(const Session& deck, string_view line) {
                          trace_net(deck, f[1], f[2], way, depth, page, trace, error),
                      trace, error);
     }
+    if (query == "trace_signal" && count == 9) {
+        SignalTraceOptions options;
+        SignalTraceInfo trace;
+        options.to = f[4];
+        options.has_depth = !f[5].empty();
+        return reply((!options.has_depth || read_number("depth", f[5], options.depth, error)) &&
+                         read_page(f[7], f[8], page, error) &&
+                         read_signal_dir(f[3], options.direction, error) &&
+                         read_register_rule(f[6], options.through_registers, error) &&
+                         trace_signal(deck, f[1], f[2], options, page, trace, error),
+                     trace, error);
+    }
+    if (query == "net_summary" && count == 5) {
+        NetSummary found;
+        return reply(read_page(f[3], f[4], page, error) &&
+                         net_summary(deck, f[1], f[2], page, found, error),
+                     found, error);
+    }
+    if (query == "level_info" && count == 4) return paged(level_info, deck, f);
     string question(line);
     std::replace(question.begin(), question.end(), '\t', ' ');
     bad_argument(error, "`" + question + "` is not a question");

@@ -1,0 +1,14 @@
+// One device of the flat circuit as a row of the answer `devices`, with its values computed.
+#pragma once
+
+#include <cstddef>
+
+#include "query/answers.h"
+#include "spice/circuit.h"
+
+namespace spice::query {
+
+// The device `number` (device_at) of the cell of `at`
+DeviceRow device_row(const Circuit& circuit, const Instance& at, std::size_t number);
+
+} // namespace spice::query
