@@ -43,7 +43,7 @@ void with_device(const Cell& cell, std::size_t number, F f) {
 }
 
 // The name of a port of a cell, and of a node of it that is none of its instances (NodeId)
-std::string_view port_name(const Cell& cell, std::size_t port);
+std::string_view port_name_at(const Cell& cell, std::size_t port);
 std::string_view node_name(const Circuit& circuit, const Cell& cell, NodeId node);
 
 // The ports of the `.subckt` line of a cell, with their nodes in it. Also of the cell where the

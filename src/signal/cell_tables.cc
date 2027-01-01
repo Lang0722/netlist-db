@@ -340,7 +340,7 @@ void CellTables::find_supplies(CellId id, std::vector<std::vector<char>>& given)
     supplies.resize(node_count(circuit_, cell), 0);
     for (std::uint32_t k = 0; k < cell.ports; ++k) {
         const auto node = static_cast<NodeId>(shared() + k);
-        const string_view name = port_name(cell, k);
+        const string_view name = port_name_at(cell, k);
         const Uses& uses = table.uses[node];
         char type = is_ground_name(name) ? 'n' : supply_type(name);
         if (is_read_only(uses, type)) type = 0;

@@ -254,7 +254,7 @@ class Lines {
             const std::vector<PortRole>& roles = signals_.port_roles().of(call_at(line).cell);
             Groups groups;
             for (size_t k = 0; k < nodes.size(); ++k) {
-                groups.add(roles[k], name_key(port_name(called, k)),
+                groups.add(roles[k], name_key(port_name_at(called, k)),
                            q_.local_name(at_, nodes[k]));
             }
             row.pins = groups.take();
