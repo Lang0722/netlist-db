@@ -45,8 +45,8 @@ const LATER = ["10:12:45", "11:30:00"]; // Virtuoso has written it again
 
 // `own`: what was changed here in WAS; `there`: what the designer has changed in the schematic meanwhile, [[a text, what takes its place]]. The answer also has `is(...all)`:
 // whether the text is the new netlist with just that
-async function carried(t, own, there = [], was = WAS) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "carry-")), file = path.join(folder, "netlist"), next = change(was, LATER, ...there), open = (texts) => new Engine(process.env.CIRCUIT_ENGINE, file, () => {}, [], texts);
+async function carried(t, own, there = [], was = WAS, program = () => process.env.CIRCUIT_ENGINE) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "carry-")), file = path.join(folder, "netlist"), next = change(was, LATER, ...there), open = (texts) => new Engine(program(), file, () => {}, [], texts);
   fs.writeFileSync(file, next);
   t.after(() => fs.rmSync(folder, { recursive: true }));
   const { text, count, words, left, found } = await carry(file, { was, own: change(was, ...own) }, open);
@@ -149,6 +149,10 @@ it("each side is right for itself, and both together leave something open or wro
   // what one of the two has already is nothing new: here a resistor that ends nowhere, and there another one; and in both of them a line that nobody can read
   const known = await carried(t, [added("r1 inn here 1000")], [["c0 c gnd! 5e-15\n", "c0 c gnd! 5e-15\nr2 a there 1000\n"]], change(WAS, ["c0 c gnd! 5e-15\n", "c0 c gnd! 5e-15\n( )\n"]));
   assert.deepEqual([known.count, known.left, known.found], [1, [], []]);
+  // and if nobody can look at it, what is missing is told all the same
+  let begun = 0;
+  const dark = await carried(t, [added("r1 inn here 1000")], [], WAS, () => (++begun > 2 ? "/nowhere/engine" : process.env.CIRCUIT_ENGINE));
+  assert.deepEqual([begun, dark.count, dark.words, dark.found], [3, 1, ["amp: new r1 (1 kΩ)"], []]);
 });
 
 it("a statement that both have changed, word by word", () => {

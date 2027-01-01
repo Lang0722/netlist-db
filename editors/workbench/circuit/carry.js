@@ -238,7 +238,9 @@ async function carry(file, { was, own }, open) {
       if (fault) throw new Error(fault);
       const one = new Carry({ was, own, next, mine, theirs, engine, now, since: (text) => withTexts({ text: latin(text) }, ([[, at]]) => now.ask("since", file, at)) });
       await one.find();
-      const { text, items } = await one.put(next, one.items), found = !items.length ? [] : await withTexts({ text: latin(text) }, ([[, at]]) => { const made = open([[file, at]]); return foundOnlyIn(made, now, engine, one.cells).finally(() => made.dispose()); }), is = (name) => items.some(({ isCell, cell }) => isCell && cell === name), rows = new Set(items.map(({ row }) => row)), heads = new Set(items.filter(({ element }) => element === ".subckt").map(({ cell }) => low(cell)));
+      const { text, items } = await one.put(next, one.items), look = ([[, at]]) => { const made = open([[file, at]]); return foundOnlyIn(made, now, engine, one.cells).finally(() => made.dispose()); };
+      const found = items.length ? await withTexts({ text: latin(text) }, look).catch(() => []) : []; // (what is missing is told in any case)
+      const is = (name) => items.some(({ isCell, cell }) => isCell && cell === name), rows = new Set(items.map(({ row }) => row)), heads = new Set(items.filter(({ element }) => element === ".subckt").map(({ cell }) => low(cell)));
       const cells = mine.cells.map(({ cell, ports, defaults, ...more }) => ({ cell, ...more, rows: more.rows.filter((row) => rows.has(row)), count: 0, ...(heads.has(low(lastOf(cell))) && { ports, defaults }) })), lines = items.filter(({ element, isCell }) => !element && !isCell).map(({ command = "", lines: all }) => [command, all.join(" ")]);
       return { text, next, count: items.length, words: items.length ? Words.summary({ cells, new: mine.new.filter(({ cell }) => is(cell)), lines }) : [], left: one.left, found };
     } finally {
