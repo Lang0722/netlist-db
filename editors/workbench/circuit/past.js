@@ -49,7 +49,7 @@ function pastOf({ context, now, view, cursor, editors, history, comparison, prop
   async function showText({ id, was: first, file, line, isNow }) {
     const { of, one, steps, base } = await find(id, first), was = isNow ? one : base;
     if (!one) return;
-    const changed = isNow ? await of.repository.differences(id, of.files) : [...new Set((await Promise.all(steps.map((step) => of.repository.changedIn(step.id)))).flat())], own = file || (changed.includes(of.deck) ? of.deck : changed.find((one) => of.files.includes(one)) || changed[0] || of.deck);
+    const changed = isNow ? await of.repository.differences(id, of.files) : await of.repository.changedIn(steps.map((step) => step.id)), own = file || (changed.includes(of.deck) ? of.deck : changed.find((one) => of.files.includes(one)) || changed[0] || of.deck);
     const size = (await of.repository.size(id, own)) || 0, name = path.basename(own), at = { viewColumn: await editors.column(), preserveFocus: true, preview: true, ...(line && { selection: new vscode.Range(line - 1, 0, line - 1, 0) }) };
     const now = isNow ? vscode.Uri.file(own) : uriOf(of, id, own), words = [whenOf(was || one), isNow ? "now" : whenOf(one)].join(" → ");
     await cursor.quietly(async () => {

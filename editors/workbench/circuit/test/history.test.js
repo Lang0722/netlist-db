@@ -44,6 +44,12 @@ function desk(t, files = { "ldo.sp": LDO }) {
   return { top, at, put, write, textOf, window };
 }
 const short = (all) => all.map(({ by, title, text, words }) => [by, title, text, words && words[0]]);
+// Many versions that the agent has made for one question: Git writes all of them in one go. `texts`: what the netlist was after each of them
+function addMany(place, turn, texts) {
+  const data = (text) => `data ${Buffer.byteLength(text)}\n${text}\n`, time = `${Math.floor(Date.now() / 1000)} +0000`, env = { PATH: process.env.PATH, HOME: path.dirname(place), ...(path.isAbsolute(GIT) && { GIT_EXEC_PATH: path.dirname(GIT) }) };
+  const all = texts.map((text, k) => `commit refs/heads/main\nauthor The agent <agent@workbench> ${time}\ncommitter Circuit Workbench <workbench> ${time}\n${data(`Step ${k}\n\nAsked: Question ${turn}\nTurn: ${turn}`)}${k ? "" : "from refs/heads/main^0\n"}M 100644 inline ldo.sp\n${data(text)}`);
+  execFileSync(GIT, [`--git-dir=${place}`, "fast-import", "--quiet"], { input: all.join("\n"), env });
+}
 
 // ------------------------------------------------------------------------ what is recorded
 
@@ -242,6 +248,12 @@ it("somebody deletes or damages the history: the netlist is drawn all the same, 
   await w.circuit.read();
   assert.match((await has(2))[0].words[0], /^ldo: CFF C 2 → 3 pF/);
   assert.equal(versions().length, 2);
+  // it goes while the agent is at work: then nobody can say what is different, and the line above the drawing does not stay
+  const over = w.circuit.history.turn({ turn: "u" });
+  await agent("ldo.sp", { title: "The load", turn: "u" }, ["CLOAD clk_div 0 50f", "CLOAD clk_div 0 80f"]);
+  assert.equal(w.circuit.state().since.isWork, true);
+  fs.rmSync(path.join(folder, name), { recursive: true });
+  assert.deepEqual([await over(), w.circuit.state().since, page.last("changes").since], [{ texts: {}, files: [] }, undefined, undefined]);
 });
 
 it("what the agent has changed is marked, all of one answer together, until the person has seen it", async (t) => {
@@ -359,6 +371,36 @@ it("the history has the sum of what one answer has changed, and shows all of it 
   tell("text", { id: zero.id, was: first.id });
   await until(() => tabs().length, "both texts");
   assert.deepEqual(tabs().at(-1).map(({ query }) => query.split(" ")[0]), [first.id, zero.id]);
+});
+
+it("an agent that works for hours: hundreds of changes for one question are one difference, and one entry in the history", async (t) => {
+  const { textOf, window } = desk(t), { w, page, history, agent, marks, tell, shown, versions } = await window(), { place } = page.last("history"), { id: first } = versions()[0];
+  const widths = (count) => Array.from({ length: count }, (_, k) => (k === count - 1 ? textOf() : changed(textOf(), [/MPASS vout gate vin vin pch w=\S+/.exec(textOf())[0], `MPASS vout gate vin vin pch w=${100 + k}u`])));
+  const question = async (turn, count, ...changes) => {
+    const over = history.turn({ turn }), who = (title) => ({ title, turn, asked: `Question ${turn}` });
+    await agent("ldo.sp", who("The first step"), changes[0]);
+    addMany(place, turn, widths(count));
+    await agent("ldo.sp", who("The last step"), changes[1]);
+    const { since, changes: seen } = w.circuit.state();
+    assert.deepEqual([since.isWork, since.steps.length, seen], [true, count + 2, undefined]);
+    return over();
+  };
+  assert.deepEqual((await question("1", 700, WIDER, LOWER)).words, ["ldo: R2 R 120 → 100 kΩ", "ldo: MPASS W 50 → 60 µm, M 16 → 20"]);
+  const { since, changes } = w.circuit.state();
+  assert.deepEqual([since.id, since.steps.length, since.isWork, marks({ changes })], [first, 702, undefined, ["ldo R2 changed", "ldo MPASS changed"]]);
+  const one = await until(() => page.last("history").versions[0].together && page.last("history"), "the sum of all");
+  assert.deepEqual([one.versions.length, one.isMore, one.before, one.versions.slice(0, 702).every(({ turn }) => turn === "1")], [703, false, undefined, true]);
+  // the next question: the list has all of its versions, and ends before the entry that would make it too long
+  page.tells("agree");
+  assert.equal((await question("2", 1000, DRIVEN, MORE)).words.length, 3);
+  const two = await until(() => page.last("history").versions.length === 1002 && page.last("history"), "the list");
+  assert.deepEqual([two.isMore, two.before, two.versions.every(({ turn }) => turn === "2")], [true, one.versions[0].id, true]);
+  tell("more");
+  await until(() => versions().length === 1705 && !page.last("history").isMore, "all of them");
+  // all that the first answer has changed, as the netlist was after it
+  tell("show", { id: one.versions[0].id, was: first });
+  const then = await shown(({ draft }) => draft && draft.past);
+  assert.deepEqual([then.draft.past.steps.length, marks(then)], [702, ["ldo R2 changed", "ldo MPASS changed"]]);
 });
 
 it("a netlist that takes long to be read is compared when the agent is done, or when somebody wants to see it", async (t) => {
@@ -623,6 +665,27 @@ it("back to a version with a file that is gone, and the other netlists of the fo
   await until(() => w.boxes.some(({ text }) => /^tb\.sp is again as it was/.test(text)), "the way back");
   assert.deepEqual([textOf("tb.sp"), textOf("parts/amp.inc"), textOf("other.sp").includes("V1 in 0 7"), page.last("level").draft], [TOP, AMP, true, undefined]);
   assert.deepEqual((await until(() => page.last("history").versions[0].by === "back" && page.last("history").versions, "its version")).map(({ by }) => by), ["back", "program", "first"]);
+});
+
+it("back to a version with a file that another program has changed since the netlist does not have it: what it had comes back, too", async (t) => {
+  const AMP = ".subckt amp a b\nR1 a b 1k\nC1 b 0 1p\n.ends\n", TOP = "* tb\n.include 'parts/amp.inc'\nV1 in 0 1\nX1 in out amp\n.end\n", FLAT = TOP.replace(".include 'parts/amp.inc'\n", AMP);
+  const { put, textOf, window } = desk(t, { "tb.sp": TOP, "parts/amp.inc": AMP }), { w, page, has, tell, shown, versions } = await window();
+  put("tb.sp", FLAT);
+  await w.circuit.read();
+  const [, first] = await has(2), other = AMP.replace("1k", "7k");
+  put("parts/amp.inc", other); // (nobody looks after it any more)
+  tell("show", { id: first.id });
+  await shown(({ draft }) => draft && draft.past);
+  page.tells("go", { path: "X1" });
+  const then = await shown(({ level }) => level.path === "X1");
+  assert.equal(then.level.elements.find(({ name }) => name === "R1").params.r, 1000);
+  // there, and back again: the first way back has kept what it had
+  w.answers.push([/^tb\.sp is again as it was/, "Undo"]);
+  tell("back", { id: first.id });
+  await until(() => w.boxes.filter(({ text }) => /^tb\.sp is again as it was/.test(text)).length === 2, "both ways");
+  assert.deepEqual([textOf("tb.sp"), textOf("parts/amp.inc")], [FLAT, other]);
+  const [undone, back] = await until(() => versions().length === 4 && versions(), "both versions"), textIn = (id) => execFileSync(GIT, [`--git-dir=${page.last("history").place}`, "cat-file", "blob", `${id}:parts/amp.inc`], { encoding: "utf8" });
+  assert.deepEqual([[undone, back].map(({ by }) => by), textIn(back.id), textIn(undone.id)], [["back", "back"], AMP, other]);
 });
 
 it("one change is taken back, and all others stay", async (t) => {

@@ -21,13 +21,14 @@ const { stampsOf } = require("./files");
 
 const { mkdir, mkdtemp, open, realpath, rename, rm, stat, writeFile } = fs.promises;
 const MAIN = "refs/heads/main", ELSEWHERE = "other-folders", NOTHING = "0".repeat(40), END = "\x1f"; // (of a part in what Git answers)
+const SMALL = 2 ** 21; // bytes: a file that is no part of the netlist any more is looked at if it is not larger
 const LOOSE = 200 * 1024, MANY = 2000; // kB and number of what is packed one by one; of more Git makes one pack, where a version takes what is different in it
 // What the person has set for Git is for other repositories. A large netlist is not to take the memory or the processors of the computer
 const SET = ["core.fsync=committed", "core.quotePath=false", "gc.auto=0", "pack.threads=1", "pack.windowMemory=300m", "safe.directory=*"].flatMap((one) => ["-c", one]);
 const FIELDS = { Asked: "asked", Turn: "turn", Made: "made" }; // the last lines of a commit, and what they are in a version
 const TOGETHER = /^Together with the .*version.* before it:$/m; // what follows is not of this version alone
 const wait = (ms) => new Promise((done) => setTimeout(done, ms)), linesOf = (data) => data.toString().split("\n").filter(Boolean);
-const oneLine = (text) => String(text).replace(/\s+/g, " ").trim(), plain = (text) => String(text).replace(/[\0-\x08\x0b-\x1f\x7f]/g, "").trim();
+const oneLine = (text) => String(text).replace(/[\s\0-\x1f\x7f]+/g, " ").trim(), plain = (text) => String(text).replace(/[\0-\x08\x0b-\x1f\x7f]/g, "").trim();
 
 // The history of the files in a folder. All paths that it takes and gives are those on the disk
 class Repository {
@@ -84,11 +85,13 @@ class Repository {
     return own.startsWith("..") ? ELSEWHERE + file : own;
   }
   fileOf(name) { return name.startsWith(`${ELSEWHERE}/`) ? name.slice(ELSEWHERE.length) : path.join(this.folder, name); }
+  // The ids of the texts that the files have now. With `-w` the repository keeps them
+  async idsOf(files, ...more) { return linesOf(await this.git(["hash-object", ...more, "--no-filters", "--stdin-paths"], { input: `${files.join("\n")}\n` })); }
   // The texts that the files have now are kept: file => its id. One that is not there has none
   async keep(files) {
     const stamps = await stampsOf(files), there = files.filter((file) => stamps.get(file)), is = (file) => this.seen.get(file) || {}, open = there.filter((file) => is(file).stamp !== stamps.get(file));
     if (open.length) {
-      const ids = linesOf(await this.git(["hash-object", "-w", "--no-filters", "--stdin-paths"], { input: `${open.join("\n")}\n` })), after = await stampsOf(open);
+      const ids = await this.idsOf(open, "-w"), after = await stampsOf(open);
       for (const file of open) if (after.get(file) !== stamps.get(file)) throw Object.assign(new Error(`${path.basename(file)} is being written`), { isBusy: true });
       // (one that was written just now can be written again in the same moment, and look the same then)
       open.forEach((file, k) => this.seen.set(file, { stamp: Date.now() - parseFloat(stamps.get(file)) > 2000 && stamps.get(file), id: ids[k] }));
@@ -108,8 +111,8 @@ class Repository {
   text(id, file) { return this.git(["cat-file", "blob", `${id}:${this.nameOf(file)}`]); }
   // How many bytes that has; undefined: the version does not have the file
   size(id, file) { return this.git(["cat-file", "-s", `${id}:${this.nameOf(file)}`]).then(Number, () => undefined); }
-  // The files that a version has changed, and what is different in one of them between two versions, as Git writes it
-  async changedIn(id) { return (await this.git(["diff-tree", "--no-commit-id", "--root", "-r", "-z", "--name-only", id])).toString().split("\0").filter(Boolean).map((name) => this.fileOf(name)); }
+  // The files that these versions have changed, and what is different in one of them between two versions, as Git writes it
+  async changedIn(ids) { return [...new Set((await this.git(["diff-tree", "--stdin", "--no-commit-id", "--root", "-r", "-z", "--name-only"], { input: `${ids.join("\n")}\n` })).toString().split("\0").filter(Boolean))].map((name) => this.fileOf(name)); }
   difference(was, id, file) { return this.git(["diff-tree", "-p", was, id, "--", this.nameOf(file)]); }
   // The same for all of these files that are different, as agents tell of a change: `{ file: { type, content | unified_diff } }`. Of more than `most` letters
   // it has only the type
@@ -123,11 +126,13 @@ class Repository {
     }
     return told;
   }
-  // Which files are different in a version and on the disk. `files`: those of the netlist. Of others, those that are not as in the newest version: it
-  // can have had them then
+  // Which files are different in a version and on the disk. `files`: those of the netlist. It can have had others then: of these, those that are not as in the
+  // newest version, or are gone, and small ones that somebody has changed since, when nobody here looked after them any more
   async differences(id, files) {
     const [then, newest, now] = [await this.treeOf(id), await this.treeOf(await this.head()), await this.keep(files)];
-    return [...then].map(([name, text]) => [this.fileOf(name), text, name]).filter(([file, text, name]) => (files.includes(file) ? now.get(file) !== text : newest.get(name) !== text || !fs.existsSync(file))).map(([file]) => file);
+    const all = [...then].map(([name, text]) => ({ file: this.fileOf(name), text, isNewest: newest.get(name) === text })), others = all.filter(({ file, isNewest }) => isNewest && !files.includes(file)).map(({ file }) => file);
+    const stamps = await stampsOf(others), small = others.filter((file) => Number((stamps.get(file) || "").split(" ")[1]) <= SMALL), ids = small.length ? await this.idsOf(small).catch(() => []) : [], also = new Map(ids.map((own, k) => [small[k], own]));
+    return all.filter(({ file, text, isNewest }) => (files.includes(file) ? now.get(file) !== text : !isNewest || !stamps.get(file) || (also.has(file) && also.get(file) !== text))).map(({ file }) => file);
   }
   // The texts of a version are in files for as long as `act([[file, own], …])` is at work, for the engine. Those that are the same on the disk are left out,
   // unless all of them are

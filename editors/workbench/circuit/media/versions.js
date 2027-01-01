@@ -6,9 +6,9 @@
 const Versions = (() => {
 const LINES = 5; // of what was different, in an entry
 
-// `versions`: as the plugin tells them, the newest first. The answer is `[{ id: of the newest one in it, was: of the version before all of them, versions,
-// words: what is different, if it is known }]`
-function entriesOf(versions) {
+// `versions`: as the plugin tells them, the newest first, and `before`: the id of the one that is older than all of them. The answer is `[{ id: of the newest one
+// in it, was: of the version before all of them, versions, words: what is different, if it is known }]`
+function entriesOf(versions, before) {
   const all = [];
   for (const one of versions) {
     const last = all[all.length - 1], turn = one.by === "agent" ? one.turn : undefined;
@@ -17,7 +17,7 @@ function entriesOf(versions) {
   }
   return all.map(({ versions: own }, k) => {
     const each = own.flatMap(({ words = [] }) => words), isMany = own.length > 1;
-    return { id: own[0].id, was: all[k + 1] && all[k + 1].versions[0].id, versions: own, words: isMany && own[0].together ? own[0].together : each.length ? [...new Set(each)] : undefined };
+    return { id: own[0].id, was: all[k + 1] ? all[k + 1].versions[0].id : before, versions: own, words: isMany && own[0].together ? own[0].together : each.length ? [...new Set(each)] : undefined };
   });
 }
 // An entry in words: `{ title, why, about }`. `isPart`: it is one of several for a question, which stands above them
@@ -26,8 +26,8 @@ function wordsOf({ versions }, now, isPart) {
   return { title: question || title, why: [question && !isMany && !isPlain && title, !isMany && text].filter(Boolean).join("\n"), about: [Words.clock(time), !(isPlain && !question) && Changed.WHO[by], isMany && Words.some(versions.length, "change")].filter(Boolean).join(" · ") };
 }
 
-function Tab({ link, card }, tell) {
-  const open = new Set(); // the entries that are unfolded, by their `id`
+function Tab({ link, card, list }, tell) {
+  const open = new Set(); // the entries that are unfolded, by the `id` of the oldest version in them: the agent can add others to it
 
   // What was different, a line for each place: "ldo: M1 W 50 → 60 µm"
   function linesOf(words) {
@@ -45,16 +45,24 @@ function Tab({ link, card }, tell) {
     const more = h("button.plain.more-acts", { title: "What one can do with it", "aria-label": "What one can do with it", onclick: (e) => tell.menu(acts, e.currentTarget) }, icon("more"));
     return h(`div.version${isPart ? ".is-part" : ""}`, {}, row, more, (isShown || (isNow && !isPart)) && h("p.foot", {}, acts.flatMap(([words, act], k) => [k ? " · " : "", link([words], act)])));
   }
+  // (the agent can have made hundreds of them for one question: so they are there only when somebody looks at them)
   function foldOf(one, about) {
-    const { id, versions } = one, body = h("details", { open: open.has(id) }, h("summary", {}, `${Words.some(versions.length, "change")}, one by one`), versions.map((version) => entry({ id: version.id, versions: [version], words: version.words }, { ...about(version), isPart: true })));
-    body.ontoggle = () => (body.open ? open.add(id) : open.delete(id));
+    const { versions } = one, { id } = versions[versions.length - 1], rows = () => h("div", {}, list(`steps ${id}`, versions, (version) => entry({ id: version.id, versions: [version], words: version.words }, { ...about(version), isPart: true }), 40));
+    let hasRows = open.has(id);
+    const body = h("details", { open: hasRows }, h("summary", {}, `${Words.some(versions.length, "change")}, one by one`), hasRows && rows());
+    body.ontoggle = () => {
+      if (!body.open) return void open.delete(id);
+      open.add(id);
+      if (!hasRows) body.append(rows());
+      hasRows = true;
+    };
     return body;
   }
 
   // `history`: what the plugin tells. `shown`: the id of the version that is in front, or that the netlist is compared with
-  function content({ versions = [], isMore, isOff, fault, place, shortPlace } = {}, shown) {
+  function content({ versions = [], before, isMore, isOff, fault, place, shortPlace } = {}, shown) {
     if (isOff) return [h("p", {}, "The history of netlists is switched off."), h("p.hint", {}, "The setting “circuit.history” keeps it: each change is a version then, whoever makes it.")];
-    const entries = entriesOf(versions), days = new Map(), now = Date.now(), about = ({ id }) => ({ isNow: versions.length > 0 && id === versions[0].id, isShown: id === shown });
+    const entries = entriesOf(versions, before), days = new Map(), now = Date.now(), about = ({ id }) => ({ isNow: versions.length > 0 && id === versions[0].id, isShown: id === shown });
     for (const one of entries) { const day = Words.day(one.versions[0].time, now); days.set(day, [...(days.get(day) || []), one]); }
     return [fault && card({ level: "error", title: "The history is not kept", more: fault }), !versions.length && !fault && h("p.hint", {}, "There is no version of this netlist yet."),
       ...[...days].map(([day, all]) => h("section.day", {}, h("h3", {}, Words.start(day)), all.map((one) => [entry(one, { ...about(one), isShown: one.versions.length < 2 && one.id === shown }), one.versions.length > 1 && foldOf(one, about)]))),

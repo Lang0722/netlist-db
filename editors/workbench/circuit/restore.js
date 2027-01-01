@@ -5,7 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const { pick, withStatements } = require("./base");
 const { fail, inform, isYes, warn } = require("./boxes");
-const { isLocked, replace, withTexts } = require("./files");
+const { isLocked, replaceAll, withTexts } = require("./files");
 const Words = require("./media/words");
 
 const low = (text = "") => text.toLowerCase(), lastOf = (cell) => cell.split(">").pop(); // (a cell in another one is `outer>inner`, and the text has the last name)
@@ -34,7 +34,7 @@ function restoreOf({ now, view, history, readNow }) {
   // `texts`: `{ file: its text }`. The answer is the version that the netlist was before; undefined: it was not written
   async function write(texts, title) {
     try {
-      const { id } = await history.write(Object.keys(texts), { by: "back", title }, async () => { for (const [file, text] of Object.entries(texts)) await replace(file, text); });
+      const { id } = await history.write(Object.keys(texts), { by: "back", title }, () => replaceAll(texts));
       if (now.draft && now.draft.past) now.draft.isDone = true; // (the netlist is drawn again as soon as it is read)
       await readNow();
       return id;
@@ -45,23 +45,25 @@ function restoreOf({ now, view, history, readNow }) {
 
   // ------------------------------------------------------------------- all of it
 
-  // The files that are different in a version, and were part of the netlist then. (Others in the same folder are netlists of their own)
-  async function filesOf(id, of) {
-    const all = await of.repository.differences(id, of.files);
-    if (all.every((file) => file === of.deck)) return all;
+  // The files that are different in a version, and were part of the netlist then, or are one of `also`. (Others in the same folder are netlists of their own)
+  async function filesOf(id, of, also) {
+    const all = await of.repository.differences(id, of.files), isOwn = (file) => file === of.deck || also.includes(file);
+    if (all.every(isOwn)) return all;
     const engine = await history.engineOf(id, of).catch(() => undefined), had = engine ? await engine.ask("files") : of.files;
     if (engine) engine.dispose();
-    return all.filter((file) => file === of.deck || had.includes(file));
+    return all.filter((file) => isOwn(file) || had.includes(file));
   }
-  async function back(id) {
+  // `also`: files that get back what they had then, too: those that the way back has written that is taken back now. (Another program can have changed one of
+  // them while the netlist did not have it)
+  async function back(id, also = []) {
     if (!history.open || !(await saved(history.open.files, "Save and Go Back"))) return;
     const of = history.open, one = (await history.list()).find((version) => version.id === id);
     if (!one) return;
-    const name = path.basename(of.deck), when = one.name ? `in “${one.name}”` : `at ${Words.moment(one.time)}`.replace("at yesterday", "yesterday"), files = await filesOf(id, of);
+    const name = path.basename(of.deck), when = one.name ? `in “${one.name}”` : `at ${Words.moment(one.time)}`.replace("at yesterday", "yesterday"), files = await filesOf(id, of, also);
     if (!files.length) return void inform(`${name} is as it was ${when}.`);
     if (!(await mayWrite(files))) return;
     const was = await write(Object.fromEntries(await Promise.all(files.map(async (file) => [file, await of.repository.text(id, file)]))), titleOf(one));
-    if (was && (await inform(`${name} is again as it was ${when}. What came after that is still in the history.`, "Undo"))) back(was);
+    if (was && (await inform(`${name} is again as it was ${when}. What came after that is still in the history.`, "Undo"))) back(was, files);
   }
 
   // ------------------------------------------------------------------- one change

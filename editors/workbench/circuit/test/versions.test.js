@@ -32,7 +32,7 @@ it("each change is a version, and Git itself can read it", async (t) => {
   put("ldo.sp", "* an LDO\nm1 out in vdd vdd pch w=2u\n");
   const why = "More current\n\nThe load step\x07 took too long:\n  it was 3 us", { version, before, isNew } = await all.add([deck], (what) => {
     assert.deepEqual([what.added, what.isFirst, what.before.id], [[], false, first.version.id]);
-    return { by: "agent", name: "The agent", title: "More current", text: why.split("\n\n")[1], asked: "Make it\nfaster", turn: "t-7", time: Date.parse("2026-03-04T11:00:00Z") };
+    return { by: "agent", name: "The agent", title: "More\x1f\0 current\x7f", text: why.split("\n\n")[1], asked: "Make it\nfaster\x1f", turn: "t-7", time: Date.parse("2026-03-04T11:00:00Z") };
   });
   assert.deepEqual([isNew, before.id, version], [true, first.version.id, { id: version.id, time: Date.parse("2026-03-04T11:00:00Z"), by: "agent", title: "More current", text: "The load step took too long:\n  it was 3 us", asked: "Make it faster", turn: "t-7", words: undefined, name: undefined }]);
   await all.note(version.id, ["MPASS: W 1 µm → 2 µm", "and 3 more"], { cells: [{ cell: "ldo" }] });
@@ -62,6 +62,19 @@ it("the files of a netlist, wherever they are, and another netlist beside it", a
   const third = (await add(all, [files[0], files[1], put("parts", "3")])).version;
   assert.deepEqual([...(await all.treeOf(third.id)).keys()].sort(), ["other.sp", `other-folders${files[2]}`, "parts", "tb.sp"].sort());
   assert.deepEqual(await all.differences(first.id, [files[0], at("parts")]), [files[2], files[1]]); // (it can have had them then)
+});
+
+it("a file that the netlist does not have any more: another program can change it, and the version still has what it was", async (t) => {
+  const { put, of, git } = desk(t), deck = put("tb.sp", "1"), amp = put("amp.inc", "1"), large = put("large.inc", "1".repeat(3e6)), all = await of("tb.sp"), { id } = (await add(all, [deck, amp, large])).version;
+  put("tb.sp", "2");
+  await add(all, [deck]);
+  assert.deepEqual(await all.differences(id, [deck]), [deck]);
+  put("amp.inc", "3");
+  assert.deepEqual(await all.differences(id, [deck]), [amp, deck]);
+  await all.withTexts(id, [deck], async (texts) => assert.deepEqual(texts.map(([file, own]) => [file, fs.readFileSync(own, "utf8")]), [[amp, "1"], [deck, "1"]]));
+  assert.equal(git(all.place, "fsck", "--no-progress"), ""); // (what it is now is not kept by that)
+  // several versions have changed these files
+  assert.deepEqual([await all.changedIn([id]), await all.changedIn((await all.list([deck])).map((one) => one.id))], [[amp, large, deck], [deck, amp, large]]);
 });
 
 it("a text is kept as it is, whatever the person has set for Git", async (t) => {

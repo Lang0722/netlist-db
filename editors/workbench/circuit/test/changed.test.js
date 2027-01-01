@@ -157,6 +157,10 @@ test("the line above the drawing: who has changed the netlist, how much, where a
     [["Changed by another program at 14:32", ""], ["New netlist from Virtuoso, 14:32", ""], ["Changed by hand at 14:32", ""]]);
   const both = line({ since: since([step("program", "Changed by another program"), step("agent", "A zero")]) });
   assert.deepEqual([both.title, both.why], ["Changed by the agent and by another program since 14:10", "A zero"]);
+  // hundreds of them, in one answer or in many: only the newest ones are told one by one
+  const many = (more) => line({ since: since(Array.from({ length: 300 }, (_, k) => step("agent", `Step ${300 - k}`, more(k)))) }), one300 = many(() => ({ asked })), parts = one300.tip.split("\n\n");
+  assert.deepEqual([one300.why, parts.length, parts[1], parts[2], parts.at(-1)], ["“The LDO rings with 1 µF at the output”", 14, "288 changes before these", "At 14:32, by the agent: Step 289", "At 14:32, by the agent: Step 300"]);
+  assert.equal(many(() => ({})).why, "Step 1 · Step 2 · Step 3 · Step 4 · Step 5 · and 295 more");
 });
 
 test("the line above the drawing: at work, not compared, asked for, not readable, proposed, and an earlier version", () => {
@@ -236,14 +240,27 @@ test("what the agent has done for one question is one entry in the history", () 
   assert.deepEqual(entries.map(({ id, was, versions }) => [id, was, versions.length]), [["v6", "v5", 1], ["v5", "v3", 2], ["v3", "v2", 1], ["v2", "v1", 1], ["v1", undefined, 1]]);
   assert.deepEqual([entries[1].words, entries[2].words, entries[4].words], [["ldo: MPASS W 50 → 60 µm", "ldo: new CZ (1 pF)"], ["bias: RS R 4 → 8 kΩ"], undefined]); // (what all of them have changed together, if that is known)
   assert.deepEqual(Versions.entriesOf(VERSIONS.map(({ together, ...one }) => one))[1].words, ["ldo: MPASS W 50 → 60 µm", "ldo: new CZ (2 pF)"]);
+  assert.deepEqual(Versions.entriesOf(VERSIONS.slice(0, 3), "v3").map(({ id, was }) => [id, was]), [["v6", "v5"], ["v5", "v3"]]); // (there are older ones, which the page does not have)
   assert.deepEqual(entries.map((one) => Versions.wordsOf(one, NOW)), [{ title: "Changed by another program", why: "", about: "14:50" }, { title: "“Make it stable”", why: "", about: "14:32 · by the agent · 2 changes" }, { title: "“Save power”", why: "Less current", about: "14:20 · by the agent" }, { title: "Changed by hand", why: "", about: "14:15" }, { title: "First version here", why: "", about: "14:10" }]);
   assert.deepEqual(Versions.wordsOf({ versions: [VERSIONS[1]] }, NOW, true), { title: "A wider pass device", why: "The dropout was 180 mV.", about: "14:32 · by the agent" });
 });
 
 test("the history in the panel: a click shows a version, and each entry says what one can do with it", () => {
-  const told = [], tell = { history: (step, more) => told.push([step, more]), menu: (acts) => told.push(acts.map(([words]) => words)), copy: (text) => told.push(text) }, link = (words, onclick) => h("button.link", { onclick }, words), card = (one) => h("div.card", {}, one.title, one.more);
-  const tab = Versions.Tab({ link, card }, tell), nodes = tab.content({ versions: VERSIONS, isMore: true, place: "/home/me/history/ldo.git", shortPlace: "ldo.git" }, "v2"), rows = find(nodes, "button.change"), press = (node) => { node.props.onclick({}); return told.splice(0); };
-  assert.deepEqual(rows.map(({ props: { data } }) => data.id), ["v6", "v5", "v5", "v4", "v3", "v2", "v1"]); // (the entry of a question, and below it its versions)
+  const told = [], tell = { history: (step, more) => told.push([step, more]), menu: (acts) => told.push(acts.map(([words]) => words)), copy: (text) => told.push(text) }, link = (words, onclick) => h("button.link", { onclick }, words), card = (one) => h("div.card", {}, one.title, one.more), list = (key, rows, make, most) => rows.slice(0, most).map(make);
+  const tab = Versions.Tab({ link, card, list }, tell), content = (more) => tab.content({ versions: VERSIONS, isMore: true, place: "/home/me/history/ldo.git", shortPlace: "ldo.git", ...more }, "v2"), press = (node) => { node.props.onclick({}); return told.splice(0); }, idsOf = (nodes) => find(nodes, "button.change").map(({ props: { data } }) => data.id);
+  // the entry of a question has its versions below it when somebody unfolds it, and still has them after there is another one
+  const first = content(), [fold] = find(first, "details"), unfold = (isOpen) => { fold.open = isOpen; fold.ontoggle(); };
+  fold.append = (...more) => fold.inside.push(...more);
+  assert.deepEqual([idsOf(first), textOf(fold)], [["v6", "v5", "v3", "v2", "v1"], "2 changes, one by one"]);
+  unfold(true);
+  unfold(false);
+  assert.deepEqual([idsOf(first), idsOf(content())], [["v6", "v5", "v5", "v4", "v3", "v2", "v1"], ["v6", "v5", "v3", "v2", "v1"]]);
+  unfold(true);
+  assert.equal(idsOf(first).length, 7); // (they are not there twice)
+  const added = { ...VERSIONS[1], id: "v7" }, hundreds = [...Array.from({ length: 500 }, (_, k) => ({ ...added, id: `x${k}` })), ...VERSIONS.slice(1)];
+  assert.deepEqual([idsOf(content({ versions: [added, ...VERSIONS.slice(1)] })), idsOf(content({ versions: hundreds })).length], [["v7", "v7", "v5", "v4", "v3", "v2", "v1"], 1 + 40 + 3]);
+  const nodes = content(), rows = find(nodes, "button.change");
+  assert.deepEqual(idsOf(nodes), ["v6", "v5", "v5", "v4", "v3", "v2", "v1"]);
   assert.deepEqual([press(rows[1]), press(rows[2]), press(rows[4])], [[["show", { id: "v5", was: "v3" }]], [["show", { id: "v5" }]], [["show", { id: "v3" }]]]);
   assert.deepEqual(find(nodes, "button.change.is-shown").map(({ props: { data } }) => data.id), ["v2"]);
   assert.match(textOf(rows[1]), /^“Make it stable”14:32 · by the agent · 2 changesldo: MPASS W 50 → 60 µmldo: new CZ \(1 pF\)$/);

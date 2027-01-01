@@ -116,4 +116,19 @@ async function replace(file, data) {
   await writeFile(target, data).catch(async (e) => { await writeFile(target, had); throw e; });
 }
 
-module.exports = { ENDINGS, COMMAND, START, short, startOf, isCalledNetlist, isListing, isNetlist, whyNot, stampOf, stampsOf, watcher, withTexts, isLocked, replace };
+// All of these files get their new text, `{ file: data }`, or none of them
+async function replaceAll(texts) {
+  const all = Object.entries(texts), did = [], left = [];
+  try {
+    for (const [file, data] of all) {
+      const had = all.length > 1 ? await readFile(file).catch((e) => { if (e.code !== "ENOENT") throw e; }) : undefined; // (one alone stays as it was if it cannot be written)
+      await replace(file, data);
+      did.push([file, had]);
+    }
+  } catch (e) {
+    for (const [file, had] of did) await (had ? replace(file, had) : rm(file, { force: true })).catch(() => left.push(path.basename(file)));
+    throw left.length ? new Error(`${e.message}. And what ${left.join(", ")} had before could not be written again: it is in the history`) : e;
+  }
+}
+
+module.exports = { ENDINGS, COMMAND, START, short, startOf, isCalledNetlist, isListing, isNetlist, whyNot, stampOf, stampsOf, watcher, withTexts, isLocked, replace, replaceAll };

@@ -7,6 +7,7 @@ const PICTURES = { agent: "spark", hand: "hand", back: "undo", virtuoso: "away",
 const IS_PLAIN = /^(First version here|Changed by |New netlist from )/; // a title that has only who it was
 const SEVERAL = 3; // places that are told one by one
 const BRIEF = 40; // letters: a single parameter or command that is not longer is told itself
+const STEPS = 12, REASONS = 5; // that are told in a tip, and behind the title: the agent can have made hundreds of changes for one question
 
 const when = (time, now) => Words.moment(time, now).replace(/^(?=\d+:)/, "at "), flat = (text) => text.replace(/\s+/g, " ").trim();
 const versionOf = ({ name, time }, now) => (name ? `“${name}”` : `the version of ${Words.moment(time, now)}`);
@@ -15,10 +16,16 @@ const makersOf = (steps) => [...new Set([...steps].reverse().map(({ by }) => WHO
 
 // Why: what the person has asked the agent for, or else what has been said of each step. Of a single one it is both
 const reasonOf = ({ asked, title }) => (asked ? `“${flat(asked)}”` : IS_PLAIN.test(title) ? "" : title);
-const reasonsOf = (steps) => [...new Set([steps.length === 1 && !IS_PLAIN.test(steps[0].title) && steps[0].title, ...[...steps].reverse().map(reasonOf)].filter(Boolean))].join(" · ");
-// All of it, step by step
+function reasonsOf(steps) {
+  const all = [...new Set([steps.length === 1 && !IS_PLAIN.test(steps[0].title) && steps[0].title, ...[...steps].reverse().map(reasonOf)].filter(Boolean))];
+  return [...all.slice(0, REASONS), all.length > REASONS && `and ${Words.whole(all.length - REASONS)} more`].filter(Boolean).join(" · ");
+}
+// The newest of the steps, one after the other
 const stepWords = ({ time, by, title, text }, now) => [`${Words.start(when(time, now))}, ${IS_PLAIN.test(title) ? title : `${WHO[by]}: ${title}`}`, text].filter(Boolean).join("\n");
-const tipOf = (steps, now) => [...new Set(steps.map(({ asked }) => asked && `“${asked}”`).filter(Boolean)), ...[...steps].reverse().map((one) => stepWords(one, now))].join("\n\n");
+function tipOf(all, now) {
+  const steps = all.slice(0, STEPS), others = all.length - steps.length;
+  return [...new Set(steps.map(({ asked }) => asked && `“${asked}”`)), others > 0 && `${Words.some(others, "change")} before these`, ...[...steps].reverse().map((one) => stepWords(one, now))].filter(Boolean).join("\n\n");
+}
 
 // ------------------------------------------------------------------- how much, and where
 

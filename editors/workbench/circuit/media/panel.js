@@ -29,7 +29,7 @@ function Panel(tell) {
     return [h("div.rows", {}, rows.slice(0, n).map(make)), rows.length > n && h("button.more", { onclick: () => { shown.set(key, n * 5); render(); } }, `Show more of ${Words.whole(rows.length)}`)];
   }
   const row = (props, ...cells) => h("button.row", props, cells);
-  const changesOf = Changes({ section, list, link }, tell), versions = Versions.Tab({ link, card: (c) => card(c) }, tell), ahead = Ahead({ section, list, link }, { ...tell, render: () => render() });
+  const changesOf = Changes({ section, list, link }, tell), versions = Versions.Tab({ link, card: (c) => card(c), list }, tell), ahead = Ahead({ section, list, link }, { ...tell, render: () => render() });
 
   // ----------------------------------------------------------- properties
 

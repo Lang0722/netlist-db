@@ -14,6 +14,7 @@ const QUICK = 1500; // ms that a netlist takes to be read: a larger one is compa
 const LATE = 6000; // ms: the answer for the terminal does not wait longer for a comparison
 const PAUSE = 600000; // ms: what another program changes with no longer pause than that belongs together
 const LONG = 200000; // letters: nobody reads more of a difference in a terminal
+const MANY = 200; // versions that are looked through at first
 const IS_OWN = /^(hand|back|first)$/; // who it was: the person knows of it
 const NOTHING = { texts: {}, files: [] };
 const isNothing = (all) => [all.cells, all.new, all.gone, all.params, all.lines].every((one) => !one.length);
@@ -63,7 +64,7 @@ function comparisonOf({ now, view, drawing, proposals, history, openFirst, watch
     if (now.engine) now.engine.ask("compare"); // (it can forget it)
     [now.other, now.since, now.changes] = [];
     watch();
-    const all = unseen.has(now.deck) ? await history.list(200) : [], k = baseOf(all);
+    const [all, k] = unseen.has(now.deck) ? await find(baseOf) : [[], -1];
     if (k > 0) await renew(sinceOf(all, k));
     drawing.tellChanges();
   }
@@ -73,15 +74,24 @@ function comparisonOf({ now, view, drawing, proposals, history, openFirst, watch
   // `now.since`, for the page: the version that the netlist is compared with, and what has happened since then (`sinceOf` of history.js). `isAsked`: the
   // person wants to compare with it; `isWork`: the agent has not done yet; `isNotice`: nothing was compared; `fault`: why nobody can read the netlist now
 
+  // The versions, the newest first, and the place `of(all)` in them; -1: there is none. `of` answers with the number of all when that place is behind them: then
+  // more are listed. (An agent that works for hours can make hundreds of versions for one question)
+  async function find(of) {
+    for (let most = MANY + (now.since ? now.since.steps.length : 0); ; most *= 4) {
+      const all = await history.list(most), k = of(all);
+      if (k < all.length || all.length < most) return [all, k < all.length ? k : -1];
+    }
+  }
+  const placeIn = (all, is) => { const k = all.findIndex(is); return k < 0 ? all.length : k; };
   // The place in `all` of the version that the newest one is compared with: it is before all that belongs together. That is what the agent has done for one
   // question, `turn`, or what another program has changed in a row; and nothing is older than what the person has agreed with
   function baseOf(all, turn) {
     const from = all.findIndex(({ by }) => !IS_OWN.test(by)), one = turn ? { by: "agent", turn } : all[from];
-    if (!one) return -1;
+    if (!one) return all.length;
     let last = one.by === "agent" && one.turn ? all.findLastIndex(({ by, turn }) => by === "agent" && turn === one.turn) : from;
     if (last < 0) return -1;
     while (one.by === "program" && (all[last + 1] || {}).by === "program" && all[last].time - all[last + 1].time < PAUSE) last++;
-    return all.findIndex(({ id, isBroken }, k) => (k > last || id === agreed.get(now.deck)) && !isBroken);
+    return placeIn(all, ({ id, isBroken }, k) => (k > last || id === agreed.get(now.deck)) && !isBroken);
   }
 
   // The netlist was read, and `told` is what the history has of it now
@@ -93,7 +103,8 @@ function comparisonOf({ now, view, drawing, proposals, history, openFirst, watch
     let { since } = now;
     const own = ++turn;
     if (version && (isNew || isBack)) {
-      const all = await history.list(200), goesOn = since && (since.isAsked || since.isWork || IS_OWN.test(version.by)), k = goesOn ? all.findIndex(({ id }) => id === since.id) : isBack || !IS_OWN.test(version.by) ? baseOf(all) : -1;
+      const isOwn = IS_OWN.test(version.by), goesOn = since && (since.isAsked || since.isWork || isOwn);
+      const [all, k] = goesOn || isBack || !isOwn ? await find((all) => (goesOn ? placeIn(all, ({ id }) => id === since.id) : baseOf(all))) : [[], -1];
       if (k > 0) since = sinceOf(all, k, goesOn && { isAsked: since.isAsked });
     }
     return own === turn && since ? renew(since, { isLater: isFirst && !isBack }) : undefined;
@@ -138,8 +149,11 @@ function comparisonOf({ now, view, drawing, proposals, history, openFirst, watch
   // circuit, texts: what is different in its files, { file: { type, content | unified_diff } }, files: those that it knows this of }`. In place of `words`
   // it can have `fault`, why nobody can read the netlist now; or neither, when that takes longer
   async function over({ turn: id, hasShown }) {
-    const all = history.open ? await history.list(200) : [], k = baseOf(all, id), { engine, since } = now;
-    if (k <= 0) return NOTHING;
+    const [all, k] = history.open ? await find((all) => baseOf(all, id)) : [[], -1], { engine, since } = now;
+    if (k <= 0) {
+      if (since && since.isWork) { [now.since, now.changes] = []; drawing.tellChanges(); } // (somebody has deleted the history meanwhile)
+      return NOTHING;
+    }
     const base = all[k].id, { repository, files } = history.open, isOwn = hasShown || (!now.other && !(since && since.isAsked)); // (else the person looks at another comparison)
     if (hasShown) {
       now.other = undefined;

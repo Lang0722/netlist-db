@@ -19,7 +19,8 @@ const SMALL = 2 ** 21; // bytes: a larger file from elsewhere without a cell of 
 const QUICK = 1500; // ms that a netlist takes to be read: one that takes longer is compared only when somebody wants to see it
 const NEAR = 1500; // ms: a file that was written so short before or after a command of the agent was written by it
 const PATIENCE = 120000; // ms that the agent has for a file that it wants to write. (It can have been stopped)
-const MANY = 60; // versions in the list, until the person wants to see more
+const MANY = 60; // entries in the list, until the person wants to see more. All that the agent has done for one question is one of them
+const LOTS = 16; // versions for each of these entries: with more of them in all, the list ends at the next entry
 const BROKEN = "The netlist cannot be read";
 
 const user = (() => { try { return os.userInfo().username; } catch { return "somebody"; } })(); // (a number that the computer has no name for)
@@ -28,6 +29,7 @@ const NAMES = { agent: "The agent", hand: user, back: user, virtuoso: "Virtuoso"
 const nameOf = ({ name, time }) => (name ? `“${name}”` : `the version of ${Words.moment(time)}`);
 const sinceOf = (all, k, more) => ({ ...Object.fromEntries(["id", "time", "by", "title", "name"].map((key) => [key, all[k][key]])), steps: stepsOf(all.slice(0, k)), ...more });
 const stepsOf = (all) => all.map(({ id, time, by, title, text, asked, turn }) => ({ id, time, by, title, text, asked, turn }));
+const isOneAnswer = (one, next) => one.by === "agent" && next.by === "agent" && one.turn !== undefined && one.turn === next.turn;
 const isBroken = ({ words }) => Boolean(words && words[0].startsWith(BROKEN)), isIn = (folder, file) => !path.relative(folder, file).startsWith("..");
 
 // `elsewhere`: the agent has changed this netlist, which is not open
@@ -162,9 +164,19 @@ function historyOf({ context, now, tool, kept, view, elsewhere }) {
     const all = await open.repository.list(open.files, { most: many }).catch(({ message }) => { fault = message; return []; });
     return all.map((one) => ({ ...one, isBroken: isBroken(one) }));
   }
+  // Those of `most` entries. An entry has all of its versions, however many they are. `before`: the one that is older than all of them
+  async function listed() {
+    for (let many = 2 * most; ; many *= 4) {
+      const all = await list(many);
+      let count = 0;
+      const end = all.findIndex((one, k) => !(k && isOneAnswer(all[k - 1], one)) && (++count > most || k > LOTS * most));
+      if (end >= 0) return { versions: all.slice(0, end), isMore: true, before: all[end].id };
+      if (all.length < many) return { versions: all, isMore: false };
+    }
+  }
   async function send() {
-    const turn = ++sending, all = await list(most + 1), { place } = (all.length && open && open.repository) || {};
-    if (turn === sending) view.tell({ type: "history", file: now.deck, isOff: !isOn(), fault, versions: all.slice(0, most), isMore: all.length > most, ...(place && { place, shortPlace: short(place) }) }); // (or another one is on its way)
+    const turn = ++sending, all = await listed(), { place } = (all.versions.length && open && open.repository) || {};
+    if (turn === sending) view.tell({ type: "history", file: now.deck, isOff: !isOn(), fault, ...all, ...(place && { place, shortPlace: short(place) }) }); // (or another one is on its way)
   }
   // What has happened to one element of a cell: `[{ version, row }]`, the newest first. It can have had other names
   async function ofElement(cell, element) {
@@ -255,9 +267,9 @@ function historyOf({ context, now, tool, kept, view, elsewhere }) {
     // ---- who writes here
 
     // `act` writes these files of the netlist that is open. All of that is one version, from `who`: `{ by, title, text, turn, asked }`. The answer is
-    // the version that the netlist was before. (It is not written if that cannot be kept)
+    // the version that the netlist was before, with what these files had. (It is not written if that cannot be kept)
     async write(files, who, act) {
-      const one = { ...open, files: [...new Set([...open.files, ...files])] }, had = await record(open);
+      const one = { ...open, files: [...new Set([...open.files, ...files])] }, had = await record(one);
       if (!had) throw new Error(`the state that it has now cannot be kept: ${fault}`);
       for (const file of files) writing.set(file, { ...who, from: Date.now() });
       try {

@@ -1,11 +1,11 @@
-// Files that another program writes anew, and a new text for a file (../files.js, `watcher` and `replace`):
+// Files that another program writes anew, and a new text for a file, or for several (../files.js, `watcher`, `replace` and `replaceAll`):
 //   node --test
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { isLocked, replace, watcher } = require("../files");
+const { isLocked, replace, replaceAll, watcher } = require("../files");
 
 const REST = 250, pause = (time) => new Promise((done) => setTimeout(done, time));
 
@@ -90,4 +90,15 @@ test("a file gets a new text in one step, and stays what it was", async (t) => {
   assert.deepEqual([fs.readdirSync(at("parts")), fs.readdirSync(folder).length], [["new"], 5]);
   fs.chmodSync(at("own.sp"), 0o440);
   assert.deepEqual([await isLocked(at("own.sp")), await isLocked(at("two.sp")), await isLocked(at("none.sp"))], [true, false, false]);
+});
+
+test("several files get their new texts, or none of them", async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "circuit-files-")), at = (name) => path.join(folder, name), textOf = (name) => fs.readFileSync(at(name), "utf8"), texts = { [at("tb.sp")]: "* now\n", [at("parts/amp.inc")]: "* new\n" };
+  t.after(() => fs.rmSync(folder, { recursive: true }));
+  fs.writeFileSync(at("tb.sp"), "* was\n");
+  fs.mkdirSync(at("bias.inc/old"), { recursive: true });
+  await assert.rejects(replaceAll({ ...texts, [at("bias.inc")]: "* no\n" }), { code: "EISDIR" }); // (a folder has the name of the last one)
+  assert.deepEqual([textOf("tb.sp"), fs.readdirSync(at("parts")), fs.readdirSync(folder).sort()], ["* was\n", [], ["bias.inc", "parts", "tb.sp"]]);
+  await replaceAll(texts);
+  assert.deepEqual([textOf("tb.sp"), textOf("parts/amp.inc")], ["* now\n", "* new\n"]);
 });
