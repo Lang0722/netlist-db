@@ -257,6 +257,17 @@ void add_start(SignalQuestion& q, Net net, std::vector<string>& caveats) {
 // Opens the instance that the net is in: what is asked about it is inside.
 void open_home(SignalQuestion& q, Net net) { q.drivers().ties().open(q.flat().home(net)); }
 
+// What is not in the answer of a trace that was too large
+string cut_note(const SignalTraceInfo& answer) {
+    if (answer.direction != "path") {
+        return "the trace is not whole: it stopped after " + std::to_string(answer.all_steps) +
+               " steps. Ask with a smaller `depth`";
+    }
+    return answer.is_found ? "the search did not look at all ways: there can be a shorter one"
+                           : "the search stopped before its end: too much is on the nets between "
+                             "the two. Ask for a part of the way";
+}
+
 bool trace_path(SignalQuestion& q, Net net, Net to, signal::SignalOptions options,
                 const Page& page, SignalTraceInfo& answer, QueryError& error) {
     signal::SignalTrace found;
@@ -322,12 +333,7 @@ bool trace_signal(Signals& signals, string_view scope_path, string_view name,
     }
     append(notes, answer.caveats);
     answer.caveats = std::move(notes);
-    if (answer.truncated) {
-        answer.caveats.push_back("the trace is not whole: it stopped after " +
-                                 std::to_string(options.most_steps) +
-                                 (asked.to.empty() ? " steps. Ask with a smaller `depth`"
-                                                   : " nets. Ask for a part of the way"));
-    }
+    if (answer.truncated) answer.caveats.push_back(cut_note(answer));
     append(answer.caveats, signals.caveats());
     return true;
 }

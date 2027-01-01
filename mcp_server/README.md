@@ -50,13 +50,16 @@ claude mcp add netlist-db -- /path/to/netlist-db/.venv/bin/python -m netlist_mcp
 | `subckt_info(handle, name, limit, cursor)` | One definition, a page of its elements, and its `.connect` statements |
 | `subckt_text(handle, name, limit, cursor)` | The original text of one definition, `.subckt` to `.ends`, as a page of lines |
 | `instances_of(handle, name, limit, cursor)` | The `X` lines that call a definition, or a subckt that the deck does not define |
-| `devices(handle, path, kind, limit, cursor)` | The devices of the expanded circuit, with their nodes, model and values |
+| `devices(handle, path, kind, limit, cursor, nets)` | The devices of the expanded circuit, with their nodes, model and values; with `nets` only those on these nets (`["clk"]`, `["g=clk"]`), through all levels |
 | `element_info(handle, path)` | One element by its instance path |
 | `resolve_param(handle, scope_path, name)` | A parameter value in a scope, with its chain |
 | `resolve_element(handle, path)` | The numeric parameters of one element |
 | `resolve_model(handle, path, names, limit, cursor)` | The `.model` card of one element (a MOSFET's bin) and the card's parameters, evaluated where the card is defined |
 | `net_info(handle, scope_path, net, view, limit, cursor)` | The pins on a net, and its DSPF parasitics |
 | `trace_net(handle, scope_path, net, direction, depth, limit, cursor)` | Where a net goes through ports |
+| `trace_signal(handle, scope_path, net, direction, to, depth, registers, limit, cursor)` | What drives a net (`back`), what follows it (`forward`), or the way to the net `to`: step by step through transistors, gates and registers |
+| `net_summary(handle, scope_path, net, limit, cursor)` | What is on a net of any size: its pins by device, by cell and by block |
+| `level_info(handle, path, limit, cursor)` | What is in an instance: its ports with what they do, and its lines, each bus or array as one row |
 | `more(handle, cursor, limit)` | The next items of a list that an answer shows in part |
 
 Rules for all tools:
@@ -87,10 +90,20 @@ Rules for all tools:
   netlist is a DSPF, a path of the hierarchy it was extracted from
   (`xtop.xb0.xi0.mn1`, or the scope `xtop.xb0`) answers for the flattened
   device or net (`mxb0/xi0/mn1`, `XB0/mid` of `xtop`), with a caveat.
+- To read a netlist that you do not know, start with `level_info` of `""` and
+  go down with the names of its instances. `trace_signal`, `net_summary` and
+  `devices` with `nets` answer by what is connected, so a search of the text
+  for a net name is not needed: the name changes at each port.
+- In the answers of these tools a row with `for` stands for `count` steps or
+  lines: `x{i}` with `i=0..31`. `docs/QUERIES.md`, "Rows that stand for many",
+  has the notation.
 - A list comes in pages. Give `next_cursor` back as `cursor`. `limit` is at
   most 500.
-- A list inside an answer shows its first 500 items (50 for `caveats` and
-  for the model names of a device type). The answer then has `more`: one
+- A list inside an answer shows its first 500 items (50 for `caveats`, for
+  the model names of a device type, and for the lists of names and kinds of
+  the three tools about signals). A block of `level_info` with more than 12
+  pins of one direction shows 6 of them, and the instance itself 50 of its
+  ports when it has more than 100. The answer then has `more`: one
   entry for each list that it shows in part, with `list` (where the list
   is in the answer, as a JSON pointer such as `/params/0/chain`), `shown`,
   `total` and `cursor`. The tool `more` gives the next items for that
