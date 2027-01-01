@@ -264,6 +264,9 @@ TEST(QueryTraceSignal, SourcesCapacitorsAndAPowerSwitch) {
     const Net net = load_lines(folder, "others",
                                "mn z in 0 0 nch\nmp z in vddsw vddsw pch\n"
                                "mh vddsw slp vdd vdd pch w=10u l=0.1u\n"
+                               "xd sl2 sb inv\nxe sb sd inv\n"
+                               "mi vddio sb vdd vdd pch w=10u l=0.1u\n"
+                               "mj vddio sd vdd vdd pch w=10u l=0.1u\n"
                                "e1 ea 0 z 0 2\n"
                                "g1 0 ga z 0 1m\nrg ga 0 1k\n"
                                "e2 ey 0 vol='v(z)*v(in)'\n"
@@ -282,6 +285,8 @@ TEST(QueryTraceSignal, SourcesCapacitorsAndAPowerSwitch) {
     EXPECT_EQ(steps(supply), (Texts{"1 vddsw < pass transistor(mh.s=vdd, mh.g=slp)"}));
     EXPECT_EQ(ends(supply), (Texts{"source 2: vdd, vslp"}));
     EXPECT_EQ(ends(ahead(net, "", "slp")), (Texts{"supply 1: vddsw"}));
+    // one end, although two transistors make it
+    EXPECT_EQ(ends(ahead(net, "", "sl2")), (Texts{"supply 1: vddio"}));
 }
 
 // ------------------------------------------------------------------- the ends
@@ -337,7 +342,7 @@ TEST(QueryTraceSignal, TheWiresOfAnExtraction) {
                                "cn n 0 1f\ncc n y 0.2f\n"
                                ".ends\n"
                                "x1 in out two\nvin in 0 1\n");
-    const string wires = "in `two` 8 resistors below 1 kOhm and 2 capacitors are read as wires of "
+    const string wires = "8 resistors below 1 kOhm and 2 capacitors in `two` are read as wires of "
                          "an extraction: the nodes that the resistors join are one net, and no "
                          "signal goes through the capacitors";
     const SignalTraceInfo trace = back(net, "", "out");

@@ -128,6 +128,7 @@ CellTables::CellTables(const Circuit& circuit, const std::vector<std::vector<Nod
 bool CellTables::is_wire(CellId id, std::uint32_t line) const {
     const CellTable& table = tables_[id];
     if (line >= table.devices || table.kinds[line].does != Does::Join) return false;
+    if (wires_[id].is_net) return true; // (also between two ports, which the cells above join)
     const std::vector<NodeId>& nodes = device_at(circuit_.cells[id], line).nodes;
     return net_of(id, nodes[0]) == net_of(id, nodes[1]);
 }

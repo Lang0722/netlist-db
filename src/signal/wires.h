@@ -5,9 +5,12 @@
 //     them with a value of their own, each one of less than 1 kOhm.
 // The capacitors of that cell which name no model are those of the wires. So they are where there
 // are no such resistors, but at least 8 capacitors, most with a value of their own of more than
-// three digits: an engineer draws round values, or equal ones. A node does not become a supply by a
-// wire when a gate is on it, or a transistor of the other type (the load of an amplifier). Two
-// ports never become one: what joins them is a wire of the cells above.
+// three digits: an engineer draws round values, or equal ones. Some extractions have a cell for
+// each net, with nothing else in it. There, and in the cells that call it, one such resistor or
+// capacitor is enough.
+// A node does not become a supply by a wire when a gate is on it, or a transistor of the other type
+// (the load of an amplifier). Two ports never become one: what joins them is a wire of the cells
+// above.
 #pragma once
 
 #include <cstddef>
@@ -38,6 +41,7 @@ struct Wires {
     std::size_t resistors = 0;        // that are wires
     std::size_t capacitors = 0;       // of wires: then all those that name no model
     bool has_pieces = false; // of an extraction: its nodes are pieces of nets, and not nets
+    bool is_net = false;     // the cell has nothing but the wires of a net
 };
 
 // Of the cell `id`. `kinds`: of its lines, in the order of CellPins. `known`: the wires of the

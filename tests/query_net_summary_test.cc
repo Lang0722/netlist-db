@@ -177,6 +177,17 @@ TEST(QueryNetSummary, ManyLinesAreOneRow) {
     EXPECT_EQ(text_of(summary.parts.items[2]), "rsrc resistor 2 1");
 }
 
+TEST(QueryNetSummary, TheBusOfABlockOnOneNet) {
+    TempFolder folder;
+    const Net net = load_lines(folder, "bus",
+                               ".subckt blk a[0] a[1] a[2] a[3] en y\n"
+                               "x0 a[0] n0 inv\nx1 a[1] n1 inv\nx2 a[2] n2 inv\nx3 a[3] n3 inv\n"
+                               "xn n0 en y nd2\n.ends\n"
+                               "xb n n n n n q blk\nxc n n n n e1 r blk\nxd n n n n e2 s blk\n");
+    EXPECT_EQ(parts(summary_of(net, "", "n")),
+              (Texts{"xb blk a[{0..3}], en 10", "xc blk a[{0..3}] 8", "xd blk a[{0..3}] 8"}));
+}
+
 TEST(QueryNetSummary, PagesAndErrors) {
     const Net chip = load_chip();
     const Texts all = parts(summary_of(chip, "", "vdd"));

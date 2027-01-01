@@ -8,9 +8,9 @@
 #include <string_view>
 #include <vector>
 
-#include "dspf/files.h"
 #include "elab/circuit_names.h"
 #include "query/answers.h"
+#include "query/net_names.h"
 #include "query/session.h"
 #include "signal/blocks.h"
 #include "signal/drivers.h"
@@ -30,8 +30,7 @@ class Signals {
     signal::PortRoles& port_roles() { return port_roles_; }
     CircuitNames& names() { return names_; }
 
-    // The name that an included DSPF gives the net of a node of the cell; empty without one
-    std::string_view dspf_net(CellId id, NodeId node) const;
+    const NetNames& net_names() const { return net_names_; }
 
     // Of a line of a cell, by its number (CellPins). In lower case
     std::string line_name(CellId id, std::uint32_t line) const;
@@ -47,18 +46,12 @@ class Signals {
     const std::vector<std::string>& caveats() const { return caveats_; }
 
   private:
-    using Files = std::vector<const dspf::IncludedDspf*>; // by CellId; null: none
-
-    static Files files_of(const Session& session);
-    // By CellId and node: the one that stands for its net in the DSPF of the cell
-    static std::vector<std::vector<NodeId>> joined_nodes(const Circuit& circuit,
-                                                         const Files& files);
     void find_caveats();
     void add_named_kinds();
     void add_wires();
 
     const Session& session_;
-    const Files files_;
+    NetNames net_names_;
     CircuitNames names_;
     signal::Blocks blocks_;
     signal::PortRoles port_roles_;
@@ -117,6 +110,7 @@ class SignalQuestion {
   private:
     bool find_in(std::string_view scope_path, signal::Place scope, std::string_view name,
                  signal::Net& net, std::vector<std::string>& notes, QueryError& error);
+    void find_in_pieces(std::string_view path, signal::Place& at, NodeId& node);
     bool find_written(std::string_view scope_path, std::string_view name, signal::Place& at,
                       NodeId& node, std::vector<std::string>& notes, QueryError& error);
     signal::Place place_at(signal::Place from, const Way& way);

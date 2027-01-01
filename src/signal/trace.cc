@@ -180,7 +180,7 @@ class Walk {
             const Decision& decision = drivers_.decide(net);
             if (done_.size() > net && done_[net]) continue;
             if (flat_.supply(net) != 0) {
-                end(SignalEnd::Kind::Supply, net);
+                if (made_supplies_.insert(net).second) end(SignalEnd::Kind::Supply, net);
                 continue;
             }
             use_supplies(net);
@@ -235,6 +235,7 @@ class Walk {
     std::unordered_set<Net> registers_; // forward: the outputs of those where it stopped
     std::unordered_set<PinAt, PinHash> end_pins_;
     std::unordered_set<Net> known_supplies_;
+    std::unordered_set<Net> made_supplies_; // forward: those that are an end
 };
 
 } // namespace

@@ -1,0 +1,151 @@
+// Tests of the nets that an extraction has cut to pieces: their names (src/query/net_names.h), and
+// the subckt of Calibre for the wires of each net (src/signal/wires.h).
+#include <gtest/gtest.h>
+
+#include <string>
+
+#include "signal_kit.h"
+
+using namespace signal_kit;
+using std::string;
+
+namespace {
+
+// Two inverters. The wires of each net are in a subckt, those between two nets beside the
+// transistors.
+const char* const kTwo =
+    ".subckt PM_two%A 1 4 7\n"
+    "r1 1 2 12.345\n"
+    "r2 2 4 20.123\n"
+    "r3 2 7 21.456\n"
+    "c1 2 0 0.12345f\n"
+    ".ends\n"
+    ".subckt PM_two%n1 3 4 5 6 9\n"
+    "r1 3 1 1.2345\n"
+    "r2 1 4 2.3456\n"
+    "r3 1 5 20.345\n"
+    "r4 5 6 7.8912\n"
+    "c1 1 9 0.23456f\n"
+    ".ends\n"
+    ".subckt PM_two%Y 1 2 5\n"
+    "r1 1 2 3.4567\n"
+    "r2 2 5 4.5678\n"
+    "c1 5 0 0.34567f\n"
+    ".ends\n"
+    ".subckt two A Y VSS\n"
+    "mM0 N_n1_M0_d N_A_M0_g VSS VSS nch w=1u l=0.1u\n"
+    "mM1 N_n1_M1_d N_A_M1_g vdd vdd pch w=2u l=0.1u\n"
+    "mM2 N_Y_M2_d N_n1_M2_g VSS VSS nch w=1u l=0.1u\n"
+    "mM3 N_Y_M3_d N_n1_M3_g vdd vdd pch w=2u l=0.1u\n"
+    "x_PM_two%A A N_A_M0_g N_A_M1_g PM_two%A\n"
+    "x_PM_two%n1 N_n1_M0_d N_n1_M1_d N_n1_M2_g N_n1_M3_g VSS PM_two%n1\n"
+    "x_PM_two%Y N_Y_M2_d N_Y_M3_d Y PM_two%Y\n"
+    "cc_1 N_A_M0_g N_Y_M2_d 0.045678f\n"
+    "cc_2 N_n1_M2_g N_Y_M3_d 0.056789f\n"
+    ".ends\n";
+
+LevelInfo level_of(const Net& net, const string& path) {
+    return net.level_info(path, all_page()).get();
+}
+
+} // namespace
+
+TEST(QueryNetNames, TheSubcktsOfTheWires) {
+    TempFolder folder;
+    const Net net = load_lines(folder, "two", string(kTwo) + "x1 a out 0 two\n");
+    const LevelInfo level = level_of(net, "x1");
+    EXPECT_EQ(text_of(level.ports), "in a=a; out y=out; supply vss=0");
+    EXPECT_EQ(level.nets, 1u);
+    EXPECT_EQ(level.wire_resistors, 9u);
+    EXPECT_EQ(level.wire_capacitors, 5u);
+    EXPECT_EQ(level.all_lines, 4u);
+    EXPECT_EQ(texts_of(level.lines.items), (Texts{"mm0 mosfet nch: pins d=n1, g=a, s=vss, b=vss",
+                                                  "mm1 mosfet pch: pins d=n1, g=a, s=vdd, b=vdd",
+                                                  "mm2 mosfet nch: pins d=y, g=n1, s=vss, b=vss",
+                                                  "mm3 mosfet pch: pins d=y, g=n1, s=vdd, b=vdd"}));
+    EXPECT_EQ(level.caveats,
+              (Texts{"9 resistors below 1 kOhm and 5 capacitors in `two` are read as wires of an "
+                     "extraction: the nodes that the resistors join are one net, and no signal "
+                     "goes through the capacitors",
+                     "a net that the extraction cut has the name that is in those of its pieces: "
+                     "`n1` of `n_n1_m0_d` (`net_summary` lists the pieces of a net)"}));
+}
+
+TEST(QueryNetNames, ANetByItsNameOrByThatOfAPiece) {
+    TempFolder folder;
+    const Net net = load_lines(folder, "two", string(kTwo) + "x1 a out 0 two\n");
+    for (const auto& [scope, name] : {std::pair{"x1", "n1"}, {"", "x1.N1"}, {"x1", "N_n1_M2_g"}}) {
+        const SignalTraceInfo trace = back(net, scope, name);
+        EXPECT_EQ(trace.net, "x1.n1") << name;
+        EXPECT_EQ(steps(trace), (Texts{"1 x1.n1 < x1 transistors(mm0.g=a) inverts"})) << name;
+    }
+    const NetSummary summary = net.net_summary("x1", "n1", all_page()).get();
+    EXPECT_EQ(summary.net, "x1.n1");
+    EXPECT_EQ(summary.names, (Texts{"x1.n_n1_m0_d", "x1.n_n1_m1_d", "x1.n_n1_m2_g",
+                                    "x1.n_n1_m3_g"}));
+    EXPECT_EQ(summary.pins, 6u);
+    EXPECT_EQ(summary.wires, 4u);
+    // (the pins of its subckt are pieces of the net, so they are left out)
+    EXPECT_EQ(texts_of(summary.parts.items),
+              (Texts{"x1.cc_2 capacitor 1 1", "x1.mm0 mosfet nch d 1", "x1.mm1 mosfet pch d 1",
+                     "x1.mm2 mosfet nch g 1", "x1.mm3 mosfet pch g 1",
+                     "x1.x_pm_two%n1 PM_two%n1 1"}));
+    Texts gates;
+    const auto found = net.devices("", "mosfet", all_page(), {"g=x1.n1"}).get();
+    for (const DeviceRow& device : found.devices.items) gates.push_back(device.path);
+    EXPECT_EQ(gates, (Texts{"x1.mm2", "x1.mm3"}));
+}
+
+// One capacitor is enough there to be that of a wire. The testbench keeps its own.
+TEST(QueryNetNames, TheCapacitorsOfTheTestbench) {
+    TempFolder folder;
+    const Net net = load_lines(folder, "two",
+                               string(kTwo) + "x1 a out 0 two\nvin in 0 1\ncac in a 1.2345p\n"
+                                              "rb a bias 123k\nvb bias 0 0.5\n");
+    EXPECT_EQ(steps(back(net, "", "out")),
+              (Texts{"1 out < x1 two.y(a=a)", "2 a < resistor(rb.2=bias)",
+                     "2 a < capacitor(cac.1=in)"}));
+}
+
+TEST(QueryNetNames, ACellOfARealLibrary) {
+    const Net net = load_top(repo("tests/decks/asap7_extracted.sp"), "INVx1_ASAP7_75t_R");
+    const LevelInfo level = level_of(net, "");
+    EXPECT_EQ(text_of(level.ports), "in a=a; out y=y; supply vss=vss, vdd=vdd");
+    EXPECT_EQ(texts_of(level.lines.items),
+              (Texts{"m0 mosfet nmos_rvt: pins d=y, g=a, s=vss, b=vss",
+                     "m1 mosfet pmos_rvt: pins d=y, g=a, s=vdd, b=vdd"}));
+    EXPECT_EQ(steps(back(net, "", "y")), (Texts{"1 y < transistors(m0.g=a) inverts"}));
+    EXPECT_EQ(steps(ahead(net, "", "a")), (Texts{"1 y < transistors(m0.g=a) inverts"}));
+}
+
+// The name of a net is between `N_` and the line with the pin. Where that would name two nets, the
+// answers keep the names of the pieces.
+TEST(QueryNetNames, TheNamesInThePieces) {
+    TempFolder folder;
+    const Net net = load_lines(folder, "pieces",
+                               ".subckt top IN OUT\n"
+                               "mM1 N_M1_A_M1_d N_IN_M1_g 0 0 nch w=1u l=0.1u\n"
+                               "mM2 N_M1_A_M2_d N_IN_M2_g vdd vdd pch w=2u l=0.1u\n"
+                               "XI0 N_M1_A_XI0_A N_Z_XI0_Y inv\n"
+                               "XI1 N_Z_XI1_A N_NET5_XI1_Y inv\n"
+                               "XI2 N_NET5_XI2_A OUT inv\n"
+                               "mM3 N_K_M3_d N_Z_M3_g 0 0 nch w=1u l=0.1u\n"
+                               "mM4 N_K_M4_d N_Z_M4_g vdd vdd pch w=2u l=0.1u\n"
+                               "mM5 z OUT N_K_M3_d 0 nch w=1u l=0.1u\n"
+                               "r1 IN N_IN_M1_g 10.1\nr2 IN N_IN_M2_g 11.2\n"
+                               "r3 N_M1_A_M1_d 1 12.3\nr4 1 N_M1_A_M2_d 13.4\n"
+                               "r5 1 N_M1_A_XI0_A 14.5\nr6 N_Z_XI0_Y 2 15.6\n"
+                               "r7 2 N_Z_M3_g 16.7\nr8 2 N_Z_M4_g 17.8\nr9 2 N_Z_XI1_A 18.9\n"
+                               "r10 N_NET5_XI1_Y N_NET5_XI2_A 19.1\n"
+                               ".ends\nx1 in out top\n");
+    EXPECT_EQ(texts_of(level_of(net, "x1").lines.items),
+              (Texts{"xi0 inv: in a=m1_a; out y=n_z_m3_g", "xi1 inv: in a=n_z_m3_g; out y=net5",
+                     "xi2 inv: in a=net5; out y=out", "mm1 mosfet nch: pins d=m1_a, g=in, s=0, b=0",
+                     "mm2 mosfet pch: pins d=m1_a, g=in, s=vdd, b=vdd",
+                     "mm3 mosfet nch: pins d=n_k_m3_d, g=n_z_m3_g, s=0, b=0",
+                     "mm4 mosfet pch: pins d=n_k_m4_d, g=n_z_m3_g, s=vdd, b=vdd",
+                     "mm5 mosfet nch: pins d=z, g=out, s=n_k_m3_d, b=0"}));
+    EXPECT_EQ(back(net, "", "x1.m1_a").net, "x1.m1_a");
+    EXPECT_EQ(back(net, "x1", "net5").net, "x1.net5");
+    EXPECT_EQ(back(net, "x1", "z").net, "x1.z");
+}

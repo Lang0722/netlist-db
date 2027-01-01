@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <unordered_map>
 #include <utility>
 
 #include "query/element.h"
@@ -56,57 +55,10 @@ string word_of(const signal::DeviceKind& kind) {
 // ------------------------------------------------------------- of the circuit
 
 Signals::Signals(const Session& session)
-    : session_(session), files_(files_of(session)), names_(session.circuit()),
-      blocks_(session.circuit(), joined_nodes(session.circuit(), files_)), port_roles_(blocks_) {
+    : session_(session), net_names_(session), names_(session.circuit()),
+      blocks_(session.circuit(), net_names_.joined_nodes()), port_roles_(blocks_) {
+    net_names_.read_pieces(blocks_.tables(), names_);
     find_caveats();
-}
-
-Signals::Files Signals::files_of(const Session& session) {
-    Files files;
-    const Circuit& circuit = session.circuit();
-    session.with_dspf([&](dspf::DspfFiles& all) {
-        if (all.included().empty()) return;
-        for (const Cell& cell : circuit.cells) {
-            const auto own = all.included_in(cell.def);
-            files.push_back(own.empty() ? nullptr : own.front());
-        }
-    });
-    return files;
-}
-
-std::vector<std::vector<NodeId>> Signals::joined_nodes(const Circuit& circuit,
-                                                       const Files& files) {
-    std::vector<std::vector<NodeId>> joined(files.empty() ? 0 : circuit.cells.size());
-    const size_t shared = circuit.shared_nodes.size();
-    for (size_t id = 0; id < joined.size(); ++id) {
-        if (files[id] == nullptr) continue;
-        const Cell& cell = circuit.cells[id];
-        const auto nodes = static_cast<NodeId>(shared + cell.ports + cell.nodes.size());
-        std::vector<NodeId>& net_of = joined[id];
-        // By block: the node with its name, else its first one
-        std::unordered_map<std::uint32_t, NodeId> stands;
-        std::vector<std::uint32_t> block_of(nodes, kNoId);
-        for (auto node = static_cast<NodeId>(shared); node < nodes; ++node) {
-            const string_view name = node_name(circuit, cell, node);
-            std::uint32_t block = 0;
-            if (!files[id]->first_block_of(name, block)) continue;
-            block_of[node] = block;
-            const auto [known, is_new] = stands.try_emplace(block, node);
-            if (!is_new && same_name(name, files[id]->block(block).net.name)) known->second = node;
-        }
-        for (NodeId node = 0; node < nodes; ++node) {
-            net_of.push_back(block_of[node] == kNoId ? node : stands[block_of[node]]);
-        }
-    }
-    return joined;
-}
-
-string_view Signals::dspf_net(CellId id, NodeId node) const {
-    std::uint32_t block = 0;
-    if (files_.empty() || files_[id] == nullptr || node < circuit().shared_nodes.size()) return {};
-    const Cell& cell = circuit().cells[id];
-    if (!files_[id]->first_block_of(node_name(circuit(), cell, node), block)) return {};
-    return files_[id]->block(block).net.name;
 }
 
 // --------------------------------------------------------- the lines of a cell
@@ -210,30 +162,41 @@ void Signals::add_named_kinds() {
 // The resistors and the capacitors that an extraction wrote
 void Signals::add_wires() {
     size_t resistors = 0, capacitors = 0;
-    std::vector<string> cells;
+    std::vector<string> cells; // (those that call the cell of a net, and not this one)
     for (size_t id = 0; id < circuit().cells.size(); ++id) {
         const signal::Wires& wires = tables().wires(static_cast<CellId>(id));
-        if (wires.resistors + wires.capacitors == 0) continue;
         resistors += wires.resistors;
         capacitors += wires.capacitors;
-        cells.push_back(ticked(def_name(circuit().cells[id].def)));
+        const std::vector<Call>& calls = circuit().cells[id].calls;
+        const bool has_wires =
+            wires.resistors + wires.capacitors > 0 ||
+            std::any_of(calls.begin(), calls.end(),
+                        [&](const Call& call) { return tables().wires(call.cell).is_net; });
+        if (has_wires && !wires.is_net) cells.push_back(ticked(def_name(circuit().cells[id].def)));
     }
-    if (cells.empty()) return;
-    const string of_resistors = counted(resistors, "resistor", "resistors") + " below 1 kOhm";
-    const string of_capacitors = counted(capacitors, "capacitor", "capacitors");
-    string text = "in " + capped_list(cells, kMostNames) + " ";
+    if (resistors + capacitors == 0) return;
+    const string in_cells = cells.empty() ? "" : "in " + capped_list(cells, kMostNames) + " ";
+    const string of_resistors = counted(resistors, "resistor", "resistors") + " below 1 kOhm ";
+    const string of_capacitors = counted(capacitors, "capacitor", "capacitors") + " ";
+    string text;
     if (capacitors == 0) {
-        text += of_resistors + " are read as wires of an extraction: the nodes that they join are "
-                               "one net";
+        text = of_resistors + in_cells +
+               "are read as wires of an extraction: the nodes that they join are one net";
     } else if (resistors == 0) {
-        text += of_capacitors + " are read as those of wires, from an extraction: no signal goes "
-                                "through them";
+        text = of_capacitors + in_cells +
+               "are read as those of wires, from an extraction: no signal goes through them";
     } else {
-        text += of_resistors + " and " + of_capacitors +
-                " are read as wires of an extraction: the nodes that the resistors join are one "
-                "net, and no signal goes through the capacitors";
+        text = of_resistors + "and " + of_capacitors + in_cells +
+               "are read as wires of an extraction: the nodes that the resistors join are one net, "
+               "and no signal goes through the capacitors";
     }
     caveats_.push_back(std::move(text));
+    const NetNames::Piece& piece = net_names_.first_piece();
+    if (piece.net.empty()) return;
+    caveats_.push_back("a net that the extraction cut has the name that is in those of its "
+                       "pieces: " +
+                       ticked(name_key(piece.net)) + " of " + ticked(name_key(piece.node)) +
+                       " (`net_summary` lists the pieces of a net)");
 }
 
 // ------------------------------------------------------------ of one question
@@ -283,14 +246,29 @@ bool SignalQuestion::find_in(string_view scope_path, Place scope, string_view na
     // (First in the instance itself: a port can have the name of the ground or of a `.global` net.)
     NodeId node = names.node_in(id, is_ground_name(asked) ? "0" : asked);
     if (node == kNoId && names.find_node(id, asked, way, node)) at = place_at(scope, way);
+    if (node == kNoId) find_in_pieces(asked, at, node);
     if (node == kNoId && !find_written(scope_path, asked, at, node, notes, error)) return false;
     net = flat_.net(at, node);
     const NodeId stands = signals_.tables().net_of(flat_.cell_id(at), node);
-    if (stands != node && signals_.dspf_net(flat_.cell_id(at), node).empty()) {
+    if (stands != node && signals_.net_names().of(flat_.cell_id(at), node).empty()) {
         notes.push_back(ticked(asked) + " is one net with " + ticked(name_of(net)) +
                         ": a wire joins them (a source of 0 V, or a resistor of an extraction)");
     }
     return true;
+}
+
+// A net that has its name from its pieces (query/net_names.h), here or in an instance below
+void SignalQuestion::find_in_pieces(string_view path, Place& at, NodeId& node) {
+    for (size_t rest = path.size() + 1; rest > 0 && node == kNoId;) {
+        const size_t dot = rest < 2 ? string_view::npos : path.rfind('.', rest - 2);
+        rest = dot == string_view::npos ? 0 : dot + 1;
+        Way way;
+        const string_view above = path.substr(0, rest == 0 ? 0 : dot);
+        if (!signals_.names().find_instance(flat_.cell_id(at), above, way)) continue;
+        const Place below = place_at(at, way);
+        node = signals_.net_names().find(flat_.cell_id(below), path.substr(rest));
+        if (node != kNoId) at = below;
+    }
 }
 
 // A net that only the DSPF files name, or none: then `error` has the names that are close
@@ -359,8 +337,8 @@ string SignalQuestion::path_of(Place at) const { return name_key(flat_.path(at))
 
 string SignalQuestion::name_of(Net net) const {
     const Place home = flat_.home(net);
-    const string_view block = signals_.dspf_net(flat_.cell_id(home), flat_.node(net));
-    return block.empty() ? name_key(flat_.name(net)) : with_path(path_of(home), block);
+    const string_view own = signals_.net_names().of(flat_.cell_id(home), flat_.node(net));
+    return own.empty() ? name_key(flat_.name(net)) : with_path(path_of(home), own);
 }
 
 string SignalQuestion::local_name(Place at, NodeId node) {
@@ -375,8 +353,8 @@ string SignalQuestion::local_name(Place at, NodeId node) {
     // it has them as they are written.
     const CellId id = flat_.cell_id(at);
     if (signals_.tables().wires(id).has_pieces) node = signals_.tables().net_of(id, node);
-    const string_view block = signals_.dspf_net(flat_.cell_id(at), node);
-    return name_key(block.empty() ? node_name(circuit, cell, node) : block);
+    const string_view own = signals_.net_names().of(id, node);
+    return name_key(own.empty() ? node_name(circuit, cell, node) : own);
 }
 
 string SignalQuestion::outer_name(Place at, NodeId node) {

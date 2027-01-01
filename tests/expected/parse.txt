@@ -1015,6 +1015,117 @@ file "tests/decks/parhier_local.sp"
   elem X 36:771:"X8" nodes=(36:774:"a" 36:776:"b") subckt=36:778:"same" params=[]
   elem X 37:783:"X9" nodes=(37:786:"a" 37:788:"b") subckt=37:790:"same" params=[37:795:"k"=#3eb0c6f7a0b5ed8d]
 <exit code 0>
+=== tests/decks/signals.sp
+file "tests/decks/signals.sp"
+  title-line skipped=true line=1:0+98 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=122 start=2956 lines=0
+  global 3:140:"vdd"
+  model 4:151:"nch" type=NMOS params=[4:160:"level"=#3ff0000000000000 4:168:"vto"=#3fd999999999999a]
+  model 5:183:"pch" type=PMOS params=[5:192:"level"=#3ff0000000000000 5:200:"vto"=#bfd999999999999a]
+  subckt 7:218:"inv" ports=(7:222:"a" 7:224:"y") params=[] text=7:210+80
+    elem M 8:226:"mn" nodes=(8:229:"y" 8:231:"a" 8:233:"0" 8:235:"0") extra=() model=8:237:"nch" pos=<> params=[8:241:"w"=#3eb0c6f7a0b5ed8d 8:246:"l"=#3e7ad7f29abcaf48]
+    elem M 9:253:"mp" nodes=(9:256:"y" 9:258:"a" 9:260:"vdd" 9:264:"vdd") extra=() model=9:268:"pch" pos=<> params=[9:272:"w"=#3ec0c6f7a0b5ed8d 9:277:"l"=#3e7ad7f29abcaf48]
+  ends
+  subckt 12:299:"nd2" ports=(12:303:"a" 12:305:"b" 12:307:"y") params=[] text=12:291+146
+    elem M 13:309:"mn1" nodes=(13:313:"y" 13:315:"a" 13:317:"n1" 13:320:"0") extra=() model=13:322:"nch" pos=<> params=[13:326:"w"=#3ec0c6f7a0b5ed8d 13:331:"l"=#3e7ad7f29abcaf48]
+    elem M 14:338:"mn2" nodes=(14:342:"n1" 14:345:"b" 14:347:"0" 14:349:"0") extra=() model=14:351:"nch" pos=<> params=[14:355:"w"=#3ec0c6f7a0b5ed8d 14:360:"l"=#3e7ad7f29abcaf48]
+    elem M 15:367:"mp1" nodes=(15:371:"y" 15:373:"a" 15:375:"vdd" 15:379:"vdd") extra=() model=15:383:"pch" pos=<> params=[15:387:"w"=#3ec0c6f7a0b5ed8d 15:392:"l"=#3e7ad7f29abcaf48]
+    elem M 16:399:"mp2" nodes=(16:403:"y" 16:405:"b" 16:407:"vdd" 16:411:"vdd") extra=() model=16:415:"pch" pos=<> params=[16:419:"w"=#3ec0c6f7a0b5ed8d 16:424:"l"=#3e7ad7f29abcaf48]
+  ends
+  subckt 20:498:"tg" ports=(20:501:"a" 20:503:"y" 20:505:"c" 20:507:"cn") params=[] text=20:490+83
+    elem M 21:510:"mn" nodes=(21:513:"y" 21:515:"c" 21:517:"a" 21:519:"0") extra=() model=21:521:"nch" pos=<> params=[21:525:"w"=#3eb0c6f7a0b5ed8d 21:530:"l"=#3e7ad7f29abcaf48]
+    elem M 22:537:"mp" nodes=(22:540:"y" 22:542:"cn" 22:545:"a" 22:547:"vdd") extra=() model=22:551:"pch" pos=<> params=[22:555:"w"=#3ec0c6f7a0b5ed8d 22:560:"l"=#3e7ad7f29abcaf48]
+  ends
+  subckt 26:644:"ff" ports=(26:647:"d" 26:649:"ck" 26:652:"q") params=[] text=26:636+175
+    elem X 27:654:"xc1" nodes=(27:658:"ck" 27:661:"cn") subckt=27:664:"inv" params=[]
+    elem X 28:668:"xc2" nodes=(28:672:"cn" 28:675:"cp") subckt=28:678:"inv" params=[]
+    elem X 29:682:"xt1" nodes=(29:686:"d" 29:688:"m" 29:690:"cn" 29:693:"cp") subckt=29:696:"tg" params=[]
+    elem X 30:699:"xm1" nodes=(30:703:"m" 30:705:"mb") subckt=30:708:"inv" params=[]
+    elem X 31:712:"xm2" nodes=(31:716:"mb" 31:719:"mf") subckt=31:722:"inv" params=[]
+    elem X 32:726:"xt2" nodes=(32:730:"mf" 32:733:"m" 32:735:"cp" 32:738:"cn") subckt=32:741:"tg" params=[]
+    elem X 33:744:"xt3" nodes=(33:748:"mb" 33:751:"s" 33:753:"cp" 33:756:"cn") subckt=33:759:"tg" params=[]
+    elem X 34:762:"xs1" nodes=(34:766:"s" 34:768:"q") subckt=34:770:"inv" params=[]
+    elem X 35:774:"xs2" nodes=(35:778:"q" 35:780:"sf") subckt=35:783:"inv" params=[]
+    elem X 36:787:"xt4" nodes=(36:791:"sf" 36:794:"s" 36:796:"cn" 36:799:"cp") subckt=36:802:"tg" params=[]
+  ends
+  subckt 39:820:"lane" ports=(39:825:"d[0]" 39:830:"d[1]" 39:835:"d[2]" 39:840:"d[3]" 39:845:"q[0]" 39:850:"q[1]" 39:855:"q[2]" 39:860:"q[3]" 39:865:"ck" 39:868:"en") params=[] text=39:812+264
+    elem X 40:871:"xb1" nodes=(40:875:"ck" 40:878:"ckb") subckt=40:882:"inv" params=[]
+    elem X 41:886:"xb2" nodes=(41:890:"ckb" 41:894:"cki") subckt=41:898:"inv" params=[]
+    elem X 42:902:"xn0" nodes=(42:906:"d[0]" 42:911:"en" 42:914:"n[0]") subckt=42:919:"nd2" params=[]
+    elem X 43:923:"xf0" nodes=(43:927:"n[0]" 43:932:"cki" 43:936:"q[0]") subckt=43:941:"ff" params=[]
+    elem X 44:944:"xn1" nodes=(44:948:"d[1]" 44:953:"en" 44:956:"n[1]") subckt=44:961:"nd2" params=[]
+    elem X 45:965:"xf1" nodes=(45:969:"n[1]" 45:974:"cki" 45:978:"q[1]") subckt=45:983:"ff" params=[]
+    elem X 46:986:"xn2" nodes=(46:990:"d[2]" 46:995:"en" 46:998:"n[2]") subckt=46:1003:"nd2" params=[]
+    elem X 47:1007:"xf2" nodes=(47:1011:"n[2]" 47:1016:"cki" 47:1020:"q[2]") subckt=47:1025:"ff" params=[]
+    elem X 48:1028:"xn3" nodes=(48:1032:"d[3]" 48:1037:"en" 48:1040:"n[3]") subckt=48:1045:"nd2" params=[]
+    elem X 49:1049:"xf3" nodes=(49:1053:"n[3]" 49:1058:"cki" 49:1062:"q[3]") subckt=49:1067:"ff" params=[]
+  ends
+  subckt 53:1120:"bit" ports=(53:1124:"bl" 53:1127:"blb" 53:1131:"wl") params=[] text=53:1112+209
+    elem M 54:1134:"mn1" nodes=(54:1138:"t" 54:1140:"c" 54:1142:"0" 54:1144:"0") extra=() model=54:1146:"nch" pos=<> params=[54:1150:"w"=#3ec0c6f7a0b5ed8d 54:1155:"l"=#3e7ad7f29abcaf48]
+    elem M 55:1162:"mp1" nodes=(55:1166:"t" 55:1168:"c" 55:1170:"vdd" 55:1174:"vdd") extra=() model=55:1178:"pch" pos=<> params=[55:1182:"w"=#3eb0c6f7a0b5ed8d 55:1187:"l"=#3e7ad7f29abcaf48]
+    elem M 56:1194:"mn2" nodes=(56:1198:"c" 56:1200:"t" 56:1202:"0" 56:1204:"0") extra=() model=56:1206:"nch" pos=<> params=[56:1210:"w"=#3ec0c6f7a0b5ed8d 56:1215:"l"=#3e7ad7f29abcaf48]
+    elem M 57:1222:"mp2" nodes=(57:1226:"c" 57:1228:"t" 57:1230:"vdd" 57:1234:"vdd") extra=() model=57:1238:"pch" pos=<> params=[57:1242:"w"=#3eb0c6f7a0b5ed8d 57:1247:"l"=#3e7ad7f29abcaf48]
+    elem M 58:1254:"ma1" nodes=(58:1258:"bl" 58:1261:"wl" 58:1264:"t" 58:1266:"0") extra=() model=58:1268:"nch" pos=<> params=[58:1272:"w"=#3eb0c6f7a0b5ed8d 58:1277:"l"=#3e7ad7f29abcaf48]
+    elem M 59:1284:"ma2" nodes=(59:1288:"blb" 59:1292:"wl" 59:1295:"c" 59:1297:"0") extra=() model=59:1299:"nch" pos=<> params=[59:1303:"w"=#3eb0c6f7a0b5ed8d 59:1308:"l"=#3e7ad7f29abcaf48]
+  ends
+  subckt 62:1330:"ram" ports=(62:1334:"wl[0]" 62:1340:"wl[1]" 62:1346:"wl[2]" 62:1352:"wl[3]" 62:1358:"q[0]" 62:1363:"q[1]" 62:1368:"q[2]" 62:1373:"q[3]" 62:1378:"pc") params=[] text=62:1322+909
+    elem X 63:1381:"xc0_0" nodes=(63:1387:"bl[0]" 63:1393:"blb[0]" 63:1400:"wl[0]") subckt=63:1406:"bit" params=[]
+    elem X 64:1410:"xc0_1" nodes=(64:1416:"bl[1]" 64:1422:"blb[1]" 64:1429:"wl[0]") subckt=64:1435:"bit" params=[]
+    elem X 65:1439:"xc0_2" nodes=(65:1445:"bl[2]" 65:1451:"blb[2]" 65:1458:"wl[0]") subckt=65:1464:"bit" params=[]
+    elem X 66:1468:"xc0_3" nodes=(66:1474:"bl[3]" 66:1480:"blb[3]" 66:1487:"wl[0]") subckt=66:1493:"bit" params=[]
+    elem X 67:1497:"xc1_0" nodes=(67:1503:"bl[0]" 67:1509:"blb[0]" 67:1516:"wl[1]") subckt=67:1522:"bit" params=[]
+    elem X 68:1526:"xc1_1" nodes=(68:1532:"bl[1]" 68:1538:"blb[1]" 68:1545:"wl[1]") subckt=68:1551:"bit" params=[]
+    elem X 69:1555:"xc1_2" nodes=(69:1561:"bl[2]" 69:1567:"blb[2]" 69:1574:"wl[1]") subckt=69:1580:"bit" params=[]
+    elem X 70:1584:"xc1_3" nodes=(70:1590:"bl[3]" 70:1596:"blb[3]" 70:1603:"wl[1]") subckt=70:1609:"bit" params=[]
+    elem X 71:1613:"xc2_0" nodes=(71:1619:"bl[0]" 71:1625:"blb[0]" 71:1632:"wl[2]") subckt=71:1638:"bit" params=[]
+    elem X 72:1642:"xc2_1" nodes=(72:1648:"bl[1]" 72:1654:"blb[1]" 72:1661:"wl[2]") subckt=72:1667:"bit" params=[]
+    elem X 73:1671:"xc2_2" nodes=(73:1677:"bl[2]" 73:1683:"blb[2]" 73:1690:"wl[2]") subckt=73:1696:"bit" params=[]
+    elem X 74:1700:"xc2_3" nodes=(74:1706:"bl[3]" 74:1712:"blb[3]" 74:1719:"wl[2]") subckt=74:1725:"bit" params=[]
+    elem X 75:1729:"xc3_0" nodes=(75:1735:"bl[0]" 75:1741:"blb[0]" 75:1748:"wl[3]") subckt=75:1754:"bit" params=[]
+    elem X 76:1758:"xc3_1" nodes=(76:1764:"bl[1]" 76:1770:"blb[1]" 76:1777:"wl[3]") subckt=76:1783:"bit" params=[]
+    elem X 77:1787:"xc3_2" nodes=(77:1793:"bl[2]" 77:1799:"blb[2]" 77:1806:"wl[3]") subckt=77:1812:"bit" params=[]
+    elem X 78:1816:"xc3_3" nodes=(78:1822:"bl[3]" 78:1828:"blb[3]" 78:1835:"wl[3]") subckt=78:1841:"bit" params=[]
+    elem M 79:1845:"mp0" nodes=(79:1849:"bl[0]" 79:1855:"pc" 79:1858:"vdd" 79:1862:"vdd") extra=() model=79:1866:"pch" pos=<> params=[79:1870:"w"=#3ed0c6f7a0b5ed8d 79:1875:"l"=#3e7ad7f29abcaf48]
+    elem M 80:1882:"mq0" nodes=(80:1886:"blb[0]" 80:1893:"pc" 80:1896:"vdd" 80:1900:"vdd") extra=() model=80:1904:"pch" pos=<> params=[80:1908:"w"=#3ed0c6f7a0b5ed8d 80:1913:"l"=#3e7ad7f29abcaf48]
+    elem X 81:1920:"xs0" nodes=(81:1924:"blb[0]" 81:1931:"q[0]") subckt=81:1936:"inv" params=[]
+    elem M 82:1940:"mp1" nodes=(82:1944:"bl[1]" 82:1950:"pc" 82:1953:"vdd" 82:1957:"vdd") extra=() model=82:1961:"pch" pos=<> params=[82:1965:"w"=#3ed0c6f7a0b5ed8d 82:1970:"l"=#3e7ad7f29abcaf48]
+    elem M 83:1977:"mq1" nodes=(83:1981:"blb[1]" 83:1988:"pc" 83:1991:"vdd" 83:1995:"vdd") extra=() model=83:1999:"pch" pos=<> params=[83:2003:"w"=#3ed0c6f7a0b5ed8d 83:2008:"l"=#3e7ad7f29abcaf48]
+    elem X 84:2015:"xs1" nodes=(84:2019:"blb[1]" 84:2026:"q[1]") subckt=84:2031:"inv" params=[]
+    elem M 85:2035:"mp2" nodes=(85:2039:"bl[2]" 85:2045:"pc" 85:2048:"vdd" 85:2052:"vdd") extra=() model=85:2056:"pch" pos=<> params=[85:2060:"w"=#3ed0c6f7a0b5ed8d 85:2065:"l"=#3e7ad7f29abcaf48]
+    elem M 86:2072:"mq2" nodes=(86:2076:"blb[2]" 86:2083:"pc" 86:2086:"vdd" 86:2090:"vdd") extra=() model=86:2094:"pch" pos=<> params=[86:2098:"w"=#3ed0c6f7a0b5ed8d 86:2103:"l"=#3e7ad7f29abcaf48]
+    elem X 87:2110:"xs2" nodes=(87:2114:"blb[2]" 87:2121:"q[2]") subckt=87:2126:"inv" params=[]
+    elem M 88:2130:"mp3" nodes=(88:2134:"bl[3]" 88:2140:"pc" 88:2143:"vdd" 88:2147:"vdd") extra=() model=88:2151:"pch" pos=<> params=[88:2155:"w"=#3ed0c6f7a0b5ed8d 88:2160:"l"=#3e7ad7f29abcaf48]
+    elem M 89:2167:"mq3" nodes=(89:2171:"blb[3]" 89:2178:"pc" 89:2181:"vdd" 89:2185:"vdd") extra=() model=89:2189:"pch" pos=<> params=[89:2193:"w"=#3ed0c6f7a0b5ed8d 89:2198:"l"=#3e7ad7f29abcaf48]
+    elem X 90:2205:"xs3" nodes=(90:2209:"blb[3]" 90:2216:"q[3]") subckt=90:2221:"inv" params=[]
+  ends
+  subckt 94:2288:"ldo" ports=(94:2292:"ref" 94:2296:"out" 94:2300:"bias") params=[] text=94:2280+254
+    elem M 95:2305:"mt" nodes=(95:2308:"tail" 95:2313:"bias" 95:2318:"0" 95:2320:"0") extra=() model=95:2322:"nch" pos=<> params=[95:2326:"w"=#3ec0c6f7a0b5ed8d 95:2331:"l"=#3eb0c6f7a0b5ed8d]
+    elem M 96:2336:"m1" nodes=(96:2339:"g" 96:2341:"ref" 96:2345:"tail" 96:2350:"0") extra=() model=96:2352:"nch" pos=<> params=[96:2356:"w"=#3ee4f8b588e368f1 96:2362:"l"=#3ea0c6f7a0b5ed8d]
+    elem M 97:2369:"m2" nodes=(97:2372:"x" 97:2374:"fb" 97:2377:"tail" 97:2382:"0") extra=() model=97:2384:"nch" pos=<> params=[97:2388:"w"=#3ee4f8b588e368f1 97:2394:"l"=#3ea0c6f7a0b5ed8d]
+    elem M 98:2401:"m3" nodes=(98:2404:"g" 98:2406:"x" 98:2408:"vdd" 98:2412:"vdd") extra=() model=98:2416:"pch" pos=<> params=[98:2420:"w"=#3ed4f8b588e368f1 98:2425:"l"=#3ea0c6f7a0b5ed8d]
+    elem M 99:2432:"m4" nodes=(99:2435:"x" 99:2437:"x" 99:2439:"vdd" 99:2443:"vdd") extra=() model=99:2447:"pch" pos=<> params=[99:2451:"w"=#3ed4f8b588e368f1 99:2456:"l"=#3ea0c6f7a0b5ed8d]
+    elem M 100:2463:"mpass" nodes=(100:2469:"out" 100:2473:"g" 100:2475:"vdd" 100:2479:"vdd") extra=() model=100:2483:"pch" pos=<> params=[100:2487:"w"=#3f50624dd2f1a9fc 100:2495:"l"=#3e7ad7f29abcaf48]
+    elem R 101:2502:"r1" nodes=(101:2505:"out" 101:2509:"fb") words=<#40d3880000000000> key=- params=[]
+    elem R 102:2516:"r2" nodes=(102:2519:"fb" 102:2522:"0") words=<#40d3880000000000> key=- params=[]
+  ends
+  elem X 105:2535:"xl0" nodes=(105:2539:"in[0]" 105:2545:"in[1]" 105:2551:"in[2]" 105:2557:"in[3]" 105:2563:"w[0]" 105:2568:"w[1]" 105:2573:"w[2]" 105:2578:"w[3]" 105:2583:"ck" 105:2586:"en") subckt=105:2589:"lane" params=[]
+  elem X 106:2594:"xl1" nodes=(106:2598:"w[0]" 106:2603:"w[1]" 106:2608:"w[2]" 106:2613:"w[3]" 106:2618:"wl[0]" 106:2624:"wl[1]" 106:2630:"wl[2]" 106:2636:"wl[3]" 106:2642:"ck" 106:2645:"en") subckt=106:2648:"lane" params=[]
+  elem X 107:2653:"xram" nodes=(107:2658:"wl[0]" 107:2664:"wl[1]" 107:2670:"wl[2]" 107:2676:"wl[3]" 107:2682:"out[0]" 107:2689:"out[1]" 107:2696:"out[2]" 107:2703:"out[3]" 107:2710:"pc") subckt=107:2713:"ram" params=[]
+  elem X 108:2717:"xldo" nodes=(108:2722:"vref" 108:2727:"vreg" 108:2732:"vb") subckt=108:2735:"ldo" params=[]
+  elem R 109:2739:"rload" nodes=(109:2745:"vreg" 109:2750:"0") words=<#408f400000000000> key=- params=[]
+  elem C 110:2755:"cload" nodes=(110:2761:"vreg" 110:2766:"0") words=<#3eb0c6f7a0b5ed8d> key=- params=[]
+  elem V 111:2771:"vdd" nodes=(111:2775:"vdd" 111:2779:"0") dc=111:2781:"1.8":#3ffccccccccccccd ac=- phase=- func=- params=[]
+  elem V 112:2785:"vref" nodes=(112:2790:"vref" 112:2795:"0") dc=112:2797:"0.6":#3fe3333333333333 ac=- phase=- func=- params=[]
+  elem V 113:2801:"vb" nodes=(113:2804:"vb" 113:2807:"0") dc=113:2809:"0.7":#3fe6666666666666 ac=- phase=- func=- params=[]
+  elem V 114:2813:"ven" nodes=(114:2817:"en" 114:2820:"0") dc=114:2822:"1.8":#3ffccccccccccccd ac=- phase=- func=- params=[]
+  elem V 115:2826:"vpc" nodes=(115:2830:"pc" 115:2833:"0") dc=115:2835:"0":#0000000000000000 ac=- phase=- func=- params=[]
+  elem V 116:2837:"vck" nodes=(116:2841:"ck" 116:2844:"0") dc=- ac=- phase=- func=116:2846:"pulse"{116:2852:"0 1.8 1n 50p 50p 5n 10n"} params=[]
+  elem V 117:2877:"vin0" nodes=(117:2882:"in[0]" 117:2888:"0") dc=117:2890:"0":#0000000000000000 ac=- phase=- func=- params=[]
+  elem V 118:2892:"vin1" nodes=(118:2897:"in[1]" 118:2903:"0") dc=118:2905:"1.8":#3ffccccccccccccd ac=- phase=- func=- params=[]
+  elem V 119:2909:"vin2" nodes=(119:2914:"in[2]" 119:2920:"0") dc=119:2922:"0":#0000000000000000 ac=- phase=- func=- params=[]
+  elem V 120:2924:"vin3" nodes=(120:2929:"in[3]" 120:2935:"0") dc=120:2937:"1.8":#3ffccccccccccccd ac=- phase=- func=- params=[]
+  analysis 121:2942:"tran" raw=121:2947:"10p 100n" values=<#3da5fd7fe1796495 #3e7ad7f29abcaf48> sweeps=<>
+<exit code 0>
 === tests/decks/top.sp
 file "tests/decks/top.sp"
   title-line skipped=true line=1:0+4 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"

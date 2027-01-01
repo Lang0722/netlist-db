@@ -169,7 +169,7 @@ TEST(SignalAnalog, TheCapacitorsOfWires) {
     const SignalTraceInfo trace = back(net, "xc", "b");
     EXPECT_EQ(steps(trace), (Texts{"1 xc.b < xc.xt tg.y(a=xc.a, c=s, cn=sn)",
                                                   "2 xc.a < xc.x1 inv.y(a=in) inverts"}));
-    EXPECT_EQ(trace.caveats, (Texts{"in `ch` 10 capacitors are read as those of wires, from an "
+    EXPECT_EQ(trace.caveats, (Texts{"10 capacitors in `ch` are read as those of wires, from an "
                                     "extraction: no signal goes through them"}));
     const LevelInfo level = net.level_info("xc", all_page()).get();
     EXPECT_EQ(level.wire_capacitors, 10u);

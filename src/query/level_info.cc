@@ -126,7 +126,11 @@ class Lines {
         : q_(question), signals_(question.signals()), at_(at), id_(q_.flat().cell_id(at)),
           cell_(q_.flat().cell(at)), table_(q_.flat().table(at)) {
         for (std::uint32_t line = 0; line < table_.kinds.size(); ++line) {
-            if (is_parasitic(line)) {
+            if (is_net(line)) {
+                const signal::Wires& wires = signals_.tables().wires(call_at(line).cell);
+                resistors_ += wires.resistors;
+                capacitors_ += wires.capacitors;
+            } else if (is_parasitic(line)) {
                 ++(signals_.tables().is_wire(id_, line) ? resistors_ : capacitors_);
             } else {
                 lines_.push_back(line);
@@ -177,7 +181,11 @@ class Lines {
         return is_call(line) ? call_at(line).nodes : device_at(cell_, line).nodes;
     }
 
-    // What an extraction wrote of the wires
+    // What an extraction wrote of the wires: the instance of a cell that has those of a net, or a
+    // device
+    bool is_net(std::uint32_t line) const {
+        return is_call(line) && signals_.tables().wires(call_at(line).cell).is_net;
+    }
     bool is_parasitic(std::uint32_t line) const {
         const signal::CellTables& tables = signals_.tables();
         return tables.is_stray(id_, line) ||

@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <map>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -86,10 +87,15 @@ class Parts {
         std::uint32_t line = 0;
         std::uint32_t what = 0; // its pins on the net, in `whats_`
         bool is_cell = false;
+        bool is_net = false; // it has nothing but the wires of a net (signal::Wires)
     };
-    // What lines that are alike have on the net: their pins, by their kinds in NetTally, and how
-    // many pins of devices these are
-    using What = std::pair<std::vector<std::uint32_t>, Count>;
+    // What lines that are alike have on the net: one pin more than the lines of `before`, by its
+    // kind in NetTally, and how many pins of devices all of these are
+    struct What {
+        std::uint32_t before = 0; // in `whats_`
+        std::uint32_t kind = 0;
+        Count pins = 0;
+    };
     struct LinePin {
         std::uint32_t line = 0;
         std::uint32_t pin = 0;
@@ -97,7 +103,6 @@ class Parts {
 
     std::vector<Line> lines_of(const Level& level) {
         const CellId id = q_.flat().cell_id(level.at);
-        const signal::CellTable& table = signals_.tables()[id];
         std::vector<LinePin> pins;
         for (const NodeId node : level.nodes) {
             signals_.tables().for_each_pin(id, node, [&](std::uint32_t line, std::uint32_t pin) {
@@ -109,11 +114,23 @@ class Parts {
         std::vector<Line> lines;
         for (const LinePin& pin : pins) {
             if (lines.empty() || lines.back().line != pin.line) {
-                lines.push_back(Line{pin.line, 0, table.kinds[pin.line].does == Does::Cell});
+                lines.push_back(line_at(id, pin.line));
             }
             lines.back().what = with_pin(lines.back().what, id, pin);
         }
         return lines;
+    }
+
+    Line line_at(CellId id, std::uint32_t number) const {
+        const signal::CellTable& table = signals_.tables()[id];
+        Line line;
+        line.line = number;
+        if (table.kinds[number].does == Does::Cell) {
+            const CellId below = signals_.circuit().cells[id].calls[number - table.devices].cell;
+            line.is_net = signals_.tables().wires(below).is_net;
+            line.is_cell = !line.is_net;
+        }
+        return line;
     }
 
     // What a line with `what` has with one pin more
@@ -135,13 +152,12 @@ class Parts {
         return number_of(what, kind, tally_.of(below, pin.pin).pins);
     }
 
-    std::uint32_t number_of(std::uint32_t what, std::uint32_t kind, Count pins) {
-        What made = whats_[what];
-        made.first.push_back(kind);
-        made.second = add_counts(made.second, pins);
-        const auto [known, is_new] =
-            numbers_.try_emplace(made, static_cast<std::uint32_t>(whats_.size()));
-        if (is_new) whats_.push_back(std::move(made));
+    std::uint32_t number_of(std::uint32_t before, std::uint32_t kind, Count pins) {
+        const What made{before, kind, add_counts(whats_[before].pins, pins)};
+        const auto [known, is_new] = numbers_.try_emplace(
+            std::make_tuple(made.before, made.kind, made.pins),
+            static_cast<std::uint32_t>(whats_.size()));
+        if (is_new) whats_.push_back(made);
         return known->second;
     }
 
@@ -150,7 +166,7 @@ class Parts {
         std::vector<PatternRow> names;
         std::map<std::uint32_t, size_t> count_of; // by what the lines have
         for (const Line& line : lines) {
-            if (devices_only && line.is_cell) continue;
+            if (line.is_net || (devices_only && line.is_cell)) continue;
             names.push_back(PatternRow{{signals_.line_name(id, line.line)}, line.what});
             ++count_of[line.what];
         }
@@ -173,28 +189,48 @@ class Parts {
             }
             for (Pattern& pattern : alike) rows_.push_back(part_of(what, path, pattern));
         }
+        for (const Line& line : lines) {
+            if (line.is_net) rows_.push_back(part_of_net(path, id, line));
+        }
     }
 
     NetPart part_of(std::uint32_t what, const string& path, Pattern& pattern) const {
-        const auto& [pins, count] = whats_[what];
         NetPart part;
         part.name = path + pattern.texts.front();
-        part.kind = tally_.kind(pins.front()).kind;
-        part.model = tally_.kind(pins.front()).model;
-        for (const std::uint32_t pin : pins) {
-            part.pin += (part.pin.empty() ? "" : ", ") + tally_.kind(pin).pin;
-        }
-        part.pins = count;
+        part.kind = tally_.kind(whats_[what].kind).kind;
+        part.model = tally_.kind(whats_[what].kind).model;
+        part.pin = pins_of(what);
+        part.pins = whats_[what].pins;
         part.range = std::move(pattern.range);
         part.count = pattern.count;
         return part;
     }
 
+    // The names of the pins are those of the extraction, and there is one for each piece.
+    NetPart part_of_net(const string& path, CellId id, const Line& line) const {
+        NetPart part;
+        part.name = path + signals_.line_name(id, line.line);
+        part.model = signals_.model_of(id, line.line);
+        part.pins = whats_[line.what].pins;
+        return part;
+    }
+
+    string pins_of(std::uint32_t what) const {
+        std::vector<string> names;
+        for (; what != 0; what = whats_[what].before) {
+            names.push_back(tally_.kind(whats_[what].kind).pin);
+        }
+        std::reverse(names.begin(), names.end());
+        string text;
+        for (const string& name : name_patterns(names)) text += (text.empty() ? "" : ", ") + name;
+        return text;
+    }
+
     SignalQuestion& q_;
     Signals& signals_;
     NetTally& tally_;
-    std::vector<What> whats_ = {What{}};   // the first one: no pin
-    std::map<What, std::uint32_t> numbers_; // of `whats_`
+    std::vector<What> whats_ = {What{}}; // the first one: no pin
+    std::map<std::tuple<std::uint32_t, std::uint32_t, Count>, std::uint32_t> numbers_;
     // The number with one pin of a device more, by the number and the kind of the pin
     FlatMap next_;
     std::vector<NetPart> rows_;

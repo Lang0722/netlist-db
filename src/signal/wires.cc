@@ -66,47 +66,77 @@ bool has_plain_value(const Line& line, double& ohms) {
     return resistor.has_value && ohms >= 0 && ohms < kMostOhms;
 }
 
-// What the resistors and the capacitors of a cell are. Those that an engineer draws are few, or of
-// equal parts.
-struct Extracted {
-    bool has_resistors = false;
-    size_t capacitors = 0;
-};
-
-// Whether these are the values of an extraction: `odd` of `all`, in a cell with so many transistors
-bool is_extracted(std::vector<double>& odd, size_t all, size_t transistors) {
-    if (all < kFewest || 2 * all < transistors) return false;
-    std::sort(odd.begin(), odd.end());
-    odd.erase(std::unique(odd.begin(), odd.end()), odd.end());
-    return 2 * odd.size() >= all || odd.size() >= kEnough;
-}
-
-// Whether three digits are enough to write it
-bool is_round(double value) {
+// Whether three digits are enough to write the value of the line, or an expression gives it
+bool is_round(const Line& line) {
+    const Passive& written = line.device->line->passive();
+    if (!written.word.is_number() && !written.key.is_number()) return true;
+    const double value = static_cast<const PassiveDevice&>(*line.device).value;
     if (value == 0 || !std::isfinite(value)) return true;
     const double size = std::abs(value);
     const double digits = size * std::pow(10, 2 - std::floor(std::log10(size)));
     return std::abs(digits - std::round(digits)) < 1e-6 * digits;
 }
 
+bool has_plain_capacitor(const Line& line) {
+    return line.device != nullptr && line.device->line->kind() == RecordKind::Capacitor &&
+           line.device->model == kNoId && static_cast<const PassiveDevice&>(*line.device).has_value;
+}
+
+// The values of the resistors, or of the capacitors, that a cell can have from an extraction
+struct Values {
+    std::vector<double> own; // without those that are no sign of one
+    size_t all = 0;
+    size_t odd = 0; // not round
+
+    // In a cell with so many transistors. An engineer draws few of them, or equal parts.
+    bool are_many(size_t transistors) {
+        if (all < kFewest || 2 * all < transistors) return false;
+        std::sort(own.begin(), own.end());
+        own.erase(std::unique(own.begin(), own.end()), own.end());
+        return 2 * own.size() >= all || own.size() >= kEnough;
+    }
+    bool are_odd() const { return all > 0 && 2 * odd >= all; }
+};
+
+// What the resistors and the capacitors of a cell are
+struct Extracted {
+    bool has_resistors = false;
+    size_t capacitors = 0;
+    bool is_net = false;    // nothing else is in the cell
+    bool has_nets = false; // it calls such a cell
+};
+
 Extracted find_extracted(const Cell& cell, const std::vector<DeviceKind>& kinds,
                          const std::vector<Wires>& known) {
-    std::vector<double> resistors, capacitors;
-    size_t all = 0, transistors = 0; // (of the capacitors)
+    Extracted found;
+    Values resistors, capacitors;
+    size_t transistors = 0, others = 0;
     for_each_line(cell, kinds, known, [&](const Line& line) {
         double ohms = 0;
-        if (has_plain_value(line, ohms)) resistors.push_back(ohms);
         if (line.kind.does == Does::Switch) ++transistors;
-        if (line.device == nullptr || line.device->line->kind() != RecordKind::Capacitor) return;
-        const auto& capacitor = static_cast<const PassiveDevice&>(*line.device);
-        if (capacitor.model != kNoId || !capacitor.has_value) return;
-        ++all;
-        if (!is_round(capacitor.value)) capacitors.push_back(capacitor.value);
+        if (has_plain_value(line, ohms)) {
+            ++resistors.all;
+            resistors.own.push_back(ohms);
+            if (!is_round(line)) ++resistors.odd;
+        } else if (has_plain_capacitor(line)) {
+            ++capacitors.all;
+            if (is_round(line)) return;
+            ++capacitors.odd;
+            capacitors.own.push_back(static_cast<const PassiveDevice&>(*line.device).value);
+        } else if (line.below != nullptr && line.below->is_net) {
+            found.has_nets = true;
+        } else {
+            ++others;
+        }
     });
-    Extracted found;
-    found.has_resistors = is_extracted(resistors, resistors.size(), transistors);
-    const bool has_capacitors = found.has_resistors || is_extracted(capacitors, all, transistors);
-    if (has_capacitors) found.capacitors = all;
+    const bool is_sure = found.has_nets || others == 0;
+    found.has_resistors = (is_sure && resistors.are_odd()) || resistors.are_many(transistors);
+    found.is_net =
+        others == 0 && (found.has_resistors || (found.has_nets && resistors.all == 0));
+    if (found.has_resistors || found.is_net || (found.has_nets && capacitors.are_odd()) ||
+        capacitors.are_many(transistors)) {
+        found.capacitors = capacitors.all;
+    }
     return found;
 }
 
@@ -299,8 +329,9 @@ Wires find_wires(const Circuit& circuit, CellId id, const std::vector<DeviceKind
     }
     Wires made = joiner.take();
     made.resistors = resistors;
-    made.has_pieces = resistors > 0 || !given.empty();
+    made.has_pieces = resistors > 0 || extracted.has_nets || !given.empty();
     made.capacitors = extracted.capacitors;
+    made.is_net = extracted.is_net;
     return made;
 }
 
