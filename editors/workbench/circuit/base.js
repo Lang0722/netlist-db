@@ -1,6 +1,10 @@
 // A netlist as Virtuoso has written it, kept for as long as it is changed here: what is different between the two is not in the
 // schematic yet. Virtuoso writes into the netlist when it has made it, so another time there means another netlist. When a change
 // has come into the schematic, the kept text gets it too.
+//
+// Virtuoso can write the next netlist over one that was changed here, before the schematic has these changes. So the text with them is kept, too, and
+// both are put aside then: what is missing in the new netlist can still go into it (carry.js). And whoever goes back to the one before, in the
+// history, finds again what was changed in it.
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
@@ -8,20 +12,25 @@ const zlib = require("zlib");
 const { promisify } = require("util");
 const { START, stampOf, startOf } = require("./files");
 
-const [pack, unpack] = [promisify(zlib.gzip), promisify(zlib.gunzip)], { stat, readFile, writeFile, readdir, rename, rm, mkdir } = fs.promises;
-const LARGE = 64 * 2 ** 20, MANY = 40; // bytes of a netlist: of a larger one only the time is kept; how many are kept
+const [pack, unpack] = [promisify(zlib.gzip), promisify(zlib.gunzip)], { stat, readFile, writeFile, readdir, rename, rm, mkdir, copyFile } = fs.promises;
+const LARGE = 64 * 2 ** 20, MANY = 40, BEFORE = 4; // bytes of a netlist: of a larger one only the time is kept; how many are kept, and how many earlier ones of each
+const LEFT = "-left.gz"; // the name of an earlier one ends so while a later netlist lacks what was changed in it
 const MADE = /^\*+[ \t]*(?:Generated|Netlisted) on[ \t]*:[ \t]*(.*\d)\s*$/im, SAYS = /^[ \t]*(?:\*|\$|\/\/)+[ \t]*(?:design[ \t]+)?library[ \t]*name[ \t]*:/im;
 const madeIn = (text) => (MADE.exec(text.slice(0, START)) || [])[1] || "", hashOf = (text) => crypto.createHash("sha1").update(text).digest("hex");
+// The design that it is of: Virtuoso can write that of another one into the same file
+const DESIGN = /^\*+[ \t]*(?:design[ \t]+(?:library|cell|view)|top[ \t]+cell)[ \t]+name[ \t]*:[ \t]*(\S+)/gim, designIn = (text) => [...text.slice(0, START).matchAll(DESIGN)].map(([, name]) => name).join("/");
+const isWhole = (text) => /\n[ \t]*\.end\s*$/i.test(text.slice(-200)), isBefore = (a, b) => Date.parse(a.made) < Date.parse(b.made);
 
 // ----------------------------------------------------------------------- a netlist as its statements
 
 const BLOCK = /^[ \t]*\.(subckt|macro|ends|eom|end)(?![^\s=])[ \t\r=]*(?:\n[ \t]*\+[ \t]*)?([^\s=]*)[^\n]*\n/gim, low = (one = "") => one.toLowerCase();
 
 // Where the statements of some cells are, from the start of a line to that of another one: { at: Map("cell element": [from, to]),
-// ends: Map(cell: the line of its .ends), last }. `cells`: a Set of names in lower case, "" is the top level, and `last` is where
-// that goes on. Only these are read: a netlist can have millions of lines. `text` ends with a new line
+// ends: Map(cell: the line of its .ends), last, commands }. `cells`: a Set of names in lower case, "" is the top level, and `last` is where
+// that goes on. The element `.subckt` is the beginning of a cell, and `commands` are the places of .param, .tran and the like of the top level.
+// Only these are read: a netlist can have millions of lines. `text` ends with a new line
 function statementsOf(text, cells) {
-  const at = new Map(), ends = new Map(), open = [];
+  const at = new Map(), ends = new Map(), commands = [], open = [], goesOn = /[ \t]*\+[^\n]*\n/y;
   let from = 0, last;
   const read = (to) => {
     const cell = open[open.length - 1] || "";
@@ -32,22 +41,25 @@ function statementsOf(text, cells) {
       k += line.length + 1;
       if (first === "+") { if (own) own[1] = k; continue; }
       if (first === undefined || first === "*" || first === "$") continue; // (a comment can stand within a statement)
-      own = undefined;
-      if (first === ".") continue;
+      own = cell && first === "." ? undefined : [start, k];
+      if (first === ".") { if (own) commands.push(own); continue; }
       const key = `${cell} ${line.trim().toLowerCase().split(/[\s=]+/, 1)[0]}`;
-      own = [start, k];
       if (!at.has(key)) at.set(key, own);
       if (!cell) last = own;
     }
   };
   for (const { 0: { length }, 1: word, 2: name, index } of text.matchAll(BLOCK)) {
     read(index);
-    if (/^[sm]/i.test(word)) open.push(low(name));
-    else ends.set(low(word) === "end" ? "" : open.pop() ?? "", index);
     from = index + length;
+    if (/^[sm]/i.test(word)) {
+      const key = `${low(name)} .subckt`;
+      open.push(low(name));
+      for (goesOn.lastIndex = from; goesOn.test(text); ) from = goesOn.lastIndex;
+      if (cells.has(low(name)) && !at.has(key)) at.set(key, [index, from]);
+    } else ends.set(low(word) === "end" ? "" : open.pop() ?? "", index);
   }
   read(text.length);
-  return { at, ends, last };
+  return { at, ends, last, commands };
 }
 const keyOf = (cell, element) => `${cell} ${element}`.toLowerCase(), cellsOf = (list) => new Set(list.map(({ cell }) => low(cell)));
 // The statements of some elements, [{ cell: its name, or "" for the top level, element, was: its name before, isGone, nets }], with their
@@ -90,6 +102,8 @@ class Base {
   constructor(folder, rest = 2000) { Object.assign(this, { folder, rest, known: new Map(), last: Promise.resolve() }); }
   inTurn(act) { return (this.last = this.last.then(act, act)); }
   place(file) { return path.join(this.folder, `${hashOf(file)}.gz`); }
+  // Where the one is that Virtuoso had `made` before. `isLeft`: what was changed in it here is missing in the netlist now
+  placeBefore(file, made, isLeft) { return path.join(this.folder, `${hashOf(file)}-${hashOf(made).slice(0, 12)}${isLeft ? LEFT : ".gz"}`); }
 
   // What is known of a file of the netlist: { made: when Virtuoso wrote it, seen: when it was seen here first, isSure: it was as
   // Virtuoso wrote it then, isSame: it is so now }. `isUnknown`: it does not say when Virtuoso wrote it, so nobody knows what was
@@ -111,11 +125,15 @@ class Base {
     });
   }
   // This program has just written it, all of it at once, as Virtuoso gave it: so nobody has to look whether it is as it was. `time`: when
-  // Virtuoso wrote it, in seconds, as the clock of its machine says
-  written(file, time) {
+  // Virtuoso wrote it, in seconds, as the clock of its machine says. `before`: another file, with an older netlist of the same design, in which
+  // something was changed here: that is missing in this one
+  written(file, time, before) {
     return this.inTurn(async () => {
-      const isLarge = (await stat(file)).size > LARGE, made = madeIn(await startOf(file));
-      if (made) await this.store(file, { made, seen: Date.now(), isSure: true, time, isLarge }, isLarge ? "" : await latin(file));
+      const isLarge = (await stat(file)).size > LARGE, made = madeIn(await startOf(file)), kept = await this.load(file).catch(() => undefined), old = before && (await this.load(before).catch(() => undefined));
+      if (!made) return;
+      if (kept && kept.made !== made) await this.turn(file, kept, made);
+      await this.store(file, { made, seen: Date.now(), isSure: true, time, isLarge }, isLarge ? "" : await latin(file));
+      if (old && old.own !== undefined) await copyFile(this.place(before), this.placeBefore(file, old.made, true));
     });
   }
   // When Virtuoso wrote it, in seconds; undefined: it does not say so. The text says it as the machine where Virtuoso runs does, which can
@@ -131,14 +149,27 @@ class Base {
       return (await stampOf(file)) === stamp ? pick(text, wanted) : undefined;
     });
   }
-  // The schematic has them now, and is saved
-  done(file, picked) {
+  // The schematic has them now, and is saved. `made`: which netlist they are of. In a newer one they are still to be looked for
+  done(file, picked, made) {
     return this.inTurn(async () => {
-      const { text: old, ...about } = await this.load(file), text = withStatements(old, picked);
-      if (text !== undefined && text !== old) await this.store(file, about, text);
+      const { text: old, own, ...about } = await this.load(file), text = made === undefined || made === about.made ? withStatements(old, picked) : undefined;
+      if (text !== undefined && text !== old) await this.store(file, about, text, own);
       return text !== undefined;
     });
   }
+  // The earlier netlists of this file in which something was changed here that the one now lacks, the newest first: [{ made, was: as Virtuoso wrote it,
+  // own: as it was here last }]. Somebody who has gone back to an older one does not want what came after it
+  left(file) {
+    return this.inTurn(async () => {
+      const all = (await this.before(file)).filter((name) => name.endsWith(LEFT)), now = all.length && (await this.load(file).catch(() => undefined));
+      if (!now) return [];
+      const kept = (await Promise.all(all.map((name) => this.loadFrom(path.join(this.folder, name)).catch(() => undefined)))).filter((one) => one && one.own !== undefined && !isBefore(now, one) && designIn(one.text) === designIn(now.text));
+      return kept.sort((a, b) => b.seen - a.seen).map(({ made, text: was, own }) => ({ made, was, own }));
+    });
+  }
+  // The netlist has it now, or nobody wants it any more
+  settle(file, made) { return this.inTurn(() => rename(this.placeBefore(file, made, true), this.placeBefore(file, made)).catch(() => {})); }
+  async before(file) { return (await readdir(this.folder).catch(() => [])).filter((name) => name.startsWith(`${hashOf(file)}-`) && name.endsWith(".gz")); }
 
   // (a file that is as it was at the last look is not read again. Another window can have kept something new)
   async look(file) {
@@ -152,34 +183,56 @@ class Base {
     const { size, mtimeMs } = await stat(file), start = await startOf(file), made = madeIn(start);
     if (!(made || SAYS.test(start))) return undefined;
     let kept = await this.load(file).catch(() => undefined), now;
-    if (kept && kept.made !== made) kept = undefined;
+    if (kept && kept.made !== made) kept = await this.turn(file, kept, made);
     const { time } = kept || {};
     if (size > LARGE) return time && { time };
     now = await latin(file);
     if (!kept || kept.isLarge) {
       if (!made) return { isUnknown: true };
-      const isNew = Math.abs(Date.now() - mtimeMs) < 600000; // (the clocks of two computers are not the same)
+      // (the clocks of two computers are not the same. One that has its end, and was written a while ago, is at rest: whoever changes it now has seen it)
+      const isNew = Math.abs(Date.now() - mtimeMs) < 600000 && !(isWhole(now) && Date.now() - mtimeMs > this.rest);
       for (let last, k = 0; isNew && k < 60 && last !== now; k++) { [last] = [now, await new Promise((done) => setTimeout(done, this.rest))]; now = await latin(file); }
       kept = await this.store(file, { made, seen: Date.now(), isSure: Math.abs(mtimeMs - Date.parse(made)) < 120000 + size / 100, time }, now);
     }
-    return { made, seen: kept.seen, isSure: kept.isSure, time, isSame: kept.text === now };
+    const { text, own, ...about } = kept, isSame = text === now;
+    if (own !== (isSame ? undefined : now)) await this.store(file, about, text, isSame ? undefined : now);
+    return { made, seen: kept.seen, isSure: kept.isSure, time, isSame };
   }
-  async load(file) {
-    const all = (await readFile(this.place(file)).then(unpack)).toString("latin1"), end = all.indexOf("\n");
-    return { ...JSON.parse(all.slice(0, end)), text: all.slice(end + 1) };
+  // The file has another netlist: Virtuoso has written it, or somebody has gone back to an earlier one and left what was changed in this one. What is kept of the
+  // one before is put aside, and what was put aside of this one comes back
+  async turn(file, last, made) {
+    await rename(this.place(file), this.placeBefore(file, last.made, last.own !== undefined && !isBefore({ made }, last)));
+    for (const isLeft of [true, false]) if (await rename(this.placeBefore(file, made, isLeft), this.place(file)).then(() => true, () => false)) return this.load(file);
+    return undefined;
   }
-  async store(file, about, text) {
-    const own = this.place(file), next = `${own}.${crypto.randomBytes(6).toString("hex")}`; // (on a shared disk, two windows can have the same number)
+  load(file) { return this.loadFrom(this.place(file)); }
+  // (behind the text of Virtuoso, which has `length` letters, is the one with what was changed here, if there is any)
+  async loadFrom(at) {
+    const all = (await readFile(at).then(unpack)).toString("latin1"), end = all.indexOf("\n"), { length, ...about } = JSON.parse(all.slice(0, end)), text = all.slice(end + 1);
+    return length === undefined ? { ...about, text } : { ...about, text: text.slice(0, length), own: text.slice(length) };
+  }
+  async store(file, about, text, own) {
+    const at = this.place(file), next = `${at}.${crypto.randomBytes(6).toString("hex")}`; // (on a shared disk, two windows can have the same number)
     await mkdir(this.folder, { recursive: true });
-    await writeFile(next, await pack(Buffer.from(`${JSON.stringify(about)}\n${text}`, "latin1"), { level: 1 }), { mode: 0o600 });
-    await rename(next, own);
+    await writeFile(next, await pack(Buffer.from(`${JSON.stringify(own === undefined ? about : { ...about, length: text.length })}\n${text}${own ?? ""}`, "latin1"), { level: 1 }), { mode: 0o600 });
+    await rename(next, at);
     this.known.delete(file);
-    // the ones that were used last stay
-    const all = await Promise.all((await readdir(this.folder)).filter((name) => name.endsWith(".gz")).map(async (name) => { const at = path.join(this.folder, name); return [at, await stat(at).then((is) => is.mtimeMs, () => 0)]; }));
-    for (const [at] of all.sort((a, b) => b[1] - a[1]).slice(MANY)) await rm(at, { force: true });
-    return { ...about, text };
+    await this.tidy();
+    return { ...about, text, own };
+  }
+  // The netlists that were used last stay, and a few earlier ones of each
+  async tidy() {
+    const all = (await Promise.all((await readdir(this.folder)).filter((name) => name.endsWith(".gz")).map(async (name) => ({ name, of: name.slice(0, 40), time: await stat(path.join(this.folder, name)).then((is) => is.mtimeMs, () => 0) })))).sort((a, b) => b.time - a.time);
+    const isNow = ({ name }) => !name.includes("-"), now = all.filter(isNow), stay = new Set(now.slice(0, MANY).map(({ of }) => of)), last = now.length < MANY ? 0 : now[MANY - 1].time, go = now.slice(MANY), count = new Map();
+    for (const one of all) {
+      if (isNow(one)) continue;
+      const kind = `${one.of}${one.name.endsWith(LEFT)}`, n = (count.get(kind) || 0) + 1;
+      count.set(kind, n);
+      if (n > BEFORE || (one.time <= last && !stay.has(one.of))) go.push(one);
+    }
+    for (const { name } of go) await rm(path.join(this.folder, name), { force: true });
   }
 }
 const latin = (file) => readFile(file, "latin1");
 
-module.exports = { Base, madeIn, pick, withStatements };
+module.exports = { Base, madeIn, pick, statementsOf, withStatements };

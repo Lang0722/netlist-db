@@ -7,7 +7,7 @@
 ; user asks for each of them.
 ; The definitions are made once in a Virtuoso session, not at every jump.
 
-unless(boundp('CwbVersion) && CwbVersion == 12
+unless(boundp('CwbVersion) && CwbVersion == 13
 progn(
 
 ; ---------------------------------------------------------------- names
@@ -1093,6 +1093,7 @@ procedure(CwbRead(lib cell view insts formed all sim)
                                 list("mode" when(held held~>mode))
                                 list("edited" if(cv~>modifiedButNotSaved t nil))
                                 list("ours" if(CwbIsOurs(lib cell view) t nil))
+                                list("saved" CwbSaved(lib cell view))
                                 list("current" CwbIsChecked(cv))
                                 list("writable" isWritable(file) == t)
                                 list("lock" unless(held && held~>mode != "r"
@@ -1692,5 +1693,5 @@ procedure(CwbStates(views)
                 CwbSaved(car(one) cadr(one) caddr(one)))))))
 )
 
-CwbVersion = 12
+CwbVersion = 13
 ))

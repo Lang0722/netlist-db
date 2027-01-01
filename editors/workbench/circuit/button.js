@@ -75,8 +75,9 @@ function buttonOf({ kept, base, virtuoso }) {
       await rm(next, { force: true });
     }
     await kept.keepWritten(file, (await stat(file)).mtimeMs);
-    base.written(file, wish.time).catch(() => {}); // (then the next look at it finds out what it is. It can be large, and nobody waits for this)
-    return { file, changed: k ? copyIn(folder, wish, k - 1) : undefined };
+    const changed = k ? copyIn(folder, wish, k - 1) : undefined;
+    base.written(file, wish.time, changed).catch(() => {}); // (then the next look at it finds out what it is. It can be large, and nobody waits for this)
+    return { file, changed };
   }
 
   return { isOf, isHere, take };

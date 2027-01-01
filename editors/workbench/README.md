@@ -92,7 +92,8 @@ not read: the program says so when you open one, as it does for other files that
 On the left are the blocks of the netlist, one inside the other, and its cells. In the
 middle is the drawing of one level. On the right is what you clicked. All commands are
 buttons above the drawing, and in the menu "Circuit"; a right click on a thing offers
-what can be done with it. `?` explains the symbols and the keys.
+what can be done with it. `?` explains the symbols and the keys. In a narrow window some of
+the buttons have only a picture: the tip says the name, and so does `?`.
 
 | In the drawing | |
 |---|---|
@@ -208,7 +209,7 @@ starts it. The menu of a right click beside all devices has the button as well.
 | Design variables | those of ADE, if it is open for this design, or else those that are stored with the cell |
 | Models, analyses, corners | are not in it: ADE adds them for a simulation. "Checks" can take the models from another file, see below |
 | Where the netlist is | `~/simulation/circuit-workbench/LIBRARY/CELL.sp`, or beside the simulations of ADE if they are elsewhere. The netlists of ADE itself are left alone |
-| When it was changed here | it stays, and the new one is `CELL-1.sp`. (A netlist whose changes are all in the schematic, with "Update Virtuoso …", is replaced: nothing is lost with it) |
+| When it was changed here | it stays, and the new one is `CELL-1.sp`. "Bring them over" puts your changes into that one, see below. (A netlist whose changes are all in the schematic, with "Update Virtuoso …", is replaced: nothing is lost with it) |
 
 **How Virtuoso gets the button and the entry.** Circuit → "Connect to Virtuoso", which is on the
 first page of the program too, does it or says what is missing. From then on each Virtuoso gets
@@ -266,13 +267,16 @@ offers the others that have the cell.
 by the agent, and the next netlist from ADE would be without it. So a line in the corner of the
 drawing counts what the schematics do not have yet: "3 changes are not in Virtuoso yet". The button
 "Update Virtuoso …" there, or Circuit → "Update the Schematic in Virtuoso...", opens the list of
-them on the right, for each schematic and in the words of the circuit, `M7`: W 4u → 8u.
+them on the right, for each schematic and in the words of the circuit, `M7`: W 4u → 8u. The program
+compares it with the schematics as they are now, and does so again each time you come back from
+Virtuoso. This changes nothing there.
 
-1. "Look in Virtuoso" compares the list with the schematics as they are now. This changes nothing.
-2. "Update the Schematic" puts in what is ticked. You see it in Virtuoso at once, checked,
-   selected and not saved.
-3. "Check and Save" does what the button of that name in Virtuoso does; with an error it is not
-   saved. "Take It Back" brings back the schematic as it was saved the last time.
+| | |
+|---|---|
+| "Update the schematic" | puts in what is ticked. You see it in Virtuoso at once, checked, selected and not saved |
+| "Check and save" | does then what the button of that name in Virtuoso does; with an error it is not saved |
+| "Discard edits" | brings back the schematic as it was saved the last time, as the entry of that name in Virtuoso does |
+| "Update and save" | does the first two in one step |
 
 | Change in the netlist | In the schematic |
 |---|---|
@@ -292,10 +296,21 @@ new pin, look again, and the update connects it where the cell is used. Only the
 goes there. Where things stand in the drawing here does not: in Virtuoso your own drawing stays,
 and only what is in the list changes.
 
-Nothing is written over that somebody else has done. What was changed in the schematic since the
-netlist was written is left alone, and the list shows both. A schematic that is open for editing
+Nothing is written over that somebody else has done, unless you say so. What was changed in the
+schematic since the netlist was written is left alone, and the list shows both: tick it, or click
+on "Write over it", if the schematic is to get what you have. A schematic that is open for editing
 elsewhere, that you may not write, or that has changes of yours that are not saved, is not touched,
-and the list says who has it open. If one step of an update fails, all of it is taken back.
+and the list says who has it open. If one step of an update fails, all of it is taken back. If
+Virtuoso or its bridge goes away meanwhile, the list says what helps, and goes on by itself when
+Virtuoso is there again.
+
+**When Virtuoso writes the netlist anew before that.** ADE writes over its netlist with each
+simulation, and the new one is without what the schematic did not have yet. Then the corner says "2
+changes made here are not in this new netlist". "Bring them over" puts them in, and they are on the
+list for the schematic again. What was changed in Virtuoso stays as it is there. If it is the same
+value that you have changed, yours is not brought over, and the program says which one that is. "Leave
+them out" is for changes that nobody wants any more. "Take it back", above the drawing, goes back to
+the netlist from before, and its changes are on the list as they were.
 
 To know what is new, the program keeps a copy of each netlist that Virtuoso has just written, when
 it is opened here. If one was changed before that, "Choose the netlist as Virtuoso wrote it …" at the
@@ -750,7 +765,8 @@ netlist had.
 
 | In `circuit/` | |
 |---|---|
-| `base.js` | keeps the netlist as Virtuoso wrote it, with what has come into the schematics since then |
+| `base.js` | keeps the netlist as Virtuoso wrote it, with what has come into the schematics since then. Keeps the earlier ones, too, in which something was changed here that the new one lacks |
+| `carry.js` | puts that into the new one, statement by statement and word by word. It compares three texts: the earlier netlist as Virtuoso wrote it, as it was here last, and the new one. In the end the engine has to find that nothing else is different from the new one |
 | `engine/changes.h` | tells what is different between two states of a netlist, in the words of the circuit |
 | `names.js`, `form.js` | what something is called there: `xi1_0` is `I1<0>`, a net with another name in the netlist has its old one there, and `w=4e-6` is `4u` in the field `Wfg` of the form |
 | `wires.js` | makes each change of the wires on paper first, works out what is connected then, and refuses one that would connect anything else |
@@ -777,7 +793,7 @@ version before that question, and only this is shown.
 | `history.js` | says when there is a new version, who made it and why, and what is different in the circuit then. The plugin of the agent tells it what the agent does (`begin`, `end`, `command`, `turn`) |
 | `versions.js` | gives the versions to Git, and asks it for them. No other file calls Git. Its first comment says what is where in a repository |
 | `comparison.js` | compares the netlist with another version, and decides when that is shown without being asked for |
-| `past.js`, `restore.js` | an earlier version as it was then; the way back to one, and one change taken back |
+| `past.js`, `restore.js` | an earlier version as it was then; the way back to one, one change taken back, and what `carry.js` brings over |
 | `engine/changes.h` | compares two circuits. `media/words.js` says it in words, which are the same at the symbols, in the lists, in the terminal and for the model |
 | `media/chips.js` | what stands at the symbols, such as `W 4 → 6 µm`, where it covers as little as possible |
 | `media/changed.js`, `media/changes.js`, `media/versions.js` | the line above the drawing, the tab "Changes", and the tab "History" |

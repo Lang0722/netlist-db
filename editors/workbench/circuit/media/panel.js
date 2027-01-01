@@ -20,13 +20,25 @@ function Panel(tell) {
     h("div", {}, h("h2", { title: name }, name), h("p", {}, words), path && h("p.path", {}, h("bdi", { title: path }, path), copy)));
   const facts = (rows) => h("dl", {}, rows.filter(Boolean).map(([words, value, title]) => [h("dt", { title }, words), h("dd", {}, value)]));
   const section = (title, count, ...children) => h("section", {}, h("h3", {}, title, count !== undefined && h("span.count", {}, Words.whole(count))), children);
-  const fold = (title, ...children) => h("details", {}, h("summary", {}, title), children);
+  // What can be folded stays as the person has left it, also when the netlist is read again. `isOpen`: how it is at first
+  const left = new Map(), foldable = (node, key, isOpen = false) => {
+    node.open = left.get(key) ?? isOpen;
+    node.ontoggle = () => left.set(key, node.open);
+    return node;
+  };
+  const fold = (title, ...children) => foldable(h("details", {}, h("summary", {}, title), children), title.replace(/ \(.*$/, "")); // (behind it is how many there are)
   const missing = () => link([icon("open"), "Choose the file that has them …"], () => tell.addFile(), "The program reads it together with this netlist");
 
+  // The rows of a list. What stands behind the names begins at one line: they get the room of the longest of them. If there is nothing but names and
+  // values, it is the line at which the values of `facts` begin
+  const rowsOf = (nodes) => {
+    const all = nodes.map((one) => one.querySelector(".what")).filter(Boolean), least = nodes.some((one) => one.querySelector(".kind, .way")) ? 46 : 90;
+    return h("div.rows", { style: `--names: ${Math.ceil(Math.max(least, ...all.map(({ textContent }) => Schematic.style.measure(textContent, 13) + 1)))}px` }, nodes);
+  };
   // The first rows of a list; the others at a click
   function list(key, rows, make, most = 60) {
     const n = shown.get(key) || most;
-    return [h("div.rows", {}, rows.slice(0, n).map(make)), rows.length > n && h("button.more", { onclick: () => { shown.set(key, n * 5); render(); } }, `Show more of ${Words.whole(rows.length)}`)];
+    return [rowsOf(rows.slice(0, n).map(make)), rows.length > n && h("button.more", { onclick: () => { shown.set(key, n * 5); render(); } }, `Show more of ${Words.whole(rows.length)}`)];
   }
   const row = (props, ...cells) => h("button.row", props, cells);
   const changesOf = Changes({ section, list, link }, tell), versions = Versions.Tab({ link, card: (c) => card(c), list }, tell), ahead = Ahead({ section, list, link }, { ...tell, render: () => render() });
@@ -107,12 +119,13 @@ function Panel(tell) {
   function matchesOf(name) {
     return (at.level.matches || []).filter(({ branches }) => branches.some(({ names }) => names.includes(name))).map((one) => {
       const { title, branches } = Words.match(one), currents = branches.map(([names]) => names.reduce((sum, n) => sum + (currentOf(partOf(n) || {}) ?? NaN), 0)), first = currents[0];
-      return section(title, undefined, h("div.rows", {}, branches.map(([names, ratio, isWrong], k) => h("button.row.branch", { onclick: () => tell.pick({ part: names[0] }), "aria-current": names.includes(name) ? "true" : undefined, title: names.join(", ") },
+      return section(title, undefined, rowsOf(branches.map(([names, ratio, isWrong], k) => h("button.row.branch", { onclick: () => tell.pick({ part: names[0] }), "aria-current": names.includes(name) ? "true" : undefined, title: names.join(", ") },
         h("span.what", {}, names[0], names.length > 1 && h("small", {}, ` + ${names.length - 1}`)), h("span.kind", {}, ratio), !Number.isNaN(currents[k]) && amps(currents[k], "Current in the simulation"),
         h(`span.net${isWrong ? ".wrong" : ""}`, {}, briefOf(names[0]), one.kind === "mirror" && k > 0 && first > 0 && !Number.isNaN(currents[k]) && ` · ${+(currents[k] / first).toPrecision(3)} × the current`)))));
     });
   }
   const partOf = (name) => at.level.elements.find((one) => one.name === name), briefOf = (name) => { const e = partOf(name); return e ? Words.brief(Schematic.kindOf(e), e) : ""; };
+  const tipOf = (kind, e) => [Words.start(Words.kind(kind)), kind !== "block" && Words.brief(kind, e)].filter(Boolean).join(", "); // (the list can be too narrow for all of it)
   // An element in a list: its tag, its cell or its sizes, and its current
   const cellsOf = (kind, e) => [h("span.what", {}, e.name), h("span.kind", {}, Words.tag(kind)), h("span.net", {}, kind === "block" ? e.cell || `${e.model || "its cell"} is missing` : Words.brief(kind, e) || e.model || Words.kind(kind)),
     amps(...(isBulk(kind, e) ? [Schematic.bulkOf(e.op, kind === "pmos"), "Through its bulk"] : [currentOf(e), kind === "block" ? "What it takes from the power supplies" : "Its current"]))];
@@ -126,7 +139,7 @@ function Panel(tell) {
       h("div.chips", {}, mates.slice(0, 60).map((one) => link(one.name, () => tell.pick({ part: one.name }))), mates.length > 60 && `… and ${mates.length - 60} more`));
     if (kind !== "block") {
       return [head(Symbols.sample(kind), name, [Words.start(Words.kind(kind)), e.model || e.cell ? ` · ${e.model || e.cell}` : ""], path), changeOf(kind, name), mine.map(card), valuesOf(kind, e), pointOf(kind, e), matchesOf(name),
-        section("Connections", undefined, h("div.rows", {}, e.pins.map(([pin, net]) => netRow(Words.pin(kind, pin), net)))), together, pastOf(name), textLink(e.line, e.file)];
+        section("Connections", undefined, rowsOf(e.pins.map(([pin, net]) => netRow(Words.pin(kind, pin), net)))), together, pastOf(name), textLink(e.line, e.file)];
     }
     return [head(Symbols.sample("block"), name, [isTop ? "Top cell" : "Block", isTop ? "" : ` · cell ${e.cell || e.model || "?"}`], path),
       e.cell && h("p", {}, h("button.big", { onclick: () => tell.into(name) }, icon("into"), "Go in", h("kbd", {}, "E"))),
@@ -141,7 +154,7 @@ function Panel(tell) {
     const { level: open } = at, isTop = open.path === open.top, name = open.path ? open.path.split(".").pop() : at.deck;
     const values = Words.parameters(open), isUsed = open.path && !isTop;
     const kinds = open.elements.map((e) => [Schematic.kindOf(e), e]), blocks = kinds.filter(([kind]) => kind === "block"), devices = kinds.filter(([kind]) => kind !== "block");
-    const rows = (key, all) => list(`${key} ${open.path}`, all, ([kind, e]) => row({ onclick: (event) => (event.ctrlKey || event.metaKey || event.shiftKey ? tell.more : tell.pick)({ part: e.name }), ondblclick: () => tell.into(e.name), title: `${Words.start(Words.kind(kind))}. Ctrl+click: select it too`, data: { part: e.name } }, cellsOf(kind, e)));
+    const rows = (key, all) => list(`${key} ${open.path}`, all, ([kind, e]) => row({ onclick: (event) => (event.ctrlKey || event.metaKey || event.shiftKey ? tell.more : tell.pick)({ part: e.name }), ondblclick: () => tell.into(e.name), title: `${tipOf(kind, e)}\nCtrl+click: select it too`, data: { part: e.name } }, cellsOf(kind, e)));
     const copies = open.copies;
     return [head(Symbols.sample("block"), isTop ? open.cell : name, open.path ? [!isTop ? `Cell ${open.cell}` : copies ? "Top cell" : "Cell that nothing uses"] : "Top level", open.path && !isTop && open.path),
       facts([["Transistors", Words.whole(open.mosfets)], isUsed && [`Used in the ${open.top ? "file" : "chip"}`, copies === 0 ? "nowhere" : copies === 1 ? "once" : `${Words.whole(copies)} times`]]),
@@ -205,15 +218,15 @@ function Panel(tell) {
     return [head(icon("part"), `${Words.whole(n)} selected`, words, open.path || "Top level", h("button.plain", { title: "Copy their paths, one in each line", "aria-label": "Copy their paths", onclick: () => tell.copyPaths() }, icon("copy"))),
       h("div.acts", {}, isAlone ? isWhole && button("Show all", "O", () => tell.all()) : button("Show only these", only ? "" : "O", () => tell.only()), !at.now && button("Virtuoso", "V", () => tell.virtuoso(), ".second")),
       elements.length > 0 && section("Selected", elements.length, list(`group ${open.path}`, elements, memberOf)),
-      nets.length > 0 && section("Selected nets", nets.length, h("div.rows", {}, nets.map((net) => endOf(net, undefined, "")))),
+      nets.length > 0 && section("Selected nets", nets.length, rowsOf(nets.map((net) => endOf(net, undefined, "")))),
       told && !told.error ? betweenOf(elements, told.nets, new Set(nets)) : [],
       !at.now && h("p.foot", {}, link([icon("text"), "Show in the netlist"], () => tell.inText())), offers.map(([title, onclick]) => h("p.foot", {}, link([icon("spark"), title], onclick)))];
   }
   // One of the selected elements. It opens in its place, so that nothing else gets lost
   function memberOf(e) {
     const kind = Schematic.kindOf(e), what = { part: e.name }, content = h("div.member"), out = h("button.plain", { title: "Take it out of the selection", "aria-label": `Take ${e.name} out of the selection`, onclick: (event) => { event.preventDefault(); tell.more(what); } }, icon("close"));
-    const fill = () => content.replaceChildren(...[valuesOf(kind, e), pointOf(kind, e), h("div.rows", {}, (e.pins || []).map(([pin, net, way]) => endOf(net, kind === "block" ? way : undefined, net, Words.pin(kind, pin)))), kind === "block" && e.cell && link([icon("into"), "Go in"], () => tell.into(e.name))].flat(9).filter(Boolean));
-    const node = h("details", { open: unfolded.has(e.name), data: { part: e.name }, onmouseenter: () => tell.glance(what), onmouseleave: () => tell.glance() }, h("summary.row", { title: Words.start(Words.kind(kind)) }, cellsOf(kind, e), out), content);
+    const fill = () => content.replaceChildren(...[valuesOf(kind, e), pointOf(kind, e), rowsOf((e.pins || []).map(([pin, net, way]) => endOf(net, kind === "block" ? way : undefined, net, Words.pin(kind, pin)))), kind === "block" && e.cell && link([icon("into"), "Go in"], () => tell.into(e.name))].flat(9).filter(Boolean));
+    const node = h("details", { open: unfolded.has(e.name), data: { part: e.name }, onmouseenter: () => tell.glance(what), onmouseleave: () => tell.glance() }, h("summary.row", { title: tipOf(kind, e) }, cellsOf(kind, e), out), content);
     if (node.open) fill();
     node.ontoggle = () => {
       if (node.open === unfolded.has(e.name)) return;
@@ -280,7 +293,7 @@ function Panel(tell) {
     const isBelow = (path) => !at.level.path || path.startsWith(at.level.path + "."), inside = (path) => (at.level.path && isBelow(path) ? path.slice(at.level.path.length + 1) : path);
     const order = [...places].sort(([a], [b]) => (b === at.level.path) - (a === at.level.path));
     return order.map(([path, all]) => h("div.place", {}, h("p.where", { title: path || "top level" }, path === at.level.path ? "in this level" : isBelow(path) ? `inside ${inside(path)}` : `in ${path || "the top level"}`, path !== at.level.path && all[0].cell && h("small", {}, ` ${all[0].cell}`)),
-      h("div.rows", {}, all.map((end) => row({ onclick: () => tell.go(end.path, { part: end.name }), title: `Go to ${end.path ? end.path + "." : ""}${end.name}` }, h("span.what", {}, end.name), h("span.kind", {}, Words.tag(end.kind)), h("span.net", {}, Words.pin(end.kind, end.pin).toLowerCase()))))));
+      rowsOf(all.map((end) => row({ onclick: () => tell.go(end.path, { part: end.name }), title: `Go to ${end.path ? end.path + "." : ""}${end.name}` }, h("span.what", {}, end.name), h("span.kind", {}, Words.tag(end.kind)), h("span.net", {}, Words.pin(end.kind, end.pin).toLowerCase()))))));
   }
 
   // --------------------------------------------------------------- checks
@@ -296,13 +309,12 @@ function Panel(tell) {
     const groups = new Map();
     for (const c of rows) groups.set(`${c.level} ${c.kind}`, [...(groups.get(`${c.level} ${c.kind}`) || []), c]);
     const choice = (words, n, is) => h("button.choice", { "aria-pressed": String(isHere === is), onclick: () => { isHere = is; render(); } }, words, h("span.count", {}, Words.whole(n)));
-    return [h("div.choices", {}, choice("Whole netlist", total, false), choice("Only in this cell", here.length, true)),
+    return [h("div.choices", {}, choice("Whole netlist", total, false), choice("This cell", here.length, true)),
       all.errors + all.warnings === 0 && h("p.good", {}, icon("ok"), "No mistakes were found."),
       [...groups].map(([key, list_]) => {
-        const [level, kind] = key.split(" "), body = h("details.group", { open: level !== "note" || shown.has(`open ${key}`) || list_.includes(current), data: { kind } },
-          h("summary", {}, icon(level, level), h("span", {}, TITLES[kind] || TITLES.text), h("span.count", {}, Words.whole(list_.length))), /^no_(cell|file|model)$/.test(kind) && h("p.foot", {}, missing()), list(key, list_, checkRow, 40));
-        body.ontoggle = () => (body.open ? shown.set(`open ${key}`, 40) : shown.delete(`open ${key}`));
-        return body;
+        const [level, kind] = key.split(" ");
+        return foldable(h("details.group", { data: { kind } },
+          h("summary", {}, icon(level, level), h("span", {}, TITLES[kind] || TITLES.text), h("span.count", {}, Words.whole(list_.length))), /^no_(cell|file|model)$/.test(kind) && h("p.foot", {}, missing()), list(key, list_, checkRow, 40)), `checks ${key}`, level !== "note");
       }),
       !isHere && total > all.rows.length && h("p.hint", {}, `The first ${Words.whole(all.rows.length)} of ${Words.whole(total)} are listed.`),
       at.extra && at.extra.length > 0 && section("Also read, for what is missing", undefined, h("div.rows", {}, at.extra.map((file) => h("div.row", { title: file }, h("span.what", {}, file.split("/").pop()), h("button.plain", { title: "Read the netlist without this file", "aria-label": "Leave it out", onclick: () => tell.leaveFile(file) }, icon("close")))))),
@@ -329,14 +341,15 @@ function Panel(tell) {
     const body = side.querySelector(".body"), was = body && body.dataset.key === keyOf() ? body.scrollTop : 0;
     if (body) moved[body.dataset.tab] = body.scrollTop;
     const worst = !at.checks ? "" : at.checks.errors ? "error" : at.checks.warnings ? "warning" : "";
-    const tabOf = (id, words, extra) => h("button.tab", { role: "tab", "aria-selected": String(tab === id), onclick: () => show(id) }, words, extra);
+    const tabOf = (id, words, picture, extra) => h("button.tab", { role: "tab", title: words, "aria-selected": String(tab === id), onclick: () => show(id) }, icon(picture), h("span.word", {}, words), extra);
     const { selection, changes, deck, draft, since, now } = at, shownId = draft && draft.past ? draft.past.id : since && since.isAsked ? since.id : undefined;
     const content = tab === "checks" ? checks() : tab === "changes" ? changesOf(changes, { open, deck, draft, since, here: (now || at.level).definition, part: selection && selection.part, isBefore: now !== undefined }) : tab === "history" ? versions.content(historyHere(), shownId)
       : tab === "ahead" ? ahead.content(at.ahead) : !selection ? level() : Picked.isGroup(selection) ? group() : selection.part !== undefined ? element(selection.part) : net(selection.net);
     if (!Picked.isGroup(selection)) unfolded.clear();
-    side.replaceChildren(h("div.tabs", { role: "tablist" }, tabOf("properties", "Properties"), tabOf("checks", "Checks", at.checks && at.checks.errors + at.checks.warnings > 0 && h(`span.count.${worst}`, {}, Words.short(at.checks.errors + at.checks.warnings))), changes && tabOf("changes", "Changes"), tabOf("history", "History"),
-      (tab === "ahead" || (at.ahead && at.ahead.count + at.ahead.unsaved.length > 0)) && tabOf("ahead", "Virtuoso", at.ahead && at.ahead.count > 0 && h("span.count", {}, Words.whole(at.ahead.count))),
+    side.replaceChildren(h("div.tabs", { role: "tablist" }, tabOf("properties", "Properties", "note"), tabOf("checks", "Checks", "checks", at.checks && at.checks.errors + at.checks.warnings > 0 && h(`span.count.${worst}`, {}, Words.short(at.checks.errors + at.checks.warnings))), changes && tabOf("changes", "Changes", "compare"), tabOf("history", "History", "history"),
+      (tab === "ahead" || (at.ahead && (at.ahead.missing || at.ahead.count + at.ahead.unsaved.length > 0))) && tabOf("ahead", "Virtuoso", "away", at.ahead && at.ahead.count > 0 && h("span.count", {}, Words.whole(at.ahead.count))),
       h("button.plain", { title: "Close the panel", "aria-label": "Close the panel", onclick: () => tell.close() }, icon("close"))), h("div.body", { data: { key: keyOf(), tab } }, content));
+    fitTabs();
     side.querySelector(".body").scrollTop = tab === "properties" ? was : moved[tab] || 0;
     // (the one that is in front now has to be seen)
     const mark = /^(changes|history)$/.test(tab) && side.querySelector(".is-shown"), said = mark && JSON.stringify([tab, (now || at.level).path, mark.dataset.part || mark.dataset.id]);
@@ -344,11 +357,19 @@ function Panel(tell) {
     seen = said;
   }
   let seen;
+  // In a narrow panel only the tab that is open has its name, and the others have a picture
+  function fitTabs() {
+    const tabs = side.querySelector(".tabs");
+    if (!tabs) return;
+    tabs.classList.remove("tight");
+    if (tabs.scrollWidth > tabs.clientWidth) tabs.classList.add("tight");
+  }
+  new ResizeObserver(fitTabs).observe(side);
   const keyOf = () => (tab === "properties" ? JSON.stringify([at.level.path, Picked.isGroup(at.selection) ? "group" : at.selection]) : tab);
   function show(id) {
     tab = id;
     render();
     tell.shown();
   }
-  return { show, tab: () => tab, update(next) { at = next; render(); }, line: ahead.line, reset() { shown.clear(); open = new Map(); current = undefined; isHere = false; moved = {}; ahead.reset(); versions.reset(); if (tab === "ahead") tab = "properties"; } };
+  return { show, tab: () => tab, update(next) { at = next; render(); }, line: ahead.line, reset() { shown.clear(); left.clear(); open = new Map(); current = undefined; isHere = false; moved = {}; ahead.reset(); versions.reset(); if (tab === "ahead") tab = "properties"; } };
 }

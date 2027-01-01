@@ -703,12 +703,12 @@ function tellLook() {
   isLooked = is;
 }
 
-// What was changed in the netlist and is not in Virtuoso yet, in the same corner. It is not needed while the tab says it; and while
-// something is proposed or compared, only what waits there for an answer is shown
+// What was changed in the netlist and is not in Virtuoso yet, in the same corner. It is not needed while the tab says it; and while something is
+// proposed, the agent has not done yet, or the person compares the netlist with another one, only what waits there for an answer is shown
 let quiet; // the netlist of which the designer does not want to know it
 function showAhead() {
-  const { ahead, file } = at, isTab = isShown("ahead"), waits = ahead && (ahead.unsaved.length > 0 || ahead.atWork), hide = () => { quiet = file; showAhead(); };
-  const line = ahead && !isTab && (waits || !(quiet === file || at.draft || at.changes)) ? panel.line(ahead, COMMANDS.update, hide) : undefined;
+  const { ahead, file, since } = at, isTab = isShown("ahead"), isBusy = at.draft || (since ? since.isWork || since.isAsked || since.fault : at.changes), waits = ahead && (ahead.unsaved.length > 0 || ahead.atWork || (ahead.missing && !isBusy)), hide = () => { quiet = file; showAhead(); };
+  const line = ahead && !isTab && (waits || !(quiet === file || isBusy)) ? panel.line(ahead, COMMANDS.update, hide) : undefined;
   $("ahead").hidden = !line;
   if (line) $("ahead").replaceChildren(...line);
   // once the designer has allowed it, the open tab looks by itself at a schematic of which it does not know how it is
@@ -808,11 +808,17 @@ const COMMANDS = {
   devices: () => (look.isTable ? setLook({ isTable: false }) : openTable()), point: () => api.postMessage({ type: at.result ? "noListing" : "showListing" }),
   text: () => { setLook(look.isText ? { isText: false, isTextClosed: true } : { isText: true }); api.postMessage(look.isText ? inText() : { type: "noText" }); }, only: () => toggleOnly(), leaveOut: () => leaveOut(),
   clear: () => { if (!at.selection || at.selection.net !== undefined) follow(); pick(); }, // (first the selection, then the net that is followed)
-  virtuoso: () => toVirtuoso(), copied: () => turnCopied(), update: () => openSide("ahead"), history: () => (isShown("history") ? setLook({ isSide: false }) : openSide("history")), nextChange: () => toChange(1), previousChange: () => toChange(-1), turnVersion: () => turnVersion(), picture: () => savePicture("png"), pictureSvg: () => savePicture("svg"), copyPicture: () => copyPicture(), help: () => showHelp(),
+  virtuoso: () => toVirtuoso(), copied: () => turnCopied(), update: () => toUpdate(), history: () => (isShown("history") ? setLook({ isSide: false }) : openSide("history")), nextChange: () => toChange(1), previousChange: () => toChange(-1), turnVersion: () => turnVersion(), picture: () => savePicture("png"), pictureSvg: () => savePicture("svg"), copyPicture: () => copyPicture(), help: () => showHelp(),
 };
 // The schematic in Virtuoso, with all that is selected here, or that of another level
 function toVirtuoso(path) {
   api.postMessage({ type: "virtuoso", ...(path !== undefined ? { at: path } : at.now ? {} : { what: inNetlist() }) });
+}
+// What goes into the schematics in Virtuoso. Whoever asks for that wants to look there, too: so the first time it asks if it may
+function toUpdate() {
+  const { ahead } = at;
+  openSide("ahead");
+  if (ahead && ahead.sheets.length && !ahead.atWork && (ahead.fault || !ahead.isAllowed)) api.postMessage({ type: "ahead", do: "look" }); // (or else the tab does it, see showAhead)
 }
 const isShown = (tab) => look.isSide && panel.tab() === tab;
 function openSide(tab) {
@@ -841,8 +847,10 @@ function showLook() {
   tellLook();
 }
 
+// The tip of a button begins with its name: in a narrow window the button has only the picture
+const tipFor = (words, title, key) => `${words ? `${words}\n` : ""}${title}${key ? ` (${key})` : ""}`;
 function makeBar() {
-  const button = (id, picture, words, title, key) => h("button.tool", { id: `do-${id}`, title: key ? `${title} (${key})` : title, "aria-label": title, onclick: (e) => (id === "pictures" ? showPictures(e.currentTarget) : COMMANDS[id]()) }, icon(picture), words && h("span.word", {}, words));
+  const button = (id, picture, words, title, key) => h("button.tool", { id: `do-${id}`, title: tipFor(words, title, key), "aria-label": title, onclick: (e) => (id === "pictures" ? showPictures(e.currentTarget) : COMMANDS[id]()) }, icon(picture), words && h("span.word", {}, words));
   const gap = () => h("span.gap");
   $("bar").replaceChildren(button("open", "open", "Open", "Open a netlist"), gap(),
     button("back", "back", "", "Back to the level before", "Alt+Left"), button("forward", "forward", "", "Forward again", "Alt+Right"), button("up", "up", "Up", "Go up one level", "B"), gap(),
@@ -860,7 +868,7 @@ function showBar() {
   press("text", look.isText);
   const { is, where } = at.light || {}, words = { on: `Connected: Virtuoso ${where}`, stuck: "Virtuoso does not answer: is a dialog open in it?", off: `Virtuoso ${where ? `${where} ` : ""}is not connected` }[is];
   $("do-virtuoso").dataset.light = is || "";
-  $("do-virtuoso").title = `Show the schematic in Virtuoso, with all that is selected here (V)${words ? `\n${words}` : ""}`;
+  $("do-virtuoso").title = `${tipFor("Virtuoso", "Show the schematic in Virtuoso, with all that is selected here", "V")}${words ? `\n${words}` : ""}`;
   press("copied", look.isCopied);
   press("devices", look.isTable);
   press("point", at.result !== undefined);
@@ -872,11 +880,15 @@ function showBar() {
   if (checks) $("do-checks").append(h(`span.count.${checks.errors ? "error" : checks.warnings ? "warning" : "ok"}`, {}, n ? Words.short(n) : "✓"));
   fitBar();
 }
-// In a narrow window the words go first, then the small things; the last step makes a second row
+// In a narrow window the names of the buttons go, one after the other, and those last that the pictures say least of. Then the small
+// things go, and the last step makes a second row
+const NAMED = ["up", "fit", "open", "pictures", "history", "checks", "devices", "point", "text", "copied", "virtuoso"];
 function fitBar() {
-  const bar = $("bar");
+  const bar = $("bar"), isFull = () => bar.scrollWidth > bar.clientWidth, words = NAMED.map((id) => $(`do-${id}`).querySelector(".word"));
   bar.className = "";
-  for (let k = 1; k <= 4 && bar.scrollWidth > bar.clientWidth; k++) bar.classList.add(`tight${k}`);
+  for (const one of words) one.hidden = false;
+  for (const one of words) { if (!isFull()) return; one.hidden = true; }
+  for (const step of ["tight", "folded"]) if (isFull()) bar.classList.add(step);
 }
 window.addEventListener("resize", fitBar);
 
@@ -938,6 +950,8 @@ async function findKey(e) {
     if ($("find").value.trim() !== findText || $("found").hidden) await findNow();
     take(choice);
   } else if (e.key === "Escape") {
+    clearTimeout(findTimer);
+    $("find").value = "";
     closeFound();
     $("sheet").focus();
   } else return;
@@ -1175,14 +1189,15 @@ function showHelp() {
   if (!$("help").hidden) return closeHelp();
   const symbols = [["nmos", "NMOS transistor: the arrow is at the source, the body opposite to the gate"], ["pmos", "PMOS transistor: a circle at the gate"], ["tied", "Its body is on the net of the source"], ["resistor", "Resistor"], ["capacitor", "Capacitor"], ["diode", "Diode"], ["inductor", "Inductor"], ["vsource", "Voltage source"], ["isource", "Current source"], ["e", "Controlled source: E, F, G, H"], ["block", "A block: a cell with a circuit inside"], ["supply", "Power supply"], ["ground", "Ground"], ["pin", "A pin of this cell; it points where the signal goes"], ["open", "Only a part is drawn: this net leads to more"], ["bus", "A thick wire: a bus, several nets"]];
   const keys = (rows) => h("dl", {}, rows.map(([key, words]) => [h("dt", {}, key.split(" / ").map((k, n) => [n ? " or " : "", h("kbd", {}, k)])), h("dd", {}, words)]));
+  const named = (name, picture) => h("b", {}, icon(picture), `${name} `); // (a button, which can be without its name in a narrow window)
   $("help").replaceChildren(h("div.sheet", {}, h("button.plain.close", { "aria-label": "Close", title: "Close (Esc)", onclick: closeHelp }, icon("close")), h("h2", {}, "How to read and use this drawing"), h("div.columns", {},
     h("section", {}, h("h3", {}, "Symbols"), h("div.symbols", {}, symbols.map(([kind, words]) => [h("span", {}, Symbols.sample(kind)), h("span", {}, words)])),
       h("p.hint", {}, "A netlist has no places, so the program chooses them: each connection is the one in the netlist, but the drawing is not that of Virtuoso. The key C draws it as it is there, with the same symbols, wires and texts. Nets with the same name are connected, also without a wire. Equal devices in parallel are one symbol with ×4.")),
     h("section", {}, h("h3", {}, "Mouse"), keys([["Click", "Show what it is; a net stays lit in all levels"], ["Ctrl+click", "Select one more, or one less: devices, blocks and nets"], ["Shift+drag", "Select all in a box"], ["Double-click", "A block: go in. A pin of the cell: go up. A dashed pin: draw what it leads to"], ["Right click", "All that can be done with it"], ["Drag", "Move the drawing"], ["Wheel", "Zoom"], ["Right drag", "Zoom into a box"]]),
       h("h3", {}, "Keys"), keys([["E", "Go into the selected block"], ["B / Ctrl+E", "Go up one level"], ["O", "Draw only what is selected, and all again"], ["V", "Show what is selected in Virtuoso"], ["C", "Draw it as it is in Virtuoso, and in this program's own way again"], ["Alt+Left / Alt+Right", "Back, forward"], ["Ctrl+F", "Find by name or path"], ["Ctrl+C", "Copy the paths of what is selected"], ["F", "Fit the drawing into the window"], ["+ / −", "Zoom"], ["Q", "Properties"], ["N / P", "Go to the next change, or to the one before it"], ["X", "Turn between before and now"], ["Esc", "Clear the selection, then the net"]]),
       h("h3", {}, "In the text"), keys([["F9", "Show the schematic: of the cell, or of the block of an X line"], ["Shift+F9", "Show the net under the cursor"]])),
-    h("section", {}, h("h3", {}, "Good to know"), h("p", {}, h("b", {}, "A part of a large schematic: "), "select its devices, and press O. They are drawn alone, and a dashed pin leads to the rest: a double-click on it draws that too. The panel on the right says what is between them, and what leads out."), h("p", {}, h("b", {}, "Find "), "takes paths as other tools write them: X1.X2.M3, /I1/I2/M3 or v(x1.out)."), h("p", {}, h("b", {}, "Checks "), "lists what may be a mistake. A red or yellow mark in the drawing is one of them."), h("p", {}, h("b", {}, "Devices "), "lists the sizes. The field above the table takes conditions: ", h("code", {}, "pch l<40n m>=2 net=vout")), h("p", {}, h("b", {}, "Op point "), "shows the operating point that HSPICE has written for .op into its listing (.lis): voltages, currents, and which transistors are in saturation. A listing beside the netlist is found on its own."),
-      h("p", {}, h("b", {}, "Netlist "), "shows the text of the netlist below the drawing. Click on a line of any cell: the drawing shows that cell, and the device of the line. Change a value and save the file: the drawing has it."), h("p", {}, h("b", {}, "As in Virtuoso "), "copies the schematic of each level that you open from there: every symbol, wire and text at its place. The connections and the values are still those of the netlist. The corner of the drawing says what is not the same in the two. A copy is kept, so it is there without Virtuoso as well, and is looked at again each time you come back from there."), h("p", {}, h("b", {}, "Virtuoso "), "opens the schematic that the designer drew, with all that is selected here. The other way is a right click on what is selected in Virtuoso, symbols, pins and wires: “Show in Circuit Workbench”. The button “HSPICE Netlist” in the toolbar there writes the netlist of the schematic and opens it here. What you change in the netlist goes into the schematic with “Update Virtuoso …”: you see first what it is, and nothing is saved there before you say so. All this needs virtuoso-bridge-lite, version 1.1 or later; without it, “Connect to Virtuoso” in the menu Circuit has a line for Virtuoso that is enough for the way from there."), h("p", {}, h("b", {}, "What was changed "), "is shown in one go when the agent is done, and also when Virtuoso or another program has changed the netlist: each symbol says its old and its new value, green is new, and red is gone. The bar above the drawing says who it was and why. “Take it back” undoes all of it, and a right click on a symbol undoes only what was changed there."), h("p", {}, h("b", {}, "History "), "has each version of the netlist, whoever has made it. A click shows the circuit as it was then. Give a name to a version that matters, compare it with the netlist of now, or go back to it: nothing is lost by that. Git keeps them, and nothing is written beside your netlists. “Compare with Another Version” in the menu Circuit takes any other file."), h("p", {}, h("b", {}, "Picture "), "makes a picture for a report, or one file with all schematics to print or to send.")))));
+    h("section", {}, h("h3", {}, "Good to know"), h("p", {}, h("b", {}, "A part of a large schematic: "), "select its devices, and press O. They are drawn alone, and a dashed pin leads to the rest: a double-click on it draws that too. The panel on the right says what is between them, and what leads out."), h("p", {}, named("Find", "find"), "takes paths as other tools write them: X1.X2.M3, /I1/I2/M3 or v(x1.out)."), h("p", {}, named("Checks", "checks"), "lists what may be a mistake. A red or yellow mark in the drawing is one of them."), h("p", {}, named("Devices", "table"), "lists the sizes. The field above the table takes conditions: ", h("code", {}, "pch l<40n m>=2 net=vout")), h("p", {}, named("Op point", "point"), "shows the operating point that HSPICE has written for .op into its listing (.lis): voltages, currents, and which transistors are in saturation. A listing beside the netlist is found on its own."),
+      h("p", {}, named("Netlist", "text"), "shows the text of the netlist below the drawing. Click on a line of any cell: the drawing shows that cell, and the device of the line. Change a value and save the file: the drawing has it."), h("p", {}, named("As in Virtuoso", "copied"), "copies the schematic of each level that you open from there: every symbol, wire and text at its place. The connections and the values are still those of the netlist. The corner of the drawing says what is not the same in the two. A copy is kept, so it is there without Virtuoso as well, and is looked at again each time you come back from there."), h("p", {}, named("Virtuoso", "away"), "opens the schematic that the designer drew, with all that is selected here. The other way is a right click on what is selected in Virtuoso, symbols, pins and wires: “Show in Circuit Workbench”. The button “HSPICE Netlist” in the toolbar there writes the netlist of the schematic and opens it here. What you change in the netlist goes into the schematic with “Update Virtuoso …”: you see first what it is, and nothing is saved there before you say so. When Virtuoso writes the netlist anew before that, “Bring it over” puts your changes into the new one. All this needs virtuoso-bridge-lite, version 1.1 or later; without it, “Connect to Virtuoso” in the menu Circuit has a line for Virtuoso that is enough for the way from there."), h("p", {}, h("b", {}, "What was changed "), "is shown in one go when the agent is done, and also when Virtuoso or another program has changed the netlist: each symbol says its old and its new value, green is new, and red is gone. The bar above the drawing says who it was and why. “Take it back” undoes all of it, and a right click on a symbol undoes only what was changed there."), h("p", {}, named("History", "history"), "has each version of the netlist, whoever has made it. A click shows the circuit as it was then. Give a name to a version that matters, compare it with the netlist of now, or go back to it: nothing is lost by that. Git keeps them, and nothing is written beside your netlists. “Compare with Another Version” in the menu Circuit takes any other file."), h("p", {}, named("Picture", "picture"), "makes a picture for a report, or one file with all schematics to print or to send.")))));
   $("help").hidden = false;
   $("help").querySelector("button").focus();
 }
@@ -1304,7 +1319,13 @@ const TAKE = {
   say(m) { const now = () => say(m.text); showing.then(now, now); }, // (a level that is being drawn would write over it)
   offers: (m) => (offers = m.offers),
   light: (m) => { at.light = m.light; showBar(); },
-  ahead: (m) => { at.ahead = m.ahead; showAhead(); panel.update(at); },
+  ahead({ ahead }) {
+    const { atWork } = at.ahead || {}, isOver = atWork && atWork !== "look" && ahead && !ahead.atWork;
+    at.ahead = ahead;
+    if (isOver && !isShown("ahead") && (ahead.fault || ahead.sheets.some(({ said }) => said && /^(error|warning)$/.test(said[0])))) openSide("ahead"); // (asked for in the corner, which has no room to say what is wrong)
+    showAhead();
+    panel.update(at);
+  },
   copied({ at: path, isStill }) { // Virtuoso has told how the schematic is drawn, or that it is still as it was, or why it does not
     if (!at.level || !isSame(path, at.level.path)) return;
     if (!isStill) return redraw();

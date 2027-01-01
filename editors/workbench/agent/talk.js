@@ -18,6 +18,8 @@ const SAID = { user_input: (m) => String(m.text || ""), slash_command: (m) => `/
 const isEnd = ({ type }) => type === "task_complete" || type === "turn_aborted";
 const END = 4000; // ms that a program has to end by itself
 const TAKES = 400; // ms that agenttui needs at most until a key has done something
+const ASKS = "Would you like to make", LATE = 2000; // so it begins a question about a change, and so many ms it has until that is there
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 function end(child) {
   if (child.isGone || child.isEnding) return;
@@ -158,7 +160,7 @@ function agentOf({ command, cwd, env, tell }) {
 // lines. `socket`: a file that the two meet at. `agentEnv`: the environment of the agent. `earlier`: a list of the saved conversations comes
 // first, or the one with this id. `names`: those of files (edits.js). `tell` has what agentOf has but for `line` and `given`, and out(text) for the terminal
 function terminal({ tools, socket, command, cwd, env, agentEnv, size, earlier, names, tell }) {
-  let page, link, agent, server, edits, isOver = false, said = "";
+  let page, link, agent, server, edits, isOver = false, said = "", asked = 0; // (when the last question about a change went to agenttui; 0: it is there)
   const early = []; // messages, until the agent is there
 
   function begin(one) {
@@ -166,7 +168,7 @@ function terminal({ tools, socket, command, cwd, env, agentEnv, size, earlier, n
     link = one;
     link.on("error", () => {});
     link.on("close", () => agent.dispose()); // (agenttui has ended)
-    edits = editsOf({ pass: (line) => send(link, line), names });
+    edits = editsOf({ pass(line) { if (line.includes("apply_patch_approval_request")) asked = Date.now(); send(link, line); }, names });
     const message = (type, message) => edits.line(JSON.stringify({ id: "", msg: { type, message } }), { type });
     agent = agentOf({
       command, cwd, env: agentEnv, tell: {
@@ -191,7 +193,10 @@ function terminal({ tools, socket, command, cwd, env, agentEnv, size, earlier, n
     page.stdin.on("error", () => {});
     page.stderr.on("data", (text) => (said = (said + text).slice(-600)));
     page.stdout.setEncoding("utf8");
-    page.stdout.on("data", (text) => !isOver && tell.out(text));
+    page.stdout.on("data", (text) => {
+      if (text.includes(ASKS)) asked = 0;
+      if (!isOver) tell.out(text);
+    });
     page.on("error", (e) => over(e.message));
     page.on("close", () => over(said.trim()));
   }
@@ -219,9 +224,10 @@ function terminal({ tools, socket, command, cwd, env, agentEnv, size, earlier, n
     // would take the key for its own answer, so it is not typed, and what else can be in front there takes it, too
     async decide(key, isWanted) {
       if (edits) await edits.settled(); // (it has the question now)
+      while (Date.now() - asked < LATE) await pause(20); // (until it shows that, a key would be a letter of the next message)
       if (!agent || !agent.waitsFor(key)) return false;
       type(isWanted ? "y" : "n");
-      await new Promise((done) => setTimeout(done, TAKES));
+      await pause(TAKES);
       return !agent.waitsFor(key);
     },
     resize(columns, lines) {

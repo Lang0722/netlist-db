@@ -74,6 +74,18 @@ test("a question about a change", { skip }, async (t) => {
   assert.deepEqual(seen.busy, [true, false, true, false]);
 });
 
+test("an answer that comes from elsewhere before the terminal shows the question", { skip }, async (t) => {
+  const slow = path.join(folder, "slow"); // (what agenttui hears of the agent is late)
+  fs.writeFileSync(slow, `#!/bin/sh\n[ "$1" = relay ] || exec "${tools.agent}" "$@"\n"${tools.agent}" "$@" | while IFS= read -r line; do sleep 0.1; printf '%s\\n' "$line"; done\n`, { mode: 0o755 });
+  const { one, seen } = open(t, { tools: { ...tools, agent: slow } });
+  one.say("change");
+  await until(() => seen.asks.length === 1, "the question");
+  assert.ok(!plain(seen.text).includes("new text"));
+  assert.equal(await one.decide("c1", true), true);
+  await until(() => plain(seen.text).includes("You said approved"), "the answer");
+  assert.deepEqual(seen.answers, [["c1", "approved"]]);
+});
+
 test("the edits of any agent are one line each, and at the end all of them are shown", { skip }, async (t) => {
   const over = { words: ["ldo: M1 W 1 → 4 µm"], texts: {}, files: [] }, { one, seen } = open(t, {}, { busy: (is) => (is ? undefined : new Promise((done) => setTimeout(() => done(over), 100))) }), text = () => plain(seen.text);
   const edit = (id, from, to, end = { success: true }) => [["patch_apply_begin", { call_id: id, changes: { "ldo.sp": { type: "update", unified_diff: `@@ -7 +7 @@\n-m1 w=${from}u\n+m1 w=${to}u\n` } } }], ["patch_apply_end", { call_id: id, ...end }]];

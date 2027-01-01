@@ -18,7 +18,8 @@ test("the field for a value of the netlist", () => {
   const form = new Form([[field("Wfg", "1u"), field("w", "4u"), field("l", "30n"), field("fingers", "4"), field("simM", 2, "int"), field("model", "nch", "string", true)], [[[{ word: "m" }, { word: "simM" }]], null]]), change = (name, was, now, more) => { const { state, place, to, why, here } = form.change(name, was, now, more); return [state, place ? place.name : why || here, to].filter((one) => one !== undefined); };
   assert.deepEqual(change("w", "4e-6", "8e-6"), ["do", "w", "8u"]);
   assert.deepEqual(change("w", "3e-6", "4e-6"), ["is"]);
-  assert.deepEqual(change("w", "3e-6", "8e-6"), ["other", "4u"]);
+  assert.deepEqual(form.change("w", "3e-6", "8e-6"), { state: "other", here: "4u", place: form.places("w")[0], to: "8u" }); // (it says how it would go in all the same)
+  assert.deepEqual(form.change("w", "3e-6", "8e-6", { fingers: [4, 4] }), { state: "other", here: "4u" }); // (but not when it can be the width of one finger)
   assert.deepEqual(change("m", "2", "3"), ["do", "simM", 3]);
   assert.deepEqual(change("m", "2", "2.5"), ["hand", "its form does not take this value"]);
   assert.deepEqual(change("nf", "4", "6"), ["do", "fingers", "6"]);

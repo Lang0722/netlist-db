@@ -25,7 +25,7 @@ function pastOf({ context, now, view, cursor, editors, history, comparison, prop
     const own = ++turn, { of, k, one, steps, before } = await find(id, was);
     if (!one) return undefined;
     if (one.isBroken) return showText({ id, was });
-    if (!k) return before ? comparison.withVersion(before.id) : now.draft && proposals.end(now.draft.id);
+    if (!k) return before ? comparison.withVersion(before.id) : now.draft ? proposals.end(now.draft.id) : view.tell({ type: "say", text: "The netlist is like that now, and there is no earlier version to compare it with" });
     view.open();
     view.tell({ type: "say", text: `Reading the version of ${Words.moment(one.time)} …` });
     const engine = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: "Reading an earlier version" }, () => history.engineOf(id, of)).catch(({ message }) => void fail(`The version of ${Words.moment(one.time)} was not drawn: ${message}`));

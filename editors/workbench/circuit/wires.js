@@ -162,6 +162,11 @@ class Sheet {
       throw e;
     }
   }
+  // Can it be done? Nothing of it stays, and a Refusal says why not
+  probe(run) {
+    const done = {};
+    try { this.attempt([], () => { run(); throw done; }); } catch (e) { if (e !== done) throw e; }
+  }
 
   // ------------------------------------------------------------------- a pin leaves its net
   // The wires from the pin to the next place where something else is connected go. What stays of the net is named by mend()

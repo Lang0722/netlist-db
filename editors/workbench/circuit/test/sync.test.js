@@ -6,6 +6,7 @@ const fs = require("fs");
 const path = require("path");
 const { desk, tool } = require("./desk");
 const { samples, sized, calls } = require("./library");
+const { Fault } = require("../bridge");
 const { Cadence } = require("./cadence");
 const { netlist } = require("./netlister");
 
@@ -197,6 +198,119 @@ it("somebody changes the schematic between the look and the change", async (t) =
   assert.equal(widthOf(d), "5u");
 });
 
+// The netlist is as it was at first with these changes, and the schematics have what was done in them meanwhile
+async function onlyHere(d, ...all) {
+  const copy = path.join(d.folder, "copy.sp");
+  fs.writeFileSync(copy, d.was);
+  d.write(d.was);
+  await d.change(...all);
+  await d.sync.take(copy);
+  await d.sync.look();
+}
+
+it("somebody has changed the same in the schematic: that is written over when the designer says so, and not before", async (t) => {
+  const d = await desk(t), OTHER = "strongarm mm7 value w: 4e-6 -> 8e-6 other [5u]";
+  await d.change(WIDTH, ["nch l=30e-9 w=8e-6 m=2", "nch l=30e-9 w=8e-6 m=4"]);
+  await d.sync.look();
+  byHand.width(d, "4u", "5u");
+  await d.sync.look();
+  assert.deepEqual([d.list(), sheetOf(d, "strongarm").rows[0].items.map(({ isFree }) => isFree)], [[OTHER, "strongarm mm7 value m: 2 -> 4 do"], [true, undefined]]);
+  await d.sync.change();
+  assert.deepEqual([d.list(), sheetOf(d, "strongarm").said], [[OTHER, "strongarm mm7 value m: 2 -> 4 is"], undefined]); // (and nobody says that Virtuoso has not taken it)
+  await d.sync.change({}, undefined, { over: { [IDS.strongarm]: ["mm7"] } });
+  await d.sync.keep();
+  assert.deepEqual([d.list().map((one) => one.split(" ").pop()), widthOf(d), d.again()], [["done", "done"], "8u", []]);
+});
+
+it("the same for a pin, a model, and a device that is new on both sides", async (t) => {
+  const libraries = samples(), LVT = ["mm5 outn outp vdd! vdd! pch ", "mm5 outn outp vdd! vdd! pch_lvt "];
+  libraries.tech.pch_hvt = { ...libraries.tech.pch_lvt, form: libraries.tech.pch_lvt.form.map((one) => (one.name === "model" ? { ...one, value: "pch_hvt" } : one)) };
+  const d = await desk(t, { libraries }), GATE = (net) => ["mm4 outp outn vdd!", `mm4 outp ${net} vdd!`], NEW = (...words) => ["xi0 clk vin", `c9 ${words.join(" ")}\nxi0 clk vin`];
+  await d.change(GATE("inp"), NEW("clk", "gnd!", "3e-15"));
+  await d.sync.look();
+  await d.sync.change();
+  await d.sync.keep();
+  d.v.ask(`CwbChange(${at("strongarm")} '(("symbol" "M5" "tech" "pch_hvt" "symbol")) nil)`);
+  d.v.ask(`CwbKeep(${at("strongarm")})`);
+  await onlyHere(d, GATE("clk"), NEW("vin", "gnd!", "2e-15"), LVT);
+  const rows = d.view().sheets.flatMap((sheet) => sheet.rows);
+  assert.deepEqual(d.list(), ["tb_comp c9 new c9:  -> c=2e-15 other [1 on CLK, c=3f]", "strongarm mm5 model pch -> pch_lvt other [pch_hvt]", "strongarm mm4 pin g: outn -> clk other [INP]"]);
+  assert.ok(rows.every(({ items }) => items.every(({ isFree }) => isFree)));
+  await d.sync.change();
+  assert.equal(unsaved(d), ""); // (nothing was asked for)
+  await d.sync.change({}, undefined, { over: { [IDS.strongarm]: ["mm5", "mm4"], [IDS.tb_comp]: ["c9"] } });
+  await d.sync.keep();
+  assert.deepEqual([d.list().map((one) => one.split(" ").pop()), d.again()], [["done", "done", "done"], []]);
+});
+
+it("what cannot be written over from here: one of several fingers, and one of two devices", async (t) => {
+  const d = await desk(t, { text: undefined }), part = (name) => d.schematic("strongarm").parts[name][4];
+  await d.change(["nch l=30e-9 w=4e-6 m=2", "nch l=30e-9 w=8e-6 nf=2 m=2"]);
+  await d.sync.look();
+  byHand.width(d, "4u", "5u");
+  await d.sync.look();
+  assert.deepEqual([d.list(), sheetOf(d, "strongarm").rows[0].items.map(({ isFree }) => isFree)], [["strongarm mm7 value w: 4e-6 -> 8e-6 other [5u]", "strongarm mm7 value nf: 1 -> 2 do"], [undefined, undefined]]);
+  await d.sync.change({}, undefined, { over: { [IDS.strongarm]: ["mm7"] } });
+  assert.deepEqual([part("M7").w, unsaved(d)], ["5u", "strongarm"]);
+});
+
+it("updated, checked and saved in one step", async (t) => {
+  const d = await desk(t);
+  await d.change(WIDTH, LOAD);
+  await d.sync.look();
+  await d.sync.change({}, undefined, { isKept: true });
+  assert.deepEqual([d.list().map((one) => one.split(" ").pop()), unsaved(d), widthOf(d), sheetOf(d, "strongarm").said, d.again()], [["done", "done"], "", "8u", ["good", "It is checked and saved", ""], []]);
+  assert.deepEqual(d.views.filter(Boolean).map(({ atWork, now }) => [atWork, now].filter(Boolean).join(" ")).filter((one, k, all) => one !== all[k - 1]).slice(-7), ["", "change", "change tb_comp", "change strongarm", "keep tb_comp", "keep strongarm", ""]);
+});
+
+it("updated and saved in one step, and something is wrong with one of them: that one waits for the designer", async (t) => {
+  const d = await desk(t);
+  await d.change(WIDTH, LOAD);
+  await d.sync.look();
+  byHand.width(d, "4u", "5u");
+  await d.sync.change({}, undefined, { isKept: true });
+  assert.deepEqual([d.list(), unsaved(d), widthOf(d)], [["tb_comp c0 value c: 5e-15 -> 7e-15 done", "strongarm mm7 value w: 4e-6 -> 8e-6 other [5u]"], "", "5u"]);
+  assert.deepEqual([sheetOf(d, "tb_comp").said[1], sheetOf(d, "strongarm").said[1]], ["It is checked and saved", "Nothing is changed yet: it was changed in Virtuoso meanwhile"]);
+});
+
+it("the designer comes back from Virtuoso: the list is as the schematic is now", async (t) => {
+  const d = await desk(t), looks = () => d.virtuoso.lines.filter((line) => /CwbRead\(/.test(line)).length;
+  await d.sync.lookBack();
+  await d.change(WIDTH);
+  await d.sync.lookBack();
+  assert.equal(d.virtuoso.lines.length, 0); // (nobody has asked Virtuoso yet)
+  await d.sync.look();
+  const before = looks();
+  await d.sync.lookBack();
+  assert.equal(looks(), before); // (nothing has happened)
+  byHand.width(d, "4u", "5u");
+  d.v.file("comp_lib", "strongarm", "schematic").time += 60;
+  await d.sync.lookBack();
+  assert.deepEqual([d.list(), looks()], [["strongarm mm7 value w: 4e-6 -> 8e-6 other [5u]"], before + 1]);
+  // it is open there to be edited, and then it is not
+  const file = d.v.file("comp_lib", "strongarm", "schematic");
+  file.lock = "LoginName anna\n";
+  await d.sync.look();
+  assert.equal(sheetOf(d, "strongarm").no[0], "anna has it open to edit it");
+  file.lock = "";
+  await d.sync.lookBack();
+  assert.equal(sheetOf(d, "strongarm").no, undefined);
+});
+
+it("no Virtuoso was there, and now there is one: the list can look again", async (t) => {
+  const d = await desk(t);
+  await d.change(WIDTH);
+  d.virtuoso.fault = "off";
+  await d.sync.look();
+  assert.deepEqual(d.view().fault, ["off", ""]);
+  d.virtuoso.near = async () => [[], new Fault("off", "")];
+  await d.sync.lookBack();
+  assert.deepEqual(d.view().fault, ["off", ""]); // (still nobody)
+  delete d.virtuoso.near;
+  await d.sync.lookBack();
+  assert.deepEqual([d.view().fault, sheetOf(d, "strongarm").isLooked], [undefined, false]); // (the page looks then)
+});
+
 it("a change that the schematic has already is not one any more", async (t) => {
   const d = await desk(t);
   d.v.ask(fs.readFileSync(path.join(__dirname, "../virtuoso.il"), "utf8"));
@@ -236,7 +350,7 @@ it("the change is taken back", async (t) => {
   await d.sync.look();
   await d.sync.change();
   await d.sync.back();
-  assert.deepEqual([d.list(), unsaved(d), sheetOf(d, "strongarm").said, widthOf(d), d.view().count], [["strongarm mm7 value w: 4e-6 -> 8e-6 do"], "", ["good", "The change is taken back", "The schematic is as it was saved."], "4u", 1]);
+  assert.deepEqual([d.list(), unsaved(d), sheetOf(d, "strongarm").said, widthOf(d), d.view().count], [["strongarm mm7 value w: 4e-6 -> 8e-6 do"], "", ["good", "The edits are discarded", "The schematic is as it was saved."], "4u", 1]);
   await d.sync.change();
   await d.sync.keep();
   assert.deepEqual([widthOf(d), d.again()], ["8u", []]);
@@ -266,7 +380,7 @@ it("the designer saves it in Virtuoso and goes on there: that is never thrown aw
     await d.sync[next]();
     const { no, said = [] } = sheetOf(d, "strongarm");
     assert.deepEqual([unsaved(d), no[0], cv().insts.some(({ name }) => name === "M9"), cv().isEdited, widthOf(d)], ["", "It has changes in Virtuoso that are not saved", false, true, "8u"], next);
-    assert.equal(said[1], next === "back" ? "It was saved in Virtuoso meanwhile, so it is not taken back" : undefined);
+    assert.equal(said[1], next === "back" ? "It was saved in Virtuoso meanwhile, so nothing is discarded" : undefined);
   }
 });
 
@@ -515,14 +629,80 @@ it("a netlist that does not say when it was written", async (t) => {
   assert.deepEqual(d.list(), ["strongarm mm7 value w: 4e-6 -> 8e-6 do"]);
 });
 
-it("Virtuoso writes the netlist anew: nothing is ahead", async (t) => {
+// Virtuoso writes the netlist again, on the 4th of March at this time
+async function netlisted(d, time = "09:00:00") {
+  const date = `Mar  4 ${time} 2025`;
+  d.write(d.netlist(date));
+  fs.utimesSync(d.file, new Date(date), new Date(date));
+  await d.read();
+}
+
+it("Virtuoso writes the netlist anew before the changes are in the schematics: they are missing, and go into the new one, too", async (t) => {
+  const d = await desk(t);
+  await d.change(WIDTH, LOAD);
+  assert.deepEqual([d.view().count, d.view().missing], [2, undefined]);
+  await netlisted(d);
+  assert.deepEqual([d.view().count, d.view().made], [0, "Mar  4 09:00:00 2025"]);
+  assert.deepEqual(d.view().missing, { count: 2, words: ["the top level: c0 C 5 → 7 fF", "strongarm: mm7 W 4 → 8 µm"], left: [] });
+  assert.ok(await d.sync.bring());
+  assert.deepEqual([d.view().missing, d.view().count, d.list()], [undefined, 2, ["tb_comp c0 changed ?", "strongarm mm7 changed ?"]]);
+  await d.sync.look();
+  await d.sync.change();
+  await d.sync.keep();
+  assert.deepEqual([d.list().map((one) => one.split(" ").pop()), widthOf(d), d.again()], [["done", "done"], "8u", []]);
+  await netlisted(d, "10:00:00");
+  assert.deepEqual([d.view().count, d.view().missing, d.again()], [0, undefined, []]); // (all of it is there)
+});
+
+it("a change that the schematic has got by hand meanwhile is not missing, and one that nobody wants is not told again", async (t) => {
+  const d = await desk(t);
+  await d.change(WIDTH, LOAD);
+  await d.sync.look();
+  byHand.width(d, "4u", "8u");
+  await netlisted(d);
+  assert.deepEqual(d.view().missing, { count: 1, words: ["the top level: c0 C 5 → 7 fF"], left: [] });
+  await netlisted(d, "10:00:00"); // (nobody has answered, and it is still missing)
+  assert.deepEqual(d.view().missing.words, ["the top level: c0 C 5 → 7 fF"]);
+  await d.sync.drop();
+  assert.equal(d.view().missing, undefined);
+  await d.read();
+  assert.equal(d.view().missing, undefined);
+});
+
+it("somebody has changed the same in Virtuoso: that stays, and is told", async (t) => {
   const d = await desk(t);
   await d.change(WIDTH);
-  assert.equal(d.view().count, 1);
-  d.write(d.netlist());
-  fs.utimesSync(d.file, new Date("Mar  4 09:00:01 2025"), new Date("Mar  4 09:00:01 2025"));
+  await d.sync.look();
+  byHand.width(d, "4u", "5u");
+  await netlisted(d);
+  const text = fs.readFileSync(d.file, "utf8");
+  assert.deepEqual(d.view().missing, { count: 0, words: [], left: [{ cell: "strongarm", element: "mm7", words: "W 4 → 8 µm", why: "it was changed in Virtuoso, too, to W 5 µm" }] });
+  assert.equal(await d.sync.bring(), undefined);
+  assert.equal(fs.readFileSync(d.file, "utf8"), text);
+});
+
+it("somebody changes the new netlist before what is missing goes into it", async (t) => {
+  const d = await desk(t);
+  await d.change(WIDTH);
+  await netlisted(d);
+  fs.writeFileSync(d.file, fs.readFileSync(d.file, "utf8").replace(...LOAD)); // (and nobody has read it yet)
+  assert.equal((await d.sync.bring()).count, 1);
+  assert.deepEqual([d.view().missing, d.list()], [undefined, ["tb_comp c0 changed ?", "strongarm mm7 changed ?"]]);
+});
+
+it("Virtuoso writes the netlist anew while the schematic is changed and not saved", async (t) => {
+  const d = await desk(t), saved = netlist(new Cadence(samples()), "comp_lib", "tb_comp", { date: "Mar  4 09:00:00 2025" }); // (the schematic as it is on the disk)
+  await d.change(WIDTH);
+  await d.sync.look();
+  await d.sync.change();
+  d.write(saved);
   await d.read();
-  assert.deepEqual([d.view().count, d.view().made], [0, "Mar  4 09:00:00 2025"]);
+  assert.deepEqual([d.list(), unsaved(d), d.view().missing.words], [["strongarm mm7 value w: 4e-6 -> 8e-6 is"], "strongarm", ["strongarm: mm7 W 4 → 8 µm"]]); // (it is there and not saved, and nothing asks for the old value)
+  await d.sync.keep();
+  assert.deepEqual([d.list(), unsaved(d), widthOf(d)], [[], "", "8u"]);
+  assert.ok(await d.sync.bring());
+  await d.sync.look();
+  assert.deepEqual([d.list(), d.view().count, d.again()], [["strongarm mm7 value w: 4e-6 -> 8e-6 done"], 0, []]);
 });
 
 it("a new cell in a place that is hard to read, and a new pin of a cell", async (t) => {

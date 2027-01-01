@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { Base, pick, withStatements } = require("../base");
+const { Base, pick, statementsOf, withStatements } = require("../base");
 const { stampOf } = require("../files");
 const { Origins, originsIn, originsSince } = require("../origin");
 
@@ -67,6 +67,14 @@ test("the nets keep the names of the text that a statement goes into", () => {
 test("a cell whose name is in the next line", () => {
   const [was, now] = [WAS, change(WAS, ["+ w=1e-6\n", "+ w=3e-6\n"])].map((text) => text.replace(".subckt buf in", ".subckt\n+ buf in"));
   assert.equal(into(was, now, [{ cell: "buf", element: "m0" }]), now);
+});
+
+test("the beginning of a cell is a statement, too, and the commands of the top level are found", () => {
+  const was = change(WAS, [".subckt buf in out vdd vss\n", ".subckt buf in out\n+ vdd vss\n+ wn=1u\n"], [".PARAM vdd=0.9", ".PARAM vdd=0.9\n+ wn=2u"]), { at, commands } = statementsOf(was, new Set(["", "buf"]));
+  const now = change(was, ["+ wn=1u\n", "+ wn=3u\n"], ["+ w=1e-6\n", "+ w=3e-6\n"]);
+  assert.equal(was.slice(...at.get("buf .subckt")), ".subckt buf in out\n+ vdd vss\n+ wn=1u\n");
+  assert.equal(into(was, now, [{ cell: "buf", element: ".subckt" }]), change(was, ["+ wn=1u\n", "+ wn=3u\n"]));
+  assert.deepEqual(commands.map((place) => was.slice(...place)), [".PARAM vdd=0.9\n+ wn=2u\n", ".TEMP 27\n"]);
 });
 
 test("a cell that the old text does not have", () => {
@@ -133,6 +141,77 @@ test("a new netlist of Virtuoso takes the place of the old one", async (t) => {
   write(next, Date.parse("Mar  3 10:20:01 2025"));
   assert.deepEqual(await is(), ["10:20:00", true, true]);
   assert.equal(await base.text(file), next);
+});
+
+// What was changed here when Virtuoso wrote the next netlist over it: [[the time of Virtuoso, as it wrote it, as it was here last]]
+const LATER = (text, time = "10:20:00") => change(text, ["10:12:45", time]), leftOf = async (base, file) => (await base.left(file)).map(({ made, was, own }) => [made.slice(7, 15), was, own]);
+test("what was changed in a netlist stays known when Virtuoso writes the next one over it", async (t) => {
+  const { file, kept, write, base, is } = await start(t), own = change(WAS, ["c0 b 0 1e-15", "c0 b 0 2e-15"]), next = LATER(change(WAS, ["w=2e-6", "w=4e-6"]));
+  await is();
+  assert.deepEqual(await base.left(file), []);
+  write(own);
+  await is();
+  write(next, Date.parse("Mar  3 10:20:01 2025"));
+  assert.deepEqual([await is(), await base.text(file) === next], [["10:20:00", true, true], true]);
+  assert.deepEqual(await leftOf(base, file), [["10:12:45", WAS, own]]);
+  assert.deepEqual(await leftOf(new Base(kept), file), [["10:12:45", WAS, own]]); // (the next session)
+  // one that nobody has changed is not missed, and the next ones change nothing of that
+  write(LATER(WAS, "10:30:00"), Date.parse("Mar  3 10:30:01 2025"));
+  await is();
+  assert.deepEqual(await leftOf(base, file), [["10:12:45", WAS, own]]);
+  await base.settle(file, "Mar  3 10:12:45 2025");
+  assert.deepEqual(await base.left(file), []);
+});
+
+test("what was changed in one design is not missed in another one, which Virtuoso writes into the same file", async (t) => {
+  const { file, write, base, is } = await start(t), named = (text, name) => text.replace("\n", `\n* Design cell name: ${name}\n`), own = change(named(WAS, "amp"), ["c0 b 0 1e-15", "c0 b 0 2e-15"]);
+  write(named(WAS, "amp"));
+  await is();
+  write(own);
+  await is();
+  write(LATER(named(WAS, "ldo")), Date.parse("Mar  3 10:20:01 2025"));
+  await is();
+  assert.deepEqual(await base.left(file), []);
+  write(LATER(named(WAS, "amp"), "10:30:00"), Date.parse("Mar  3 10:30:01 2025"));
+  await is();
+  assert.deepEqual(await leftOf(base, file), [["10:12:45", named(WAS, "amp"), own]]);
+});
+
+test("whoever goes back to an earlier netlist finds what was changed in it", async (t) => {
+  const { file, write, base, is } = await start(t), own = change(WAS, ["c0 b 0 1e-15", "c0 b 0 2e-15"]), next = LATER(WAS), more = change(next, ["w=2e-6", "w=4e-6"]);
+  await is();
+  write(own);
+  await is();
+  write(next, Date.parse("Mar  3 10:20:01 2025"));
+  await is();
+  write(more);
+  assert.deepEqual(await is(), ["10:20:00", true, false]);
+  write(own);
+  assert.deepEqual([await is(), await base.text(file) === WAS], [["10:12:45", true, false], true]);
+  assert.deepEqual(await base.left(file), []); // (they have left what came after it)
+  write(more);
+  assert.deepEqual([await is(), await base.text(file) === next], [["10:20:00", true, false], true]);
+  assert.deepEqual(await leftOf(base, file), [["10:12:45", WAS, own]]);
+  // from there Virtuoso writes the next one: only what was there last is missing, and what was before it
+  write(own);
+  await is();
+  write(LATER(WAS, "10:40:00"), Date.parse("Mar  3 10:40:01 2025"));
+  await is();
+  assert.deepEqual(await leftOf(base, file), [["10:12:45", WAS, own]]);
+});
+
+test("the next netlist of a design in a file of its own", async (t) => {
+  const { folder, file, write, base, is } = await start(t), own = change(WAS, ["c0 b 0 1e-15", "c0 b 0 2e-15"]), next = path.join(folder, "netlist-1");
+  await is();
+  fs.writeFileSync(next, LATER(WAS));
+  await base.written(next, 5, file);
+  assert.deepEqual(await base.left(next), []); // (nothing was changed in the one before)
+  write(own);
+  await is();
+  fs.writeFileSync(next, LATER(WAS, "10:30:00"));
+  await base.written(next, 6, file);
+  assert.deepEqual([await leftOf(base, next), await base.left(file)], [[["10:12:45", WAS, own]], []]);
+  assert.deepEqual(await is(), ["10:12:45", true, false]);
 });
 
 test("a netlist that this program has written as Virtuoso gave it", async (t) => {
@@ -203,6 +282,14 @@ test("another window has kept something new", async (t) => {
   assert.deepEqual(await is(), ["10:12:45", true, true]);
 });
 
+test("a whole netlist that is at rest is kept at once: who changes it then has seen it", async (t) => {
+  const { file, write, base } = await start(t, WAS, 300), now = change(WAS, ["c0 b 0 1e-15", "c0 b 0 2e-15"]);
+  write(WAS, Date.now() - 1000);
+  const first = await base.of(file);
+  write(now, Date.now());
+  assert.deepEqual([first.isSame, (await base.of(file)).isSame, await base.text(file)], [true, false, WAS]);
+});
+
 test("netlists that do not say when they were written, or by whom", async (t) => {
   const { file, write, base, is } = await start(t, WAS.replace(/^\*\* Generated.*\n/gm, ""));
   assert.equal(await is(), "unknown");
@@ -216,6 +303,14 @@ test("only the last netlists are kept", async (t) => {
   const { folder, kept, base } = await start(t);
   for (let k = 0; k < 43; k++) { const file = path.join(folder, `n${k}`); fs.writeFileSync(file, WAS); fs.utimesSync(file, new Date("2025-03-03"), new Date("2025-03-03")); await base.of(file); }
   assert.equal(fs.readdirSync(kept).length, 40);
+});
+test("only a few earlier ones of a netlist are kept, and they go with it", async (t) => {
+  const { folder, file, kept, write, base } = await start(t), own = change(WAS, ["c0 b 0 1e-15", "c0 b 0 2e-15"]), time = (k) => `10:${20 + k}:00`;
+  for (let k = 0; k < 7; k++) for (const text of [WAS, own]) { write(LATER(text, time(k)), Date.parse(`Mar  3 ${time(k)} 2025`) + (text === own ? 5000 : 0)); await base.of(file); }
+  assert.deepEqual((await leftOf(base, file)).map(([at]) => at), [5, 4, 3, 2].map(time));
+  for (const name of fs.readdirSync(kept)) fs.utimesSync(path.join(kept, name), new Date("2025-03-03"), new Date("2025-03-03"));
+  for (let k = 0; k < 40; k++) { const other = path.join(folder, `n${k}`); fs.writeFileSync(other, WAS); fs.utimesSync(other, new Date("2025-03-03"), new Date("2025-03-03")); await base.of(other); }
+  assert.deepEqual([fs.readdirSync(kept).length, await base.left(file)], [40, []]);
 });
 
 // ------------------------------------------------------------- from which schematic a cell is (../origin.js)

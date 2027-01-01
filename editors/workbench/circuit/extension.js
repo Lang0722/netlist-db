@@ -15,7 +15,8 @@
 //     jump.js         the schematic there (library.js, origin.js). back.js: and back to the drawing (post.js)
 //     copying.js      the schematic as it is drawn there (copies.js, drawn.js)
 //     button.js       the netlist that the button in Virtuoso has written. starter.js: how Virtuoso starts this program for it
-//     ahead.js        what goes into the schematics there (sync.js, base.js, update.js; form.js: values, wires.js: connections, names.js)
+//     ahead.js        what goes into the schematics there (sync.js, base.js, update.js; form.js: values, wires.js: connections, names.js), and from
+//                     an earlier netlist into the next one of Virtuoso (carry.js)
 //     saving.js       a picture, a table, or all schematics in a file (picture.js, document.js)
 //     commands.js     what the person asks for with a key or in a menu
 //     begin.js        what a window begins with. recent.js: the start page
@@ -164,10 +165,10 @@ function activate(context) {
   const comparison = comparisonOf({ now, view, drawing, proposals, history, openFirst, watch: () => netlist.watch() });
   const past = pastOf({ context, now, view, cursor, editors, history, comparison, proposals }), restore = restoreOf({ now, view, history, readNow: () => netlist.readNow() });
   const base = new Base(path.join(context.globalStorageUri.fsPath, "netlists")), origins = new Origins(base);
-  const library = libraryOf({ now, base, origins }), connection = connectOf({ context, view, recent, seen: (all) => [back, copying].forEach((one) => one.enter(all)) });
+  const library = libraryOf({ now, base, origins }), connection = connectOf({ context, view, recent, seen: (all) => [back, copying, ahead].forEach((one) => one.enter(all)) });
   const jump = jumpOf({ now, view, library, connection }), copying = copyingOf({ context, now, view, library, connection }), button = buttonOf({ kept, base, virtuoso: connection.virtuoso });
   const back = backOf({ context, now, view, drawing, editors, origins, connection, button, read: (...given) => netlist.read(...given), readNow: () => netlist.readNow() });
-  const ahead = aheadOf({ context, now, tool, view, connection, jump, base, origins });
+  const ahead = aheadOf({ context, now, tool, view, connection, jump, base, origins, restore });
   const netlist = netlistOf({ context, now, tool, kept, view, lists, drawing, editors, recent, proposals, simulation, history, comparison, ahead, lens });
   const saving = savingOf({ now, view, copying }), commands = commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, past, saving, connection, jump, back });
 
