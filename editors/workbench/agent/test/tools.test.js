@@ -253,7 +253,7 @@ test("the history of the netlist, as the circuit plugin tells it", { skip }, asy
   assert.match(await say("history"), /^No version of this netlist is kept/);
   assert.match(await refuse("compare"), /circuit_history has them/);
   circuit.history = {
-    list: async (most) => all.slice(0, most), ofElement: async (cell, element) => (cell === "ldo" && element === "R1" ? [{ version: all[0], row: { element: "R1", is: "renamed", was: "R9" } }, { version: all[1], row: { element: "R1", is: "new", about: "a b 1k" } }] : []),
+    list: async (most) => all.slice(0, most), ofElement: async (cell, element) => ({ found: cell === "ldo" && element === "R1" ? [{ version: all[0], row: { element: "R1", is: "renamed", was: "R9" } }, { version: all[1], row: { element: "R1", is: "new", about: "a b 1k" } }] : [], unknown: element === "CFF" ? 2 : 0 }),
     textsOf: async (was, id) => { asked.push([was, id]); return { [EXAMPLE]: { type: "update" }, [EXAMPLE.replace("ldo", "new")]: { type: "add", content: "* a\n* b" }, [EXAMPLE.replace("ldo", "old")]: { type: "delete" } }; },
     changesSince: async () => ({ error: "the text is not there" }),
   };
@@ -271,6 +271,7 @@ cccc4444 3 Mar 2020 at 14:05, First version here`);
   for (const version of ["aaaa", "a", "none"]) assert.match(await refuse("history", { version }), version === "aaaa" ? /^Several versions begin with aaaa/ : /^No version of this netlist begins with/);
   assert.equal(await say("history", { name: "XLDO.R1" }), "What has happened to R1 in the cell ldo, the newest first:\naaaa1111 3 Mar 2020 at 14:05, the person: Took back: M1 is wider: R9 is R1 now\naaaa2222 3 Mar 2020 at 14:05, the agent: M1 is wider: it is new, a b 1k");
   assert.match(await say("history", { name: "XLDO.R2" }), /^Nothing has happened to R2 in the cell ldo/);
+  assert.match(await say("history", { name: "XLDO.CFF" }), /^Nothing is known to have happened to CFF in the cell ldo\. Not known for 2 versions: /);
   for (const [name, why] of [["XLDO.gate", /is a net: name a device/], ["error_amp", /is a cell or a level/], ["nix", /Nothing in the netlist/]]) assert.match(await refuse("history", { name }), why);
   assert.match(await refuse("compare", { version: "tape-out" }), /^The text is not there/);
   assert.match(await refuse("compare", { version: "tape-out", file: EXAMPLE }), /not both/);

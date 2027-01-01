@@ -13,19 +13,22 @@ const isThere = (() => { try { execFileSync(GIT, ["--version"]); return true; } 
 const changed = (text, ...all) => all.reduce((one, [from, to]) => { assert.ok(one.includes(from), `not in the text: ${from}`); return one.replace(from, to); }, text);
 const WIDER = ["pch w=50u l=0.2u m=16", "pch w=60u l=0.2u m=20"], LOWER = ["R2 vfb vss 120k", "R2 vfb vss 100k"], MORE = ["CFF vout vfb 2p\n", "CFF vout vfb 3p\nRZ vout nz 1k\nCZ nz gate 1p\n"], DRIVEN = ["MPD2 mirror pd_n", "MPD2 mirror pdb"];
 
-// A folder with these files: `{ name: text }`. `window()`: one that opens the first of them; all of them have the same history
+// A folder with these files: `{ name: text }`. `window()`: one that opens the first of them; all of them have the same history. `state`: what the plugin has
+// kept in another one
 function desk(t, files = { "ldo.sp": LDO }) {
   const top = fs.mkdtempSync(path.join(os.tmpdir(), "history-")), at = (name) => path.join(top, "work", name), [deck] = Object.keys(files);
   t.after(() => remove(top));
   const put = (name, text) => { fs.mkdirSync(path.dirname(at(name)), { recursive: true }); fs.writeFileSync(at(name), text); }, textOf = (name = deck) => fs.readFileSync(at(name), "utf8"), write = (name, ...changes) => put(name, changed(textOf(name), ...changes));
   for (const [name, text] of Object.entries(files)) put(name, text);
-  async function window({ first = deck, settings } = {}) {
-    const w = windowOf(t, { settings: { "circuit.engine": ENGINE, "circuit.git": GIT, "circuit.historyFolder": path.join(top, "history"), ...settings } });
+  async function window({ first = deck, settings, state } = {}) {
+    const w = windowOf(t, { state, settings: { "circuit.engine": ENGINE, "circuit.git": GIT, "circuit.historyFolder": path.join(top, "history"), ...settings } });
     await w.start("circuit");
     await w.circuit.open(at(first));
     const page = w.pages["circuit.schematic"], { history } = w.circuit, versions = () => page.last("history").versions, tell = (step, more) => page.tells("history", { do: step, ...more });
     const own = {
       w, page, history, versions, tell,
+      // The program ends, and begins again
+      next: (more) => { const state = { circuit: w.circuitContext.globalState.values }; w.close(); return window({ state, ...more }); },
       // The list, when it has so many versions, and words for the newest one
       has: (count) => until(() => versions().length === count && (count === 1 || versions()[0].words) && versions(), `${count} versions with words`),
       // The person writes something else in the editor, and saves it
@@ -137,10 +140,74 @@ it("what was changed while the netlist was not open is a version when it is open
   tell("compare", { id: told.since.id });
   await until(marks, "what is different");
   assert.deepEqual([marks(), since()[0], page.last("changes").since.isAsked, page.last("changes").isNew], [["ldo MPASS changed"], "First version here", undefined, true]); // (it is the change, and no other comparison)
-  // the drawing of the last session comes back: an old change is not told of once more
+  // somebody who has never seen this netlist here: an old change is not told of
   w.close();
   const last = await window({ settings: {} });
   assert.equal(last.since(), undefined);
+});
+
+it("what the person has not agreed with is there again in the next session, and only that", async (t) => {
+  const { at, write, window } = desk(t, { "ldo.sp": LDO, "other.sp": LDO }), first = await window();
+  await first.agent("ldo.sp", { title: "A wider pass device", turn: "1" }, WIDER);
+  const second = await first.next();
+  await until(second.marks, "what was not seen yet");
+  assert.deepEqual([second.since(), second.marks(), second.versions().length], [["First version here", ["A wider pass device"]], ["ldo MPASS changed"], 2]);
+  // it goes on from there
+  await second.agent("ldo.sp", { title: "And a zero", turn: "1" }, MORE);
+  assert.deepEqual([second.since()[1], second.marks().length], [["And a zero", "A wider pass device"], 4]);
+  second.page.tells("agree");
+  await until(() => !second.since(), "the end of it");
+  const third = await second.next();
+  assert.deepEqual([third.since(), third.marks(), third.versions().length], [undefined, undefined, 3]);
+  // and nothing older is told with the next change
+  write("ldo.sp", LOWER);
+  await third.w.circuit.read();
+  assert.deepEqual([third.since(), third.marks()], [["And a zero", ["Changed by another program"]], ["ldo R2 changed"]]);
+  // the same of one that the agent has changed while it was not open
+  await third.history.begin(at("other.sp"), { by: "agent", title: "The other one", turn: "2" });
+  write("other.sp", DRIVEN);
+  await third.history.end(at("other.sp"));
+  const last = await third.next({ first: "other.sp" });
+  await until(last.marks, "what is different in the other one");
+  assert.deepEqual([last.since()[1], last.marks()], [["The other one"], ["error_amp MPD2 changed"]]);
+});
+
+it("a program deletes the netlist before it writes it anew, and what it includes first: that is one change", async (t) => {
+  const TOP = "* tb\n.include 'amp.inc'\nV1 in 0 1\nX1 in out amp\n.end\n", AMP = ".subckt amp a b\nR1 a b 1k\nC1 b 0 1p\n.ends\n", { watchFile, unwatchFile } = fs, seen = new Map();
+  t.after(() => Object.assign(fs, { watchFile, unwatchFile }));
+  Object.assign(fs, { watchFile: (file, _, act) => seen.set(file, act), unwatchFile: (file) => seen.delete(file) }); // (Node looks at them every 2.5 s)
+  const { at, put: write, window } = desk(t, { "tb.sp": TOP, "amp.inc": AMP }), { w, page, has, versions, since, marks, history } = await window(), looked = (name) => seen.get(at(name))(fs.existsSync(at(name)) ? fs.statSync(at(name)) : { mtimeMs: 0 });
+  const clear = () => ["tb.sp", "amp.inc"].forEach((name) => { fs.rmSync(at(name)); looked(name); }), count = page.all("level").length;
+  clear();
+  write("amp.inc", AMP.replace("1p", "5p"));
+  await looked("amp.inc"); // (until it is at rest: nobody can read the netlist now, and nobody tries it)
+  assert.deepEqual([w.boxes, versions().length, w.circuit.state().deck, page.all("level").length], [[], 1, at("tb.sp"), count]);
+  write("tb.sp", TOP.replace("V1 in 0 1", "V1 in 0 2"));
+  await looked("tb.sp");
+  const [{ by, title, words }] = await has(2);
+  assert.deepEqual([by, title, words], ["program", "Changed by another program", ["the top level: V1 DC 1 → 2 V", "amp: C1 C 1 → 5 pF"]]);
+  assert.deepEqual([since(), marks()], [["First version here", ["Changed by another program"]], [" V1 changed", "amp C1 changed"]]);
+  // somebody wants to read it while it is away: they hear that it cannot be read, and that is no version either
+  clear();
+  assert.match(await w.circuit.read(), /tb\.sp/);
+  assert.deepEqual([w.boxes.length, versions().length], [1, 2]);
+  // the agent with a command: it hears of that itself
+  const over = history.turn({ turn: "1" }), end = history.command({ text: "$ make netlist", turn: "1" });
+  await w.circuit.read();
+  write("amp.inc", AMP);
+  write("tb.sp", TOP);
+  end();
+  await w.circuit.read();
+  assert.deepEqual([(await over()).words, w.boxes.length, (await has(3))[0].by, since()], [["the top level: V1 DC 2 → 1 V", "amp: C1 C 5 → 1 pF"], 1, "agent", ["Changed by another program", ["With a command"]]]);
+});
+
+it("of very many files those near the netlist are looked at", async (t) => {
+  const models = Array.from({ length: 250 }, (_, k) => `../cad/m${k}.inc`), { watchFile } = fs, seen = new Set();
+  t.after(() => Object.assign(fs, { watchFile }));
+  Object.assign(fs, { watchFile: (file) => seen.add(file) });
+  const { at, window } = desk(t, { "tb.sp": `* tb\n${models.map((one) => `.include '${one}'\n`).join("")}.include 'parts/amp.inc'\nX1 in 0 amp\n.end\n`, "parts/amp.inc": ".subckt amp a b\nR1 a b 1k\n.ends\n", ...Object.fromEntries(models.map((one, k) => [one, `.param p${k}=1\n`])) });
+  await window();
+  assert.deepEqual([seen.has(at("tb.sp")), seen.has(at("parts/amp.inc")), seen.size < 250], [true, true, true]);
 });
 
 it("a netlist that nobody can read is a version as well, and the next one tells what is different from the last good one", async (t) => {
@@ -419,6 +486,13 @@ it("a netlist that takes long to be read is compared when the agent is done, or 
   tell("compare", { id: versions().at(-1).id });
   await until(() => marks().length === 2, "all that is different from the first version");
   assert.equal(page.last("changes").since.isAsked, true);
+  // without that there is what the agent has changed. When the person takes all of it back, there is nothing to tell any more
+  await w.run("circuit.noCompare");
+  const [, before] = versions();
+  await until(() => since()[1].length === 1, "what the agent has changed");
+  tell("back", { id: before.id });
+  await until(() => versions().length === 4, "the way back");
+  assert.deepEqual([since(), marks(), page.last("changes").since], [undefined, undefined, undefined]);
 });
 
 it("the agent writes with commands, breaks the netlist on its way, and changes other files", async (t) => {
@@ -509,6 +583,20 @@ it("what comes from Virtuoso or from another program is marked, and the comparis
   write("ldo.sp", DRIVEN);
   await w.circuit.read();
   assert.deepEqual([since(), marks().length], [undefined, 3]);
+});
+
+it("the file that the netlist is compared with is deleted: from then on its own changes are told again", async (t) => {
+  const { at, put, window } = desk(t, { "ldo.sp": LDO, "old.sp": changed(LDO, LOWER) }), { w, page, agent, since, marks } = await window();
+  await agent("ldo.sp", { title: "And a zero", turn: "1" }, MORE);
+  await w.run("circuit.compareWith", w.vscode.Uri.file(at("old.sp")));
+  assert.deepEqual([since(), marks().length], [undefined, 4]);
+  fs.rmSync(at("old.sp"));
+  await agent("ldo.sp", { title: "A wider pass device", turn: "1" }, WIDER);
+  assert.deepEqual([since(), marks().length, w.boxes.map(({ text }) => text)], [["First version here", ["A wider pass device", "And a zero"]], 4, ["old.sp is not there any more, so ldo.sp is not compared with it."]]);
+  // that is over, also when there is another one with this name
+  put("old.sp", LDO);
+  await agent("ldo.sp", { title: "The gate of MPD2", turn: "1" }, DRIVEN);
+  assert.deepEqual([since()[1].length, marks().length, w.boxes.length], [3, 5, 1]);
 });
 
 it("an earlier version is drawn as it was, with what was different from the one before", async (t) => {
@@ -633,8 +721,65 @@ it("a version gets a name, and one element tells what has happened to it", async
   tell("name", { id: all[4].id });
   await until(() => !versions()[4].name, "the end of the name");
   page.tells("ask", { id: "h", question: ["history", "ldo", "mp0"] });
-  const { answer } = await page.gets("answer", ({ id }) => id === "h");
-  assert.deepEqual(answer.map(({ version, row: { is, element, was, values } }) => [version.id, is, element, was, values]), [[all[0].id, "changed", "MP0", undefined, [["w", "60u", "70u"]]], [all[2].id, "renamed", "MP0", "MPASS", undefined], [all[3].id, "changed", "MPASS", undefined, [["w", "50u", "60u"], ["m", "16", "20"]]]]);
+  const { answer: { found, unknown } } = await page.gets("answer", ({ id }) => id === "h");
+  assert.equal(unknown, 0);
+  assert.deepEqual(found.map(({ version, row: { is, element, was, values } }) => [version.id, is, element, was, values]), [[all[0].id, "changed", "MP0", undefined, [["w", "60u", "70u"]]], [all[2].id, "renamed", "MP0", "MPASS", undefined], [all[3].id, "changed", "MPASS", undefined, [["w", "50u", "60u"], ["m", "16", "20"]]]]);
+});
+
+it("what has happened to an element: also when very many were changed with it, when its cell is new, and when nobody knows it", async (t) => {
+  const bank = (w, count = 300) => `* bank\n.subckt bank a b\n${Array.from({ length: count }, (_, k) => `M${k} a b n${k} b nch w=${w}u l=1u`).join("\n")}\n.ends\nX1 1 0 bank\n`, CELL = ".subckt amp a b\nR1 a b 1k\nC1 b 0 1p\n.ends\nX2 1 0 amp\n";
+  const { at, put, window } = desk(t, { "bank.sp": `${bank(1)}.end\n` }), { w, has, history, next } = await window(), titles = ({ found, unknown }) => [found.map(({ version, row }) => `${version.title}: ${row.is} ${row.values || row.about}`), unknown];
+  await history.begin(at("bank.sp"), { by: "agent", title: "Wider", turn: "1" });
+  put("bank.sp", `${bank(2)}.end\n`);
+  await history.end(at("bank.sp"));
+  await w.circuit.read();
+  await has(2);
+  put("bank.sp", `${bank(2)}${CELL}.end\n`);
+  await w.circuit.read();
+  await has(3);
+  put("bank.sp", `${bank(2)}${CELL.replace("1k", "2k")}.end\n`);
+  await w.circuit.read();
+  await has(4);
+  assert.deepEqual(await Promise.all([["bank", "M0"], ["bank", "M299"], ["amp", "R1"], ["AMP", "c1"], ["", "X2"], ["", "X1"]].map(async (one) => titles(await history.ofElement(...one)))), [
+    [["Wider: changed w,1u,2u"], 0], [["Wider: changed w,1u,2u"], 0], [["Changed by another program: changed r,1k,2k", "Changed by another program: new with its cell"], 0], [["Changed by another program: new with its cell"], 0], [["Changed by another program: new amp"], 0], [[], 0]]);
+  // a netlist that takes long to be read: its versions are not compared, and that is said. One that somebody wants to see is known from then on
+  const slow = at("../slow");
+  put("../slow", `#!/bin/sh\nsleep 1.6\nexec "${ENGINE}" "$@"\n`);
+  fs.chmodSync(slow, 0o755);
+  put("bank.sp", `${bank(2)}${CELL.replace("1k", "3k")}.end\n`);
+  const large = await next({ settings: { "circuit.engine": slow } }), past = async () => titles(await large.history.ofElement("amp", "R1"));
+  await until(() => large.versions().length === 5, "the version that is not compared");
+  const [newest, before] = large.versions();
+  assert.deepEqual([newest.words, await past()], [undefined, [["Changed by another program: changed r,1k,2k", "Changed by another program: new with its cell"], 1]]);
+  large.tell("compare", { id: before.id });
+  await large.has(5);
+  assert.deepEqual([large.versions()[0].words, await past()], [["amp: R1 R 2 → 3 kΩ"], [["Changed by another program: changed r,2k,3k", "Changed by another program: changed r,1k,2k", "Changed by another program: new with its cell"], 0]]);
+});
+
+it("hundreds of versions that came at once: each entry of the list says what was different, and the page is not told of every one", async (t) => {
+  const { textOf, window } = desk(t), { w, page, history, edit, versions, tell } = await window(), { place } = page.last("history"), steps = (k) => Array.from({ length: 6 }, (_, n) => changed(LDO, ["w=50u", `w=${51 + 6 * k + n}u`]));
+  for (let k = 0; k < 20; k++) addMany(place, `t${k}`, steps(k));
+  const count = () => page.all("history").length, before = count();
+  await edit("ldo.sp", LOWER);
+  tell("look", { is: true });
+  await until(() => versions().length === 122 && versions().every(({ words }, k) => words || k === 121), "words for all of them", 30000);
+  assert.ok(count() - before < 25, `${count() - before} lists`);
+  assert.equal(textOf().includes("w=50u"), true);
+  // and so says the history of one device
+  const { found, unknown } = await history.ofElement("ldo", "MPASS");
+  assert.deepEqual([found.length, unknown], [121, 0]);
+});
+
+it("quick clicks on several versions of a netlist that takes long to be read: only the last one is read to its end", async (t) => {
+  const { at, put, window } = desk(t), slow = at("../slow"), read = () => (fs.existsSync(at("../read")) ? fs.readFileSync(at("../read"), "utf8").split("\n").length - 1 : 0);
+  put("../slow", `#!/bin/sh\nsleep 0.5\necho read >> "${at("../read")}"\nexec "${ENGINE}" "$@"\n`);
+  fs.chmodSync(slow, 0o755);
+  const { w, edit, has, tell, shown } = await window({ settings: { "circuit.engine": slow } });
+  for (const one of [WIDER, LOWER, DRIVEN]) await edit("ldo.sp", one);
+  const all = await has(4), before = read();
+  for (const { id } of [all[3], all[2], all[1], all[3], all[2], all[2]]) { tell("show", { id }); await new Promise((done) => setTimeout(done, 60)); }
+  const { draft } = await shown(({ draft: one }) => one && one.past);
+  assert.deepEqual([draft.past.id, read() - before, w.boxes], [all[2].id, 1, []]);
 });
 
 // ------------------------------------------------------------------------ the way back

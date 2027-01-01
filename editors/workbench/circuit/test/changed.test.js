@@ -276,8 +276,13 @@ test("the history in the panel: a click shows a version, and each entry says wha
 });
 
 test("what has happened to one device", () => {
-  const tab = Versions.Tab({ link: h, card: h }, { history: () => {} }), nodes = tab.ofElement([
-    { version: VERSIONS[1], row: row("changed", "MPASS", { kind: "pmos", values: [["w", "50u", "60u"]] }) }, { version: VERSIONS[4], row: row("renamed", "MPASS", { was: "M1" }) }, { version: VERSIONS[5], row: row("new", "M1", { about: "pch w=50u l=200n" }) }]);
+  const tab = Versions.Tab({ link: h, card: h }, { history: () => {} }), nodes = tab.ofElement({ unknown: 0, found: [
+    { version: VERSIONS[1], row: row("changed", "MPASS", { kind: "pmos", values: [["w", "50u", "60u"]] }) }, { version: VERSIONS[4], row: row("renamed", "MPASS", { was: "M1" }) }, { version: VERSIONS[5], row: row("new", "M1", { about: "pch w=50u l=200n" }) }] });
   const when = (k) => Words.start(Words.moment(VERSIONS[k].time));
   assert.deepEqual(nodes.map(textOf), [`W 50 → 60 µm${when(1)} by the agent“Make it stable”`, `was M1${when(4)} by hand`, `New: pch 50 µm / 200 nm${when(5)} `]);
+  // nothing, or nobody knows it
+  assert.deepEqual(tab.ofElement({ found: [], unknown: 0 }).map(textOf), ["It is as it was in the first version here."]);
+  const [step, left] = tab.ofElement({ found: [{ version: VERSIONS[5], row: row("new", "M1", { about: "with its cell" }) }], unknown: 2 }).map(textOf);
+  assert.match(step, /^New: with its cell/);
+  assert.match(left, /^Not known for 2 versions: /);
 });

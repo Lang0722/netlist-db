@@ -21,6 +21,9 @@ const NEAR = 1500; // ms: a file that was written so short before or after a com
 const PATIENCE = 120000; // ms that the agent has for a file that it wants to write. (It can have been stopped)
 const MANY = 60; // entries in the list, until the person wants to see more. All that the agent has done for one question is one of them
 const LOTS = 16; // versions for each of these entries: with more of them in all, the list ends at the next entry
+const ROOM = 2 ** 19; // letters: so much is kept of a comparison
+const PACE = 500; // ms between two lists for the page, while versions are being compared
+const FAST = 300; // ms that a netlist takes to be read: of such a one three versions are compared at the same time
 const BROKEN = "The netlist cannot be read";
 
 const user = (() => { try { return os.userInfo().username; } catch { return "somebody"; } })(); // (a number that the computer has no name for)
@@ -123,36 +126,48 @@ function historyOf({ context, now, tool, kept, view, elsewhere }) {
     if (!told.error) await keepWords(repository, version, told);
   }
   async function keepWords(repository, version, changes) {
-    const { cells, new: added, gone, params, lines } = changes, few = { cells: cells.slice(0, 200).map(({ cell, was, rows, count, ports, defaults }) => ({ cell, was, rows: rows.slice(0, 200), count, ports, defaults })), new: added, gone, params, lines };
+    const { cells, new: added, gone, params, lines } = changes, sizeOf = (one) => JSON.stringify(one).length;
+    let room = ROOM;
+    const fitting = (rows) => { const size = sizeOf(rows); return size > room ? [] : ((room -= size), rows); }; // (without them a cell still has their `count`)
+    const few = { cells: cells.map(({ cell, was, rows, count, ports, defaults }) => ({ cell, was, rows: fitting(rows), count, ports, defaults })), new: added, gone, params, lines };
     version.words = Words.summary(changes);
-    await repository.note(version.id, version.words, JSON.stringify(few).length < 2 ** 19 ? few : {});
+    await repository.note(version.id, version.words, sizeOf(few) < 2 * ROOM ? few : {});
   }
   // `act` gets the texts that the files had in a version, as the engine takes them: `[[file, its text], …]`. `of`: the netlist
   const sinceThen = (id, act, of = open) => of.repository.withTexts(id, of.files, act);
-  // An engine that has read a version of it. It throws why nobody can read that
-  const engineOf = (id, of = open) => sinceThen(id, async (all) => {
-    const one = new Engine(tool, of.deck, () => {}, now.engine && now.engine.more, all), { error } = await one.ask("cells");
+  // An engine that has read a version of it. It throws why nobody can read that. `begun` gets it before it has: whoever does not want it any more ends it
+  const engineOf = (id, of = open, begun = () => {}) => sinceThen(id, async (all) => {
+    const one = new Engine(tool, of.deck, () => {}, now.engine && now.engine.more, all);
+    begun(one);
+    const { error } = await one.ask("cells");
     if (!error) return one;
     one.dispose();
     throw new Error(error);
   }, of);
 
-  // The versions of a small netlist that nobody has compared yet, such as the first ones of two that came at once: one after the other, while the list
-  // is seen. `isAll`: somebody waits for all of them
-  let filling, isSeen = false;
-  const fill = (isAll) => (filling ||= compareAll(isAll).catch(() => {}).finally(() => (filling = undefined))); // (then they stay without)
+  // The versions of a small netlist that nobody has compared yet, such as the first ones of two that came at once: the newest first, those that are in
+  // the list while it is seen, and all of them while somebody waits for that
+  let filling, isSeen = false, waiting = 0;
+  const fill = () => (filling ||= compareAll(waiting > 0).catch(() => {}).finally(() => (filling = undefined))); // (then they stay without)
   async function compareAll(isAll) {
     const of = open, isMine = () => (isSeen || isAll) && of && open && open.repository === of.repository && open.files === of.files;
     if (!isMine() || !now.engine || now.engine.took > QUICK) return;
-    const { repository, files } = of, all = await repository.list(files, isAll ? {} : { most });
-    for (let k = 0; k + 1 < all.length && isMine(); k++) {
+    const { repository, files } = of, all = await repository.list(files, isAll ? {} : { most: LOTS * most + 2 }), end = isAll ? -1 : endOf(all), many = end < 0 ? all.length : end;
+    let next = 0, sent = Date.now(), isNew = false;
+    const work = async () => { for (let k; (k = next++) < many && k + 1 < all.length && isMine(); ) await compareOne(k); };
+    async function compareOne(k) {
       const base = all[k].words ? undefined : all.slice(k + 1).find((one) => !isBroken(one));
-      if (!base) continue;
+      if (!base) return;
       const one = await engineOf(all[k].id, of).catch(({ message: fault }) => ({ fault })), told = one.fault ? {} : await sinceThen(base.id, (texts) => one.ask("since", ...texts.flat()), of).finally(() => one.dispose());
       if (one.fault) await repository.note(all[k].id, (all[k].words = [`${BROKEN}: ${one.fault}`]), {});
       else if (!told.error) await keepWords(repository, all[k], told);
-      if (isMine()) await send();
+      isNew = true;
+      if (Date.now() - sent < PACE) return;
+      [sent, isNew] = [Date.now(), false];
+      await send();
     }
+    await Promise.all(Array.from({ length: now.engine.took < FAST ? 3 : 1 }, work));
+    if (isNew) await send();
   }
 
   // ------------------------------------------------------------------------------ for the page
@@ -164,12 +179,16 @@ function historyOf({ context, now, tool, kept, view, elsewhere }) {
     const all = await open.repository.list(open.files, { most: many }).catch(({ message }) => { fault = message; return []; });
     return all.map((one) => ({ ...one, isBroken: isBroken(one) }));
   }
-  // Those of `most` entries. An entry has all of its versions, however many they are. `before`: the one that is older than all of them
+  // Those of `most` entries. An entry has all of its versions, however many they are. So this is the place of the first one that is not in the list any more;
+  // -1: all of them are in it
+  function endOf(all) {
+    let count = 0;
+    return all.findIndex((one, k) => !(k && isOneAnswer(all[k - 1], one)) && (++count > most || k > LOTS * most));
+  }
+  // `before`: the one that is older than all of them
   async function listed() {
     for (let many = 2 * most; ; many *= 4) {
-      const all = await list(many);
-      let count = 0;
-      const end = all.findIndex((one, k) => !(k && isOneAnswer(all[k - 1], one)) && (++count > most || k > LOTS * most));
+      const all = await list(many), end = endOf(all);
       if (end >= 0) return { versions: all.slice(0, end), isMore: true, before: all[end].id };
       if (all.length < many) return { versions: all, isMore: false };
     }
@@ -178,20 +197,41 @@ function historyOf({ context, now, tool, kept, view, elsewhere }) {
     const turn = ++sending, all = await listed(), { place } = (all.versions.length && open && open.repository) || {};
     if (turn === sending) view.tell({ type: "history", file: now.deck, isOff: !isOn(), fault, ...all, ...(place && { place, shortPlace: short(place) }) }); // (or another one is on its way)
   }
-  // What has happened to one element of a cell: `[{ version, row }]`, the newest first. It can have had other names
+  // What has happened to one element of a cell: `{ found: [{ version, row }], unknown }`, the newest first. It can have had other names. `unknown`: of so many
+  // versions nobody knows whether they have changed it, because they were not compared, or too much is different in them
   async function ofElement(cell, element) {
-    if (!open) return [];
-    await fill(true);
-    const { repository, files } = open, [all, told] = await Promise.all([repository.list(files), repository.allChanges()]), low = (text = "") => text.toLowerCase(), found = [];
-    let [own, name] = [low(cell), low(element)];
-    for (const version of all) {
-      const { cells = [] } = told.get(version.id) || {}, change = cells.find((one) => low(one.cell) === own), row = change && change.rows.find((one) => one.is !== "gone" && low(one.element) === name);
+    await compared();
+    const of = open;
+    if (!of) return { found: [], unknown: 0 };
+    of.reading ||= Promise.all([of.repository.list(of.files), of.repository.allChanges()]).finally(() => (of.reading = undefined)); // (once for all who have waited)
+    const [all, told] = await of.reading, low = (text = "") => text.toLowerCase(), found = [];
+    let [own, name, unknown] = [low(cell), low(element), 0];
+    for (const version of all.slice(0, -1)) { // (nobody knows what was before the oldest one)
+      const { cells, new: added = [] } = told.get(version.id) || {}, change = cells && cells.find((one) => low(one.cell) === own), row = change && change.rows.find((one) => one.is !== "gone" && low(one.element) === name);
+      if (added.some((one) => low(one.cell) === own)) {
+        found.push({ version, row: { is: "new", element, about: "with its cell" } });
+        break;
+      }
+      if (cells ? change && !row && change.count > change.rows.length : !isBroken(version)) unknown++;
       if (row && !(row.is === "changed" && !Words.changes(row).length)) found.push({ version, row });
       if (row && row.is === "new") break;
       if (row && row.was) name = low(row.was);
       if (change && change.was !== undefined) own = low(change.was);
     }
-    return found;
+    return { found, unknown };
+  }
+  // All versions of a small netlist are compared. (It can be read again meanwhile)
+  async function compared() {
+    waiting++;
+    try {
+      for (let of; of !== open; ) {
+        of = open;
+        await filling;
+        await fill();
+      }
+    } finally {
+      waiting--;
+    }
   }
 
   context.subscriptions.push(
@@ -238,6 +278,8 @@ function historyOf({ context, now, tool, kept, view, elsewhere }) {
     // The text that a file had in a version of a netlist
     textOf: async (deck, id, file) => (await versions.of(deck)).text(id, file),
     differenceOf: async (deck, was, id, file) => (await versions.of(deck)).difference(was, id, file),
+    // Has the netlist the same text now as in this version of it?
+    isAsIn: async (id) => open !== undefined && open.repository.isSame(id, open.version.id, open.files),
     // For the agent: what is different in the circuit now from a version, as the engine tells it; and what in the files between two versions, of each not more
     // than `most` letters
     async changesSince(id) { return open ? sinceThen(id, (all) => now.engine.ask("since", ...all.flat())) : { error: "its history is not kept" }; },
@@ -252,9 +294,9 @@ function historyOf({ context, now, tool, kept, view, elsewhere }) {
       isSeen = is;
       fill();
     },
-    // It was changed, and nobody can read it now. The answer is that version
+    // It was changed, and nobody can read it now. The answer is that version. (There is none while the netlist is away)
     async broken(why) {
-      const told = open && open.deck === now.deck && (await record(open));
+      const told = open && open.deck === now.deck && fs.existsSync(now.deck) && (await record(open));
       if (!told) return undefined;
       Object.assign(open, told);
       if (told.before && !told.version.words) {

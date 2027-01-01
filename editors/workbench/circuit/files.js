@@ -11,6 +11,7 @@ const SPECTRE = /^[ \t]*simulator[ \t]+lang[ \t]*=[ \t]*spectre\b|^\/\/ (Library
 const VERILOG = /^[ \t]*(module[ \t]+[\w\\]|endmodule\b|`(include|timescale|define)\b)/m;
 const EXPORT = "This program reads HSPICE, SPICE and CDL. From Virtuoso: the button “HSPICE Netlist” in the toolbar of a schematic (menu Circuit, “Connect to Virtuoso”), File → Export → CDL in its main window, or the simulator hspiceD in ADE.";
 const START = 65536; // bytes: that much says what a file is
+const MOST = 200; // files that are looked at again and again
 
 const short = (folder) => (folder === os.homedir() || folder.startsWith(os.homedir() + path.sep) ? "~" + folder.slice(os.homedir().length) : folder);
 
@@ -48,9 +49,18 @@ const isNewNetlist = (file, text) => (isCalledNetlist(file) || (/^\s*(\*|\.[a-z]
 const stampOf = (file) => fs.promises.stat(file).then(({ mtimeMs, size }) => `${mtimeMs} ${size}`);
 const stampsOf = async (files) => new Map(await Promise.all(files.map(async (file) => [file, await stampOf(file).catch(() => undefined)])));
 
-// Another program can write the netlist anew, and on a network disk nobody tells of it: so its files are looked at now and then.
-// `act` comes when they are at rest: all of them are as they were `rest` ms before. A large netlist is written for seconds, and a
-// listing for as long as the simulator is at work
+// The files of a netlist, those first that are near it: whoever changes it is at work there, and the models of a process are far away
+function nearFirst(deck, files) {
+  const folder = path.dirname(deck), away = new Map([...files].map((file) => {
+    const steps = path.relative(folder, file).split(path.sep), up = steps.lastIndexOf("..") + 1;
+    return [file, file === deck ? 0 : 1000 * up + steps.length]; // (those below its own folder come before any other)
+  }));
+  return [...away.keys()].sort((a, b) => away.get(a) - away.get(b));
+}
+
+// Another program can write the netlist anew, and on a network disk nobody tells of it: so its files are looked at now and then, the first
+// `MOST` of them. `act` comes when they are at rest: all of them are as they were `rest` ms before. A large netlist is written for seconds,
+// and a listing for as long as the simulator is at work
 function watcher(rest, act) {
   let watched = [], turn = 0;
   const stamps = async () => String([...(await stampsOf(watched)).values()]);
@@ -66,7 +76,7 @@ function watcher(rest, act) {
   // (one that stays is watched without a gap: what is new in it while the others change is not lost)
   return function watch(next) {
     const had = watched;
-    watched = next.slice(0, 200);
+    watched = next.slice(0, MOST);
     if (!had.some((file) => watched.includes(file))) turn++; // these are others
     for (const file of had) if (!watched.includes(file)) fs.unwatchFile(file, changed);
     for (const file of watched) if (!had.includes(file)) fs.watchFile(file, { interval: 2500, persistent: false }, changed);
@@ -135,4 +145,4 @@ async function replaceAll(texts) {
   }
 }
 
-module.exports = { ENDINGS, START, short, startOf, isCalledNetlist, isListing, isNetlist, isNewNetlist, whyNot, stampOf, stampsOf, watcher, withTexts, isLocked, replace, replaceAll };
+module.exports = { ENDINGS, START, short, startOf, isCalledNetlist, isListing, isNetlist, isNewNetlist, whyNot, stampOf, stampsOf, nearFirst, watcher, withTexts, isLocked, replace, replaceAll };

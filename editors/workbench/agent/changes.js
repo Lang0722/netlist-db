@@ -45,9 +45,10 @@ function changesOf({ circuit, know, find, folder, fileName, cut }) {
   async function ofElement(name) {
     const { Words } = library(), { at, what, element } = await find(name);
     if (!what || !element) throw new Error(`${name} is ${what ? "a net" : "a cell or a level"}: name a device or a block. circuit_history without a name has all that was changed.`);
-    const { cell = "" } = await know("children", at), all = await circuit.history.ofElement(cell, element.name), where = `${element.name} ${cell ? `in the cell ${cell}` : `in ${levelName("")}`}`;
-    if (!all.length) return `Nothing has happened to ${where} since the history of this netlist began.`;
-    return cut([`What has happened to ${where}, the newest first:`, ...all.map(({ version, row }) => `${titleOf(version)}: ${row.is === "new" ? `it is new${row.about ? `, ${row.about}` : ""}` : row.is === "renamed" ? `${row.was} is ${row.element} now` : Words.steps(row).map(Words.stepWords).join(", ") || "values of the layout"}`)].join("\n"));
+    const { cell = "" } = await know("children", at), { found: all, unknown } = await circuit.history.ofElement(cell, element.name), where = `${element.name} ${cell ? `in the cell ${cell}` : `in ${levelName("")}`}`;
+    const left = unknown > 0 && `Not known for ${count(unknown, "version")}: nobody has compared ${unknown > 1 ? "them with the ones" : "it with the one"} before, or very much was different. circuit_compare with an earlier version shows what is different since then.`;
+    if (!all.length) return left ? `Nothing is known to have happened to ${where}. ${left}` : `Nothing has happened to ${where} since the history of this netlist began.`;
+    return cut([`What has happened to ${where}, the newest first:`, ...all.map(({ version, row }) => `${titleOf(version)}: ${row.is === "new" ? `it is new${row.about ? `, ${row.about}` : ""}` : row.is === "renamed" ? `${row.was} is ${row.element} now` : Words.steps(row).map(Words.stepWords).join(", ") || "values of the layout"}`), left].filter(Boolean).join("\n"));
   }
 
   // ------------------------------------------------------------------ what is different

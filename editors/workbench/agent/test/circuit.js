@@ -30,7 +30,7 @@ async function circuitOf(deck, listing) {
     ask: (...question) => engine.ask(...question),
     results: () => resultsOf(deck, files),
     library: toolsOf, open,
-    history: { list: async () => [], ofElement: async () => [] }, // (it keeps none: a test can give it one)
+    history: { list: async () => [], ofElement: async () => ({ found: [], unknown: 0 }) }, // (it keeps none: a test can give it one)
     compare: async (file) => void (changes = { ...(await engine.ask("compare", file)), file, version }),
     async show(at, what, { isAlone } = {}) {
       level = await engine.ask("children", at);

@@ -1,12 +1,12 @@
-// Files that another program writes anew, a new text for a file, or for several, and which texts are netlists (../files.js, `watcher`, `replace`, `replaceAll`
-// and `isNewNetlist`):
+// Files that another program writes anew, a new text for a file, or for several, and which texts are netlists (../files.js, `watcher`, `nearFirst`, `replace`,
+// `replaceAll` and `isNewNetlist`):
 //   node --test
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { isLocked, isNewNetlist, replace, replaceAll, watcher } = require("../files");
+const { isLocked, isNewNetlist, nearFirst, replace, replaceAll, watcher } = require("../files");
 
 const REST = 250, pause = (time) => new Promise((done) => setTimeout(done, time));
 
@@ -39,6 +39,11 @@ test("a netlist that is written for a while is read once, and when it is complet
   tell("b.sp");
   await pause(2 * REST);
   assert.equal(acts.length, 2);
+});
+
+test("of very many files those near the netlist are looked at", () => {
+  const far = Array.from({ length: 250 }, (_, k) => `/cad/models/m${k}.inc`), near = ["/home/me/blocks/amp.sp", "/home/me/sim/a/parts.inc", "/home/me/sim/tb.sp", "/home/me/sim/b.inc"];
+  assert.deepEqual(nearFirst("/home/me/sim/tb.sp", [...far, ...near]), ["/home/me/sim/tb.sp", "/home/me/sim/b.inc", "/home/me/sim/a/parts.inc", "/home/me/blocks/amp.sp", ...far]);
 });
 
 test("a file that is gone is waited for", async (t) => {

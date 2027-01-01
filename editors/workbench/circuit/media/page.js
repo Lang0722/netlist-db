@@ -681,8 +681,9 @@ function toChange(by) {
   if (!row && isSame(change.path, openLevel().path)) pick();
   go(change.path, what, true);
 }
+let turning; // the version before is on its way, `{ shown: the level that is there until then }`. (Whoever presses the key once more meanwhile does not want it)
 function turnVersion() {
-  if (changeHere()) return showVersion(!at.now);
+  if (changeHere()) return showVersion(!(at.now || (turning && turning.shown === at.level)));
   say(changesNow() ? "Nothing is different in this cell. N: go to the next change" : "Nothing is compared.");
 }
 const takeBack = (change, { element, is }) => toHistory("undo", { cell: change.cell, element, is });
@@ -692,7 +693,7 @@ const takeBack = (change, { element, is }) => toHistory("undo", { cell: change.c
 const pasts = new Map(); // what has happened to an element, `cell element` => the answer, until there is another version
 function pastOf(element) {
   const { cell = "" } = at.level, key = `${cell} ${element}`;
-  if (!pasts.has(key)) pasts.set(key, ask("history", cell, element).then((found) => (Array.isArray(found) ? found : [])));
+  if (!pasts.has(key)) pasts.set(key, ask("history", cell, element).then((answer) => (answer.found ? answer : { found: [], unknown: 0 })));
   return pasts.get(key);
 }
 // The plugin looks at what each version has changed while the person sees the list
@@ -717,12 +718,16 @@ function showAhead() {
 
 // The open level as the other version has it, or as it is now. The view stays, so that one can go to and fro and see what moves
 async function showVersion(isBefore, what = chosen(), isPicked) {
-  const change = changeHere(), now = openLevel(), shown = at.level;
+  const change = changeHere(), now = openLevel(), shown = at.level, own = { shown };
+  turning = undefined;
   if ((!change && isBefore) || isBefore === (at.now !== undefined)) return what && isPicked && pickSoon(what, true); // (without `change` the comparison is over: then it goes back to the netlist)
   let level = now;
   if (isBefore) {
+    turning = own;
     const same = await ask("was", "children", now.path); // (another instance can have had this path)
     level = !same.error && lower(same.cell || "") === lower(change.was || change.cell) ? same : await ask("was", "children", change.wasPath);
+    if (turning !== own) return;
+    turning = undefined;
     if (at.level !== shown || level.error) return;
   }
   // (one version can write MM1, and the other one mm1)
@@ -1209,7 +1214,7 @@ function closeHelp() {
 // ----------------------------------------------------------------- keys and messages
 
 window.addEventListener("keydown", (e) => {
-  const isField = e.target.closest && e.target.closest("input");
+  const isField = e.target.closest && e.target.closest("input, select");
   if (e.key === "Escape") {
     if (!$("menu").hidden) return closeMenu();
     if (!$("help").hidden) return closeHelp();

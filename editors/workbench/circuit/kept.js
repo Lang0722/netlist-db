@@ -8,7 +8,7 @@ function keptOf(memory) {
     return memory.update(what, Object.fromEntries([...Object.entries(others), ...(value ? [[file, value]] : [])].slice(-100)));
   }
 
-  const moreOf = (file) => memory.get("more", {})[file] || [], listingOf = (file) => memory.get("listings", {})[file] || {};
+  const moreOf = (file) => memory.get("more", {})[file] || [], listingOf = (file) => memory.get("listings", {})[file] || {}, seenOf = (file) => memory.get("seen", {})[file] || {};
   return {
     // Files that have cells or models which it lacks: the user has chosen them, and they are read with it each time
     moreOf, keepMore: (file, list) => keepOf("more", file, list.length ? list : undefined),
@@ -16,6 +16,8 @@ function keptOf(memory) {
     // not want to see it
     listingOf, keepListing: (file, more) => keepOf("listings", file, { ...listingOf(file), ...more }),
     putListing: (file, all) => keepOf("listings", file, all), // (as it was before)
+    // What the person has seen of its changes, `{ agreed: the id of the version with which they have agreed, isUnseen: something has changed since then }`
+    seenOf, keepSeen: (file, more) => keepOf("seen", file, { ...seenOf(file), ...more }),
     // When this program has written a netlist that came from Virtuoso, its `mtimeMs`: with another one, somebody has changed it
     wroteAt: (file) => memory.get("written", {})[file], keepWritten: (file, time) => keepOf("written", file, time),
   };
