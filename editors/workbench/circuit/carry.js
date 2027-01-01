@@ -10,7 +10,8 @@ const { withTexts } = require("./files");
 const Words = require("./media/words");
 const { low, isMade, freeName } = require("./names");
 
-const MANY = 400; // elements that are looked at one by one
+const MANY = 400, FEW = 20; // elements that are looked at one by one; and cells whose checks are
+const LEVELS = ["error", "warning", "note"];
 const lastOf = (cell) => cell.split(">").pop(), textOf = (lines) => lines.join("\n"); // (a cell in another one is `outer>inner`, and the text has the last name)
 const isLayout = (row) => row.is === "changed" && !row.of && !row.values && !row.pins; // (the kit works these out from the sizes)
 const unique = (all) => (all.length === 1 ? all[0] : undefined);
@@ -87,9 +88,10 @@ function without(a, b) {
 }
 
 // `engine` has read `own` as the netlist, and knows how it was before; `now` has read `next`. `mine`, `theirs`: what is different from `was` to `own`, and from there to `next`. What goes over
-// is in `items`: { cell, element, was: its name in the new netlist, lines, row } for an element, { command: the line there, lines }, or { isCell, cell, lines }
+// is in `items`: { cell, element, was: its name in the new netlist, lines, row } for an element, { command: the line there, lines }, or { isCell, cell, lines }. `cells`: those
+// that get something, [[the name in the new netlist, and here]]
 class Carry {
-  constructor(parts) { Object.assign(this, parts, { items: [], left: [] }); }
+  constructor(parts) { Object.assign(this, parts, { items: [], left: [], cells: [] }); }
   // `words`: what was changed here
   leave(cell, element, why, words = "") { this.left.push({ cell, element, why, words }); }
 
@@ -100,7 +102,11 @@ class Carry {
       if (!there && !isGone(cell.cell)) continue; // (the new netlist has all of it)
       if (!there) this.leave(cell.cell, "", "the new netlist does not have this cell");
       else if ([cell, there].some(({ count, rows: all }) => count > all.length) || rows.length > MANY) this.leave(cell.cell, "", "it is too different");
-      else await this.findIn(cell, there, rows);
+      else {
+        const { length } = this.items;
+        await this.findIn(cell, there, rows);
+        if (this.items.length > length) this.cells.push([there.cell, cell.cell]);
+      }
     }
     for (const { cell } of mine.new) {
       if (/>/.test(cell) && mine.new.some((one) => cell.startsWith(`${one.cell}>`))) continue; // (it comes with the one around it)
@@ -205,9 +211,24 @@ function cellOf(text, cell) {
   return from === undefined || end === undefined ? [] : all.slice(from, all.indexOf("\n", end)).split("\n");
 }
 
+// What the checks find in `made`, and in neither of the two netlists that it comes from, `next` and `own`: `[{ cell, title, more }]`. Each of them can be right for itself: here
+// all devices were taken off a net, say, and the designer has put a new one on it, which is alone there then. In a large netlist the list of all notes ends somewhere. There
+// only those of `cells` are looked at (as in Carry)
+async function foundOnlyIn(made, next, own, cells) {
+  const sides = [[made, 0], [next, 0], [own, 1]], lists = await Promise.all(sides.map(([engine]) => engine.ask("checks")));
+  const cut = LEVELS.filter((level) => lists.some((list) => list[`${level}s`] > list.rows.filter((row) => row.level === level).length));
+  const [mine, ...had] = await Promise.all(sides.map(async ([engine, side], k) => {
+    const rows = lists[k].rows.filter(({ level }) => !cut.includes(level)), firsts = new Map([["", ""], ...(cut.length ? await engine.ask("cells") : []).map(({ cell, first }) => [low(cell), first])]);
+    const few = (cut.length ? cells.slice(0, FEW) : []).map((names) => firsts.get(low(names[side]))).filter((path) => path !== undefined);
+    return rows.concat(...(await Promise.all(few.map(async (path) => ((await engine.ask("checks", path)).rows || []).filter((row) => row.path === path && cut.includes(row.level))))));
+  }));
+  const keyOf = ({ kind, cell = "", title }) => low(`${kind} ${cell} ${title.replace(/ in line \d+/, "")}`), known = new Set(had.flat().map(keyOf)); // (the lines are other ones there)
+  return [...new Map(mine.map((row) => [keyOf(row), row]).filter(([key]) => !known.has(key))).values()].map(({ cell = "", title, more }) => ({ cell, title, more }));
+}
+
 // `texts`: { was, own } of a file of the netlist. `open(texts)` is an engine that reads the netlist with other texts in place of its files, [[file, its text]]. The answer
-// is { text: the new netlist with what was changed here, next: as it is without that, count: how many changes went into it, words: these, left: [{ cell, element, why }],
-// words }], those that are not in it }
+// is { text: the new netlist with what was changed here, next: as it is without that, count: how many changes went into it, words: these, left: [{ cell, element, why,
+// words }], those that are not in it, found: what the checks find in it then, and in neither of the two before }
 async function carry(file, { was, own }, open) {
   const next = await fs.promises.readFile(file, "latin1"), latin = (text) => Buffer.from(text, "latin1");
   return withTexts({ was: latin(was), own: latin(own), next: latin(next) }, async ([[, wasAt], [, ownAt], [, nextAt]]) => {
@@ -217,9 +238,9 @@ async function carry(file, { was, own }, open) {
       if (fault) throw new Error(fault);
       const one = new Carry({ was, own, next, mine, theirs, engine, now, since: (text) => withTexts({ text: latin(text) }, ([[, at]]) => now.ask("since", file, at)) });
       await one.find();
-      const { text, items } = await one.put(next, one.items), is = (name) => items.some(({ isCell, cell }) => isCell && cell === name), rows = new Set(items.map(({ row }) => row)), heads = new Set(items.filter(({ element }) => element === ".subckt").map(({ cell }) => low(cell)));
+      const { text, items } = await one.put(next, one.items), found = !items.length ? [] : await withTexts({ text: latin(text) }, ([[, at]]) => { const made = open([[file, at]]); return foundOnlyIn(made, now, engine, one.cells).finally(() => made.dispose()); }), is = (name) => items.some(({ isCell, cell }) => isCell && cell === name), rows = new Set(items.map(({ row }) => row)), heads = new Set(items.filter(({ element }) => element === ".subckt").map(({ cell }) => low(cell)));
       const cells = mine.cells.map(({ cell, ports, defaults, ...more }) => ({ cell, ...more, rows: more.rows.filter((row) => rows.has(row)), count: 0, ...(heads.has(low(lastOf(cell))) && { ports, defaults }) })), lines = items.filter(({ element, isCell }) => !element && !isCell).map(({ command = "", lines: all }) => [command, all.join(" ")]);
-      return { text, next, count: items.length, words: items.length ? Words.summary({ cells, new: mine.new.filter(({ cell }) => is(cell)), lines }) : [], left: one.left };
+      return { text, next, count: items.length, words: items.length ? Words.summary({ cells, new: mine.new.filter(({ cell }) => is(cell)), lines }) : [], left: one.left, found };
     } finally {
       for (const one of [engine, now]) one.dispose();
     }

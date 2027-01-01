@@ -681,6 +681,20 @@ it("somebody has changed the same in Virtuoso: that stays, and is told", async (
   assert.equal(fs.readFileSync(d.file, "utf8"), text);
 });
 
+it("a resistor goes before a gate here, and somebody deletes that transistor in Virtuoso: the open end is told before it goes into the new netlist", async (t) => {
+  const d = await desk(t);
+  await d.change(["mm7 net1 clk gnd!", "rg clk gate 1000\nmm7 net1 gate gnd!"]);
+  await d.sync.look();
+  byHand.edit(d, "strongarm", "M7");
+  d.v.ask(`CwbKeep(${at("strongarm")})`);
+  await netlisted(d);
+  const { count, words, left, found } = d.view().missing;
+  assert.deepEqual([count, words, left.map(({ element, why }) => [element, why])], [1, ["strongarm: new rg (1 kΩ)"], [["mm7", "it is gone in the new netlist"]]]);
+  assert.deepEqual(found, [{ cell: "strongarm", title: "One end of rg is open", more: "Its net gate has no other connection." }]);
+  assert.ok(await d.sync.bring());
+  assert.equal(d.view().missing, undefined);
+});
+
 it("somebody changes the new netlist before what is missing goes into it", async (t) => {
   const d = await desk(t);
   await d.change(WIDTH);

@@ -308,7 +308,9 @@ Virtuoso is there again.
 simulation, and the new one is without what the schematic did not have yet. Then the corner says "2
 changes made here are not in this new netlist". "Bring them over" puts them in, and they are on the
 list for the schematic again. What was changed in Virtuoso stays as it is there. If it is the same
-value that you have changed, yours is not brought over, and the program says which one that is. "Leave
+value that you have changed, yours is not brought over, and the program says which one that is. Both
+sides can be right, and not fit together: you have put a resistor before a gate, and that transistor is
+gone in Virtuoso. What is open or wrong then is on the list before you bring anything over. "Leave
 them out" is for changes that nobody wants any more. "Take it back", above the drawing, goes back to
 the netlist from before, and its changes are on the list as they were.
 
