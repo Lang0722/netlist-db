@@ -17,7 +17,8 @@ using std::string;
 using std::string_view;
 using Values = std::vector<std::int64_t>;
 
-constexpr size_t kMostDigits = 17; // of a number that is counted with
+// Of a number that is counted with: products of two are in the range. A longer one is text.
+constexpr size_t kMostDigits = 9;
 constexpr char kNumber = '\x01';   // in a shape: a number
 constexpr char kTextEnd = '\x02';  // in a shape: the end of a text
 

@@ -50,8 +50,9 @@ std::string_view terminal_name(const DeviceKind& kind, std::size_t place);
 // name (`nch_svt`, `sky130_fd_pr__pfet_01v8`). Else it only could be one (`n18`, `lvtnfet`).
 char transistor_type(std::string_view name, bool& is_sure);
 
-// 'p' for the name of a power supply (`VDDIO`), 'n' for that of a ground (`avss`), and 0 for any
-// other, also for that of a signal about a supply (`vdd_ok`)
+// 'p' for the name of a power supply (`VDDIO`), 'n' for that of a ground (`avss`), also of a piece of
+// one in an extraction (`n_avss_m3_s`), and 0 for any other, such as a signal about a supply
+// (`vdd_ok`)
 char supply_type(std::string_view net);
 
 } // namespace spice::signal

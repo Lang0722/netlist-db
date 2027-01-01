@@ -259,6 +259,26 @@ TEST(QueryTraceSignal, AFlatNetlist) {
     EXPECT_EQ(trace.supplies, (Texts{"vdd"}));
 }
 
+// A resistor beside a source follower: the signal is on both of its sides, so that the way through
+// it is the shorter one.
+TEST(QueryTraceSignal, AResistorIsNoStep) {
+    TempFolder folder;
+    const Net net = load_lines(folder, "follower",
+                               "x1 in a inv\nm1 vdd a n 0 nch\nr1 a n 10k\nx2 n out inv\n"
+                               "vin in 0 1\n");
+    EXPECT_EQ(steps(back(net, "", "out")), (Texts{"1 out < x2 inv.y(a=n) inverts",
+                                                  "2 n < transistors(m1.g=a)",
+                                                  "2 n < resistor(r1.1=a)",
+                                                  "2 a < x1 inv.y(a=in) inverts"}));
+    EXPECT_EQ(steps(ahead(net, "", "in")), (Texts{"1 a < x1 inv.y(a=in) inverts",
+                                                  "2 n < transistors(m1.g=a)",
+                                                  "2 n < resistor(r1.1=a)",
+                                                  "2 out < x2 inv.y(a=n) inverts"}));
+    const SignalTraceInfo way = net.trace_signal("", "in", way_to("out")).get();
+    EXPECT_EQ(steps(way), (Texts{"1 a < x1 inv.y(a=in) inverts", "1 n < resistor(r1.1=a)",
+                                 "2 out < x2 inv.y(a=n) inverts"}));
+}
+
 TEST(QueryTraceSignal, SourcesCapacitorsAndAPowerSwitch) {
     TempFolder folder;
     const Net net = load_lines(folder, "others",

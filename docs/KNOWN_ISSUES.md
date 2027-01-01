@@ -114,6 +114,8 @@ What a rule checker or a simulator needs and does not have yet
 - **The queries keep a top-level net `x1.n` apart from the net `n` of `x1`**,
   with a caveat (`docs/QUERIES.md`, "Limits"). The circuit joins them.
 - **Python has no circuit**: the module gives the JSON queries only.
+- **The queries about signals read the connections, and no sizes or voltages.**
+  `docs/QUERIES.md`, "What a trace does not see", lists what follows from it.
 
 ## DSPF files
 

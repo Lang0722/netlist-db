@@ -372,7 +372,7 @@ class Lines {
 std::vector<PinGroup> ports_of(SignalQuestion& q, Place at) {
     Signals& signals = q.signals();
     const CellId id = q.flat().cell_id(at);
-    const std::vector<PortNode> ports = spice::ports_of(signals.circuit(), id);
+    const std::vector<PortNode> ports = signals.tables().ports(id);
     const std::vector<PortRole>& roles = signals.port_roles().of(id);
     Groups groups;
     for (size_t k = 0; k < ports.size(); ++k) {
@@ -391,7 +391,7 @@ size_t own_nets(SignalQuestion& q, Place at) {
     const signal::CellTables& tables = signals.tables();
     const size_t first = tables.shared() + cell.ports;
     std::vector<bool> is_port(cell.nodes.size(), false);
-    for (const PortNode& port : spice::ports_of(signals.circuit(), id)) {
+    for (const PortNode& port : tables.ports(id)) {
         if (port.node != kNoId && port.node >= first) is_port[port.node - first] = true;
     }
     const bool has_pieces = tables.wires(id).has_pieces;

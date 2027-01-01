@@ -101,7 +101,7 @@ const std::vector<PortRole>& PortRoles::of(CellId id) {
     std::vector<PortRole>& roles = roles_[id];
     if (!roles.empty()) return roles;
     const CellTables& tables = blocks_.tables();
-    const std::vector<PortNode> ports = ports_of(tables.circuit(), id);
+    const std::vector<PortNode> ports = tables.ports(id);
     if (ports.empty()) return roles;
     Drivers drivers(blocks_, id);
     for (const PortNode& port : ports) {

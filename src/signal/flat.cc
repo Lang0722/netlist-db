@@ -22,7 +22,7 @@ Flat::Flat(const CellTables& tables, CellId top) : tables_(tables) {
         // (the ground and the supplies are no signals, so they do not matter here)
         std::fill_n(outer_.begin(), tables.shared() + cell.ports, true);
     } else {
-        for (const PortNode& port : ports_of(circuit, top)) {
+        for (const PortNode& port : tables.ports(top)) {
             if (port.node != kNoId) outer_[tables.net_of(top, port.node)] = true;
         }
     }

@@ -111,7 +111,7 @@ size_t CellTable::read_count(std::uint32_t line) const {
 }
 
 CellTables::CellTables(const Circuit& circuit, const std::vector<std::vector<NodeId>>& joined)
-    : circuit_(circuit) {
+    : circuit_(circuit), root_ports_(ports_of(circuit, circuit.root_cell)) {
     tables_.resize(circuit.cells.size());
     wires_.resize(circuit.cells.size());
     for (CellId id = 0; id < circuit.cells.size(); ++id) {

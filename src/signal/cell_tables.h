@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "elab/cell_pins.h"
+#include "elab/circuit_names.h"
 #include "signal/kinds.h"
 #include "signal/reads.h"
 #include "signal/wires.h"
@@ -64,6 +65,10 @@ class CellTables {
     const Circuit& circuit() const { return circuit_; }
     const CellTable& operator[](CellId id) const { return tables_[id]; }
     std::size_t shared() const { return circuit_.shared_nodes.size(); }
+    // As `ports_of`. Those of the root are looked up once: that reads all its names.
+    std::vector<PortNode> ports(CellId id) const {
+        return id == circuit_.root_cell ? root_ports_ : ports_of(circuit_, id);
+    }
     // The node that stands for the net of `node` in the cell: itself, when no wire is on it
     NodeId net_of(CellId id, NodeId node) const {
         const std::vector<NodeId>& net_of = wires_[id].net_of;
@@ -98,6 +103,7 @@ class CellTables {
     std::vector<CellTable> tables_; // by CellId
     std::vector<Wires> wires_;      // the same
     std::vector<char> shared_supplies_;
+    const std::vector<PortNode> root_ports_;
 };
 
 template <class F>

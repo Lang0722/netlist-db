@@ -170,6 +170,13 @@ TEST(Patterns, LongNumbersAreText) {
     const std::vector<string> names = {"n123456789012345678901", "n123456789012345678902",
                                        "n123456789012345678903"};
     EXPECT_EQ(name_patterns(names), names);
+    // (the product of two with ten digits has no place in 64 bits)
+    const std::vector<string> two = {"x1000000000_1000000000", "x1000000001_2000000000",
+                                     "x1000000002_3000000000", "x1000000003_4000000000"};
+    EXPECT_EQ(name_patterns(two), two);
+    EXPECT_EQ(name_patterns({"x100000000_100000000", "x100000001_200000000",
+                             "x100000002_300000000", "x100000003_400000000"}),
+              (std::vector<string>{"x{i+99999999}_{100000000*i} for i=1..4"}));
 }
 
 TEST(Patterns, NamesHaveTheirRangesInThem) {

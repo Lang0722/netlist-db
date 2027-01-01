@@ -56,7 +56,7 @@ class Walk {
             const Reached at = queue_.front();
             queue_.pop_front();
             if (done_.size() <= at.net) done_.resize(at.net + at.net / 2 + 16, false);
-            if (done_[at.net]) continue; // (reached again by a shorter way)
+            if (done_[at.net]) continue; // (a shorter way to it was there first)
             done_[at.net] = true;
             if (at.steps == options_.depth) {
                 end(SignalEnd::Kind::Depth, at.net);
@@ -79,8 +79,11 @@ class Walk {
         std::uint32_t steps = 0;
     };
 
+    // `is_same_signal`: it is no step further than the net before it.
     void reach(Net net, std::uint32_t steps, bool is_same_signal) {
-        if (!seen_.insert(net).second) return;
+        const auto [known, is_new] = seen_.try_emplace(net, steps);
+        if (!is_new && known->second <= steps) return;
+        known->second = steps;
         if (is_same_signal) {
             queue_.push_front(Reached{net, steps});
         } else {
@@ -128,7 +131,7 @@ class Walk {
         }
         if (flat_.supply(at.net) == 0) use_supplies(at.net);
         // (the nets of a loop are one register)
-        for (const Net same : decision.loop) seen_.insert(same);
+        for (const Net same : decision.loop) seen_[same] = 0;
         const bool is_passed = goes_through(at.net, true);
         if (std::all_of(decision.drivers.begin(), decision.drivers.end(), gives_nothing) &&
             !decision.drivers.empty()) {
@@ -230,7 +233,7 @@ class Walk {
     std::unordered_set<Net> starts_; // where the trace starts: a net, or those of a register
     std::unordered_set<Net> first_latch_; // the nets of the latch next to that
     std::deque<Reached> queue_;
-    std::unordered_set<Net> seen_;
+    std::unordered_map<Net, std::uint32_t> seen_; // with the steps to it
     std::vector<bool> done_;
     std::unordered_set<Net> registers_; // forward: the outputs of those where it stopped
     std::unordered_set<PinAt, PinHash> end_pins_;
@@ -257,10 +260,13 @@ bool find_way(Drivers& drivers, Net from, Net to, const SignalOptions& options,
         std::unordered_map<Net, Before> known;
         std::deque<Net> queue = {to};
         known[to] = Before{};
-        while (!queue.empty() && known.count(from) == 0) {
+        while (!queue.empty()) {
             const Net net = queue.front();
             queue.pop_front();
             const std::uint32_t steps = known[net].steps;
+            // (one through a resistor can be shorter than the way that is there)
+            const auto way = known.find(from);
+            if (way != known.end() && way->second.steps <= steps) break;
             if (steps >= options.depth) continue;
             const Decision& decision = drivers.decide(net);
             for (const Driver& driver : decision.drivers) {
@@ -268,7 +274,9 @@ bool find_way(Drivers& drivers, Net from, Net to, const SignalOptions& options,
                     if (input.is_held && !through_registers) continue;
                     const bool is_same = is_wire(driver);
                     const Before before{net, &driver, steps + (is_same ? 0 : 1)};
-                    if (!known.try_emplace(input.net, before).second) continue;
+                    const auto [at, is_new] = known.try_emplace(input.net, before);
+                    if (!is_new && at->second.steps <= before.steps) continue;
+                    at->second = before;
                     if (is_same) {
                         queue.push_front(input.net);
                     } else {

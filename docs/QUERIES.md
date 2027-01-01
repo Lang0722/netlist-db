@@ -181,9 +181,9 @@ Back from `wl[2]` of `tests/decks/signals.sp`:
 - `inverts`: the net goes down when those of `from` go up.
 
 Resistors and voltage sources between two nets do not count in `step`. The
-trace stops after 20 steps, or after `depth`. It goes through the register
-where it starts and ends at the next ones; with `registers="through"` it goes
-through them all.
+trace stops after 20 steps, or after `depth`; between two nets it goes as far as
+it takes. It goes through the register where it starts and ends at the next
+ones; with `registers="through"` it goes through them all.
 
 **An end** (`ends`) says why the trace does not go on there:
 
