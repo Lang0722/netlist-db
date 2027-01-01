@@ -55,6 +55,7 @@ bool parse(const LoadOptions& options, const std::vector<string>& sections,
     parse.supply = [&](const string& path, SuppliedText& supplied) {
         return reads.supply(path, supplied) || (options.texts && options.texts(path, supplied));
     };
+    parse.stand_ins = options.stand_ins;
     std::vector<TopFile> tops = {{options.path, ""}};
     for (const string& section : sections) tops.push_back({options.path, section});
     deck = parse_top_files(tops, parse);

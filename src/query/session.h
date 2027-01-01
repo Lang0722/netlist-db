@@ -43,6 +43,9 @@ struct LoadOptions {
     // disk. `.lib` sections and included DSPF files are read from the disk.
     // Asked during `Session::load` only.
     SupplyText texts;
+    // Files that are read in place of others, `.lib` files too: the deck as it
+    // was or as it could be. `texts` is asked before them.
+    std::vector<StandIn> stand_ins;
 };
 
 struct LoadError {

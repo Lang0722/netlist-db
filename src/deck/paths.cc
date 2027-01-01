@@ -24,40 +24,42 @@ std::string join_path(const std::string& folder, const std::string& name) {
     return (fs::path(folder) / name).string();
 }
 
-namespace {
-
 bool file_exists(const std::string& path) {
     std::error_code ignored;
     return fs::exists(path, ignored);
 }
 
+namespace {
+
 // A Windows path (`.\models\nmos.sp`) not found as written is also tried with
 // `/`
-std::string name_in(const std::string& folder, const std::string& file_name) {
+std::string name_in(const std::string& folder, const std::string& file_name,
+                    const HasFile& has_file) {
     if (file_name.find('\\') == std::string::npos) return file_name;
-    if (file_exists(join_path(folder, file_name))) return file_name;
+    if (has_file(join_path(folder, file_name))) return file_name;
     std::string with_slashes = file_name;
     std::replace(with_slashes.begin(), with_slashes.end(), '\\', '/');
-    return file_exists(join_path(folder, with_slashes)) ? with_slashes : file_name;
+    return has_file(join_path(folder, with_slashes)) ? with_slashes : file_name;
 }
 
 } // namespace
 
 bool find_include(const std::vector<std::string>& roots, const std::string& folder,
-                  const std::string& file_name, IncludePath& where) {
-    where.name = name_in(folder, file_name);
+                  const std::string& file_name, IncludePath& where, const HasFile& has_file) {
+    where.name = name_in(folder, file_name, has_file);
     where.path = join_path(folder, where.name);
     where.in_including_folder = true;
-    if (file_exists(where.path)) return true;
+    if (has_file(where.path)) return true;
     if (fs::path(file_name).is_absolute()) return false;
     return std::any_of(roots.begin(), roots.end(), [&](const std::string& root) {
-        return find_in_folder(root, file_name, where);
+        return find_in_folder(root, file_name, where, has_file);
     });
 }
 
-bool find_in_folder(const std::string& folder, const std::string& file_name, IncludePath& where) {
-    std::string path = join_path(folder, name_in(folder, file_name));
-    if (!file_exists(path)) return false;
+bool find_in_folder(const std::string& folder, const std::string& file_name, IncludePath& where,
+                    const HasFile& has_file) {
+    std::string path = join_path(folder, name_in(folder, file_name, has_file));
+    if (!has_file(path)) return false;
     where.path = std::move(path);
     where.in_including_folder = false;
     return true;
@@ -75,6 +77,12 @@ std::string canonical_path(const std::string& path) {
 std::string real_path(const std::string& path) {
     std::error_code error;
     fs::path found = fs::canonical(path, error);
+    return error ? path : found.string();
+}
+
+std::string one_spelling(const std::string& path) {
+    std::error_code error;
+    fs::path found = fs::weakly_canonical(path, error);
     return error ? path : found.string();
 }
 

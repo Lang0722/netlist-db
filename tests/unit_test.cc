@@ -693,6 +693,63 @@ TEST(SuppliedText, IsJoinedOnce) {
     EXPECT_EQ(file_named(deck, "a.sp").text, "R5 a b \\\nR6 c d 6\n");
 }
 
+// A deck as it was: some of its files are gone now, and others are not as they
+// were. Each is read where an include names it, also a `.lib` section, a file
+// in a folder that is gone, and one that `.option search` finds.
+TEST(StandIn, IsReadInPlaceOfAFile) {
+    TempFolder folder;
+    folder.write("top.sp", "title\nr0 a b 0\n");
+    folder.write("here.sp", "r2 a b 2\n");
+    folder.write("here.lib", ".lib tt\nr3 a b 3\n.endl\n");
+    folder.write("same.sp", "r4 a b 4\n");
+    ParseOptions options;
+    const auto then = [&](const std::string& name, const std::string& text) {
+        const std::string at = "then/" + std::to_string(options.stand_ins.size());
+        options.stand_ins.push_back({folder.file(name), folder.write(at, text).string()});
+    };
+    then("top.sp", "title\n"
+                   ".inc 'gone/a.sp'\n"
+                   ".inc 'here.sp'\n"
+                   ".lib 'here.lib' tt\n"
+                   ".lib 'gone.lib' ff\n"
+                   ".inc 'same.sp'\n"
+                   ".inc 'found.sp'\n"
+                   ".inc 'never.sp'\n"
+                   ".option search='gone/deep'\n");
+    then("gone/a.sp", "r1 a b 10\n.inc 'b.sp'\n");
+    then("gone/b.sp", "r1b a b 11\n");
+    then("here.sp", "r2 a b 20\nr2b a\n");
+    then("here.lib", "* l\n.lib tt\nr3 a b \\\n30\n.endl\n");
+    then("gone.lib", ".lib ff\nr5 a b 50\n.endl\n");
+    then("gone/deep/found.sp", "r6 a b 60\n");
+
+    const Deck deck = parse_deck({folder.file("top.sp")}, options);
+    EXPECT_EQ(files_of(deck),
+              (std::vector<std::string>{
+                  folder.file("top.sp"), folder.file("gone/a.sp"), folder.file("gone/b.sp"),
+                  folder.file("here.sp"), folder.file("here.lib") + ":tt",
+                  folder.file("gone.lib") + ":ff", folder.file("same.sp"),
+                  folder.file("gone/deep/found.sp")}));
+    EXPECT_EQ(file_named(deck, "b.sp").text, "r1b a b 11\n");
+    EXPECT_EQ(file_named(deck, "same.sp").text, "r4 a b 4\n"); // as the disk has it
+    EXPECT_EQ(file_named(deck, "found.sp").root.resistors.size(), 1u);
+    // what is wrong in such a text is said of the file, at its line
+    const SourceFile& here = file_named(deck, "here.sp");
+    ASSERT_EQ(here.root.diagnostics.size(), 1u);
+    EXPECT_EQ(here.root.diagnostics[0].pos.line, 2u);
+    const SourceFile& lib = file_named(deck, "here.lib");
+    EXPECT_EQ(lib.first_line, 2u);
+    EXPECT_EQ(lib.root.resistors.size(), 1u);
+    EXPECT_NE(lib.text.find("30"), std::string::npos);
+    // the one that is nowhere
+    std::size_t failed = 0;
+    for (const IncludeResult& include : deck.includes) failed += include.ok() ? 0 : 1;
+    EXPECT_EQ(failed, 1u);
+
+    // without them the disk is read
+    EXPECT_EQ(parse_deck({folder.file("top.sp")}).files.size(), 1u);
+}
+
 // HSPICE reads line 1 of the top file as the title in all cases (decks
 // `title_line`, `title_dot`). A library that is loaded directly has no title.
 TEST(TitleLine, IsNotParsedUnlessItStartsALibrary) {
