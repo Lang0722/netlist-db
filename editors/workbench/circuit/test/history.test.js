@@ -589,6 +589,13 @@ it("a version that nobody can read is shown as its text", async (t) => {
   assert.deepEqual([await lineOf(original), await lineOf(modified), original.query.split(" ")[0], page.last("level").draft], [good.split("\n")[0], "* cut off", first.id, undefined]);
 });
 
+it("a click on the only version says that there is nothing before it", async (t) => {
+  const { window } = desk(t), { page, has, tell } = await window(), [first] = await has(1), said = () => page.all("say").map(({ text }) => text);
+  tell("show", { id: first.id });
+  await until(() => said().length, "the answer");
+  assert.deepEqual([said(), page.last("level").draft], [["The netlist is like that now, and there is no earlier version to compare it with"], undefined]);
+});
+
 it("a version gets a name, and one element tells what has happened to it", async (t) => {
   const { window } = desk(t), { w, page, edit, has, tell, versions } = await window();
   w.answers.push([/^A Name for the Version of/, " before the new bias "]);

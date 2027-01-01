@@ -20,7 +20,13 @@ function Panel(tell) {
     h("div", {}, h("h2", { title: name }, name), h("p", {}, words), path && h("p.path", {}, h("bdi", { title: path }, path), copy)));
   const facts = (rows) => h("dl", {}, rows.filter(Boolean).map(([words, value, title]) => [h("dt", { title }, words), h("dd", {}, value)]));
   const section = (title, count, ...children) => h("section", {}, h("h3", {}, title, count !== undefined && h("span.count", {}, Words.whole(count))), children);
-  const fold = (title, ...children) => h("details", {}, h("summary", {}, title), children);
+  // What can be folded stays as the person has left it, also when the netlist is read again. `isOpen`: how it is at first
+  const left = new Map(), foldable = (node, key, isOpen = false) => {
+    node.open = left.get(key) ?? isOpen;
+    node.ontoggle = () => left.set(key, node.open);
+    return node;
+  };
+  const fold = (title, ...children) => foldable(h("details", {}, h("summary", {}, title), children), title.replace(/ \(.*$/, "")); // (behind it is how many there are)
   const missing = () => link([icon("open"), "Choose the file that has them …"], () => tell.addFile(), "The program reads it together with this netlist");
 
   // The rows of a list. What stands behind the names begins at one line: they get the room of the longest of them. If there is nothing but names and
@@ -306,10 +312,9 @@ function Panel(tell) {
     return [h("div.choices", {}, choice("Whole netlist", total, false), choice("This cell", here.length, true)),
       all.errors + all.warnings === 0 && h("p.good", {}, icon("ok"), "No mistakes were found."),
       [...groups].map(([key, list_]) => {
-        const [level, kind] = key.split(" "), body = h("details.group", { open: level !== "note" || shown.has(`open ${key}`) || list_.includes(current), data: { kind } },
-          h("summary", {}, icon(level, level), h("span", {}, TITLES[kind] || TITLES.text), h("span.count", {}, Words.whole(list_.length))), /^no_(cell|file|model)$/.test(kind) && h("p.foot", {}, missing()), list(key, list_, checkRow, 40));
-        body.ontoggle = () => (body.open ? shown.set(`open ${key}`, 40) : shown.delete(`open ${key}`));
-        return body;
+        const [level, kind] = key.split(" ");
+        return foldable(h("details.group", { data: { kind } },
+          h("summary", {}, icon(level, level), h("span", {}, TITLES[kind] || TITLES.text), h("span.count", {}, Words.whole(list_.length))), /^no_(cell|file|model)$/.test(kind) && h("p.foot", {}, missing()), list(key, list_, checkRow, 40)), `checks ${key}`, level !== "note");
       }),
       !isHere && total > all.rows.length && h("p.hint", {}, `The first ${Words.whole(all.rows.length)} of ${Words.whole(total)} are listed.`),
       at.extra && at.extra.length > 0 && section("Also read, for what is missing", undefined, h("div.rows", {}, at.extra.map((file) => h("div.row", { title: file }, h("span.what", {}, file.split("/").pop()), h("button.plain", { title: "Read the netlist without this file", "aria-label": "Leave it out", onclick: () => tell.leaveFile(file) }, icon("close")))))),
@@ -366,5 +371,5 @@ function Panel(tell) {
     render();
     tell.shown();
   }
-  return { show, tab: () => tab, update(next) { at = next; render(); }, line: ahead.line, reset() { shown.clear(); open = new Map(); current = undefined; isHere = false; moved = {}; ahead.reset(); versions.reset(); if (tab === "ahead") tab = "properties"; } };
+  return { show, tab: () => tab, update(next) { at = next; render(); }, line: ahead.line, reset() { shown.clear(); left.clear(); open = new Map(); current = undefined; isHere = false; moved = {}; ahead.reset(); versions.reset(); if (tab === "ahead") tab = "properties"; } };
 }
