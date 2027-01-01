@@ -4,7 +4,8 @@
 // was its pin, and `isOpen` a pin that leads to what is not drawn. It has a `chip`, if it was what is said of it there (chips.js). The
 // page gives the functions of `tell`: pick(what), more(what)
 // for a click with Shift or Ctrl, or for a box, which has `{ parts }`, enter(what) after a double click, menu(what, x, y),
-// hover(what, event), zoomed(k), and selected(), which answers with what is selected (picked.js), with the names of the drawing.
+// hover(what, event), zoomed(k), aimed() when a box to zoom into begins or is over, there(what) for what is different outside of the
+// window and is to be shown (edges.js), and selected(), which answers with what is selected (picked.js), with the names of the drawing.
 // What a click or a key changes glides there (motion.js); what the mouse moves is there at once.
 function Canvas(tell) {
   const sheet = $("sheet"), box = $("box");
@@ -40,10 +41,11 @@ function Canvas(tell) {
     if (!world) return;
     world.setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`);
     const thick = (2 ** (Math.max(0, Math.round(2 * Math.log2(0.5 / view.k))) / 2)).toFixed(2); // (else the lines of a small drawing vanish)
-    if (world.style.getPropertyValue("--thick") !== thick) world.style.setProperty("--thick", thick);
+    if (world.style.getPropertyValue("--thick") !== thick) { world.style.setProperty("--thick", thick); stretch(); }
     write(Chips.scaleFor(view.k));
     fill();
     if (!world.isConnected) sheet.append(world); // (with all that is seen, and at its place: so the browser has to work it out only once)
+    pointOut();
     tell.zoomed(view.k);
   }
   const sheetSize = () => ({ width: sheet.clientWidth, height: sheet.clientHeight });
@@ -98,6 +100,54 @@ function Canvas(tell) {
     leave();
     [isMoved, isAll] = [false, true];
     look();
+  }
+
+  // Moves the window so many px over the drawing, but something of that stays in its middle. (Who is farther away already can only come back)
+  function slide(x, y) {
+    const { width, height } = room, go = (at, by, long, from, wide) => Moves.within(at, -by, long / 4 - (from + wide) * view.k, 0.75 * long - from * view.k), next = { k: view.k, x: go(view.x, x, width, size.x, size.width), y: go(view.y, y, height, size.y, size.height) };
+    if (next.x === view.x && next.y === view.y) return;
+    view = next;
+    isMoved = true;
+    apply();
+  }
+
+  // What is between two corners on the sheet gets as large as the window. false: nobody can have meant that, it is too small
+  function zoomInto([x, y], [u, v]) {
+    const { width, height } = sheetSize(), [w, h] = [Math.abs(x - u), Math.abs(y - v)], k = Math.min(MOST, view.k * Math.min(width / w, height / h));
+    if (!world || w < 8 || h < 8) return false;
+    leave();
+    view = { k, x: width / 2 - (((x + u) / 2 - view.x) * k) / view.k, y: height / 2 - (((y + v) / 2 - view.y) * k) / view.k };
+    isMoved = true;
+    apply();
+    return true;
+  }
+
+  // The arrow keys move the window as long as one is held, and then softly to the end of the step (moves.js)
+  const WAYS = { ArrowLeft: ["x", -1], ArrowRight: ["x", 1], ArrowUp: ["y", -1], ArrowDown: ["y", 1] };
+  let held = [], pushes; // the arrow keys that are down, the newest last; how it goes on each way, `{ x, y }`, as long as it does
+  function push(key) {
+    if (!world || held.includes(key)) return; // (the keyboard repeats it)
+    const [axis, way] = WAYS[key];
+    if (!pushes) {
+      const isSoft = Motion.isWanted();
+      pushes = { x: new Moves.Push(isSoft), y: new Moves.Push(isSoft) };
+      requestAnimationFrame((now) => pushOn(now, 16));
+      tell.hover();
+    }
+    held.push(key);
+    pushes[axis].press(way);
+  }
+  // `key` is up again; without one: all are
+  function release(key) {
+    held = key ? held.filter((one) => one !== key) : [];
+    if (pushes) for (const axis of ["x", "y"]) { const last = held.filter((one) => WAYS[one][0] === axis).pop(); pushes[axis].release(last ? WAYS[last][1] : 0); }
+  }
+  function pushOn(now, ms) {
+    const { x, y } = pushes, { width, height } = room, time = Math.min(ms, 100); // (after a halt it does not jump)
+    Motion.end();
+    if (world) slide(x.next(time) * width, y.next(time) * height);
+    if (!world || (x.isOver && y.isOver)) [held, pushes] = [[], undefined];
+    else requestAnimationFrame((next) => pushOn(next, next - now));
   }
 
   // ------------------------------------------------- the drawing, and what is lit
@@ -225,9 +275,9 @@ function Canvas(tell) {
     leave(way);
     drawing = next;
     world = larger = pieces = sketches = isFar = undefined;
-    [runs, parts, nets, nodes, symbols, looks, lit, shown, things, glow, said] = [new Map(), new Map(), new Set(), new Map(), new Map(), new Map(), new Map(), {}, [], []];
+    [runs, parts, nets, nodes, symbols, looks, lit, shown, things, glow, places, said] = [new Map(), new Map(), new Set(), new Map(), new Map(), new Map(), new Map(), {}, [], [], []];
     sheet.replaceChildren();
-    if (!drawing) return;
+    if (!drawing) { aim(false); return pointOut(); }
     const { supplies, ports, labels } = drawing, count = drawing.parts.reduce((sum, p) => sum + textsOf(p), supplies.length + ports.length + labels.length);
     if (count >= MANY) pieces = new Pieces(400, (one) => one.group.append(nodeOf(one)), ({ node }) => node.remove());
     ({ world } = (drawing.isCopied ? Copied : Symbols).draw(drawing, point, put, on));
@@ -242,6 +292,7 @@ function Canvas(tell) {
     write(1);
     if (pieces) spread();
     const copy = world.cloneNode(true), room = pieces ? sizeAt(1) : world.getBBox();
+    stretch(copy, 1);
     if (pieces) refill();
     write(Chips.scaleFor(view.k));
     return { copy, room };
@@ -270,6 +321,14 @@ function Canvas(tell) {
     if (isFar && !isAsked) queueMicrotask(() => isAsked && shine());
     isAsked ||= isFar;
   }
+  // What classes of `light` need in the drawing, a `defs` (hues.js), in place of what was there. From afar it gets larger, as the lines do
+  function define(defs) {
+    if (!world) return;
+    for (const one of world.querySelectorAll("#bands")) one.remove();
+    if (defs) world.prepend(defs);
+    stretch();
+  }
+  const stretch = (all = world, by = world.style.getPropertyValue("--thick") || 1) => { for (const one of all.querySelectorAll("#bands > linearGradient")) one.setAttribute("gradientTransform", `scale(${by})`); };
   const partsWith = (cls) => (lit && lit.has(cls) ? [...lit.get(cls).parts].map((name) => parts.get(name)).filter(Boolean) : []);
   // `parts`: the names of those that are selected. `mates`: others that belong to them
   function select(parts = [], mates = []) {
@@ -363,8 +422,26 @@ function Canvas(tell) {
     world.prepend(halos);
     said = what.chips.length ? { ...what, ground: Chips.groundOf((drawing.isCopied ? Copied : Symbols).roomsOf(drawing, Schematic.style.measure), all.map((one) => [one.part ?? one.left, roomFor(one)])), places: new Map() } : undefined;
     for (const node of world.querySelectorAll("#chips")) node.remove();
+    places = Edges.placesOf({ marks: all, chips: what.chips }, roomFor);
     look();
   }
+  // What of it is outside of the window is told at the edges. Nothing is moved before somebody clicks there
+  let places = [], taken = []; // where something is different; and what lies on the sheet already, in px of the window
+  const signs = Edges.signsOf($("edges"), ({ what, room }) => {
+    sheet.focus();
+    if (what) return tell.there(what);
+    leave();
+    if (view.k < READABLE) zoomTo(0.9);
+    bringIn(room);
+  });
+  const pointOut = () => signs(places.length ? Edges.outside(places, seenIn(room)) : {}, room, taken);
+  function clear() {
+    const { left: x, top: y } = sheet.getBoundingClientRect();
+    taken = ["followed", "corner", "message"].map((id) => $(id).getBoundingClientRect()).filter(({ width }) => width > 0).map((r) => [r.left - x, r.top - y, r.right - x, r.bottom - y]);
+    pointOut();
+  }
+  const others = new ResizeObserver(clear); // (they get another size with each thing that they say)
+  for (const id of ["followed", "corner", "message"]) others.observe($(id));
   function placesAt(scale) {
     const { places, chips, ground } = said, [wide, high] = roomOf(sheet.clientWidth || size.width, sheet.clientHeight || size.height), k = kOf(size, wide, high), [x, y] = [size.x + size.width / 2, size.y + size.height / 2];
     if (!places.has(scale)) places.set(scale, Chips.place(chips, ground, [x - wide / k / 2, y - high / k / 2, x + wide / k / 2, y + high / k / 2], scale, Schematic.style.measure)); // (beside the drawing there can be room, too)
@@ -407,10 +484,40 @@ function Canvas(tell) {
     return drawing.parts.filter((p) => cornersOf(p).every(([x, y]) => p.x + x >= x0 && p.x + x <= x1 && p.y + y >= y0 && p.y + y <= y1)).map((p) => p.name);
   }
 
+  // The box between two corners on the sheet, or none
+  function frame([x, y] = [], [u, v] = []) {
+    box.hidden = x === undefined;
+    if (!box.hidden) Object.assign(box.style, { left: `${Math.min(x, u)}px`, top: `${Math.min(y, v)}px`, width: `${Math.abs(x - u)}px`, height: `${Math.abs(y - v)}px` });
+  }
+  // The right button zooms into a box at any time. After `aim` the left one does it, too, once: with a box that is drawn, or with a click on each of two corners
+  let aimed; // `{ at: the first corner, on the sheet }` from then on
+  function aim(is = true) {
+    if (is === (aimed !== undefined) || (is && !world)) return;
+    aimed = is ? {} : undefined;
+    sheet.classList.toggle("is-aiming", is);
+    sheet.classList.remove("is-near");
+    light("near", []);
+    near = undefined;
+    frame();
+    tell.hover();
+    tell.aimed();
+  }
+  // No box, neither one that is being drawn nor one that is to be drawn. false: there was none
+  function giveUp() {
+    const is = aimed !== undefined || (drag !== undefined && drag.isBox && isDragged);
+    if (!is) return false;
+    drag = undefined; // (what the button does until it is up means nothing now)
+    light("near", []);
+    frame();
+    aim(false);
+    return true;
+  }
+
   const isMore = (e) => e.shiftKey || e.ctrlKey || e.metaKey; // it is picked beside what is selected already
-  let drag, isDragged = false;
+  let drag, isDragged = false, isForBox = false; // `isForBox`: the button was pressed for a corner of a box, so the click picks nothing
   sheet.addEventListener("mousedown", (e) => {
-    drag = { at: spot(e), view, button: e.button, x: e.clientX, y: e.clientY, isBox: e.button === 2 || (e.button === 0 && isMore(e)) };
+    isForBox = aimed !== undefined && e.button === 0;
+    drag = { at: spot(e), view, button: e.button, x: e.clientX, y: e.clientY, isBox: e.button === 2 || (e.button === 0 && (isForBox || isMore(e))), isZoom: e.button === 2 || isForBox };
     isDragged = false;
     tell.hover();
   });
@@ -420,11 +527,9 @@ function Canvas(tell) {
     if (!isDragged && Math.hypot(dx, dy) < 4) return;
     if (!isDragged) Motion.end();
     isDragged = true;
-    if (drag.isBox) { // what is in it is selected, or with the right button gets as large as the window
-      const [x, y] = spot(e);
-      box.hidden = false;
-      Object.assign(box.style, { left: `${Math.min(x, drag.at[0])}px`, top: `${Math.min(y, drag.at[1])}px`, width: `${Math.abs(dx)}px`, height: `${Math.abs(dy)}px` });
-      if (drag.button !== 2) light("near", [], partsIn(drag.at, [x, y]));
+    if (drag.isBox) { // what is in it is selected, or gets as large as the window
+      frame(drag.at, spot(e));
+      if (!drag.isZoom) light("near", [], partsIn(drag.at, spot(e)));
       return;
     }
     sheet.classList.add("is-moving");
@@ -435,38 +540,43 @@ function Canvas(tell) {
   window.addEventListener("mouseup", (e) => {
     const was = drag;
     drag = undefined;
-    box.hidden = true;
+    if (!aimed || isDragged) frame();
     sheet.classList.remove("is-moving");
     if (!was || e.button !== was.button || !was.isBox) return;
-    if (e.button !== 2) {
-      const parts = isDragged && world ? partsIn(was.at, spot(e)) : [];
-      light("near", []);
-      return void (parts.length && tell.more({ parts }));
+    if (was.isZoom && isDragged) return void (zoomInto(was.at, spot(e)) && aim(false));
+    if (e.button === 2) { aim(false); return tell.menu(targetOf(e), e.clientX, e.clientY); }
+    if (was.isZoom) { // a click on a corner
+      if (!aimed.at) aimed.at = was.at;
+      else if (zoomInto(aimed.at, was.at)) aim(false);
+      return;
     }
-    if (!isDragged) return tell.menu(targetOf(e), e.clientX, e.clientY);
-    const [x, y] = spot(e), [w, height] = [Math.abs(x - was.at[0]), Math.abs(y - was.at[1])];
-    if (!world || w < 8 || height < 8) return;
-    const k = Math.min(MOST, view.k * Math.min(sheet.clientWidth / w, sheet.clientHeight / height)), [cx, cy] = [(x + was.at[0]) / 2, (y + was.at[1]) / 2];
-    leave();
-    view = { k, x: sheet.clientWidth / 2 - ((cx - view.x) * k) / view.k, y: sheet.clientHeight / 2 - ((cy - view.y) * k) / view.k };
-    isMoved = true;
-    apply();
+    const parts = isDragged && world ? partsIn(was.at, spot(e)) : [];
+    light("near", []);
+    if (parts.length) tell.more({ parts });
   });
   sheet.addEventListener("click", (e) => {
     const what = targetOf(e);
-    if (isDragged) return;
+    if (isDragged || isForBox) return;
     if (!isMore(e)) tell.pick(what);
     else if (what) tell.more(what); // (beside all: it was meant for something, so nothing gets lost)
   });
-  sheet.addEventListener("dblclick", (e) => { const what = targetOf(e); if (what && !isDragged && !isMore(e)) tell.enter(what); });
+  sheet.addEventListener("dblclick", (e) => { const what = targetOf(e); if (what && !isDragged && !isForBox && !isMore(e)) tell.enter(what); });
   sheet.addEventListener("contextmenu", (e) => e.preventDefault()); // (it comes before the button is up)
+  // Up and down it zooms, to the side it moves the drawing (moves.js)
+  const SAME = 150; // ms
+  let isCtrl = false, turned = { at: -Infinity }; // the key itself is held; the last turn: when it was, and whether it went to the side
+  for (const name of ["keydown", "keyup", "mousemove"]) window.addEventListener(name, (e) => { isCtrl = e.ctrlKey; }, true);
   sheet.addEventListener("wheel", (e) => {
+    const { by, x } = Moves.turn(e, isCtrl, e.timeStamp - turned.at < SAME ? turned.isAside : undefined);
     e.preventDefault();
+    turned = { at: e.timeStamp, isAside: x !== undefined };
     Motion.end();
-    zoomTo(view.k * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), ...spot(e));
+    if (x === undefined) zoomTo(view.k * by, ...spot(e));
+    else if (world) slide(x, 0);
   }, { passive: false });
   sheet.addEventListener("mousemove", (e) => {
     if (e.buttons) return;
+    if (aimed) return aimed.at && frame(aimed.at, spot(e));
     const what = targetOf(e), key = JSON.stringify(what);
     if (key === near) return;
     near = key;
@@ -498,7 +608,8 @@ function Canvas(tell) {
     if (isMoved && isSeen && unseen(what, s).length) reveal(what);
     if (isMoved && view !== was.view) larger = { room, state: was, ...larger, view };
     room = { width: s.width, height: s.height };
+    clear();
   }).observe(sheet);
 
-  return { show, state, stateFor, look, fit, light, select, reveal, mark, compare, has: (net) => nets !== undefined && nets.has(net), hasPart: (name) => parts.has(name), zoom: (factor) => { leave(); zoomTo(view.k * factor); }, isPart: () => isLarge && !isAll, whole };
+  return { show, state, stateFor, look, fit, push, release, aim, giveUp, isAiming: () => aimed !== undefined, light, define, select, reveal, mark, compare, has: (net) => nets !== undefined && nets.has(net), hasPart: (name) => parts.has(name), zoom: (factor) => { leave(); zoomTo(view.k * factor); }, isPart: () => isLarge && !isAll, whole };
 }

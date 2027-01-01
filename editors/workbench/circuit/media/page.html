@@ -18,8 +18,11 @@ window.addEventListener("error", (e) => (e.target.src || e.target.href) && api.p
 <main>
   <section id="view">
     <svg id="sheet" tabindex="0" role="application" aria-label="Schematic"></svg>
-    <div id="followed" hidden></div>
-    <div id="corner"><div id="only" hidden></div><div id="copied" hidden></div><div id="ahead" hidden></div></div>
+    <div id="edges"></div>
+    <div id="top">
+      <div id="followed" hidden></div>
+      <div id="corner"><div id="only" hidden></div><div id="copied" hidden></div><div id="ahead" hidden></div></div>
+    </div>
     <div id="message" hidden></div>
     <div id="box" hidden></div>
   </section>
@@ -39,12 +42,16 @@ window.addEventListener("error", (e) => (e.target.src || e.target.href) && api.p
 <script src="{{media}}/picked.js"></script>
 <script src="{{media}}/only.js"></script>
 <script src="{{media}}/dom.js"></script>
+<script src="{{media}}/bar.js"></script>
 <script src="{{media}}/symbols.js"></script>
 <script src="{{media}}/copied.js"></script>
 <script src="{{media}}/chips.js"></script>
+<script src="{{media}}/hues.js"></script>
 <script src="{{media}}/pieces.js"></script>
 <script src="{{media}}/sketch.js"></script>
+<script src="{{media}}/edges.js"></script>
 <script src="{{media}}/motion.js"></script>
+<script src="{{media}}/moves.js"></script>
 <script src="{{media}}/canvas.js"></script>
 <script src="{{media}}/changed.js"></script>
 <script src="{{media}}/changes.js"></script>

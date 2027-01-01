@@ -92,8 +92,10 @@ not read: the program says so when you open one, as it does for other files that
 On the left are the blocks of the netlist, one inside the other, and its cells. In the
 middle is the drawing of one level. On the right is what you clicked. All commands are
 buttons above the drawing, and in the menu "Circuit"; a right click on a thing offers
-what can be done with it. `?` explains the symbols and the keys. In a narrow window some of
-the buttons have only a picture: the tip says the name, and so does `?`.
+what can be done with it. `?` explains the symbols and the keys. In a narrower window the names
+of the buttons stand below their pictures, and where that is too wide as well, the buttons have a
+second row. "Open", "Up" and "Fit" are only pictures there, and in a very narrow window all of them
+are: the tip says the name.
 
 | In the drawing | |
 |---|---|
@@ -105,6 +107,10 @@ the buttons have only a picture: the tip says the name, and so does `?`.
 | double click on a pin of the cell | go up to the net that it is connected to |
 | `Alt+Left`, `Alt+Right` | back, forward |
 | wheel, drag, right drag | zoom, move, zoom into a box |
+| the arrow keys | move the window over the drawing, as long as you hold one |
+| `Shift+wheel`, or two fingers to the side | move to the left and to the right |
+| `]`, `[` or `Shift+Z` | twice as large, half as large |
+| `Z` | zoom into a box: draw it with the left button, or click on two of its corners |
 | `F` | fit the drawing into the window |
 | `O` | draw only what is selected, and once more the whole schematic |
 | `Ctrl+F` | find |
@@ -114,11 +120,16 @@ the buttons have only a picture: the tip says the name, and so does `?`.
 | `C` | draw the schematic as it is in Virtuoso, and in this program's own way again, see below |
 | `N`, `P` | go to the next place that has changed, and to the one before, see below |
 | `X` | show the circuit as it was before the change, and as it is now again |
-| `Esc` | clear the selection, then the net |
+| `Esc` | clear the selection, then the nets that are lit; with `Z`, give up the box |
 
 The drawing glides from one state to the next, into a block and out of it, to what you looked
 for and to what has changed, so that you do not lose your place. Where the desktop asks for less
 motion, or with `workbench.reduceMotion` set to `on`, it goes there at once.
+
+The wheel zooms at the place of the mouse, with `Ctrl` as well as without it. On a touchpad two
+fingers zoom when they go up and down, or apart, and move the drawing when they go to the side. In
+the search, the table, the lists, the panel and the text the keys do what they always do there: the
+arrow keys move the drawing when none of these has the keyboard.
 
 **A part of a large schematic.** To understand how a few devices in it work together, select
 them: one after the other with `Ctrl+click`, or with a box. Nets can be selected as well. The
@@ -329,6 +340,15 @@ levels: drains, sources and supplies first, then gates, resistors and capacitors
 A click on one goes there. A right click copies the full name of the net, also as
 `v(xldo.vgate)` for a waveform viewer.
 
+`Ctrl+click` follows one net more, or one less, in whichever level you are. Each of several has a
+colour of its own: in the drawing, in the label above it that names them, and where the panel lists
+it. It keeps the colour in every level, and in a picture. There are four colours, chosen so that they
+can be told apart without seeing red or green as well; the fifth net begins again with the first one,
+and its lines are broken. On a bus the colours of its nets follow each other. A click on a name in the
+label shows where that net is, or goes to the level where you chose it. A click on a net that is lit
+already tells about it in the panel, and the others stay; a click on any other net follows that one
+alone. `Esc`, or the cross in the label, ends it.
+
 **Find.** A part of a name is enough, and `*` and `?` stand for any letters. Paths may
 look as other tools write them: `X1.X2.M3`, `/I1/I2/M3`, `v(x1.out)`; levels of a test
 bench in front of them do no harm.
@@ -350,7 +370,8 @@ checks.
 **Sizes.** The button "Devices" shows the devices of the level in a table, or those of all
 levels below it: width or fins, length, fingers, how many in parallel, value, nets. The field
 above it takes a part of a name and conditions, `pch l<40n m>=2 net=vout`; a click goes to
-the device. The table can be copied for a spreadsheet or saved as CSV. Without a selection,
+the device. Of a level that has only blocks, the table shows the devices of all levels below at
+once. The table can be copied for a spreadsheet or saved as CSV. Without a selection,
 the panel says what a block is made of, by model, and at the top level what is simulated:
 analyses, temperature, corners, parameters, measures.
 
@@ -377,6 +398,7 @@ then that the schematic in Virtuoso is without these changes.
 | | |
 |---|---|
 | `‹ 1 of 6 ›`, or `N` and `P` | go from one change to the next, also into other cells |
+| `3 changes →` at the edge of the drawing | so much of it lies outside of the window, on this side. A click goes to the nearest one. The drawing never goes there by itself |
 | "Before" and "Now", or `X` | the level as it was, with what is gone in red, and as it is. Both have the same arrangement, so only what is different moves |
 | the tab "Changes" | lists all of it, cell by cell, and the reasons that the agent gave. A click on one goes there, and the arrow beside it takes only this one back |
 | "Text" | the two texts, side by side |
@@ -704,6 +726,13 @@ stands side by side are a few long paths (`media/sketch.js`), and what is select
 the mouse lies over them. `media/symbols.js` and `media/copied.js` tell of each thing where it stands,
 which nets it shows, and how it looks: two things with the same look have the same lines.
 `media/canvas.js` works with that, and never asks the browser about a thing, as it may not be there.
+
+Four small files beside it only answer, so they are tested without a page: how far the wheel and the
+arrow keys move the drawing (`media/moves.js`), which colour a followed net has (`media/hues.js`),
+what has changed outside of the window, and on which side (`media/edges.js`), and how the buttons fit
+above the drawing (`media/bar.js`). What the keys, the mouse and the lists do in the whole page is
+tested without a browser, too: `test/page.js` runs all of its scripts on a small document, where a test
+says how large things are and when the next picture comes.
 
 ## The way to Virtuoso and back
 
