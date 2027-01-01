@@ -988,13 +988,13 @@ function asThere(groups, ctx) {
   const at = new Map(groups.map((g) => [g, (last = wasAt(g.parts, ctx) ?? last)]));
   return [...groups].sort((a, b) => at.get(a) - at.get(b));
 }
-// What `layout` takes of a drawing for that
-const placesOf = ({ isBoard, cost, parts, ports }) => ({ isBoard, cost, ports: ports.map(({ net, x, y }) => [net, [x, y]]),
+// What `layout` takes of a drawing for that. `wired`: see `drawBoard`
+const placesOf = ({ isBoard, cost, wired, parts, ports }) => ({ isBoard, cost, wired, ports: ports.map(({ net, x, y }) => [net, [x, y]]),
   parts: parts.map(({ name, dir, x, y, flip, turn, line = 0, pins }) => [name, { x, y, flip, turn: !!turn, line, pins: dir === "x" ? pins.map(([pin, x, y]) => [pin, { isEast: x > 0 !== flip, y }]) : [] }]) });
-function likeOf({ isBoard, parts, ports }) {
+function likeOf({ isBoard, wired = [], parts, ports }) {
   let wide = 0, lines = 1;
   for (const [, { x, line }] of parts) { wide = Math.max(wide, x / G + 20); lines = Math.max(lines, line + 1); }
-  return { isBoard, lines, ports: new Map(ports), parts: new Map(parts.map(([name, one]) => [name, { ...one, at: one.x / G + one.line * wide, pins: new Map(one.pins) }])) };
+  return { isBoard, lines, wired: new Map(wired), ports: new Map(ports), parts: new Map(parts.map(([name, one]) => [name, { ...one, at: one.x / G + one.line * wide, pins: new Map(one.pins) }])) };
 }
 
 // What an order of groups costs: the length of its wires, their crossings, and signals that run backwards
@@ -2196,9 +2196,22 @@ function pack(made, loose, about, there) {
       for (const one of [...list].sort((a, b) => a.there[k] - b.there[k])) { if (one.there[k] >= end) all.push([]); all.at(-1).push(one); end = Math.max(end, one.there[k + 2]); }
       return all;
     };
-    const stand = (list, at, k, isWhole) => {
+    // No line goes between them, neither upright nor level: then it is the one that cuts off the least of them, and not only a few. Each is on the side where
+    // its middle is. (All of them in one row would be a sheet that nobody can read)
+    const halves = (list) => {
+      let least = Infinity, best;
+      for (const k of [0, 1]) {
+        const all = list.map((one) => [(one.there[k] + one.there[k + 2]) / 2, one]).sort((a, b) => a[0] - b[0]), step = Math.ceil(all.length / 40);
+        for (let n = step; n < all.length; n += step) {
+          const line = (all[n - 1][0] + all[n][0]) / 2, lost = list.reduce((sum, { there }) => sum + Math.max(0, Math.min(line - there[k], there[k + 2] - line)), 0) / Math.min(n, all.length - n);
+          if (lost < least) { least = lost; best = [k, [all.slice(0, n), all.slice(n)].map((half) => half.map(([, one]) => one))]; }
+        }
+      }
+      return best;
+    };
+    const stand = (list, at, way, isWhole) => {
       if (list.length === 1) { [list[0].to] = [at]; return [list[0].width, list[0].height]; }
-      const found = slices(list, k), all = found.length === 1 && isWhole ? [...list].sort((a, b) => a.there[k] - b.there[k]).map((one) => [one]) : found, size = [0, 0];
+      const found = slices(list, way), [k, all] = found.length === 1 && isWhole ? halves(list) : [way, found], size = [0, 0];
       for (const own of all) {
         const its = stand(own, k ? [at[0], at[1] + size[1]] : [at[0] + size[0], at[1]], 1 - k, all.length === 1);
         size[k] += its[k] + GAP;
@@ -2247,10 +2260,13 @@ async function drawBoard(parts, ctx, elk) {
   });
   // What goes to many places is a name at each of them. The wires of a large level are a forest: trees
   // of some groups each, which can be drawn without a crossing. The rest are names, or wires if they are near.
-  const cut = new Set(ctx.cut), { find, join } = union(), size = new Map();
-  for (const [net, on] of [...nets].sort((a, b) => a[1].size - b[1].size)) {
+  // (One gate less, and all of that can come out in another way: then others stand together. So the wires of the other version come first, and its names
+  // stay names where nothing is new)
+  const cut = new Set(ctx.cut), { find, join } = union(), size = new Map(), wired = like ? like.wired : new Map(), isWire = (net) => wired.get(net) === true;
+  const isName = (net, on) => wired.get(net) === false && [...on.keys()].every((g) => g.parts.some((p) => like.parts.has(p.name)));
+  for (const [net, on] of [...nets].sort((a, b) => isWire(b[0]) - isWire(a[0]) || a[1].size - b[1].size)) {
     const trees = isLarge ? uniq([...on.keys()].map(find)) : [], sum = trees.reduce((n, tree) => n + (size.get(tree) || 1), 0);
-    if (on.size > (isLarge ? 4 : 9) || (isLarge && (trees.length < on.size || sum > 60))) { if (on.size > 1) cut.add(net); continue; }
+    if (on.size > (isLarge ? 4 : 9) || (isLarge && (trees.length < on.size || sum > 60)) || isName(net, on)) { if (on.size > 1) cut.add(net); continue; }
     for (const tree of trees) join(tree, trees[0]);
     size.set(find(trees[0]), sum);
   }
@@ -2356,10 +2372,11 @@ async function drawBoard(parts, ctx, elk) {
     sheet = merge(pieces, pins, made, edges, ctx, cut);
     // The longest wires, and those with the most crossings, are names; without them the others get shorter
     const worth = (n) => (sheet.crossings(n) > MOST_CROSSINGS * (isLarge ? 1 : 1.5) ? 1000 : 0) + (sheet.measure(n) - (n.pieces - 1) * FARTHEST) / (nets.get(n.net).size - 1);
-    const bad = turn < (isLarge ? 1 : 6) ? sheet.nets.filter((n) => !n.isCut && n.isBetween && worth(n) > FARTHEST).sort((a, b) => worth(b) - worth(a)) : [];
+    const bad = turn < (isLarge ? 1 : 6) ? sheet.nets.filter((n) => !n.isCut && n.isBetween && !isWire(n.net) && worth(n) > FARTHEST).sort((a, b) => worth(b) - worth(a)) : [];
     if (!bad.length) break;
     for (const n of isLarge ? bad : bad.slice(0, Math.ceil(bad.length / 2))) cut.add(n.net);
   }
+  sheet.wired = [...nets].filter(([, on]) => on.size > 1).map(([net]) => [net, !cut.has(net)]); // which nets are wires, and which are names: for another version
   if (sheet.width * sheet.height > SEARCHABLE) return sheet;
   if (!isLarge) return finish(sheet, 1.5e6);
   sheet.routeAll(1, 2e7);
@@ -2484,12 +2501,17 @@ const MOST = 10000; // elements of one drawing: so many take 10 s, and nobody ca
 // it. But for `sheet`, the router's grid, the answer is all data: it can come from another thread
 async function layout(level, elk, hasPoint = false, like = undefined) {
   if (!like || !like.parts.length) return drawLevel(level, elk, hasPoint);
-  const one = await drawLevel(level, elk, hasPoint, likeOf(like));
-  if (!one || level.elements.length > 20) return one;
+  const one = await drawLevel(level, elk, hasPoint, likeOf(like)), isSmall = level.elements.length <= 20;
+  if (!one || !(isSmall || (!one.isBoard && movedIn(one, like)))) return one;
   // (among few elements one can be all that holds two halves together. Where it is missing they stand apart, and with it that is no good drawing:
-  // its wires are longer than those of both)
+  // its wires are longer than those of both. And where only a value is different, it can be more like the other one by itself)
   const alone = await drawLevel(level, elk, hasPoint);
-  return one.cost > 1.5 * Math.max(alone.cost, like.cost) ? alone : one;
+  return (isSmall && one.cost > 1.5 * Math.max(alone.cost, like.cost)) || movedIn(alone, like) < movedIn(one, like) ? alone : one;
+}
+// How much is not as it is there: pairs of parts that stand the other way round, and parts that are turned
+function movedIn({ parts }, { parts: there }) {
+  const was = new Map(there), both = parts.filter(({ name }) => was.has(name)).map((p) => [p, was.get(p.name)]);
+  return both.reduce((sum, [p, a], k) => sum + (p.flip !== a.flip || !!p.turn !== a.turn) + both.slice(k + 1).filter(([q, b]) => (q.x - p.x) * (b.x - a.x) < 0 || (q.y - p.y) * (b.y - a.y) < 0).length, 0);
 }
 async function drawLevel(level, elk, hasPoint, like) {
   if (level.elements.length > MOST || level.count > level.elements.length) return undefined;
@@ -2518,7 +2540,7 @@ async function drawLevel(level, elk, hasPoint, like) {
     if (!sheet || (sheet.isTight && !board.isTight) || score(board) < (others.length > 1 ? 0.95 : 0.9) * asThere * score(sheet)) [sheet, isBoard] = [board, true]; // (devices read better in rows)
   }
   const rails = new Map([...ends.keys(), ...all.keys(), ...used].map((net) => [net, ctx.rail(net)]).filter(([, type]) => type)); // (the nets of a bus too)
-  return Object.assign(toDrawing(sheet), { isBoard, cost: sheet.total(), drawnAs: ctx.drawnAs, buses: ctx.buses, rails, voltage: hasPoint ? style.measure(VOLTS, 10) : 0, wrong: check(sheet), sheet });
+  return Object.assign(toDrawing(sheet), { isBoard, wired: sheet.wired, cost: sheet.total(), drawnAs: ctx.drawnAs, buses: ctx.buses, rails, voltage: hasPoint ? style.measure(VOLTS, 10) : 0, wrong: check(sheet), sheet });
 }
 
 return { MOST, layout, placesOf, onlyOf, symbolsOf, vector, pointOf, keyOf, suppliesOf, railsOf, supplyOf, currentsOf, marginOf, bulkOf, regionText, voltText, AT_TRANSISTORS, style, shortCount, kindOf, prepare, isDevice, toParts, toBlocks, orient, toGroups, toRows, arrange, followSignals, drawSheet, drawBoard, pack, toDrawing, check, Sheet, desk };

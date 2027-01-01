@@ -2,6 +2,8 @@
 //   CIRCUIT_ENGINE=…/circuit-engine node --test
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
 const vm = require("vm");
 const Schematic = require("../media/schematic");
 const { load, toolsOf } = require("../picture");
@@ -236,7 +238,7 @@ test("what no wire joins fills the window: the highest first, small ones below e
 
 // ------------------------------------------------------------------- another version
 
-const LDO = require("fs").readFileSync(require.resolve("../example/ldo.sp"), "utf8");
+const LDO = fs.readFileSync(require.resolve("../example/ldo.sp"), "utf8");
 // The pairs of parts that stand the other way round in `other`, and the parts that are turned
 function jumps(one, other) {
   const at = new Map(other.parts.map((p) => [p.name, p])), both = one.parts.filter((p) => at.has(p.name)).map((p) => [p, at.get(p.name)]), all = [];
@@ -266,7 +268,7 @@ it("elk gets the places of the blocks, and what is new stands behind that which 
   const cell = (k) => `.subckt c${k} a y vdd vss\nmp y a vdd vdd pch w=${k + 2}u l=30n\nmn y a vss vss nch w=1u l=30n\n.ends\n`, all = Array.from({ length: 16 }, (_, k) => k);
   const chain = (gone) => `* chain\n${all.map(cell).join("")}${all.map((k) => (k === gone ? "" : `xg${k} s${k} s${k + 1} vdd 0 c${k}\n`)).join("")}v1 vdd 0 1\n.end\n`;
   const [before, now] = await Promise.all([undefined, 8].map(async (gone) => (await asker(t, { "chain.sp": chain(gone) }))("children", ""))), asked = [], sees = { layout: (graph) => { asked.push(structuredClone(graph)); return elk.layout(graph); } };
-  const last = await Schematic.layout(now, sees), isFree = asked[0].children.every(({ x }) => x === undefined), from = asked.length, like = await Schematic.layout(before, sees, false, Schematic.placesOf(last));
+  const last = await Schematic.layout(now, sees), isFree = asked[0].children.every(({ x }) => x === undefined), from = asked.length, like = await Schematic.layout(before, sees, false, { ...Schematic.placesOf(last), wired: [] }); // (this elk draws no wires, so all nets are names there)
   assert.deepEqual([last.isBoard, like.isBoard, isFree, like.wrong, jumps(last, like)], [true, true, true, [], []]);
   const { children, edges, layoutOptions } = asked[from], ends = (net) => { const { sources, targets } = edges.find(({ sources: [a] }) => a.endsWith(` ${net}`)); return [...sources, ...targets].map((end) => children.find(({ id }) => id === end.split(" ")[0])); };
   assert.deepEqual(["cycleBreaking", "layering", "crossingMinimization"].map((step) => layoutOptions[`elk.layered.${step}.strategy`]), Array(3).fill("INTERACTIVE"));
@@ -280,6 +282,42 @@ it("but not if that makes a much worse drawing of it", async (t) => {
   assert.equal(now.parts.length, alone.parts.length - 1);
   assert.ok(now.cost < alone.cost);
   assert.deepEqual(standing(like), standing(alone));
+});
+
+it("another value of a device moves nothing", async (t) => {
+  // (a flip-flop that comes out in another way when it is drawn like the other version)
+  const deck = fs.readFileSync(path.join(__dirname, "../../../../tests/decks/async_sync_dff.cdl"), "utf8"), now = await (await asker(t, { "dff.cdl": deck }))("children", "ASYNC_SYNC_DFF.X4"), last = await Schematic.layout(now, none);
+  const before = { ...now, elements: now.elements.map((e) => (e.name === "MM46" ? { ...e, params: { ...e.params, w: 2 * e.params.w, nfin: 4 } } : e)) }, like = await Schematic.layout(before, none, false, Schematic.placesOf(last));
+  assert.notDeepEqual(like.parts.find((p) => p.name === "MM46").lines, last.parts.find((p) => p.name === "MM46").lines);
+  assert.deepEqual([last.parts.length, standing(like)], [32, standing(last)]);
+});
+
+const block = (name, cell, ...pins) => ({ name, kind: "instance", cell, pins }), cellOf = (elements, ports) => ({ path: "x", cell: "x", count: elements.length, ports, elements });
+test("one gate less in a block: the same nets are wires in both versions, and the other gates stay together", async () => {
+  for (const count of [60, 200]) {
+    // logic as synthesis makes it: a gate reads what others near to it drive, and now and then something far away
+    let seed = 3;
+    const chance = (n) => { seed = (seed * 48271) % 2147483647; return Math.floor((seed / 2147483647) * n); }, inputs = { inv: 1, nand2: 2, nor2: 2, nand3: 3, aoi21: 3, mux2: 3 };
+    const all = Array.from({ length: count }, (_, k) => {
+      const cell = Object.keys(inputs)[chance(6)], net = () => { const from = k - 1 - chance(chance(5) ? 8 : 60); return from < 0 ? `in${chance(9)}` : `n${from}`; };
+      return block(`xu${k}`, cell, ...["a", "b", "c"].slice(0, inputs[cell]).map((pin) => [pin, net(), "in"]), ["y", `n${k}`, "out"]);
+    });
+    const logic = (elements) => cellOf(elements, Array.from({ length: 9 }, (_, k) => [`in${k}`, `in${k}`, "in"])), gone = `xu${count / 2}`, near = new Set(all[count / 2].pins.map(([, net]) => net));
+    const now = await Schematic.layout(logic(all.filter(({ name }) => name !== gone)), elk), before = await Schematic.layout(logic(all), elk, false, Schematic.placesOf(now));
+    const moved = jumps(now, before).length / (count * (count - 1) / 2), wires = ({ wired }) => wired.filter(([net, is]) => is && !near.has(net)).map(([net]) => net).sort();
+    assert.deepEqual([now.wrong, before.wrong, wires(before)], [[], [], wires(now)]);
+    assert.ok(moved < 0.15 && before.width < 1.3 * now.width && before.height < 1.3 * now.height, `${count} gates: ${Math.round(100 * moved)} % of the pairs, ${now.width} × ${now.height}, and then ${before.width} × ${before.height}`);
+  }
+});
+
+test("pieces that no line divides stand as they do in the other version, and not all in one row", () => {
+  // (four around the fifth, each one beside the next)
+  const boxes = { n0: [0, 0, 200, 80], n1: [240, 0, 80, 200], n2: [120, 240, 200, 80], n3: [0, 120, 80, 200], n4: [120, 120, 80, 80] }, loose = Object.entries(boxes).map(([id, [, , width, height]]) => ({ id, x: 0, y: 0, width, height })), made = { children: [], edges: [] };
+  Schematic.pack(made, loose, (id) => ({ array: +id.slice(1), name: id, x: 0, y: 0 }), new Map(Object.entries(boxes).map(([id, [x, y]]) => [id, [x, y]])));
+  const at = new Map(made.children.map((one) => [one.id, one])), [n0, n1, n2, n3] = ["n0", "n1", "n2", "n3"].map((id) => at.get(id));
+  assert.ok(made.width < 500 && made.height < 500, `${made.width} × ${made.height}`);
+  assert.ok(n1.x >= n3.x + n3.width + 40 && n2.y >= n0.y + n0.height + 40);
+  for (const [k, a] of loose.entries()) for (const b of loose.slice(k + 1)) assert.ok(b.x >= a.x + a.width + 40 || a.x >= b.x + b.width + 40 || b.y >= a.y + a.height + 40 || a.y >= b.y + b.height + 40, `${a.id} and ${b.id}`);
 });
 
 // ------------------------------------------------------------------- the threads
@@ -300,7 +338,7 @@ function threads({ isRefused } = {}) {
     terminate() {}
   }
   const document = { querySelector: () => ({ src: "https://file/media/schematic.js" }), head: { append: (node) => setImmediate(node.onload) } };
-  const fetch = async (url) => ({ text: async () => (url.endsWith("/schematic.js") ? require("fs").readFileSync(require.resolve("../media/schematic.js"), "utf8") : "module.exports = class { layout() { throw new Error('elk is not here'); } };") });
+  const fetch = async (url) => ({ text: async () => (url.endsWith("/schematic.js") ? fs.readFileSync(require.resolve("../media/schematic.js"), "utf8") : "module.exports = class { layout() { throw new Error('elk is not here'); } };") });
   const Drawings = load("drawings.js", "Drawings", {
     document, fetch, Worker, Schematic, h: (_, props) => props, ELK: class { layout(graph) { return elk.layout(graph); } }, Blob: class { constructor(all) { this.text = all.join(""); } }, URL: { createObjectURL: ({ text }) => (texts.set("blob:1", text), "blob:1") },
   });
