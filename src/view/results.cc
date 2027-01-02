@@ -1268,38 +1268,46 @@ string_view Results::region(Number circuit, size_t part) const {
     return block.regions.empty() ? string_view() : block.regions[element - block.first];
 }
 
-void Results::write_part(JsonWriter& out, Number circuit, size_t part, bool are_all) const {
+bool Results::values_of(Number circuit, size_t part, string& region, const OnValue& f) const {
     const std::uint32_t element = element_of(circuit, part);
-    if (element == kNone) return;
+    if (element == kNone) return false;
     const double share = parts_[circuits_[circuit].part + part].of;
     const Block& block = blocks_[elements_[element].block];
     static const std::unordered_map<string_view, string_view> kNames = {
         {"r value", "r"}, {"l value", "l"}, {"c value", "c"},      {"v drop", "v"},
         {"volts", "v"},   {"current", "i"}, {"gam eff", "gameff"}, {"ids", "id"}};
-    static const std::unordered_set<string_view> kMain = {
-        "id", "vgs", "vds", "vbs", "vth",   "vdsat", "vod", "gm", "gds",
-        "ic", "ib",  "vbe", "vce", "betad", "vd",    "i",   "v"};
     static const std::unordered_set<string_view> kAlways = {
         "vgs", "vds", "vbs",   "vth",    "vdsat", "vod", "gameff", "vbe", "vce",
         "vbc", "vs",  "betad", "betaac", "ft",    "vd",  "v"}; // they are not a part of a sum
-    out.key("op");
-    out.begin_object();
-    if (!block.regions.empty() && !block.regions[element - block.first].empty()) {
-        out.string("region", ascii_lower(block.regions[element - block.first]));
-    }
+    region = block.regions.empty() ? "" : ascii_lower(block.regions[element - block.first]);
     for (size_t row = 0; row < block.labels.size(); ++row) {
         const double x = block.values[row * block.count + element - block.first];
         const auto short_name = kNames.find(block.labels[row]);
         const string_view name =
             short_name == kNames.end() ? string_view(block.labels[row]) : short_name->second;
-        if (!std::isfinite(x) || (!are_all && kMain.count(name) == 0) ||
-            (name == "i" && is_blank(element))) {
-            continue;
-        }
-        out.real(name, share == 1 || kAlways.count(name) != 0 ? x
-                       : name == "r" || name == "l"           ? x / share
-                                                              : x * share);
+        if (!std::isfinite(x) || (name == "i" && is_blank(element))) continue;
+        f(name, share == 1 || kAlways.count(name) != 0 ? x
+                : name == "r" || name == "l"           ? x / share
+                                                       : x * share);
     }
+    return true;
+}
+
+void Results::write_part(JsonWriter& out, Number circuit, size_t part, bool are_all) const {
+    static const std::unordered_set<string_view> kMain = {
+        "id", "vgs", "vds", "vbs", "vth",   "vdsat", "vod", "gm", "gds",
+        "ic", "ib",  "vbe", "vce", "betad", "vd",    "i",   "v"};
+    std::vector<std::pair<string_view, double>> values;
+    string region;
+    if (!values_of(circuit, part, region, [&](string_view name, double x) {
+            if (are_all || kMain.count(name) != 0) values.emplace_back(name, x);
+        })) {
+        return;
+    }
+    out.key("op");
+    out.begin_object();
+    if (!region.empty()) out.string("region", region);
+    for (const auto& [name, x] : values) out.real(name, x);
     out.end_object();
 }
 

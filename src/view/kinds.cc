@@ -4,6 +4,8 @@
 #include <cstring>
 #include <initializer_list>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "text/chars.h"
@@ -133,7 +135,53 @@ Measure measure_in(string_view param) {
     }
 }
 
+// (the list is also in editors/workbench/circuit/media/words.js)
+bool is_layout(string_view param) {
+    static const std::unordered_set<string> kAll = {
+        "ad", "as", "pd", "ps", "nrd", "nrs", "sa", "sb", "sd", "sc", "sca", "scb", "scc", "sapb",
+        "sbpb", "rdc", "rsc", "geo", "lpe", "dfm_flag",
+        // of newer processes: distances to the neighbours, `sa1`, `spa2`, `sodx1`
+        "sw", "spa", "spb", "spba", "sap", "spmt", "spomt", "spbmt", "sodx", "sodxa", "sodxb",
+        "sody", "sodya", "sodyb", "sodym", "enx", "eny", "rex", "rey"};
+    while (!param.empty() && is_ascii_digit(param.back())) param.remove_suffix(1);
+    return kAll.count(ascii_lower(param)) != 0;
+}
+
 bool is_transistor(string_view kind) { return kind == "nmos" || kind == "pmos"; }
+
+string_view words_for(string_view kind) {
+    static const std::unordered_map<string_view, string_view> kWords = {
+        {"", "block"},
+        {"b", "buffer (IBIS)"},
+        {"bjt", "bipolar transistor"},
+        {"block", "block"},
+        {"capacitor", "capacitor"},
+        {"diode", "diode"},
+        {"e", "voltage-controlled voltage source"},
+        {"f", "current-controlled current source"},
+        {"g", "voltage-controlled current source"},
+        {"h", "current-controlled voltage source"},
+        {"inductor", "inductor"},
+        {"instance", "block"},
+        {"isource", "current source"},
+        {"jfet", "JFET"},
+        {"k", "coupled inductors"},
+        {"mosfet", "MOS transistor"},
+        {"nmos", "NMOS transistor"},
+        {"npn", "NPN transistor"},
+        {"pmos", "PMOS transistor"},
+        {"pnp", "PNP transistor"},
+        {"port", "signal port"},
+        {"resistor", "resistor"},
+        {"s", "S-parameter element"},
+        {"t", "transmission line"},
+        {"u", "transmission line"},
+        {"vsource", "voltage source"},
+        {"w", "transmission line"},
+    };
+    const auto words = kWords.find(kind);
+    return words == kWords.end() ? "element" : words->second;
+}
 
 namespace {
 using Pins = std::vector<std::vector<string_view>>; // the names of each, the short one first

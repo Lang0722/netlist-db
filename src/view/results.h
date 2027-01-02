@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -47,6 +48,10 @@ class Results {
     // A part is a device or a call of a cell, counted as `for_each_part` goes through them. Writes
     // `"op": {...}`, if it has values
     void write_part(JsonWriter& out, Number circuit, std::size_t part, bool are_all) const;
+    // The same values one by one: f(name, number). Before them the region, if it has one. False: it
+    // has none
+    using OnValue = std::function<void(std::string_view name, double x)>;
+    bool values_of(Number circuit, std::size_t part, std::string& region, const OnValue& f) const;
     // The same of a block: `"op": {"into": [1e-6, ...], "shared": {"vdd": 1e-6}}`, the current into
     // each of its pins, and from the nets of all levels. The listing does not have them: they are
     // the sums of those of the devices in it

@@ -19,6 +19,9 @@ namespace spice {
 DecodedText decode_bytes(std::string bytes);
 std::string join_continued_lines(std::string text, TextJoins& joins);
 
+// The same text, and U+F700 + byte for each byte that is not UTF-8
+std::string to_utf8(std::string bytes);
+
 // The offset of the first character that stands for a byte that is not
 // UTF-8, or npos
 std::size_t find_raw_byte(std::string_view text);

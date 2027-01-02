@@ -6,6 +6,7 @@
 #include "spice/netlist.h"
 #include "text/chars.h"
 #include "view/navigator.h"
+#include "view/pattern.h"
 
 namespace spice::view {
 
@@ -14,29 +15,6 @@ using std::string;
 using std::string_view;
 
 namespace {
-
-bool is_pattern(string_view text) { return text.find_first_of("*?") != string_view::npos; }
-
-// `*` stands for any text, `?` for one character
-bool fits(string_view name, string_view pattern) {
-    size_t n = 0, p = 0, star = string_view::npos, from = 0;
-    while (n < name.size()) {
-        if (p < pattern.size() && pattern[p] == '*') {
-            star = p++;
-            from = n;
-        } else if (p < pattern.size() &&
-                   (pattern[p] == '?' || ascii_lower(pattern[p]) == ascii_lower(name[n]))) {
-            ++n, ++p;
-        } else if (star != string_view::npos) {
-            p = star + 1;
-            n = ++from;
-        } else {
-            return false;
-        }
-    }
-    while (p < pattern.size() && pattern[p] == '*') ++p;
-    return p == pattern.size();
-}
 
 // A netlister puts the letter of the element before the name: `I3` of the schematic is `XI3` here,
 // `M1` is `MM1` or stays `M1`
@@ -50,7 +28,9 @@ constexpr int kNoFit = 99;
 // How well `name` fits `text` (in lower case): 0 is the name itself
 int fit(string_view name, string_view text) {
     if (is_pattern(text)) {
-        return fits(name, text) ? 0 : has_letter(name) && fits(name.substr(1), text) ? 1 : kNoFit;
+        return fits_pattern(name, text)                                 ? 0
+               : has_letter(name) && fits_pattern(name.substr(1), text) ? 1
+                                                                        : kNoFit;
     }
     if (name.size() < text.size()) {
         return has_letter(text) && same_name(name, text.substr(1)) ? 1 : kNoFit;

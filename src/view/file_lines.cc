@@ -1,6 +1,7 @@
 #include "view/file_lines.h"
 
 #include <algorithm>
+#include <fstream>
 
 #include "deck/paths.h"
 #include "scan/lines.h"
@@ -51,6 +52,48 @@ Lines with_comments(const SourceFile& file, Lines lines) {
         --lines.first;
     }
     return lines;
+}
+
+bool for_each_line(const string& path,
+                   const std::function<bool(std::uint32_t number, string_view text)>& f,
+                   string& error) {
+    std::ifstream file(path, std::ios::binary);
+    if (!is_regular_file(path, error) || !file) {
+        if (error.empty()) error = "the file cannot be read";
+        return false;
+    }
+    string piece(size_t{1} << 20, '\0'), begun; // `begun`: a line that goes on in the next piece
+    std::uint32_t number = 1;
+    bool ends_with_cr = false; // (its LF can be in the next piece)
+    const auto tell = [&](string_view rest) {
+        if (begun.empty()) return f(number++, rest);
+        begun += rest;
+        const bool goes_on = f(number++, begun);
+        begun.clear();
+        return goes_on;
+    };
+    while (file) {
+        file.read(piece.data(), static_cast<std::streamsize>(piece.size()));
+        string_view left = string_view(piece).substr(0, static_cast<size_t>(file.gcount()));
+        if (ends_with_cr && !left.empty()) {
+            if (!tell("")) return true;
+            if (left[0] == '\n') left.remove_prefix(1);
+            ends_with_cr = false;
+        }
+        // (a CR without a LF ends a line, too: so the parser counts them)
+        for (size_t end = left.find_first_of("\r\n"); end != string_view::npos;
+             end = left.find_first_of("\r\n")) {
+            if (left[end] == '\r' && end + 1 == left.size()) break;
+            const size_t next = end + (left[end] == '\r' && left[end + 1] == '\n' ? 2 : 1);
+            if (!tell(left.substr(0, end))) return true;
+            left.remove_prefix(next);
+        }
+        ends_with_cr = !left.empty() && left.back() == '\r';
+        if (ends_with_cr) left.remove_suffix(1);
+        begun += left;
+    }
+    if (!begun.empty() || ends_with_cr) tell("");
+    return true;
 }
 
 bool OnDisk::copy(const Lines& lines, string& to) {

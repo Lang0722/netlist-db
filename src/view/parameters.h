@@ -36,6 +36,9 @@ class Parameters {
     std::vector<Value> given(const Call& call);
     // The same of this instance itself, and the defaults of its cell
     std::vector<Value> own();
+    // The names of those that this level has, each once: of its line, of the defaults of its cell,
+    // and of its `.param` lines (at the top level those of the file `first` are before the others)
+    std::vector<std::string> names(const SourceFile* first);
     // What its line has to give it where it stands alone, below a top level with the same `.param`
     // lines: what it has there now, and what it, or an instance in it, reads from the levels around
     // it

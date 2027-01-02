@@ -20,7 +20,9 @@ using std::string_view;
 
 namespace {
 
-constexpr string_view kHeader = "* Written by the Circuit Workbench ("; // the digest, and `)`
+constexpr string_view kHeader = "* Written by netlist-db ("; // the digest, and `)`
+// of files that are older than this program is
+constexpr string_view kOldHeader = "* Written by the Circuit Workbench (";
 constexpr size_t kDigits = 16;
 
 string digest_of(string_view text) {
@@ -37,9 +39,13 @@ string digest_of(string_view text) {
 bool is_own_file(const string& path) {
     string bytes, error;
     if (!is_regular_file(path, error) || !read_file(path, bytes, error)) return false;
-    const size_t from = kHeader.size(), to = from + kDigits;
-    return bytes.size() > to && bytes.compare(0, from, kHeader) == 0 && bytes[to] == ')' &&
-           bytes.compare(from, kDigits, digest_of(string_view(bytes).substr(to + 1))) == 0;
+    for (const string_view header : {kHeader, kOldHeader}) {
+        const size_t from = header.size(), to = from + kDigits;
+        if (bytes.size() > to && bytes.compare(0, from, header) == 0 && bytes[to] == ')') {
+            return bytes.compare(from, kDigits, digest_of(string_view(bytes).substr(to + 1))) == 0;
+        }
+    }
+    return false;
 }
 
 string write_own_file(const string& path, const string& about, const string& text) {

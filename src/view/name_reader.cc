@@ -1,0 +1,314 @@
+#include "view/name_reader.h"
+
+#include <algorithm>
+#include <filesystem>
+
+#include "query/json_value.h"
+#include "query/show.h"
+#include "spice/netlist.h"
+#include "text/chars.h"
+
+namespace spice::view {
+
+using query::Value;
+using std::size_t;
+using std::string;
+using std::string_view;
+
+namespace {
+
+constexpr size_t kMostAlike = 8; // names that are told when there is none
+
+string below(const string& path, string_view name) {
+    return path.empty() ? string(name) : path + "." + string(name);
+}
+
+// What stands for a name in a text: `X1.M3` in backticks, and `v(x1.out)` of a waveform
+string_view bare(string_view name) {
+    name = trim(name);
+    if (name.size() > 1 && name.front() == '`' && name.back() == '`') {
+        name = trim(name.substr(1, name.size() - 2));
+    }
+    const bool is_output = name.size() > 3 && name[1] == '(' && name.back() == ')' &&
+                           (ascii_lower(name[0]) == 'v' || ascii_lower(name[0]) == 'i');
+    return is_output ? trim(name.substr(2, name.size() - 3)) : name;
+}
+
+string text_of(const Value& value) { return value.string() == nullptr ? "" : *value.string(); }
+
+} // namespace
+
+string Named::level() const { return has_level ? below(at, name) : at; }
+
+// ---------------------------------------------------------------------- levels
+
+bool NameReader::enter(string_view path, Level& level) {
+    level = Level();
+    level.is_list = path.empty() && in_.session_.root_kind() == query::RootKind::None;
+    return level.is_list || in_.find_place(path, level.place);
+}
+
+NameReader::Levels NameReader::enter_all(const std::vector<string>& paths) {
+    Levels levels;
+    for (const string& path : paths) {
+        Level level;
+        if (enter(path, level)) levels.push_back(std::move(level));
+    }
+    return levels;
+}
+
+bool NameReader::is_file(string_view name) const {
+    const string file = std::filesystem::path(in_.session_.options().path).filename().string();
+    return equals_ignore_case(name, file);
+}
+
+const Definition* NameReader::cell_named(string_view name) const {
+    for (const Definition& one : in_.definitions_) {
+        const Cell& cell = in_.circuit_.cells[one.cell];
+        if (cell.def != nullptr && equals_ignore_case(query::def_name(cell.def), name)) return &one;
+    }
+    return nullptr;
+}
+
+// ------------------------------------------------------------ the names in a level
+
+void NameReader::set_call(const Level& level, const Call& call, Named& found) const {
+    found = Named();
+    found.what = Named::What::Element;
+    found.at = level.place.path;
+    found.name = call.name();
+    found.kind = in_.devices_.kind_of(call);
+    found.has_level = true;
+}
+
+void NameReader::set_device(const Level& level, const Device& device, Named& found) const {
+    found = Named();
+    found.what = Named::What::Element;
+    found.at = level.place.path;
+    found.name = device.name();
+    found.kind = in_.devices_.kind_of(device);
+    if (device.model != kNoId) {
+        found.model = without_bin(in_.circuit_.models[device.model].name);
+    }
+}
+
+bool NameReader::element_in(const Level& level, string_view name, Named& found) {
+    if (level.is_list) {
+        for (const CellId id : in_.tops_) {
+            const string cell = in_.name_of(in_.circuit_.cells[id]);
+            if (!equals_ignore_case(cell, name)) continue;
+            found = Named();
+            found.what = Named::What::Element;
+            found.name = cell;
+            found.has_level = true;
+            return true;
+        }
+        return false;
+    }
+    const Cell& cell = *level.place.cell;
+    const CellId id = in_.id_of(cell);
+    const std::uint32_t call = in_.names_.calls(id).find(
+        name, [&](std::uint32_t place) { return cell.calls[place].name(); });
+    if (call != NameTable::kNone) {
+        set_call(level, cell.calls[call], found);
+        return true;
+    }
+    const Device* device = in_.names_.device_in(id, name);
+    if (device != nullptr) set_device(level, *device, found);
+    return device != nullptr;
+}
+
+bool NameReader::is_on_net(const Cell& cell, NodeId node) const {
+    bool is_on = false;
+    in_.devices_.for_each_part(
+        cell, [&](const ElementLine&, const std::vector<NodeId>& nodes, string_view) {
+            is_on = is_on || std::find(nodes.begin(), nodes.end(), node) != nodes.end();
+        });
+    return is_on;
+}
+
+// (the ground and a net of all levels are in those where something is on them)
+bool NameReader::net_in(const Level& level, string_view name, Named& found) {
+    if (level.is_list) return false;
+    const Cell& cell = *level.place.cell;
+    NodeId node = in_.names_.node_in(in_.id_of(cell), name);
+    if (node == kNoId) {
+        node = in_.names_.shared_node(name);
+        if (node == kNoId || !is_on_net(cell, node)) return false;
+    }
+    found = Named();
+    found.what = Named::What::Net;
+    found.at = level.place.path;
+    found.name = in_.net_name(cell, node);
+    return true;
+}
+
+// (a source is often called as its net, `VREF vref 0`: then the one that is spelled so is meant)
+bool NameReader::in_level(const Level& level, string_view name, Named& found) {
+    if (name.empty()) return false;
+    const string_view asked = is_ground_name(name) ? "0" : name;
+    Named element, net;
+    const bool is_element = element_in(level, asked, element), is_net = net_in(level, asked, net);
+    if (!is_element && !is_net) return false;
+    const bool is_meant =
+        is_element && (!is_net || (!wants_net_ && (element.name == name || net.name != name)));
+    found = is_meant ? std::move(element) : std::move(net);
+    return true;
+}
+
+// A netlister puts a letter before the name: `M7` of the schematic is `mm7`. False: none or several
+// have this name
+bool NameReader::without_letter(const Level& level, string_view name, Named& found) const {
+    const auto is_it = [&](string_view own) {
+        return own.size() > 1 && equals_ignore_case(own.substr(1), name);
+    };
+    size_t count = 0;
+    if (level.is_list) return false;
+    const Cell& cell = *level.place.cell;
+    for (const Call& call : cell.calls) {
+        if (is_it(call.name()) && ++count == 1) set_call(level, call, found);
+    }
+    for_each_list(cell, [&](const auto& list) {
+        for (const Device& device : list) {
+            if (is_it(device.name()) && ++count == 1) set_device(level, device, found);
+        }
+    });
+    return count == 1;
+}
+
+bool NameReader::in_schematic(const Level& level, string_view name, Named& found) {
+    return in_level(level, name, found) || without_letter(level, name, found);
+}
+
+// The end of a path of such names from this level on: `/I0/M7`, or `I0.M7`
+bool NameReader::follow(Level level, string_view path, Named& found) {
+    const char mark = path.find('/') != string_view::npos ? '/' : '.';
+    bool is_first = true;
+    while (!path.empty()) {
+        const string_view name = path.substr(0, path.find(mark));
+        path.remove_prefix(std::min(path.size(), name.size() + 1));
+        if (name.empty()) continue;
+        if (!is_first && !(found.has_level && enter(found.level(), level))) return false;
+        is_first = false;
+        if (!in_schematic(level, name, found)) return false;
+    }
+    return !is_first;
+}
+
+// ----------------------------------------------------------------- what is meant
+
+bool NameReader::read(string_view text, const std::vector<string>& here, Named& found) {
+    const string_view name = bare(text);
+    found = Named();
+    if (name.empty() || is_file(name)) return true;
+    const Levels levels = enter_all(here);
+    return as_written(name, levels, found) || as_drawn(name, levels, found);
+}
+
+// A name of the netlist
+bool NameReader::as_written(string_view name, const Levels& here, Named& found) {
+    for (const Level& level : here) {
+        if (in_level(level, name, found)) return true;
+    }
+    const size_t dot = name.rfind('.');
+    Level level;
+    if (dot != string_view::npos && dot > 0 && dot + 1 < name.size()) {
+        const string_view above = name.substr(0, dot), last = name.substr(dot + 1);
+        if (enter(above, level) && in_level(level, last, found)) return true;
+        for (const Level& one : here) {
+            if (!one.place.path.empty() && enter(below(one.place.path, above), level) &&
+                in_level(level, last, found)) {
+                return true;
+            }
+        }
+    }
+    if (enter(name, level) && !level.is_list) { // (a top cell, or one that nothing uses)
+        found = Named();
+        found.at = level.place.path;
+        found.cell = in_.name_of(*level.place.cell);
+        return true;
+    }
+    const bool is_below = std::any_of(here.begin(), here.end(),
+                                      [](const Level& one) { return !one.place.path.empty(); });
+    if (is_below && enter("", level) && in_level(level, name, found)) return true;
+    if (const Definition* cell = cell_named(name)) {
+        found = Named();
+        found.at = cell->path;
+        found.cell = in_.name_of(in_.circuit_.cells[cell->cell]);
+        return true;
+    }
+    Net net;
+    if (here.empty() || here.front().is_list || !in_.find_net(here.front().place, name, net) ||
+        net.node == kNoId) {
+        return false;
+    }
+    const Place& start = here.front().place;
+    const Cell& home = in_.cell_at(start.start, net.way);
+    found = Named();
+    found.what = Named::What::Net;
+    found.at = start.top;
+    for (const Call* call : net.way) found.at = below(found.at, call->name());
+    found.name = in_.net_name(home, net.node);
+    return true;
+}
+
+// A name of the schematic: a path is one from the top, unless there is none. What is left can come
+// from a testbench around this netlist, or from another tool: if it means one place only
+bool NameReader::as_drawn(string_view name, const Levels& here, Named& found) {
+    const bool is_path = name.find_first_of("./") != string_view::npos;
+    Level top;
+    enter("", top);
+    Levels levels = here;
+    levels.insert(is_path ? levels.begin() : levels.end(), top);
+    for (const Level& level : levels) {
+        if (in_schematic(level, name, found) || follow(level, name, found)) return true;
+    }
+    if (!is_path && name.find('(') == string_view::npos) return false;
+    Value answer;
+    const string open = here.empty() ? "" : here.front().place.path;
+    query::parse_json(in_.find(name, 2, open), answer);
+    if (answer["total"].natural() != 1) return false;
+    const Value& one = answer["rows"][0];
+    if (text_of(one["kind"]) == "cell") {
+        found = Named();
+        found.at = text_of(one["path"]);
+        found.cell = text_of(one["cell"]);
+        return true;
+    }
+    Level level;
+    return enter(text_of(one["path"]), level) && in_level(level, text_of(one["name"]), found);
+}
+
+bool NameReader::find(string_view name, const string& here, Named& found, string& fault) {
+    if (read(name, {here}, found)) return true;
+    const size_t mark = name.find_last_of("./");
+    const string_view last = mark == string_view::npos ? name : name.substr(mark + 1);
+    Value answer;
+    query::parse_json(in_.find(last.empty() ? name : last, kMostAlike, here), answer);
+    fault = "Nothing in the netlist is called " + string(trim(name)) + ".";
+    bool is_first = true;
+    for (const Value& row : answer["rows"].elements()) {
+        const string own = text_of(row["name"]);
+        fault += is_first ? " Similar names: " : ", ";
+        fault += text_of(row["kind"]) == "cell" ? "cell " + own : below(text_of(row["path"]), own);
+        is_first = false;
+    }
+    return false;
+}
+
+bool NameReader::read_path(string_view path, string& whole) {
+    Level level;
+    if (!enter(path, level)) return false;
+    whole = level.place.path;
+    return true;
+}
+
+bool NameReader::is_element_or_cell(string_view name, const std::vector<string>& here) {
+    Named found;
+    for (const Level& level : enter_all(here)) {
+        if (element_in(level, name, found)) return true;
+    }
+    return cell_named(name) != nullptr;
+}
+
+} // namespace spice::view

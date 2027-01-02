@@ -283,7 +283,7 @@ std::vector<string> card_caveats(const Session& session, const Values& values, c
     const Item<Model>& card = *choice.card;
     const string_view name = card.text(card->name);
     const SubcktDef* def = values.found().steps[choice.level].def;
-    std::vector<string> caveats{kScopeRule, kAsWritten};
+    std::vector<string> caveats = usual_card_caveats();
     std::size_t cards = 0;
     for (const Item<Model>& other : level_of(values.found().levels[choice.level], card).models) {
         if (equals_ignore_case(other.text(other->name), name)) ++cards;
@@ -400,6 +400,8 @@ bool fill_card(const Values& values, const Choice& choice, std::size_t mos_level
 }
 
 } // namespace
+
+std::vector<string> usual_card_caveats() { return {kScopeRule, kAsWritten}; }
 
 bool resolve_model(const Session& session, string_view path, const std::vector<string>& names,
                    const Page& page, ModelParams& answer, QueryError& error) {

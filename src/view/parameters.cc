@@ -1,6 +1,7 @@
 #include "view/parameters.h"
 
 #include <algorithm>
+#include <unordered_set>
 
 #include "hier/reads.h"
 #include "netlist/level_walk.h"
@@ -95,6 +96,24 @@ Values Parameters::own() {
             if (const string_view name = text_of(def->file->text, p.key); !has(all, name)) {
                 all.push_back(value_of(*def->file, p, here().get(name)));
             }
+        }
+    }
+    return all;
+}
+
+std::vector<string> Parameters::names(const SourceFile* first) {
+    std::vector<string> all;
+    std::unordered_set<string> seen;
+    const auto add = [&](string_view name) {
+        if (!is_multiplier(name) && seen.insert(ascii_lower(name)).second) all.emplace_back(name);
+    };
+    for (const Value& one : own()) add(one.name);
+    const PathLevel& level = path().back();
+    const std::vector<const Item<KeyValue>*> lines =
+        in_order(*level.level, *level.branches, &Level::params, &BlockPlace::params);
+    for (const bool is_first : {true, false}) {
+        for (const Item<KeyValue>* param : lines) {
+            if ((param->file == first) == is_first) add(param->text((*param)->key));
         }
     }
     return all;

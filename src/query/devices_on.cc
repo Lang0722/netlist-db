@@ -48,7 +48,6 @@ DevicesOn::DevicesOn(SignalQuestion& question, Place scope, std::vector<AskedPin
 
 // ------------------------------------------------------------ the lines of a cell
 
-// The lines that can have something on all the nets, each once
 std::vector<std::uint32_t> DevicesOn::lines_near(const Spot& spot) const {
     const signal::CellTable& table = tables_[spot.cell];
     std::vector<std::uint32_t> lines;
@@ -87,7 +86,6 @@ bool DevicesOn::has_name(CellId id, std::uint32_t line, std::uint32_t pin,
     return signal::terminal_name(tables_[id].kinds[line], pin) == name;
 }
 
-// Whether the line has a pin on each net, one with the name that was asked
 bool DevicesOn::is_on(const Spot& spot, std::uint32_t line, Names* pins) const {
     const signal::CellTable& table = tables_[spot.cell];
     const Cell& cell = q_.signals().circuit().cells[spot.cell];
@@ -186,14 +184,20 @@ bool DevicesOn::enter(const Spot& spot, std::uint32_t line, Names* pins, Spot& b
     return can_have || below.is_whole;
 }
 
+std::vector<std::uint32_t> DevicesOn::key_of(const Spot& spot) const {
+    std::vector<std::uint32_t> key = {
+        spot.cell, spot.at, spot.is_whole ? 1 + static_cast<std::uint32_t>(spot.whole_kind) : 0};
+    for (const std::vector<NodeId>& nodes : spot.nodes) {
+        key.push_back(static_cast<std::uint32_t>(nodes.size()));
+        key.insert(key.end(), nodes.begin(), nodes.end());
+    }
+    return key;
+}
+
 Count DevicesOn::count(const Spot& spot) {
     std::vector<std::uint32_t> key;
     if (spot.at == kNowhere) {
-        key = {spot.cell, spot.is_whole ? 1 + static_cast<std::uint32_t>(spot.whole_kind) : 0};
-        for (const std::vector<NodeId>& nodes : spot.nodes) {
-            key.push_back(static_cast<std::uint32_t>(nodes.size()));
-            key.insert(key.end(), nodes.begin(), nodes.end());
-        }
+        key = key_of(spot);
         const auto known = counts_.find(key);
         if (known != counts_.end()) return known->second;
     }

@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -26,6 +27,13 @@ Lines lines_between(const SourceFile& file, std::size_t from, std::uint32_t line
 Lines statement_at(const SourceFile& file, std::size_t at, std::uint32_t line);
 // With the comments right above, which tell what a cell is and where it comes from
 Lines with_comments(const SourceFile& file, Lines lines);
+
+// Calls `f(number, text)` with each line of a file as it is on the disk, without its end, until `f`
+// returns false. (It can have more than a hundred megabytes: only one piece of it is in memory.)
+// False: the file cannot be read, `error`
+bool for_each_line(const std::string& path,
+                   const std::function<bool(std::uint32_t number, std::string_view text)>& f,
+                   std::string& error);
 
 class OnDisk {
   public:

@@ -12,6 +12,8 @@
 #include "query/show.h"
 #include "spice/netlist.h"
 #include "text/chars.h"
+#include "view/device_values.h"
+#include "view/file_lines.h"
 #include "view/parameters.h"
 #include "view/results.h"
 
@@ -266,6 +268,32 @@ Net Navigator::home_of(CellId start, Way way, NodeId node) const {
     return Net{{}, node};
 }
 
+// The path behind the top cell that it starts with
+static string without_top(const Place& at) {
+    return at.top.empty() ? at.path : at.path.substr(std::min(at.path.size(), at.top.size() + 1));
+}
+
+bool Navigator::have_one_root(string_view path, string_view other, string& rest) {
+    Place one, two;
+    if (!find_place(path, one) || !find_place(other, two) || one.start != two.start) return false;
+    rest = without_top(two);
+    return true;
+}
+
+const query::Session& Navigator::signals_at(string_view path, string& rest) {
+    Place at;
+    rest = path;
+    if (!find_place(path, at)) return session_;
+    rest = without_top(at);
+    if (at.top.empty() && comment_globals_.empty()) return session_;
+    const SubcktDef* def = at.top.empty() ? session_.root() : circuit_.cells[at.start].def;
+    if (rooted_ == nullptr || rooted_->root() != def) {
+        rooted_ = nullptr; // (the circuit of a chip is large: one at a time)
+        rooted_ = session_.rooted_at({def, at.top, comment_globals_});
+    }
+    return *rooted_;
+}
+
 string Navigator::full_name(CellId start, const Net& net) const {
     string name;
     if (global_of(cell_at(start, net.way), net.node) != kNoGlobal) {
@@ -501,39 +529,18 @@ void Navigator::write_calculated(JsonWriter& out, const std::vector<Parameters::
 // The values of a device: its parameters, and what stands on its line without a name
 template <class D>
 void Navigator::write_values(JsonWriter& out, const Cell& cell, const D& device) const {
-    constexpr bool is_passive = std::is_same_v<D, PassiveDevice>,
-                   is_source = std::is_same_v<D, SourceDevice>;
-    constexpr bool is_controlled = std::is_same_v<D, ControlledSourceDevice>,
-                   is_mutual = std::is_same_v<D, MutualInductorDevice>;
     out.key("params");
     out.begin_object();
-    for (const Param& p : device.params) out.real(p.name, p.value);
-    for (const Expression& e : device.expressions) {
-        out.string(e.name, e.text); // (`r='1k*(1+v(a))'`)
-    }
-    if constexpr (is_passive) {
-        const RecordKind kind = device.line->kind();
-        const char* name = kind == RecordKind::Resistor    ? "r"
-                           : kind == RecordKind::Capacitor ? "c"
-                                                           : "l";
-        if (device.has_value) out.real(name, device.value);
-    }
-    if constexpr (is_source) {
-        if (device.has_dc) out.real("dc", device.dc);
-        if (device.has_ac) out.real("ac", device.ac_mag);
-        if (device.has_ac && device.ac_phase != 0) out.real("acphase", device.ac_phase);
-    }
-    if constexpr (is_controlled) {
-        if (device.form == ControlledSourceDevice::Form::Linear && !device.values.empty()) {
-            out.real("gain", device.values[0]);
+    for_each_value(device, [&](string_view name, auto value) {
+        if constexpr (std::is_same_v<decltype(value), double>) {
+            out.real(name, value);
+        } else {
+            out.string(name, value);
         }
-    }
-    if constexpr (is_mutual) {
-        if (device.coupling != 0) out.real("coupling", device.coupling);
-    }
+    });
     out.end_object();
 
-    if constexpr (is_source) {
+    if constexpr (std::is_same_v<D, SourceDevice>) {
         if (!device.function.empty()) {
             // The function of time: its name, how many arguments it has, the first ones of them (a
             // word is a text: the bits `b0101` of a `pat`), and the two values between which it
@@ -578,7 +585,7 @@ void Navigator::write_values(JsonWriter& out, const Cell& cell, const D& device)
             }
         }
     }
-    if constexpr (is_controlled) {
+    if constexpr (std::is_same_v<D, ControlledSourceDevice>) {
         if (device.form != ControlledSourceDevice::Form::Linear) {
             out.string("form", form_name(device.form));
         }
@@ -591,7 +598,7 @@ void Navigator::write_values(JsonWriter& out, const Cell& cell, const D& device)
             out.end_array();
         }
     }
-    if constexpr (is_mutual) {
+    if constexpr (std::is_same_v<D, MutualInductorDevice>) {
         out.key("controls");
         out.begin_array();
         for (FlatInductor place : device.inductors) {
@@ -610,9 +617,7 @@ void Navigator::write_values(JsonWriter& out, const Cell& cell, const D& device)
     }
 }
 
-constexpr size_t kMostElements = 100000; // of a level, in one answer
-
-string Navigator::children(string_view path) {
+string Navigator::children(string_view path, size_t most) {
     if (path.empty() && session_.root_kind() == RootKind::None) return top_cells();
     Place at;
     if (!find_place(path, at)) return error_text("no instance has this path");
@@ -623,12 +628,15 @@ string Navigator::children(string_view path) {
     out.string("path", at.path);
     if (!at.top.empty()) out.string("top", at.top);
     out.string("cell", name_of(cell));
-    if (cell.def != nullptr) write_place(out, cell.def->file, cell.def->def->name.line);
+    if (cell.def != nullptr) {
+        write_place(out, cell.def->file, cell.def->def->name.line);
+        out.number("end", last_line(*cell.def));
+    }
     out.number("definition", definition_of_[id]);
     out.number("copies", copies_[id]);
     out.number("mosfets", below_[id]);
     const size_t count = device_count(cell) + cell.calls.size();
-    const bool is_whole = count <= kMostElements;
+    const bool is_whole = count <= most;
     out.number("count", count);
     out.number("blocks", blocks_[id]);
     if (!at.way.empty() && !at.way.back()->line->subckt_call().params.empty()) {
@@ -660,7 +668,7 @@ string Navigator::children(string_view path) {
     out.begin_array();
     size_t written = 0;
     write_elements(out, cell, parameters, number, true, [&](const ElementLine&, string_view kind) {
-        return is_whole || (is_block(kind) && written++ < kMostElements);
+        return is_whole || (is_block(kind) && written++ < most);
     });
     out.end_array();
     if (is_whole) {
@@ -690,6 +698,14 @@ string Navigator::children(string_view path) {
     }
     out.end_object();
     return out.take();
+}
+
+// That of its `.ends`
+std::uint32_t Navigator::last_line(const SubcktDef& def) const {
+    const string_view text = def.file->text;
+    const Span all = def.def->text;
+    const size_t end = all.start + trim_end(text.substr(all.start, all.len)).size();
+    return session_.loc(def.file, all.line + breaks_in(text, all.start, end)).line;
 }
 
 string Navigator::element(string_view path, string_view name) {
@@ -763,6 +779,8 @@ string Navigator::point(size_t number) {
     if (results_ == nullptr) return error_text("No simulation is open.");
     return results_->open(number, fault) ? results_->summary() : error_text(fault);
 }
+
+string Navigator::open_results() const { return results_ == nullptr ? "{}" : results_->summary(); }
 
 void Navigator::write_elements(JsonWriter& out, const Cell& cell, Parameters& parameters,
                                std::uint32_t at, bool are_all, const IsWanted& is_wanted) const {

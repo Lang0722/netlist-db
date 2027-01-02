@@ -71,20 +71,33 @@ class Navigator {
     explicit Navigator(const query::Session& session);
     ~Navigator();
 
+    // The session that answers about the signals in the level `path` (src/query). `rest`: the path
+    // that the level has in it. A netlist of cells alone has no circuit: there it is another
+    // session, whose root is the cell that the path starts with. So it is where a comment names the
+    // nets of all levels (`*.GLOBAL vdd!` of a CDL export). One of these is kept, until this is
+    // asked with a path that has another root
+    const query::Session& signals_at(std::string_view path, std::string& rest);
+    // Whether that is the same one for two levels, and the path of the second one in it
+    bool have_one_root(std::string_view path, std::string_view other, std::string& rest);
+
     // The answers. Each is a JSON text; an error is `{"error": "..."}`.
 
     // A level; an empty path: the top level. `count` is the number of its elements, and `blocks`
     // that of the blocks among them. A flat netlist can have millions in one level, and nobody can
-    // use an answer of 500 MB: a level with more than 100000 of them comes with its blocks alone,
-    // the first 100000 at most, and without `matches` and the voltages. Then there are fewer
+    // use an answer of 500 MB: a level with more than `most` of them comes with its blocks alone,
+    // the first `most` of these, and without `matches` and the voltages. Then there are fewer
     // `elements` than `count` says, and `element` tells of the others, one by one.
     //
     // A block has the parameters on its line as they are written (`given`), and a level those that
     // it is called with (`passed`) and its defaults. `calculated` has the numbers of those that are
     // formulas.
-    std::string children(std::string_view path);
+    std::string children(std::string_view path, std::size_t most = 100000);
     // with the voltages of its nets
     std::string element(std::string_view path, std::string_view name);
+    // The names of the parameters that a level has: on its line, as defaults of its cell, and in its
+    // `.param` lines (of the top level: those in the file of the netlist first). None: there are
+    // none, or no such level
+    std::vector<std::string> parameter_names(std::string_view path);
     // Some elements and nets of a level. `names`: those of the elements, and behind an empty one
     // those of the nets; `missing` has the names that are not there. `elements`: as in `children`.
     // `nets`: the ones asked for, and all that are on these elements, each with how many of them it
@@ -121,6 +134,7 @@ class Navigator {
     // and `checks` then have the values of the one that is open. Without a name: none any more
     std::string results(const std::string& file);
     std::string point(std::size_t number); // opens another one of them
+    std::string open_results() const;      // the same answer again; `{}`: none is open
     // What looks like a mistake. `path`: only what is in this level and in those below it, with
     // their instances there; empty: all
     std::string checks(std::string_view path);
@@ -130,9 +144,11 @@ class Navigator {
     friend class Finder;
     friend class Results;
     friend class Checker;
+    friend class DeviceSearch;
     friend class NetWalk;
     friend class CellFile;
     friend class CellNeeds;
+    friend class NameReader;
 
     const Cell& cell_at(CellId start, const Way& way) const {
         return circuit_.cells[way.empty() ? start : way.back()->cell];
@@ -207,6 +223,7 @@ class Navigator {
     void write_defaults(JsonWriter& out, const Cell& cell) const;
     const std::string& usual_path(const std::string& path) const;
     void write_place(JsonWriter& out, const SourceFile* file, std::uint32_t line) const;
+    std::uint32_t last_line(const SubcktDef& def) const;
     // The elements of a cell that are wanted, the X lines first. `at`: the number of the instance
     // in `results_`; `are_all`: with all values that the simulator prints
     using IsWanted = std::function<bool(const ElementLine& line, std::string_view kind)>;
@@ -222,6 +239,7 @@ class Navigator {
     void write_values(JsonWriter& out, const Cell& cell, const D& device) const;
 
     const query::Session& session_;
+    std::unique_ptr<query::Session> rooted_; // the last one of `signals_at`; null: none
     const Circuit& circuit_;
     CircuitNames names_;
     Devices devices_;          // what each line stands for

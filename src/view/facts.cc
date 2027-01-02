@@ -162,6 +162,12 @@ string Navigator::content(string_view path) {
     return out.take();
 }
 
+std::vector<string> Navigator::parameter_names(string_view path) {
+    Place at;
+    if (!find_place(path, at)) return {};
+    return Parameters(session_, circuit_, at).names(session_.deck().files.front().get());
+}
+
 // What the netlist simulates, and how: its analyses, temperatures, measures, parameters and
 // options, and the sections of the libraries that it asks for (the corners of the process)
 string Navigator::simulation() const {

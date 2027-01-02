@@ -49,7 +49,7 @@ async function same(t, ask, level) {
 
 it("a cell of a netlist from Virtuoso: the cells that it uses, what counts for all levels, and nothing of the testbench around it", async (t) => {
   const ask = await asker(t, { "input.ckt": DECK, "models.lib": CORNERS }), one = await write(ask, "xi0"), lib = ask.file("models.lib");
-  assert.equal(one.first.replace(/\([0-9a-f]{16}\)/, "(…)"), `* Written by the Circuit Workbench (…): the cell ota of ${ask.file("input.ckt")}, with all that it needs`);
+  assert.equal(one.first.replace(/\([0-9a-f]{16}\)/, "(…)"), `* Written by netlist-db (…): the cell ota of ${ask.file("input.ckt")}, with all that it needs`);
   const above = (name) => `** Library name: demo\n** Cell name: ${name}\n** View name: schematic\n`;
   assert.equal(one.text, `.GLOBAL vdd!\n.PARAM wn=2u vsup=1.2 $ design variables\n+ ibias=10u\n.option PARHIER=LOCAL\n.option scale=0.9\n.option gmindc=1e-14 $ as the PDK wants it\n.lib '${lib}' tt\n${above("mirror")}${MIRROR}${above("ota")}${OTA}`);
   assert.deepEqual([one.instances, one.cells, one.lines, one.included, one.missing, one.left], [[{ path: "xi0", cell: "ota", params: [] }], 1, one.text.split("\n").length + 1, [`${lib} tt`], [], []]);

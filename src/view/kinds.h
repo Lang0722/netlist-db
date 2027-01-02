@@ -28,6 +28,9 @@ bool is_other_device(std::string_view name);
 std::string_view other_device_in(std::string_view cell, std::size_t pins);
 
 bool is_transistor(std::string_view kind);
+// What a designer calls it: `NMOS transistor`, `voltage source`, `block`; `element` when it has no
+// other name
+std::string_view words_for(std::string_view kind);
 // An X line that is no device: the kind of one is "", or `instance` when the netlist does not have
 // its cell
 inline bool is_block(std::string_view kind) { return kind.empty() || kind == "instance"; }
@@ -36,6 +39,9 @@ inline bool is_block(std::string_view kind) { return kind.empty() || kind == "in
 // `nfin` of a FinFET
 enum class Measure { None, Width, Length, Fingers, Fins, Times };
 Measure measure_in(std::string_view param);
+// Whether it follows from the layout (`ad`, `sa1`): it changes with each extraction, and a PDK has
+// more than ten of these on each line of a transistor
+bool is_layout(std::string_view param);
 
 // The pins of a transistor or a diode have usual names, in the order of its line: `d` or `drain` is
 // the first one of an nmos. The short name of a pin ("": it has none), whether a name is that of
