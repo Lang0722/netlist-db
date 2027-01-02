@@ -241,17 +241,63 @@ test("the page hears which files of the netlist are not saved", async (t) => {
   assert.deepEqual((await page.gets("unsaved", ({ names }) => names.length > 0)).names, ["ldo.sp"]);
 });
 
+// The lists on the left, as VS Code opens and closes them. `side.is`: what is open there; `side.keys`: a command has taken the keyboard there
+function sideOf(w) {
+  const tree = w.views["circuit.hierarchy"], side = { is: tree.visible ? "lists" : "", keys: 0 }, run = w.vscode.commands.executeCommand, { reveal } = tree;
+  side.show = (is) => { side.is = is; tree.show(is === "lists"); };
+  tree.reveal = async (row, how = {}) => { if (how.focus) side.keys++; side.show("lists"); return reveal(row, how); };
+  w.vscode.commands.executeCommand = async (name, ...more) => {
+    if (name === "workbench.action.closeSidebar") return side.show("");
+    if (name === "workbench.view.extension.circuit") { side.keys++; return side.show("lists"); }
+    return name === "_circuit.isSideBarOpen" ? side.is !== "" : run(name, ...more);
+  };
+  side.show("lists");
+  return side;
+}
+
 test("in a small window the lists are closed while the agent is beside the drawing", async (t) => {
-  const { w, page } = await start(t), ran = [], run = w.vscode.commands.executeCommand;
-  w.vscode.commands.executeCommand = (name, ...more) => { if (/closeSidebar|view.extension.circuit/.test(name)) { ran.push(name); return Promise.resolve(); } return run(name, ...more); };
+  const { w, page, at } = await start(t, { files: { "ldo.sp": LDO, "other.sp": "x1 a b inv\n.subckt inv a b\nr1 a b 1k\n.ends\n" } }), side = sideOf(w), { makeRoom } = w.circuit;
   page.tells("width", { width: 1200 });
-  await w.circuit.makeRoom(true);
-  await w.circuit.makeRoom(false);
-  assert.deepEqual(ran, []);
+  await makeRoom(true);
+  assert.equal(side.is, "lists");
+  await makeRoom(false);
   page.tells("width", { width: 600 });
+  await makeRoom(true);
+  assert.equal(side.is, "");
+  // another netlist does not bring them back there
+  await w.circuit.open(at("other.sp"));
+  assert.equal(side.is, "");
+  // they come back with the agent gone, and the keyboard stays where it is
+  await makeRoom(false);
+  assert.deepEqual([side.is, side.keys], ["lists", 0]);
+  // who has opened the files meanwhile keeps them; and who has opened the lists, too
+  await makeRoom(true);
+  side.show("files");
+  await makeRoom(false);
+  assert.equal(side.is, "files");
+  side.show("lists");
+  await makeRoom(true);
+  side.show("lists");
+  page.tells("width", { width: 400 });
+  assert.equal(side.is, "lists");
+});
+
+test("the lists are closed for the agent also if the page tells only later how wide it is", async (t) => {
+  const { w, page } = await start(t), side = sideOf(w);
   await w.circuit.makeRoom(true);
-  await w.circuit.makeRoom(false);
-  assert.deepEqual(ran, ["workbench.action.closeSidebar", "workbench.view.extension.circuit"]);
+  assert.equal(side.is, "lists");
+  page.tells("width", { width: 600 });
+  await until(() => side.is === "", "they are closed");
+});
+
+test("the page hears that the agent waits for an answer, also a page that begins later", async (t) => {
+  const { w, page } = await start(t);
+  w.circuit.setWaiting(1);
+  assert.deepEqual(page.last("waiting"), { type: "waiting", count: 1 });
+  page.tells("ready");
+  assert.equal(page.all("waiting").length > 1 && page.last("waiting").count, 1);
+  w.circuit.setWaiting(0);
+  assert.equal(page.last("waiting").count, 0);
 });
 
 test("several devices and nets: the text marks all of them, and goes to the one that was picked last", async (t) => {

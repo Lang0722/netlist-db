@@ -11,6 +11,7 @@ function Canvas(tell) {
   const sheet = $("sheet"), box = $("box");
   const LEAST = 0.02, MOST = 8, READABLE = 0.6; // of `view.k`
   const MARGIN = 30, TOP = 20, BOTTOM = 34; // around the whole drawing; more at the top and at the bottom, for what lies there (`#top`, `#foot`)
+  const COVERED = 60; // px at the bottom, with BOTTOM: the strip, and the line above it
   let drawing, world, runs, size, parts = new Map(); // `runs`: the wires by the place on the sheet; `parts`: by their names
   let larger; // `{ room, state, view }`: what the user had with more room, and the view that is there instead of it
   let view = { x: 0, y: 0, k: 1 }, isMoved = false, isAll = false, isLarge = false;
@@ -52,6 +53,7 @@ function Canvas(tell) {
   const passed = (a, b) => Array.from({ length: 9 }, (_, n) => { const [x, y, k] = ["x", "y", "k"].map((key) => a[key] + ((b[key] - a[key]) * n) / 8); return seenIn(sheetSize(), { x, y, k }, AROUND); });
   // What of the drawing a window of this size shows, and what is around that: a room, [x0, y0, x1, y1]
   const seenIn = ({ width, height }, { x, y, k } = view, more = 0) => [-x / k - more, -y / k - more, (width - x) / k + more, (height - y) / k + more];
+  const freeIn = (size) => { const [x0, y0, x1, y1] = seenIn(size), low = size.height > 260 ? (COVERED + BOTTOM) / view.k : 0; return [x0, y0 + TOP / view.k, x1, Math.max(y0, y1 - low)]; }; // the same without what the strip and the line about the selection cover
   const isIn = ([x0, y0, x1, y1], [a, b, c, d]) => x0 >= a && y0 >= b && x1 <= c && y1 <= d, isPartlyIn = ([x0, y0, x1, y1], [a, b, c, d]) => x1 > a && y1 > b && x0 < c && y0 < d;
   const around = (rooms) => rooms.reduce(([a, b, c, d], [x, y, u, v]) => [Math.min(a, x, u), Math.min(b, y, v), Math.max(c, x, u), Math.max(d, y, v)], [Infinity, Infinity, -Infinity, -Infinity]);
 
@@ -80,9 +82,9 @@ function Canvas(tell) {
 
   // Moves a room of the drawing that is not wholly in the window to the middle. `isWhole`: all of it has to be seen, so what is larger than the
   // window gets smaller
-  function bringIn([x0, y0, x1, y1], isWhole) {
+  function bringIn([x0, y0, x1, y1], isWhole, seen) {
     const { width, height } = sheet.getBoundingClientRect(), [wide, high] = roomOf(width, height);
-    if (isIn([x0, y0, x1, y1], seenIn({ width, height }))) return;
+    if (isIn([x0, y0, x1, y1], seen || seenIn({ width, height }))) return;
     const k = isWhole ? Math.max(LEAST, Math.min(view.k, wide / (x1 - x0), high / (y1 - y0))) : view.k;
     view = { k, x: (width - (x0 + x1) * k) / 2, y: (height + TOP - BOTTOM - (y0 + y1) * k) / 2 };
     isMoved = true;
@@ -344,8 +346,9 @@ function Canvas(tell) {
   }
   // What a window of this size does not show of it (picked.js), as rooms: all its parts, if one of them is not wholly there; or when it has
   // no parts, the wire of each net of which nothing is there (of a single one that is longer than the window its start), or the first of its pins
-  function unseen(what, size) {
-    const seen = seenIn(size), own = partsOf(what), all = [...own.map(Symbols.roomOf), ...(own.length ? chipRooms(said && said.scale, ({ part }) => own.some(({ name }) => name === part)) : [])], names = all.length ? [] : netsOf(what);
+  // `seen`: the window
+  function unseen(what, size, seen = seenIn(size)) {
+    const own = partsOf(what), all = [...own.map(Symbols.roomOf), ...(own.length ? chipRooms(said && said.scale, ({ part }) => own.some(({ name }) => name === part)) : [])], names = all.length ? [] : netsOf(what);
     if (all.length) return isIn(around(all), seen) ? [] : all;
     return names.flatMap((net) => {
       const [wire, spots] = roomsOf(net), [[x, y] = []] = wire, [x0, y0, x1, y1] = around(wire);
@@ -359,8 +362,8 @@ function Canvas(tell) {
     if (!partsOf(what).length && !netsOf(what).length) return;
     leave();
     if (isClose && view.k < READABLE) zoomTo(0.9);
-    const away = unseen(what, sheet.getBoundingClientRect());
-    if (away.length) bringIn(around(away), away.length > 1);
+    const size = sheet.getBoundingClientRect(), seen = isClose ? freeIn(size) : undefined, away = unseen(what, size, seen); // (what is clicked on stays below the pointer)
+    if (away.length) bringIn(around(away), away.length > 1, seen);
   }
 
   // Where a mark can stand without covering a name
@@ -426,6 +429,7 @@ function Canvas(tell) {
     look();
   }
   // What of it is outside of the window is told at the edges. Nothing is moved before somebody clicks there
+  const ON_TOP = ["point", "followed", "corner", "message", "note", "brief", "views"];
   let places = [], taken = []; // where something is different; and what lies on the sheet already, in px of the window
   const signs = Edges.signsOf($("edges"), ({ what, room }) => {
     sheet.focus();
@@ -437,11 +441,11 @@ function Canvas(tell) {
   const pointOut = () => signs(places.length ? Edges.outside(places, seenIn(room)) : {}, room, taken);
   function clear() {
     const { left: x, top: y } = sheet.getBoundingClientRect();
-    taken = ["followed", "corner", "message"].map((id) => $(id).getBoundingClientRect()).filter(({ width }) => width > 0).map((r) => [r.left - x, r.top - y, r.right - x, r.bottom - y]);
+    taken = ON_TOP.map((id) => $(id).getBoundingClientRect()).filter(({ width }) => width > 0).map((r) => [r.left - x, r.top - y, r.right - x, r.bottom - y]);
     pointOut();
   }
   const others = new ResizeObserver(clear); // (they get another size with each thing that they say)
-  for (const id of ["followed", "corner", "message"]) others.observe($(id));
+  for (const id of ON_TOP) others.observe($(id));
   function placesAt(scale) {
     const { places, chips, ground } = said, [wide, high] = roomOf(sheet.clientWidth || size.width, sheet.clientHeight || size.height), k = kOf(size, wide, high), [x, y] = [size.x + size.width / 2, size.y + size.height / 2];
     if (!places.has(scale)) places.set(scale, Chips.place(chips, ground, [x - wide / k / 2, y - high / k / 2, x + wide / k / 2, y + high / k / 2], scale, Schematic.style.measure)); // (beside the drawing there can be room, too)

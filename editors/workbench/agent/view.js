@@ -111,6 +111,7 @@ function viewOf({ circuit, media }) {
     },
     // The agent waits for so many answers
     count(answers) {
+      circuit.setWaiting(answers);
       if (page) page.badge = { value: answers, tooltip: answers ? "The agent waits for your answer" : "" }; // (VS Code 1.89 takes 0 away, and not `undefined`)
     },
     // The agent asks something: whoever does not see the page gets a note

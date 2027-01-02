@@ -84,6 +84,15 @@ it("a netlist with edits that are not saved has a mark at its button", async (t)
   assert.deepEqual(is(), [false, false]);
 });
 
+it("the button of the agent has a mark while that waits for an answer", async (t) => {
+  const { page } = await barOf(t, 1400), is = () => [page.$("do-ask").classList.contains("is-waiting"), /waits for your answer/.test(page.$("do-ask").title)];
+  page.send({ type: "offers", offers: [["Ask", undefined, true]] });
+  page.send({ type: "waiting", count: 1 });
+  assert.deepEqual(is(), [true, true]);
+  page.send({ type: "waiting", count: 0 });
+  assert.deepEqual(is(), [false, false]);
+});
+
 it("while the panel is closed, one line says what is selected", async (t) => {
   const { page } = await barOf(t, 1400), brief = () => !page.$("brief").hidden && page.$("brief").textContent;
   assert.equal(brief(), false);

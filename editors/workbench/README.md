@@ -95,7 +95,7 @@ edge of the drawing; "All properties" there, or `Q`, opens the panel on the righ
 it stays open until you close it. Above the drawing are the way to this level, the search, and the
 buttons for what you do with the circuit. What is rarely needed is behind the button with the
 three dots: another netlist, the history, a picture, the help. On the drawing itself is a strip
-with what is shown, and how large. All commands are in the menu "Circuit", too; a right click on a
+with what is shown, and how large. A dot at "Ask" says that the agent waits for your answer. All commands are in the menu "Circuit", too; a right click on a
 thing offers what can be done with it. `?` explains the symbols and the keys. In a narrow window the
 buttons are only pictures: the tip says the name.
 
@@ -155,7 +155,7 @@ neighbours.
 subcircuit: `F9` shows its schematic, with the device of the line selected. On the line of a
 block (`X…`) it shows what is in that block, and `Shift+F9` shows the net under the cursor. With
 several lines selected, `F9` shows the devices of all of them. The line above each `.subckt` says
-"Show schematic" and how often the cell is used, a right click and the button above the text do
+"Show schematic" and how often the cell is used, a right click does
 the same, and the tip at the name of a cell has a small picture of its schematic. It works in
 included files too, and for cells that nothing uses: the list "Cells" on the left has them under
 "Not used".
@@ -902,8 +902,8 @@ columns of the terminal.
 
 The program does not ask whether you trust the authors of a folder, as VS Code does. A
 folder is not trusted until you say so (`F1`, "Manage Workspace Trust"): its settings cannot
-name a program to start, and a plugin that asks for trust stays off in it. Then the status
-bar says "Some Plugins Are Off", and a click there leads to the same page. The circuit
+name a program to start, and a plugin that asks for trust stays off in it. Then a box
+says that some plugins are off, and its button "Manage" leads to the same page. The circuit
 view and the HSPICE plugin work without it, and so does the agent, but it asks before each
 change there, whatever `agent.approval` says.
 

@@ -9,6 +9,7 @@ function listsOf({ context, now, view }) {
   // The blocks of the netlist on the left, and the keyboard in the drawing. `isElsewhere`: the person has gone on to another
   // page while a large netlist was read, and types there
   async function arrange(isElsewhere) {
+    if (isFolded) return !isElsewhere && view.isOpen && view.focus(); // (the page beside the drawing needs their room)
     if (isElsewhere) {
       const [node] = tree.visible ? [] : await hierarchy.getChildren();
       return node && tree.reveal(node, { select: false, focus: false, expand: false }).then(undefined, () => {});
@@ -29,13 +30,17 @@ function listsOf({ context, now, view }) {
     if (row) await list.reveal(row, { select: true, focus: false }).then(undefined, () => {});
   }
 
-  // Without the lists the drawing has more room. They come back, if nobody has opened them meanwhile
+  // Without the lists the drawing has more room. They come back, if nobody has opened them or something else in their place meanwhile. The
+  // keyboard stays where it is
   let isFolded = false;
   async function fold(is) {
     if (is === isFolded || (is && !tree.visible && !list.visible)) return;
     isFolded = is;
-    if (is) await vscode.commands.executeCommand("workbench.action.closeSidebar");
-    else await view.keepKeys(() => vscode.commands.executeCommand("workbench.view.extension.circuit"));
+    if (is) return vscode.commands.executeCommand("workbench.action.closeSidebar");
+    if (await vscode.commands.executeCommand("_circuit.isSideBarOpen").then(undefined, () => false)) return; // (an unmodified VS Code cannot tell)
+    const [node] = await hierarchy.getChildren(), [row] = node ? [] : await cells.getChildren(), how = { select: false, focus: false, expand: false };
+    if (node) await tree.reveal(node, how).then(undefined, () => {});
+    else if (row) await list.reveal(row, how).then(undefined, () => {});
   }
 
   const showBlocks = () => hierarchy.show(now.draft || now.engine);

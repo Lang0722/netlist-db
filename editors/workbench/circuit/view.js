@@ -3,7 +3,7 @@
 const vscode = require("vscode");
 const crypto = require("crypto");
 const fs = require("fs");
-const { fail } = require("./boxes");
+const { fail, inform } = require("./boxes");
 
 // `take`: what the page asks the other parts for, `{ type: act }`. `begin`: a page listens from now on, and knows nothing yet. `end`: it
 // was closed. `title`: that of a new page, if something is open already
@@ -47,14 +47,15 @@ function viewOf({ context, take, begin, end, title }) {
     tell({ type: "look", look });
   }
 
-  // Something that has happened is said where the user looks: on the drawing, or in the line at the bottom of the window
-  const report = (text) => (panel && panel.visible ? tell({ type: "say", text }) : void vscode.window.setStatusBarMessage(text, 10000));
+  // Something that has happened is said where the user looks: on the drawing, or in a box if that is not in front. `isOnTheWay`: what comes of it is
+  // said as well, so this needs no box. "": what was said is over
+  const report = (text, isOnTheWay) => (panel && panel.visible ? tell({ type: "say", text }) : void (text && !isOnTheWay && inform(text)));
 
-  // `act` takes a while. That is said in the page, and in the line at the bottom of the window if there is one
+  // `act` takes a while. That is said in the page, or in a box if that is not in front
   async function working(title, act) {
     tell({ type: "working", title });
     try {
-      return await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title }, act);
+      return await vscode.window.withProgress({ location: panel && panel.visible ? vscode.ProgressLocation.Window : vscode.ProgressLocation.Notification, title }, act);
     } finally {
       tell({ type: "working" });
     }

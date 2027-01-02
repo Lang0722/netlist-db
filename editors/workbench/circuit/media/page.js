@@ -963,7 +963,12 @@ function showBar() {
   $("do-beside").title = way;
   $("do-beside").setAttribute("aria-label", way);
   $("do-beside").replaceChildren(icon(look.isBeside ? "below" : "beside"));
+  $("do-text").setAttribute("aria-label", `Show or hide the text of the netlist${unsaved ? `. Not saved yet: ${unsaved}` : ""}`);
   $("do-ask").hidden = asking() < 0;
+  const asks = at.waiting ? "The agent waits for your answer" : "Show or hide the agent: it sees what is open and selected here";
+  $("do-ask").classList.toggle("is-waiting", at.waiting > 0);
+  $("do-ask").title = tipFor("Ask", asks);
+  $("do-ask").setAttribute("aria-label", asks);
   const { is, where } = at.light || {}, words = { on: `Connected: Virtuoso ${where}`, stuck: "Virtuoso does not answer: is a dialog open in it?", off: `Virtuoso ${where ? `${where} ` : ""}is not connected` }[is];
   $("do-virtuoso").dataset.light = is || "";
   $("do-virtuoso").title = `${tipFor("Virtuoso", "Show the schematic in Virtuoso, with all that is selected here", "V")}${words ? `\n${words}` : ""}`;
@@ -980,7 +985,7 @@ function showBar() {
 // In a narrow window the buttons are without their names (bar.js)
 let fitted; // what the bar was made to fit: its width, and what stands in it
 function fitBar() {
-  const bar = $("bar"), now = [window.innerWidth, $("do-checks").textContent, $("do-virtuoso").dataset.light, $("do-ask").hidden, $("crumbs").textContent].join(" ");
+  const bar = $("bar"), now = [window.innerWidth, $("do-checks").textContent, $("do-virtuoso").dataset.light, $("do-ask").hidden, at.waiting > 0, $("crumbs").textContent].join(" ");
   if (now === fitted || document.body.classList.contains("is-empty")) return; // (then there is no bar yet)
   Bar.fit(({ classes, names }) => {
     bar.className = classes;
@@ -1076,7 +1081,8 @@ function hint() {
   const e = selection && elementOf(selection.part), isCopy = e && at.drawing && at.drawing.isCopied;
   if (isCopy && !canvas.hasPart(partOf(e.name))) return say(`${e.name} is not in the schematic in Virtuoso, only in this netlist · C: the drawing of this program, which has it`);
   if (isCopy && isOnlyHere(e.name)) return say(`${e.name} is not in the schematic in Virtuoso yet, so its place is not from there · right click: more`);
-  say("");
+  if (!selection && canvas.isPart()) return say("This is a part of a large drawing · F: show all of it");
+  if ($("note").textContent !== atWork) say(""); // (what the plugin is doing stays there until it is done)
 }
 // What is selected, in one line on the lower edge of the drawing: the panel says it in full. It takes no click but for its button, as what it covers can
 // be what the person wants to click next
@@ -1476,6 +1482,7 @@ const TAKE = {
     at.unsaved = names;
     showBar();
   },
+  waiting: ({ count }) => { at.waiting = count; showBar(); }, // so many questions of the agent wait for an answer
   light: (m) => { at.light = m.light; showBar(); },
   ahead({ ahead }) {
     const { atWork } = at.ahead || {}, isOver = atWork && atWork !== "look" && ahead && !ahead.atWork;

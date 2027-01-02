@@ -5600,31 +5600,52 @@ index 697e6742..85f108d7 100644
  
  	/**
 diff --git a/src/vs/workbench/browser/workbench.contribution.ts b/src/vs/workbench/browser/workbench.contribution.ts
-index 4824d6c8..a18b3d19 100644
+index 4824d6c8..512566d1 100644
 --- a/src/vs/workbench/browser/workbench.contribution.ts
 +++ b/src/vs/workbench/browser/workbench.contribution.ts
-@@ -506,5 +506,5 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+@@ -6,4 +6,5 @@
+ import { Registry } from 'vs/platform/registry/common/platform';
+ import { localize } from 'vs/nls';
++import { CommandsRegistry } from 'vs/platform/commands/common/commands';
+ import { IConfigurationRegistry, Extensions as ConfigurationExtensions, ConfigurationScope } from 'vs/platform/configuration/common/configurationRegistry';
+ import { isMacintosh, isWindows, isLinux, isWeb } from 'vs/base/common/platform';
+@@ -11,5 +12,5 @@ import { ConfigurationMigrationWorkbenchContribution, DynamicWorkbenchSecurityCo
+ import { isStandalone } from 'vs/base/browser/browser';
+ import { WorkbenchPhase, registerWorkbenchContribution2 } from 'vs/workbench/common/contributions';
+-import { ActivityBarPosition, EditorActionsLocation, EditorTabsMode, LayoutSettings } from 'vs/workbench/services/layout/browser/layoutService';
++import { ActivityBarPosition, EditorActionsLocation, EditorTabsMode, IWorkbenchLayoutService, LayoutSettings, Parts } from 'vs/workbench/services/layout/browser/layoutService';
+ import { defaultWindowTitle, defaultWindowTitleSeparator } from 'vs/workbench/browser/parts/titlebar/windowTitle';
+ import { CustomEditorLabelService } from 'vs/workbench/services/editor/common/customEditorLabelService';
+@@ -17,4 +18,7 @@ import { CustomEditorLabelService } from 'vs/workbench/services/editor/common/cu
+ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration);
+ 
++// For the circuit plugin: it opens its lists again only if nothing else is in their place
++CommandsRegistry.registerCommand('_circuit.isSideBarOpen', accessor => accessor.get(IWorkbenchLayoutService).isVisible(Parts.SIDEBAR_PART));
++
+ // Configuration
+ (function registerConfiguration(): void {
+@@ -506,5 +510,5 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
  				'type': 'string',
  				'enum': ['left', 'bottom', 'right'],
 -				'default': 'bottom',
 +				'default': 'right',
  				'description': localize('panelDefaultLocation', "Controls the default location of the panel (Terminal, Debug Console, Output, Problems) in a new workspace. It can either show at the bottom, right, or left of the editor area."),
  			},
-@@ -522,5 +522,5 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+@@ -522,5 +526,5 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
  			'workbench.statusBar.visible': {
  				'type': 'boolean',
 -				'default': true,
 +				'default': false,
  				'description': localize('statusBarVisibility', "Controls the visibility of the status bar at the bottom of the workbench.")
  			},
-@@ -528,5 +528,5 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+@@ -528,5 +532,5 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
  				'type': 'string',
  				'enum': ['default', 'top', 'bottom', 'hidden'],
 -				'default': 'default',
 +				'default': 'hidden',
  				'markdownDescription': localize({ comment: ['This is the description for a setting'], key: 'activityBarLocation' }, "Controls the location of the Activity Bar relative to the Primary and Secondary Side Bars."),
  				'enumDescriptions': [
-@@ -716,5 +716,5 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+@@ -716,5 +720,5 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
  						localize('window.openFilesInNewWindow.default', "Files will open in a new window unless picked from within the application (e.g. via the File menu).")
  				],
 -				'default': 'off',
@@ -8686,9 +8707,16 @@ index eae75a6e..8362c152 100644
  			}
  		});
 diff --git a/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts b/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
-index 541f119b..d1d967bb 100644
+index 541f119b..bc73b93b 100644
 --- a/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
 +++ b/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
+@@ -12,5 +12,5 @@ import { ConfigurationScope, Extensions as ConfigurationExtensions, IConfigurati
+ import { IDialogService } from 'vs/platform/dialogs/common/dialogs';
+ import { IInstantiationService, ServicesAccessor } from 'vs/platform/instantiation/common/instantiation';
+-import { Severity } from 'vs/platform/notification/common/notification';
++import { INotificationService, NeverShowAgainScope, Severity } from 'vs/platform/notification/common/notification';
+ import { Registry } from 'vs/platform/registry/common/platform';
+ import { IWorkspaceTrustEnablementService, IWorkspaceTrustManagementService, IWorkspaceTrustRequestService, WorkspaceTrustUriResponse } from 'vs/platform/workspace/common/workspaceTrust';
 @@ -37,5 +37,6 @@ import { IHostService } from 'vs/workbench/services/host/browser/host';
  import { IBannerItem, IBannerService } from 'vs/workbench/services/banner/browser/bannerService';
  import { isVirtualWorkspace } from 'vs/platform/workspace/common/virtualWorkspace';
@@ -8697,13 +8725,15 @@ index 541f119b..d1d967bb 100644
 +import { EnablementState } from 'vs/workbench/services/extensionManagement/common/extensionManagement';
  import { IWorkbenchEnvironmentService } from 'vs/workbench/services/environment/common/environmentService';
  import { WORKSPACE_TRUST_SETTING_TAG } from 'vs/workbench/contrib/preferences/common/preferences';
-@@ -249,4 +250,5 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+@@ -249,4 +250,7 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
  		@IEnvironmentService private readonly environmentService: IEnvironmentService,
  		@IFileService private readonly fileService: IFileService,
 +		@IExtensionsWorkbenchService private readonly extensionsWorkbenchService: IExtensionsWorkbenchService,
++		@INotificationService private readonly notificationService: INotificationService,
++		@ICommandService private readonly commandService: ICommandService,
  	) {
  		super();
-@@ -315,4 +317,8 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+@@ -315,4 +319,8 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
  		}));
  
 +		this._register(this.extensionsWorkbenchService.onChange(() => {
@@ -8712,14 +8742,14 @@ index 541f119b..d1d967bb 100644
 +
  		this._register(this.workspaceTrustRequestService.onDidInitiateWorkspaceTrustRequestOnStartup(async () => {
  
-@@ -612,5 +618,5 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+@@ -612,5 +620,5 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
  		return {
  			name: localize('status.WorkspaceTrust', "Workspace Trust"),
 -			text: `$(shield) ${localize('untrusted', "Restricted Mode")}`,
 +			text: `$(shield) ${localize('untrusted', "Some Plugins Are Off")}`,
  			ariaLabel: ariaLabel,
  			tooltip: toolTip,
-@@ -621,10 +627,10 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+@@ -621,12 +629,16 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
  
  	private updateStatusbarEntry(trusted: boolean): void {
 -		if (trusted && this.statusbarEntryAccessor.value) {
@@ -8732,21 +8762,27 @@ index 541f119b..d1d967bb 100644
 +		if (!this.statusbarEntryAccessor.value) {
  			const entry = this.getRestrictedModeStatusbarEntry();
  			this.statusbarEntryAccessor.value = this.statusbarService.addEntry(entry, this.entryId, StatusbarAlignment.LEFT, 0.99 * Number.MAX_VALUE /* Right of remote indicator */);
-@@ -738,5 +744,5 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
++			// (the status bar is hidden at first, so a box says it, too)
++			this.notificationService.prompt(Severity.Info, localize('pluginsAreOff', "Some plugins are off, because you have not said yet that you trust this folder."),
++				[{ label: localize('manageTrust', "Manage"), run: () => this.commandService.executeCommand('workbench.trust.manage') }],
++				{ sticky: true, neverShowAgain: { id: 'workspace.trust.pluginsAreOff', scope: NeverShowAgainScope.WORKSPACE } });
+ 		}
+ 	}
+@@ -738,5 +750,5 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
  			[WORKSPACE_TRUST_STARTUP_PROMPT]: {
  				type: 'string',
 -				default: 'once',
 +				default: 'never',
  				description: localize('workspace.trust.startupPrompt.description', "Controls when the startup prompt to trust a workspace is shown."),
  				tags: [WORKSPACE_TRUST_SETTING_TAG],
-@@ -751,5 +757,5 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+@@ -751,5 +763,5 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
  			[WORKSPACE_TRUST_BANNER]: {
  				type: 'string',
 -				default: 'untilDismissed',
 +				default: 'never',
  				description: localize('workspace.trust.banner.description', "Controls when the restricted mode banner is shown."),
  				tags: [WORKSPACE_TRUST_SETTING_TAG],
-@@ -764,5 +770,5 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+@@ -764,5 +776,5 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
  			[WORKSPACE_TRUST_UNTRUSTED_FILES]: {
  				type: 'string',
 -				default: 'prompt',

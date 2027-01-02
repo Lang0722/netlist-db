@@ -47,7 +47,7 @@ function copyingOf({ context, now, view, library, connection }) {
   async function copy(wish) {
     const { from, file, name, isAsked } = wish, id = idOf(from), kept = await copies.of(id), sim = await simOf(file), own = { ...from, view: (kept && kept.view) || from.view || "schematic" };
     const ask = (more, known) => virtuoso.copy(Object.assign(own, more), known, sim);
-    if (isAsked && !kept) view.report(`Copying the schematic ${own.cell} from Virtuoso …`);
+    if (isAsked && !kept) view.report(`Copying the schematic ${own.cell} from Virtuoso …`, true);
     const waiting = isAsked && setTimeout(() => { view.report(`Virtuoso has not told yet how ${own.cell} is drawn. If a dialog is open in it, answer that first.`); connection.showLight(); }, 5000);
     try {
       let answer = await ask({}, kept && kept.files);

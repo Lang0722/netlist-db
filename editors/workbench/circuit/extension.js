@@ -91,6 +91,8 @@ function activate(context) {
   };
   const offers = [], moved = new vscode.EventEmitter(); // for other plugins: what they do with it, `{ title, key, run, isButton }`; the user goes elsewhere
   const sendOffers = () => view.tell({ type: "offers", offers: offers.map(({ title, key, isButton }) => [title, key, isButton]) });
+  let waiting = 0; // so many questions of the agent wait for an answer
+  const sendWaiting = () => view.tell({ type: "waiting", count: waiting });
   let unsaved = ""; // what the page knows of it
   function sendUnsaved(isNew) { // the files of the netlist with edits that are not saved: the button "Netlist" has a mark then
     const names = vscode.workspace.textDocuments.filter((one) => one.isDirty && now.files.has(one.uri.fsPath)).map((one) => path.basename(one.uri.fsPath)), text = names.join("\n");
@@ -99,11 +101,18 @@ function activate(context) {
     view.tell({ type: "unsaved", names });
   }
   const NARROW = 760; // px. A page that is narrower has no room for its drawing
-  let width, isBeside = false; // how wide the page is; another page is beside it
-  async function makeRoom(is) {
-    isBeside = is;
-    if (is) await new Promise((done) => setTimeout(done, 400)); // (the page tells it a moment later)
-    if (is === isBeside) await lists.fold(is && width < NARROW);
+  let width, isBeside = false, isAsked = false; // how wide the page is; another page is beside it; whether the lists have to go for that is still to be decided
+  async function makeRoom(is = isBeside) {
+    isBeside = isAsked = is;
+    if (!is) return lists.fold(false);
+    await new Promise((done) => setTimeout(done, 400)); // (the page tells its width a moment later)
+    return fold();
+  }
+  // Once for each time that the other page comes: lists that the person opens beside it stay
+  async function fold() {
+    if (!isAsked || width === undefined) return;
+    isAsked = false;
+    if (width < NARROW) await lists.fold(true);
   }
   context.subscriptions.push(moved);
 
@@ -133,7 +142,11 @@ function activate(context) {
     showListing: () => simulation.show(),
     noListing: () => simulation.hide(),
     point: (m) => simulation.choose(m.number),
-    width: (m) => void (width = m.width),
+    width(m) {
+      const isFirst = width === undefined;
+      width = m.width;
+      return isFirst && fold();
+    },
     virtuoso: (m) => jump.to(m),
     fromVirtuoso: () => back.from(),
     schematic: (m) => copying.answer(m),
@@ -164,6 +177,7 @@ function activate(context) {
       recent.send();
       sendOffers();
       sendUnsaved(true);
+      sendWaiting();
       history.send();
       if (drawing.begin()) ahead.send();
       else if (now.coming) view.tell({ type: "reading", name: now.coming.name });
@@ -195,7 +209,7 @@ function activate(context) {
     const document = await editors.show(one), to = document && view.isSeen && now.files.has(one.file) && (await places.placeOf(document, one.line - 1));
     if (to && !to.fault) await drawing.go(to.at, { what: to.what, isFromText: true });
   }
-  beginOf({ context, settings, now, view, lists, recent, netlist, showLine })().finally(back.begin); // (what was asked for in Virtuoso goes before the last session)
+  beginOf({ context, settings, now, view, lists, recent, netlist, showLine, makeRoom })().finally(back.begin); // (what was asked for in Virtuoso goes before the last session)
 
   // ------------------------------------------------------------------ for other plugins
 
@@ -228,6 +242,11 @@ function activate(context) {
     leaveKeys: view.leaveKeys,
     // Another page is beside the drawing now, or it is gone (`is`). In a small window the lists on the left are closed for as long as it is there
     makeRoom,
+    // So many questions wait there for an answer: the button "Ask" has a mark then
+    setWaiting(count) {
+      waiting = count;
+      sendWaiting();
+    },
     // Reads the netlist again, and waits for it: a file of it was written. Answers why it cannot be read
     read: netlist.readNow,
     // Where the person is in the texts. `cursor.text`: the editor where they have put the cursor; undefined: they are in the drawing or on

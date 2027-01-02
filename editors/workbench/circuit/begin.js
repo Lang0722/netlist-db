@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const { isCalledNetlist, isNetlist, short } = require("./files");
 
-function beginOf({ context, settings, now, view, lists, recent, netlist, showLine }) {
+function beginOf({ context, settings, now, view, lists, recent, netlist, showLine, makeRoom }) {
   // In a window that has nothing open there is the start page. A netlist of the command line, which VS Code shows as a text, is
   // shown as a circuit, and with a line of it (`-g netlist:12`) as both. If it does not exist, VS Code shows an empty new text of that
   // name: the start page says so. Our VS Code (cut/cut.patch) does not load the text of a large file, so that a large netlist is drawn
@@ -43,6 +43,7 @@ function beginOf({ context, settings, now, view, lists, recent, netlist, showLin
     if (!lists.isSeen && context.workspaceState.get("isInFront", true)) { // an unmodified VS Code starts with the Explorer
       await vscode.commands.executeCommand("workbench.view.extension.circuit"); // (it takes the keyboard)
       view.giveBack(hadKeys);
+      makeRoom(); // (the agent can be there already)
     }
     if (!state || !state.deck || now.engine || now.coming) return;
     now.place = state.at;
