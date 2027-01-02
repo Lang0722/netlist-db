@@ -759,11 +759,12 @@ it("what has happened to an element: also when very many were changed with it, w
 it("hundreds of versions that came at once: each entry of the list says what was different, and the page is not told of every one", async (t) => {
   const { textOf, window } = desk(t), { page, history, edit, versions, tell } = await window(), { place } = page.last("history"), steps = (k) => Array.from({ length: 6 }, (_, n) => changed(LDO, ["w=50u", `w=${51 + 6 * k + n}u`]));
   for (let k = 0; k < 20; k++) addMany(place, `t${k}`, steps(k));
-  const count = () => page.all("history").length, before = count();
+  const count = () => page.all("history").length, before = count(), from = Date.now();
   await edit("ldo.sp", LOWER);
   tell("look", { is: true });
   await until(() => versions().length === 122 && versions().every(({ words }, k) => words || k === 121), "words for all of them", 30000);
-  assert.ok(count() - before < 25, `${count() - before} lists`);
+  const most = 5 + (Date.now() - from) / 500; // (two a second while versions are compared, and a few for what the user does)
+  assert.ok(count() - before <= most, `${count() - before} lists, of ${Math.floor(most)} at the most`);
   assert.equal(textOf().includes("w=50u"), true);
   // and so says the history of one device
   const { found, unknown } = await history.ofElement("ldo", "MPASS");
