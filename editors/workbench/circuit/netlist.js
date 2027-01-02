@@ -40,6 +40,7 @@ function netlistOf({
   lens,
 }) {
   let failing; // the last time that nobody could read it: a promise, until the history has that
+  let isOver = false; // the window is closed
 
   async function openNetlist(file, at = "") {
     if (!file) {
@@ -61,6 +62,7 @@ function netlistOf({
   // `again`: after a change of the one that is open; then the place stays, and so do the view and
   // the cursor
   async function read(file, at, again) {
+    if (isOver) return;
     if (now.coming && again && !now.coming.again) return; // another netlist is on its way
     if (now.coming) now.coming.dispose(); // (its answer is not used)
     const name = path.basename(file);
@@ -318,6 +320,7 @@ function netlistOf({
   );
   const watch = () => watchAll(watched());
   function end() {
+    isOver = true;
     watchAll([]);
     for (const one of [now.engine, now.coming]) if (one) one.dispose();
     now.coming = undefined; // (its answer is not used)

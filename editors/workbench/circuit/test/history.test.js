@@ -466,6 +466,26 @@ it("one that is written again in the moment when nobody could read it: what was 
   assert.deepEqual((await has(2))[0].words, ["ldo: MPASS W 50 → 60 µm, M 16 → 20"]);
 });
 
+it("the window is closed while it finds out whether the netlist has changed: no program is left", async (t) => {
+  const { at, put, textOf, window } = desk(t);
+  put("../engine", `#!/bin/sh\necho $$ >> "${at("../begun")}"\nexec "${ENGINE}" "$@"\n`);
+  fs.chmodSync(at("../engine"), 0o755);
+  const { w } = await window({ settings: { "circuit.engine": at("../engine") } });
+  put("ldo.sp", changed(textOf(), WIDER));
+  w.circuit.history.command({ title: "make" })(true);
+  w.close();
+  await new Promise((done) => setTimeout(done, 300)); // (time enough to begin another one)
+  const begun = fs.readFileSync(at("../begun"), "utf8").trim().split("\n").map(Number);
+  const runs = begun.filter((one) => {
+    try {
+      return process.kill(one, 0);
+    } catch {
+      return false;
+    }
+  });
+  assert.deepEqual([begun.length, runs], [1, []]);
+});
+
 it("all files of the netlist that a designer changes, and no models", async (t) => {
   const [start, ...rest] = LDO.split(
     "* ---------------------------------------------------------------- analog\n",
