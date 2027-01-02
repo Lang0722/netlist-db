@@ -48,7 +48,7 @@ function anchorsOf({ parts, wires, labels, ports, rails, buses }) {
   return all;
 }
 
-// What is to be said in a drawing. `change`: what is different in its cell (engine/changes.h). `inside`: how much is different in each cell, with all below
+// What is to be said in a drawing. `change`: what is different in its cell (src/view/changes.h). `inside`: how much is different in each cell, with all below
 // it. `isBefore`: it is the older version that is drawn. The answer: `{ marks: [{ part, is }], chips, spots: [{ part, at }] }`. A chip is
 // `{ is, lines, room, part | net, elements, … }`: it stands beside this room, `isBlock`: that of a block; `side`: it is at a pin that leads there; `at`: a line leads to this place in any case.
 // In a schematic that is copied from Virtuoso what is gone can still stand there (copied.js). Then a mark and a chip have the name of that symbol as `left`, and the mark has its `room`. And

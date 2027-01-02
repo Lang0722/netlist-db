@@ -42,10 +42,12 @@
 #include <string_view>
 #include <vector>
 
-#include "cell_file.h"
-#include "changes.h"
-#include "load.h"
-#include "navigator.h"
+#include "view/cell_file.h"
+#include "view/changes.h"
+#include "view/load.h"
+#include "view/navigator.h"
+
+namespace view = spice::view;
 
 namespace {
 

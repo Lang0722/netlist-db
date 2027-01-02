@@ -1,5 +1,5 @@
-// The values that a netlist has as formulas, and what it says of the simulation: what the engine makes of them (../engine/parameters.h,
-// ../engine/facts.cc), and how the page has them in words. It needs the engine:
+// The values that a netlist has as formulas, and what it says of the simulation: what the engine makes of them (src/view/parameters.h,
+// src/view/facts.cc), and how the page has them in words. It needs the engine:
 //   CIRCUIT_ENGINE=…/circuit-engine node --test
 const test = require("node:test");
 const assert = require("node:assert/strict");

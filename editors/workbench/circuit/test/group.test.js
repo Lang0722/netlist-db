@@ -1,5 +1,5 @@
 // Several elements and nets at once: how they are written (../media/picked.js), and what the engine says of a part of a level
-// (../engine/nets.cc). It needs the engine:
+// (src/view/nets.cc). It needs the engine:
 //   CIRCUIT_ENGINE=…/circuit-engine node --test
 const test = require("node:test");
 const assert = require("node:assert/strict");

@@ -1,5 +1,5 @@
 // The list of what is different from another version of the netlist, for the panel: by cells, as the engine has compared them
-// (engine/changes.h). Another name of a device or a net, and another order of the lines, are no difference in the circuit.
+// (src/view/changes.h). Another name of a device or a net, and another order of the lines, are no difference in the circuit.
 //
 // `parts` are the small parts of the panel. The page gives the functions of `tell`: go(path, what), before(change, what) shows
 // the cell as the other version has it, compare() asks for another file, noCompare() ends it, undo(change, row) takes one change back.

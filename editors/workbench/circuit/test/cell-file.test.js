@@ -1,4 +1,4 @@
-// A cell with all that it needs, as a netlist of its own (../engine/cell_file.h). It needs the engine:
+// A cell with all that it needs, as a netlist of its own (src/view/cell_file.h). It needs the engine:
 //   CIRCUIT_ENGINE=…/circuit-engine node --test
 const assert = require("node:assert/strict");
 const fs = require("fs");

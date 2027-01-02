@@ -1,5 +1,5 @@
 // Where a line of a text is in the circuit: the plugin finds its cell and its element in the text (../text.js), and the engine the
-// level that has them (../engine/navigator.h, `cell`). So both have to see the same in it. It needs the engine:
+// level that has them (src/view/navigator.h, `cell`). So both have to see the same in it. It needs the engine:
 //   CIRCUIT_ENGINE=…/circuit-engine node --test
 const assert = require("node:assert/strict");
 const { cellAt, elementAt } = require("../text");
