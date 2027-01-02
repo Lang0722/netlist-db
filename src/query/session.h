@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "deck/file_stamp.h"
 #include "dspf/files.h"
 #include "elab/analysis_plans.h"
 #include "elab/card_finder.h"
@@ -134,6 +135,9 @@ class Session {
     static std::unique_ptr<Session> load(const LoadOptions& options, LoadError& error);
     // The parse of `load`
     static std::shared_ptr<const Parsed> parse(const LoadOptions& options, LoadError& error);
+    // Whether it would find something else now than LoadOptions::before: `changed` of
+    // deck/same_deck.h
+    static Changed changed(const LoadOptions& options);
     // A session on a parse of `options.path`, rooted as `options` says
     static std::unique_ptr<Session> of_parse(std::shared_ptr<const Parsed> parsed,
                                              const LoadOptions& options, LoadError& error);

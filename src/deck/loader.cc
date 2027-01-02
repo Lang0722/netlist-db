@@ -14,6 +14,7 @@
 // files: one can have come or gone, an override can name another section, and
 // another file can set the folders of `.option search`.
 #include <algorithm>
+#include <atomic>
 #include <deque>
 #include <filesystem>
 #include <map>
@@ -32,6 +33,7 @@
 #include "deck/include_lines.h"
 #include "deck/lib_file.h"
 #include "deck/paths.h"
+#include "deck/same_deck.h"
 #include "deck/task_pool.h"
 #include "parse/file_parser.h"
 #include "spice/parser.h"
@@ -120,9 +122,13 @@ class StandIns {
 
 class Loader {
   public:
-    Loader(const std::vector<TopFile>& tops, const ParseOptions& options);
+    // `only_compares`: a file that is not in ParseOptions::before is not parsed. Then the deck has
+    // not all files, and `found_other` says so
+    Loader(const std::vector<TopFile>& tops, const ParseOptions& options,
+           bool only_compares = false);
 
     Deck load();
+    bool found_other() const { return found_other_; }
 
   private:
     // --- the files of the deck
@@ -156,6 +162,8 @@ class Loader {
 
     const std::vector<TopFile>& tops_;
     const ParseOptions& options_;
+    const bool only_compares_;
+    std::atomic<bool> found_other_{false};
     const StandIns stand_ins_;
     const HasFile has_file_;
     // Where a relative include is looked for after the including file's
@@ -176,8 +184,8 @@ class Loader {
     TaskPool pool_; // the last member: its threads stop first
 };
 
-Loader::Loader(const std::vector<TopFile>& tops, const ParseOptions& options)
-    : tops_(tops), options_(options), stand_ins_(options.stand_ins),
+Loader::Loader(const std::vector<TopFile>& tops, const ParseOptions& options, bool only_compares)
+    : tops_(tops), options_(options), only_compares_(only_compares), stand_ins_(options.stand_ins),
       has_file_([this](const std::string& path) { return file_exists(stand_ins_.file_for(path)); }),
       override_matched_(options.lib_overrides.size(), false), pool_(thread_count(options)) {
     for (const TopFile& top : tops) {
@@ -301,6 +309,10 @@ bool Loader::load_source(LoadedFile& file, ReadFailure& failure) {
         }
     }
     if (before.read != nullptr && has_same_text(*before.file, *now)) return take_over(read);
+    if (only_compares_) {
+        found_other_ = true;
+        return false;
+    }
     file.parsed = now;
     file.read = read;
     parse_file(*now, [&](const Include& line) { follow(file, line); });
@@ -516,6 +528,12 @@ bool Loader::find_in_search_folders(const std::vector<std::string>& folders,
 Deck parse_top_files(const std::vector<TopFile>& tops, const ParseOptions& options) {
     Loader loader(tops, options);
     return loader.load();
+}
+
+Changed changed(const std::vector<TopFile>& tops, const ParseOptions& options) {
+    Loader loader(tops, options, true);
+    const Deck now = loader.load();
+    return loader.found_other() ? Changed::Yes : changed(*options.before, now);
 }
 
 Deck parse_deck(const std::vector<std::string>& paths, const ParseOptions& options) {

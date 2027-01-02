@@ -16,6 +16,8 @@
 //   read and nobody has written since is not read again. The answer is `{"own", "included"}`: how
 //   many letters the netlist itself has, and how many the files with it. One that cannot be read:
 //   an error, and so is each answer until the next `read`
+// - `changed|FILE`: would a read find something else now than this program has read? FILE: the
+//   netlist that `compare` was asked for counts, too. The answer is `{"changed": true}` or `false`
 // - `children|PATH`: a level of the hierarchy; no path: the top level
 // - `element|PATH|NAME`: one element of a level: `children` leaves most of them out of a very large
 //   one
@@ -312,6 +314,7 @@ class Desk {
 
   private:
     std::string sizes() const;
+    std::string changed(const std::string& other) const;
     std::string compare(const std::vector<std::string>& field);
     std::string propose(const Texts& texts);
     std::string since(const Texts& texts);
@@ -339,6 +342,7 @@ std::string Desk::reply(std::vector<std::string> field) {
     const std::string question = field[0];
     if (question == "read") return read(options_of(field)) ? sizes() : view::error_text(fault_);
     if (now_ == nullptr) return view::error_text(fault_);
+    if (question == "changed") return changed(field[1]);
     if (question == "compare" || question == "before") return compare(field);
     if (question == "propose") return propose(texts_of(field));
     if (question == "since") return since(texts_of(field));
@@ -362,6 +366,17 @@ std::string Desk::sizes() const {
     out.begin_object();
     out.number("own", own);
     out.number("included", all - own);
+    out.end_object();
+    return out.take();
+}
+
+std::string Desk::changed(const std::string& other) const {
+    const auto is_same = [](const Version& one) { return one->changed() == spice::Changed::No; };
+    const bool has_other =
+        other.empty() || (was_ != nullptr && was_->file() == other && is_same(was_));
+    JsonWriter out;
+    out.begin_object();
+    out.boolean("changed", !has_other || !is_same(now_));
     out.end_object();
     return out.take();
 }

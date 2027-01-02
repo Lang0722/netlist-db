@@ -29,6 +29,8 @@ class Netlist {
     // Reads its files again, and tells whether they have changed. All that is known about it stays
     // when they have not. False: `fault` says why it cannot be read now, and it is as it was
     bool read_again(Changed& files, std::string& fault);
+    // Whether that would find something else, for whoever then reads them in another place
+    Changed changed() const;
 
     const query::Session& session() const { return *session_; }
     view::Navigator& navigator() const { return *navigator_; }
@@ -38,9 +40,13 @@ class Netlist {
 
   private:
     Netlist() = default;
+    // For a read of its files as they are now
+    query::LoadOptions again() const;
     // From now on it is about `parsed`. False: `fault` says why not, and it is as it was
     bool take(std::shared_ptr<const query::Parsed> parsed, const query::LoadOptions& options,
               std::string& fault);
+    // The files that `.option sim_dspf` names: they are read on first use, and not with the others
+    Changed changed_wires() const;
 
     // The newest read of its files: the one of `session_`, or one that found the same later
     std::shared_ptr<const query::Parsed> parsed_;

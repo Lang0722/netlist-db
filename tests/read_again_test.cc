@@ -26,6 +26,7 @@
 
 using namespace query_kit;
 namespace fs = std::filesystem;
+using spice::Changed;
 using spice::SourceFile;
 using std::string;
 
@@ -99,13 +100,18 @@ string told(const Read& read, const LoadOptions& options, LoadError& error) {
 
 // ------------------------------------------------------ the two reads
 
-// A read that takes over what it can of `before`. The one from scratch must say the same
+// A read that takes over what it can of `before`. The one from scratch must say the same. And
+// whether something has changed is known without a parse, too
 Read read(LoadOptions options, const Read& before = nullptr) {
     LoadError fault, plain_fault;
     const Read plain = Session::parse(options, plain_fault);
     options.before = before;
     Read now = Session::parse(options, fault);
     EXPECT_EQ(told(now, options, fault), told(plain, options, plain_fault));
+    if (before != nullptr) {
+        EXPECT_EQ(Session::changed(options),
+                  now == nullptr ? Changed::Yes : spice::changed(before->deck, now->deck));
+    }
     return now;
 }
 Read read(const string& path, const Read& before = nullptr) {
@@ -734,7 +740,7 @@ TEST(ReadAgain, RandomChanges) {
             if (now == nullptr) continue;
             // (nothing has changed since)
             const Read still = read(deck.options(), now);
-            EXPECT_NE(spice::changed(now->deck, still->deck), spice::Changed::Yes);
+            EXPECT_NE(spice::changed(now->deck, still->deck), Changed::Yes);
             for (std::size_t f = 0; before != nullptr && f < now->deck.files.size(); ++f) {
                 const auto& files = before->deck.files;
                 const auto& how = before->deck.reads;

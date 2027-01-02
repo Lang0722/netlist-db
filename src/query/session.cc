@@ -45,12 +45,16 @@ const Diagnostic* top_io_error(const Deck& deck) {
     return nullptr;
 }
 
-bool read_deck(const LoadOptions& options, Deck& deck, LoadError& error) {
-    const string shown = "\"" + options.path + "\"";
-    std::error_code not_found; // the parser reports a missing file
-    if (fs::is_directory(options.path, not_found)) {
-        return io_error(error, shown + " is a directory, not a netlist file");
-    }
+// The top files of a deck
+std::vector<TopFile> tops_of(const LoadOptions& options) {
+    std::vector<TopFile> tops = {{options.path, ""}};
+    for (const string& file : options.more) tops.push_back({file, ""});
+    for (const string& section : options.sections) tops.push_back({options.path, section});
+    return tops;
+}
+
+// How the parser reads them, for as long as `options` is there
+ParseOptions parse_options(const LoadOptions& options) {
     ParseOptions parse;
     parse.title_line = options.title_line;
     parse.lib_overrides = options.lib_overrides;
@@ -62,10 +66,16 @@ bool read_deck(const LoadOptions& options, Deck& deck, LoadError& error) {
     }
     parse.stand_ins = options.stand_ins;
     if (options.before != nullptr) parse.before = &options.before->deck;
-    std::vector<TopFile> tops = {{options.path, ""}};
-    for (const string& file : options.more) tops.push_back({file, ""});
-    for (const string& section : options.sections) tops.push_back({options.path, section});
-    deck = parse_top_files(tops, parse);
+    return parse;
+}
+
+bool read_deck(const LoadOptions& options, Deck& deck, LoadError& error) {
+    const string shown = "\"" + options.path + "\"";
+    std::error_code not_found; // the parser reports a missing file
+    if (fs::is_directory(options.path, not_found)) {
+        return io_error(error, shown + " is a directory, not a netlist file");
+    }
+    deck = parse_top_files(tops_of(options), parse_options(options));
     if (const Diagnostic* failed = top_io_error(deck)) {
         return io_error(error, failed->message);
     }
@@ -128,9 +138,14 @@ std::shared_ptr<const Parsed> Session::parse(const LoadOptions& options, LoadErr
     auto parsed = std::make_shared<Parsed>();
     if (!read_deck(options, parsed->deck, error)) return nullptr;
     const Parsed* before = options.before.get();
-    const bool is_same = before != nullptr && changed(before->deck, parsed->deck) == Changed::No;
+    const bool is_same =
+        before != nullptr && spice::changed(before->deck, parsed->deck) == Changed::No;
     parsed->netlists = is_same ? before->netlists : netlists_of(parsed->deck);
     return parsed;
+}
+
+Changed Session::changed(const LoadOptions& options) {
+    return spice::changed(tops_of(options), parse_options(options));
 }
 
 std::unique_ptr<Session> Session::of_parse(std::shared_ptr<const Parsed> parsed,

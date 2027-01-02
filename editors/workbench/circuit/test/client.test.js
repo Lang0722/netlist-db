@@ -82,6 +82,38 @@ it("nothing is known any more of what the program was asked before", async (t) =
   );
 });
 
+it("the program tells whether a read would find something else now", async (t) => {
+  const { at, write, engines } = bench(t, {
+    "tb.sp": BENCH.replace("X1", ".include 'later.inc'\nX1"),
+    "cells.inc": CELLS,
+    "other.sp": BENCH.replace("10k", "20k"),
+  });
+  const engine = engines.read(at("tb.sp"));
+  const isChanged = async (other) => (await engine.ask("changed", other)).changed;
+  const states = [
+    ["cells.inc", CELLS, false], // (it was written, but it says the same)
+    ["cells.inc", CELLS.replace("w=2u", "w=3u"), true],
+    ["cells.inc", CELLS, false],
+    ["later.inc", "", true], // (until now the netlist lacked it)
+  ];
+  assert.equal(await isChanged(), false);
+  for (const [name, text, is] of states) {
+    write(name, text);
+    assert.equal(await isChanged(), is, `${name}: ${text}`);
+  }
+  fs.rmSync(at("later.inc"));
+  assert.equal(await isChanged(), false);
+  // and the one that it is compared with
+  assert.equal(await isChanged(at("other.sp")), true); // (nobody has asked for that yet)
+  await engine.ask("compare", at("other.sp"));
+  assert.equal(await isChanged(at("other.sp")), false);
+  write("other.sp", BENCH.replace("10k", "30k"));
+  assert.deepEqual([await isChanged(at("other.sp")), await isChanged()], [true, false]);
+  // one that cannot be read does not know
+  const gone = engines.read(at("none.sp"));
+  assert.match((await gone.ask("changed")).error, /none\.sp/);
+});
+
 it("an earlier text, then the netlist itself, and other files with what it lacks", async (t) => {
   const { at, write, engines } = bench(t);
   write("old.txt", CELLS.replace("w=2u", "w=7u"));

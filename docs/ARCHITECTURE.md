@@ -160,7 +160,7 @@ it in this table (`tests/layers.py` checks this).
 | `src/*.h` | What the folders below share: every error message (`messages`), why a statement failed (`failure.h`) |
 | `src/element/` | One file for each family of element lines (R/C/L, V/I, M, Q/D, X, E/F/G/H, K) |
 | `src/parse/` | The parse of one file: its statements (`file_parser`), the dot commands that become records (`records`), the analyses with their sweeps (`analysis`), the output lines and the measures (`outputs`), `.subckt` and `.data` blocks (`blocks`), the title line, `.lib` lines (`lib_line`), `.prot`, what is said of the text itself (`text_notes`: other bytes than UTF-8, `;` comments, an encrypted file), the blocks it keeps as text (`unread_block`: `.variation`), the forms it keeps that HSPICE rejects or warns about (`kept_forms`, `value_faults`) |
-| `src/deck/` | The files of a deck: the loader, the pool of threads, paths, `.lib` sections, the include lines of a file (`include_lines`), the final order. What a later read needs ("How a deck is read again" below): whether a file on the disk is still the one that was read (`file_stamp`), how each file was read (`file_read`), and whether two reads found the same (`same_deck`) |
+| `src/deck/` | The files of a deck: the loader, the pool of threads, paths, `.lib` sections, the include lines of a file (`include_lines`), the final order. What a later read needs ("How a deck is read again" below): whether a file on the disk is still the one that was read (`file_stamp`), how each file was read (`file_read`), and whether two reads found the same, or would find it (`same_deck`) |
 | `src/eval/` | Parameters: the expression parser (`expr`), the arithmetic of HSPICE (`math`), the levels of parameters (`scope`, `scope_data`), one evaluation (`evaluation`) and its limits (`limits.h`), and the expression that a simulator takes for a value that reads voltages (`reduce`) |
 | `src/netlist/` | From the parse to one netlist (`build`), what it uses and does not have, taken from further files (`complete`), its parameters level by level (`levels`), the nodes that the `.connect` statements of a level join (`connect`), the nodes of an element line with the one rule for what net a name is (`level_nets`), and the walk over the `.if` branches and the definition bodies of a level as written (`level_walk`) |
 | `src/models/` | Model selection (`selection`): the MOSFET line (`mos_line`), the `.option` values that choose models (`options`), the models of a level and the choice of a bin (`selector`, `bin_rules`), and the lines of an instance with their nodes and their `.connect` joins (`instance_nodes`) |
@@ -577,16 +577,20 @@ parses only the others.
 - When all files are the same and lead to the same ones (`src/deck/same_deck.h`),
   the `Netlist` is taken over, too. Then all that was computed from it stays true,
   and `agent::Netlist::read_again` keeps it.
+- Whether a read would find something else now is a question of its own, for who
+  then reads the netlist in another place (`changed`, for a deck that is to be
+  read). The same loader answers it. It parses nothing for that: the first text
+  that is different is a yes.
 - No list of files is kept somewhere beside the decks, so nothing must be
   cleared: a file lives as long as the last deck that has it.
 
 The window of the workbench goes on answering with the open netlist while the
-next state of it is read. So another program reads that (`circuit-engine`). The
-program that is not needed any more then reads the state after it, and has the
-files of before for that: two of them take turns (`enginesOf` in
-`editors/workbench/circuit/client.js`). One with most of its text in the netlist
-itself ends instead: it would find little to take over, and a large extracted
-netlist takes much memory.
+next state of it is read. So another program reads that (`circuit-engine`), and
+the open one tells whether it has to (`changed`). The program that is not needed
+any more then reads the state after it, and has the files of before for that: two
+of them take turns (`enginesOf` in `editors/workbench/circuit/client.js`). One
+with most of its text in the netlist itself ends instead: it would find little to
+take over, and a large extracted netlist takes much memory.
 
 **The result is the one of a read from scratch.** `tests/read_again_test.cc`
 does each read in both ways and compares all that they say, on every deck and on

@@ -1287,6 +1287,42 @@ test("compared with another version, and with what is not one", async (t) => {
 const WIDER = ["MPASS vout gate vin vin pch w=50u", "MPASS vout gate vin vin pch w=60u"];
 const changed = (text, ...all) => all.reduce((one, [from, to]) => one.replace(from, to), text);
 
+test("what was written just before a proposal is read first, also when no date tells of it", async (t) => {
+  const { w, at } = await start(t, { files: { "ldo.sp": LDO, "old.sp": LDO } });
+  const file = at("ldo.sp");
+  const date = new Date();
+  const write = (text) => {
+    fs.writeFileSync(file, text);
+    fs.utimesSync(file, date, date);
+  };
+  // the words of a proposal, and how often the netlist was read for it
+  const propose = async () => {
+    const { version } = w.circuit.state();
+    const text = changed(fs.readFileSync(file, "utf8"), WIDER);
+    const { words } = await w.circuit.propose({ id: "p", texts: () => ({ [file]: text }) });
+    await w.circuit.endProposal("p");
+    return [words, w.circuit.state().version - version];
+  };
+  const own = ["ldo: MPASS W 50 → 60 µm"]; // (and nothing of what others have written)
+  write(LDO);
+  await w.circuit.read();
+  assert.deepEqual(await propose(), [own, 0]);
+  const other = changed(LDO, ["R2 vfb vss 120k", "R2 vfb vss 100k"]);
+  write(other); // (the same size)
+  assert.deepEqual(await propose(), [own, 1]);
+  assert.deepEqual(await propose(), [own, 0]);
+  // the version that it is compared with counts, too
+  await w.circuit.compare(at("old.sp"));
+  assert.deepEqual(await propose(), [own, 0]);
+  fs.writeFileSync(at("old.sp"), other);
+  assert.deepEqual(await propose(), [own, 1]);
+  // it is back after nobody could read it: with the text of the one that is still open
+  write("\x00\x01\x02\x03".repeat(100));
+  assert.match(await w.circuit.read(), /it is not a text/);
+  write(other);
+  assert.deepEqual(await propose(), [own, 1]);
+});
+
 test("a change that is proposed is drawn in place of the netlist until it is decided", async (t) => {
   const { w, page, at } = await start(t);
   const told = [];

@@ -96,6 +96,10 @@ when each comparison parsed them. A netlist that is saved is drawn anew after
 0.7 s, with what is different in it, and it was 2.2 s. What is left is the circuit
 of the cells in the models that nobody uses.
 
+Whether a netlist has to be read again is known in 1 ms. In a flat one of 30 MB,
+with 600,000 transistors, it takes 30 ms when it was written just now, as its text
+is compared then.
+
 ## The load of a query session
 
 The gate has a deck of 1,000 subckts with 102 devices each, called 10 times each:

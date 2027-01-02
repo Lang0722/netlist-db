@@ -29,31 +29,41 @@ std::unique_ptr<Netlist> Netlist::load(query::LoadOptions options, string& fault
     return netlist;
 }
 
-std::unique_ptr<Netlist> Netlist::other(const string& file, string& fault) const {
+query::LoadOptions Netlist::again() const {
     query::LoadOptions options = session_->options();
-    options.path = file;
     options.before = parsed_;
+    return options;
+}
+
+std::unique_ptr<Netlist> Netlist::other(const string& file, string& fault) const {
+    query::LoadOptions options = again();
+    options.path = file;
     return load(std::move(options), fault);
 }
 
 std::unique_ptr<Netlist> Netlist::with_texts(std::vector<StandIn> texts, string& fault) const {
-    query::LoadOptions options = session_->options();
+    query::LoadOptions options = again();
     options.stand_ins = std::move(texts);
-    options.before = parsed_;
     return load(std::move(options), fault);
 }
 
 bool Netlist::read_again(Changed& files, string& fault) {
-    query::LoadOptions options = session_->options();
-    options.before = parsed_;
+    const query::LoadOptions options = again();
     query::LoadError error;
     std::shared_ptr<const query::Parsed> parsed = query::Session::parse(options, error);
     if (parsed == nullptr) return fault = error.message, false;
-    files = std::max(changed(parsed_->deck, parsed->deck),
-                     session_->with_dspf([](const auto& dspf) { return dspf.changed(); }));
+    files = std::max(spice::changed(parsed_->deck, parsed->deck), changed_wires());
     if (files != Changed::No) return take(std::move(parsed), options, fault);
     parsed_ = std::move(parsed);
     return true;
+}
+
+Changed Netlist::changed() const {
+    return std::max(query::Session::changed(again()), changed_wires());
+}
+
+Changed Netlist::changed_wires() const {
+    return session_->with_dspf([](const auto& dspf) { return dspf.changed(); });
 }
 
 bool Netlist::take(std::shared_ptr<const query::Parsed> parsed, const query::LoadOptions& options,
