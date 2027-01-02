@@ -147,7 +147,7 @@ TEST(LspChanges, ManyChangesOfOneStepTakeOneCopy) {
     auto started = std::chrono::steady_clock::now();
     EXPECT_EQ(changed_text(text, value.elements()), expected);
     // (with a copy for each it is 200000 times 6 MB)
-    EXPECT_LT(std::chrono::steady_clock::now() - started, time_limit(5));
+    EXPECT_LT(std::chrono::steady_clock::now() - started, time_limit(5s));
 }
 
 // The deck is that of the changed text, and so are the folds.

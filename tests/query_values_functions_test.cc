@@ -200,7 +200,7 @@ TEST(ValuesFunctions, FunctionCreationOrderBounded) {
         // the engine bounds each search, not one call: no search here reads
         // more than kMaxOrderLines `X` lines
         EXPECT_FALSE(caveats_hold(r, "more than 4000000")) << name << ": " << joined(r.caveats);
-        EXPECT_LT(took, time_limit(10));
+        EXPECT_LT(took, time_limit(10s));
     }
 }
 

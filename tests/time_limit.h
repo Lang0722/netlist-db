@@ -2,12 +2,14 @@
 
 #include <chrono>
 
+using namespace std::chrono_literals; // `time_limit(500ms)`
+
 // What a test gives a run that took far too long before a fix. A build with
 // sanitizers (`-DSPICE_SANITIZE=...`) is several times slower, and gets more.
-constexpr std::chrono::seconds time_limit(int seconds) {
+constexpr std::chrono::milliseconds time_limit(std::chrono::milliseconds limit) {
 #ifdef SPICE_SANITIZED
-    return std::chrono::seconds(10 * seconds);
+    return 10 * limit;
 #else
-    return std::chrono::seconds(seconds);
+    return limit;
 #endif
 }

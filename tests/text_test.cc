@@ -14,6 +14,7 @@
 #include "text/close_names.h"
 #include "text/interner.h"
 #include "text/natural_order.h"
+#include "time_limit.h"
 
 using spice::ascii_lower_8;
 using spice::closest_names;
@@ -91,10 +92,10 @@ TEST(Hash, MixesEveryByte) {
     auto start = std::chrono::steady_clock::now();
     Interner names;
     for (const std::string& name : all) names.intern(name);
-    std::chrono::duration<double> seconds = std::chrono::steady_clock::now() - start;
+    const auto took = std::chrono::steady_clock::now() - start;
     // upper and lower case are one name: 36^3 names
     EXPECT_EQ(names.size(), 36u * 36 * 36);
-    EXPECT_LT(seconds.count(), 1.0);
+    EXPECT_LT(took, time_limit(1s));
 
     // the low bits (the slot of the table) and the top bits both vary
     std::set<std::uint64_t> hashes, low, top;

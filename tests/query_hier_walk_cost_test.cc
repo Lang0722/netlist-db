@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "query_hier.h"
+#include "time_limit.h"
 
 using namespace query_hier;
 using std::string;
@@ -15,8 +16,8 @@ using Clock = std::chrono::steady_clock;
 
 namespace {
 
-long long millis_since(Clock::time_point start) {
-    return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count();
+std::chrono::milliseconds time_since(Clock::time_point start) {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start);
 }
 
 // A chain of lookup scopes: `s0` .. `s{n+2}` each nest a `z` that they do
@@ -89,8 +90,8 @@ TEST(HierWalkCost, ElementLookupUsesANameIndex) {
     }
     // a scan of the 100k elements for each of the 4000 queries takes seconds
     // even in release
-    const long long ms = millis_since(start);
-    EXPECT_LT(ms, 1500) << ms << " ms";
+    const auto took = time_since(start);
+    EXPECT_LT(took, time_limit(1500ms)) << took.count() << " ms";
 }
 
 TEST(HierWalkCost, APathWithTooManyReadings) {
@@ -103,10 +104,10 @@ TEST(HierWalkCost, APathWithTooManyReadings) {
     const auto refused = [&](const string& path) {
         const Clock::time_point start = Clock::now();
         const Reply<ElementInfo> got = net.element_info(path);
-        const long long ms = millis_since(start);
+        const auto took = time_since(start);
         EXPECT_TRUE(got.failed_with(QueryError::Kind::BadArgument)) << got.error.message;
         EXPECT_TRUE(contains(got.error.message, "too many readings")) << got.error.message;
-        EXPECT_LT(ms, 2000) << ms << " ms";
+        EXPECT_LT(took, time_limit(2s)) << took.count() << " ms";
     };
     refused("x0." + repeated("xa.", 60) + "r1");
 
@@ -129,7 +130,8 @@ TEST(HierWalkCost, ManyCallCycles) {
     const Net net = load_text(folder, "cycles", text);
     const Clock::time_point start = Clock::now();
     const std::vector<DiagnosticRow> cycles = with_code(net, "subckt_cycle");
-    EXPECT_LT(millis_since(start), 1000);
+    const auto took = time_since(start);
+    EXPECT_LT(took, time_limit(1s)) << took.count() << " ms";
     ASSERT_EQ(cycles.size(), n);
     EXPECT_TRUE(contains(cycles[7].message, "(first at `x7.xb.xa`)")) << cycles[7].message;
 }
@@ -146,10 +148,10 @@ TEST(HierWalkCost, APathStopsAtACallCycle) {
     const auto cycle = [&](const string& path) {
         const Clock::time_point at = Clock::now();
         const Reply<ElementInfo> e = net.element_info(path);
-        const long long took = millis_since(at);
+        const auto took = time_since(at);
         EXPECT_TRUE(e.failed_with(QueryError::Kind::BadArgument)) << e.error.message;
         EXPECT_TRUE(contains(e.error.message, "inside an instance of it")) << e.error.message;
-        EXPECT_LT(took, 50) << took << " ms";
+        EXPECT_LT(took, time_limit(50ms)) << took.count() << " ms";
     };
     cycle(dotted("xa", 60) + ".zz");
     for (const std::size_t count : {std::size_t{1999}, std::size_t{2000}})
@@ -163,10 +165,10 @@ TEST(HierWalkCost, APathStopsAtACallCycle) {
     // (`xa` calls `s` inside an instance of it: the path stops there too)
     const Clock::time_point start = Clock::now();
     const Reply<ElementInfo> got = net.element_info(dotted("xa", 20000) + ".r1");
-    const long long ms = millis_since(start);
+    const auto took = time_since(start);
     EXPECT_TRUE(got.failed_with(QueryError::Kind::BadArgument)) << got.error.message;
     EXPECT_TRUE(contains(got.error.message, "inside an instance of it")) << got.error.message;
-    EXPECT_LT(ms, 5000) << ms << " ms";
+    EXPECT_LT(took, time_limit(5s)) << took.count() << " ms";
     EXPECT_EQ(info(net, "xa.r1").def, "s");
 }
 
@@ -177,6 +179,7 @@ TEST(HierWalkCost, ANameThatALargeLevelDoesNotHave) {
     const Net net = load_text(folder, "large", text);
     const Clock::time_point start = Clock::now();
     const QueryError error = net.element_info("r40000").err();
-    EXPECT_LT(millis_since(start), 500);
+    const auto took = time_since(start);
+    EXPECT_LT(took, time_limit(500ms)) << took.count() << " ms";
     EXPECT_FALSE(error.suggestions.empty());
 }

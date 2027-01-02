@@ -1,6 +1,6 @@
 # What clang-tidy looks for in the C++ code: mistakes, not style. GitHub runs it
-# on the files that a pull request changes (.github/scripts/tidy.sh), and every
-# warning fails there. A false alarm gets a NOLINT with the reason.
+# on the lines that a pull request changes (.github/workflows/build.yml), and
+# every warning fails there. A false alarm gets a NOLINT with the reason.
 #
 # Left out, since they name many places here and no mistake: parameters of one
 # type side by side, conversions that the code means, exceptions in destructors
@@ -24,5 +24,8 @@ Checks: >
   -performance-enum-size,
   -performance-inefficient-string-concatenation,
   -performance-inefficient-vector-operation
+CheckOptions:
+  # (the formatter writes a long text in pieces, and a short list can have one)
+  bugprone-suspicious-missing-comma.SizeThreshold: 20
 WarningsAsErrors: '*'
 HeaderFilterRegex: '/(include|src|tools|tests|engine)/'

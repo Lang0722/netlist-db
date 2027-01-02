@@ -8,62 +8,55 @@
 // (src/agent/tools.h), and what it is told about them.
 //
 // Answers the circuit view: one question a line, its fields between tabs, and one JSON answer a
-// line (navigator.h says what each one tells):
+// line (navigator.h says what each one tells). Here a `|` stands for a tab, and `...` for more of
+// the same:
 //
-//     children<TAB>PATH              a level of the hierarchy; no path: the top level
-//     element<TAB>PATH<TAB>NAME      one element of a level: `children` leaves most of them out of
-//     a very large one around<TAB>PATH<TAB>MOST<TAB>NAME...<TAB><TAB>NET...   some elements and
-//     nets of a level: what the elements share, what
-//                                    leads out of them, and what else is on these nets
-//     net<TAB>PATH<TAB>NET<TAB>MOST  what is on a net of a level, through all levels
-//     find<TAB>TEXT<TAB>MOST<TAB>PATH_OF_THE_OPEN_LEVEL
-//     uses<TAB>DEFINITION<TAB>MOST   where a cell is used; its number is in `children`
-//     cell<TAB>NAME<TAB>FILE<TAB>LINE<TAB>PATH_OF_THE_OPEN_LEVEL<TAB>ELEMENT   where to see a cell
-//     of the text. No name: the element
-//                                    of this line. ELEMENT: its name, if the text has changes that
-//                                    are not saved
-//     devices<TAB>PATH<TAB>MOST<TAB>FROM   the devices in a level and below it, with their values,
-//     behind the first FROM content<TAB>PATH               how many devices of each model that are
-//     simulation
-//     checks<TAB>PATH<TAB>ALL        those in a level and below it; no path: all of the netlist.
-//     ALL: any text, for all rows; without it the
-//                                    first 1,000 of each level
-//     cells
-//     ports                          those of each cell
-//     files
-//     tool<TAB>NAME<TAB>ARGUMENTS<TAB>FOLDER<TAB>PATH_OF_THE_OPEN_LEVEL   the answer of a tool,
-//     `{"text", "isError"}`. ARGUMENTS: as JSON.
-//                                    FOLDER: where the agent works
-//     selected<TAB>FIRST<TAB>FOLDER<TAB>PATH<TAB>ELEMENT...<TAB><TAB>NET...   what the person has
-//     selected in a level, as a tool tells it,
-//                                    from the element FIRST on. Without FIRST: in short, for a
-//                                    message
-//     told<TAB>WITH<TAB>FOLDER<TAB>CELL<TAB>FIRST<TAB>PATH<TAB>TEXT...   what is different from an
-//     earlier version, as a tool tells it: the
-//                                    one of `compare` or `before`, or the one whose files had these
-//                                    texts. WITH: what it is called. CELL: only what is different
-//                                    in this one, from the difference FIRST on
-//     news<TAB>FOLDER<TAB>CHECKS     what is new in the checks since this earlier answer to
-//     `checks` with all rows, and what is gone, as a
-//                                    tool tells it
-//     place<TAB>NAME<TAB>HOW<TAB>PATH...   what a name means in one of these levels, or elsewhere
-//     (name_reader.h). Nothing has it: an error
-//                                    that tells names which are like it. HOW: `name`: then `{}`;
-//                                    `word`: the same, and it counts only if an element there or a
-//                                    cell is called so, as any word of a text can be the name of a
-//                                    net
-//     write<TAB>FILE<TAB>PATH...     writes the cells of these levels, with all that they need, as
-//     a netlist of its own (cell_file.h) results<TAB>FILE               the operating points in a
-//     listing of HSPICE (results.h); without a file: none any more point<TAB>NUMBER opens another
-//     one of them compare<TAB>FILE               what is different from an earlier version of the
-//     netlist (changes.h); without a file: none any more before<TAB>PATH<TAB>TEXT...    the same,
-//     when files of the netlist had these texts in that version was<TAB>QUESTION               the
-//     answer of that earlier version propose<TAB>PATH<TAB>TEXT...   what would be different with
-//     these texts in place of files of the netlist, as many as
-//                                    there are; without one: nothing is proposed any more
-//     would<TAB>QUESTION             the answer of the netlist with these texts
-//     since<TAB>PATH<TAB>TEXT...     what has changed since files of the netlist had these texts;
-//     none of it is kept
+// - `children|PATH`: a level of the hierarchy; no path: the top level
+// - `element|PATH|NAME`: one element of a level: `children` leaves most of them out of a very large
+//   one
+// - `around|PATH|MOST|NAME|...||NET|...`: some elements and nets of a level: what the elements
+//   share, what leads out of them, and what else is on these nets
+// - `net|PATH|NET|MOST`: what is on a net of a level, through all levels
+// - `find|TEXT|MOST|LEVEL`: LEVEL here and below: the path of the open level
+// - `uses|DEFINITION|MOST`: where a cell is used; its number is in `children`
+// - `cell|NAME|FILE|LINE|LEVEL|ELEMENT`: where to see a cell of the text. No name: the element of
+//   this line. ELEMENT: its name, if the text has changes that are not saved
+// - `devices|PATH|MOST|FROM`: the devices in a level and below it, with their values, behind the
+//   first FROM
+// - `content|PATH`: how many devices of each model that are
+// - `simulation`
+// - `checks|PATH|ALL`: those in a level and below it; no path: all of the netlist. ALL: any text,
+//   for all rows; without it the first 1,000 of each level
+// - `cells`
+// - `ports`: those of each cell
+// - `files`
+// - `tool|NAME|ARGUMENTS|FOLDER|LEVEL`: the answer of a tool, `{"text", "isError"}`. ARGUMENTS: as
+//   JSON. FOLDER: where the agent works
+// - `selected|FIRST|FOLDER|PATH|ELEMENT|...||NET|...`: what the person has selected in a level, as
+//   a tool tells it, from the element FIRST on. Without FIRST: in short, for a message
+// - `told|WITH|FOLDER|CELL|FIRST|PATH|TEXT|...`: what is different from an earlier version, as a
+//   tool tells it: the one of `compare` or `before`, or the one whose files had these texts. WITH:
+//   what it is called. CELL: only what is different in this one, from the difference FIRST on
+// - `news|FOLDER|CHECKS`: what is new in the checks since this earlier answer to `checks` with all
+//   rows, and what is gone, as a tool tells it
+// - `place|NAME|HOW|PATH|...`: what a name means in one of these levels, or elsewhere
+//   (name_reader.h). Nothing has it: an error that tells names which are like it. HOW: `name`: then
+//   `{}`; `word`: the same, and it counts only if an element there or a cell is called so, as any
+//   word of a text can be the name of a net
+// - `write|FILE|PATH|...`: writes the cells of these levels, with all that they need, as a netlist
+//   of its own (cell_file.h)
+// - `results|FILE`: the operating points in a listing of HSPICE (results.h); without a file: none
+//   any more
+// - `point|NUMBER`: opens another one of them
+// - `compare|FILE`: what is different from an earlier version of the netlist (changes.h); without a
+//   file: none any more
+// - `before|PATH|TEXT|...`: the same, when files of the netlist had these texts in that version
+// - `was|QUESTION`: the answer of that earlier version
+// - `propose|PATH|TEXT|...`: what would be different with these texts in place of files of the
+//   netlist, as many as there are; without one: nothing is proposed any more
+// - `would|QUESTION`: the answer of the netlist with these texts
+// - `since|PATH|TEXT|...`: what has changed since files of the netlist had these texts; none of it
+//   is kept
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
