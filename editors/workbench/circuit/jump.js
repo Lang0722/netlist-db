@@ -39,7 +39,7 @@ function jumpOf({ now, view, library, connection }) {
     if (!(await connection.allow())) return;
     const ask = (more) => {
       from = { ...from, ...more };
-      report(`Virtuoso opens ${from.cell} …`);
+      report(`Virtuoso opens ${from.cell} …`, true);
       const waiting = setTimeout(() => { report(`Virtuoso has not opened ${from.cell} yet. If a dialog is open in it, answer that first.`); connection.showLight(); }, 3000);
       return virtuoso.jump(from, chosen, nets).finally(() => clearTimeout(waiting));
     };

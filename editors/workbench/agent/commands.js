@@ -118,7 +118,7 @@ function commandsOf({ circuit, conversation, files, setup, tools, view, renew })
     run, corrections,
     act: ({ act }) => act in ACTS && ACTS[act](),
     // for the right click in the drawing
-    offers: [{ title: "Ask the Agent About It …", key: "Ctrl+I", run: () => ask(DRAWING) }, { title: "Explain It with the Agent", key: "Ctrl+F9", run: () => explain(DRAWING) }],
+    offers: [{ title: "Ask the Agent About It …", key: "Ctrl+I", run: () => ask(DRAWING) }, { title: "Explain It with the Agent", key: "Ctrl+F9", run: () => explain(DRAWING) }, { title: "Ask", isButton: true, run: () => view.turn() }],
     // `agent.` is in front of these names in package.json
     all: {
       open: view.focus, explain, ask, checks, testbench, writeHere, correct, connect: connectModel, removeKey, settings, share, stop: conversation.stop,

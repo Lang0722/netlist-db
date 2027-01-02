@@ -72,7 +72,7 @@ function Panel(tell) {
   function pointOf(kind, e) {
     if (!e.op) return undefined;
     const { main, more } = Words.point(kind, e, Schematic.bulkOf(e.op, kind === "pmos"));
-    return main.length > 0 && section("Operating point", undefined, facts(main), more.length > 0 && fold(`More of it (${more.length})`, facts(more)), sumHint());
+    return main.length > 0 && section("Operating point", undefined, Object.assign(facts(main), { className: "pairs" }), more.length > 0 && fold(`More of it (${more.length})`, facts(more)), sumHint());
   }
   // A block, or the level itself with the names that its pins have in it
   function powerOf({ pins, op }, voltsOf) {

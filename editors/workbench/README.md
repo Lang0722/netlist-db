@@ -90,12 +90,18 @@ with the simulator hspiceD, write a netlist for this program as well. Netlists f
 not read: the program says so when you open one, as it does for other files that it cannot read.
 
 On the left are the blocks of the netlist, one inside the other, and its cells. In the
-middle is the drawing of one level. On the right is what you clicked. All commands are
-buttons above the drawing, and in the menu "Circuit"; a right click on a thing offers
-what can be done with it. `?` explains the symbols and the keys. In a narrower window the names
-of the buttons stand below their pictures, and where that is too wide as well, the buttons have a
-second row. "Open", "Up" and "Fit" are only pictures there, and in a very narrow window all of them
-are: the tip says the name.
+middle is the drawing of one level. A click on a thing says in one line what it is, on the lower
+edge of the drawing; "All properties" there, or `Q`, opens the panel on the right with all of it, and
+it stays open until you close it. Above the drawing are the way to this level, the search, and the
+buttons for what you do with the circuit. What is rarely needed is behind the button with the
+three dots: another netlist, the history, a picture, the help. On the drawing itself is a strip
+with what is shown, and how large. A dot at "Ask" says that the agent waits for your answer. All commands are in the menu "Circuit", too; a right click on a
+thing offers what can be done with it. `?` explains the symbols and the keys. In a narrow window the
+buttons are only pictures: the tip says the name.
+
+The files of the folder, the search in them, and these lists ("Blocks and Cells") are in the menu "View", and so is "Appearance", which
+brings back the bar with icons on the left ("Activity Bar Position") and the line at the bottom of the
+window ("Status Bar"). The schematic and its netlist have no tabs while nothing else is open beside them.
 
 | In the drawing | |
 |---|---|
@@ -149,7 +155,7 @@ neighbours.
 subcircuit: `F9` shows its schematic, with the device of the line selected. On the line of a
 block (`X…`) it shows what is in that block, and `Shift+F9` shows the net under the cursor. With
 several lines selected, `F9` shows the devices of all of them. The line above each `.subckt` says
-"Show schematic" and how often the cell is used, a right click and the button above the text do
+"Show schematic" and how often the cell is used, a right click does
 the same, and the tip at the name of a cell has a small picture of its schematic. It works in
 included files too, and for cells that nothing uses: the list "Cells" on the left has them under
 "Not used".
@@ -375,16 +381,16 @@ once. The table can be copied for a spreadsheet or saved as CSV. Without a selec
 the panel says what a block is made of, by model, and at the top level what is simulated:
 analyses, temperature, corners, parameters, measures.
 
-**The operating point of a simulation.** When HSPICE has simulated the netlist with `.op`,
-the drawing shows what came out: the voltage of each net, and at each transistor its current
-and whether it is in saturation, linear or off. Each block says what it takes from its
-supplies, also in the list on the left. The listing, `ldo.lis` beside `ldo.sp`, is found on
-its own, and read again after the next simulation; the button "Op point" asks for one that
-lies elsewhere, or hides the values. The line above the drawing chooses the point, if there
-are several (temperature, sweep, corner, time), and what stands at the transistors: current,
-Vgs, Vds, margin to saturation, gm, gm/Id. The tips and the panel have all values, and so has
-the table of devices, where the field takes `region=linear`, `margin<50m` or `gm/id>15`. The
-checks list the mirrors and pairs that are not in saturation, and the bulks that conduct.
+**The operating point of a simulation.** When HSPICE has simulated the netlist with `.op`, the
+drawing shows what came out: the voltage of each net, and at each transistor its current and whether
+it is in saturation, linear or off. Each block says what it takes from its supplies, as does the tip
+in the list on the left. The listing, `ldo.lis` beside `ldo.sp`, is found on its own, and read again
+after the next simulation; the button "Op point" asks for one that lies elsewhere, or hides the
+values. The line at the top of the drawing chooses the point, if there are several (temperature,
+sweep, corner, time), and what stands at the transistors: current, Vgs, Vds, margin to saturation,
+gm, gm/Id. The tips and the panel have all values, and so has the table of devices, where the field
+takes `region=linear`, `margin<50m` or `gm/id>15`. The checks list the mirrors and pairs that are
+not in saturation, and the bulks that conduct.
 
 **What has changed, at the symbols.** When the agent is done, when Virtuoso has written a new
 netlist, or when another program has changed it, the drawing shows what is different in the circuit.
@@ -411,9 +417,10 @@ is in the history, but nothing points at it.
 
 **The history.** Each state of the netlist that this program sees is a version by itself, whoever
 made it: the agent, you, Virtuoso, or another program. What has changed while it was not open here
-is seen when you open it again. The button with the clock opens the tab "History". It lists the
-versions, the newest first: who it was, when, why, and what that did to the circuit. All that the
-agent has done for one question is one entry there, and unfolds into its edits.
+is seen when you open it again. "History of this netlist", behind the three dots, opens the tab
+"History". It lists the versions, the newest first: who it was, when, why, and what that did to the
+circuit. All that the agent has done for one question is one entry there, and unfolds into its
+edits.
 
 | | |
 |---|---|
@@ -450,13 +457,16 @@ and shows what is different in the same way: at the symbols, and in the tab "Cha
 the circuit: sizes, models, connections, new and missing devices. Other names of devices and nets,
 another order of the lines and other ways to write a number are no difference.
 
-**The text.** The button "Netlist" shows the text below the drawing. A click in the drawing goes
-to the line, and the cursor on a line selects the element in the drawing. With several devices
-and nets selected, the lines of all of them are marked, and the names of the nets in the cell;
-several lines that you select there are selected in the drawing. Change a value and save: the
-drawing follows, and the view stays at its place. The same happens when another program writes
-the netlist anew. In a netlist, Enter always ends the line, and Tab takes a suggestion: with the
-usual setting of VS Code, Enter after `w=wn` can write another word of the file.
+**The text.** The button "Netlist" shows the text below the drawing. The one beside it puts the
+text at the side of the drawing, and back; the program remembers that, and how large the text is
+in each of the two places. A dot at "Netlist" says that there are edits which are not saved. A
+click in the drawing goes to the line, and the cursor on a line selects the element in the
+drawing. With several devices and nets selected, the lines of all of them are marked, and the
+names of the nets in the cell; several lines that you select there are selected in the drawing.
+Change a value and save: the drawing follows, and the view stays at its place. The same happens
+when another program writes the netlist anew. In a netlist, Enter always ends the line, and Tab
+takes a suggestion: with the usual setting of VS Code, Enter after `w=wn` can write another word
+of the file.
 
 **Very large netlists.** One with a million lines and 160 MB is drawn some 10 seconds after you
 open it, and its text is there 3 seconds after "Netlist", at the line that you have clicked. The
@@ -469,13 +479,13 @@ text, 6 GB while you type in it, and 10 GB for some seconds when the agent chang
 program, so nothing has to be installed. For another font or size, in both, set
 `editor.fontFamily` and `editor.fontSize`.
 
-**Pictures, and all schematics in one file.** The button "Picture" copies the drawing or
-saves it as PNG or SVG, dark on white. "All schematics in one file" makes a page of HTML
-with each cell of a block or of the whole netlist: its schematic, the sizes of its devices,
-the operating point if it is shown, and what is different when two versions are compared. It
-needs nothing else: any browser shows it, prints it and makes a PDF of it, and a click on a
-block goes to its schematic. With "As in Virtuoso" on, the schematics in it are drawn as they are
-there, too. What was never copied is copied for it, if Virtuoso answers.
+**Pictures, and all schematics in one file.** "Picture of the drawing", behind the three dots,
+copies the drawing or saves it as PNG or SVG, dark on white. "All schematics in one file" makes a
+page of HTML with each cell of a block or of the whole netlist: its schematic, the sizes of its
+devices, the operating point if it is shown, and what is different when two versions are compared.
+It needs nothing else: any browser shows it, prints it and makes a PDF of it, and a click on a block
+goes to its schematic. With "As in Virtuoso" on, the schematics in it are drawn as they are there,
+too. What was never copied is copied for it, if Virtuoso answers.
 
 A file that only defines cells, as a CDL export or a cell library does, opens at its
 largest top cell, and the list on the left starts with all the cells that no other cell
@@ -483,18 +493,20 @@ calls.
 
 Both plugins, the circuit and the agent, also run in an unmodified VS Code; only the menu
 "Circuit" is missing there, and its commands are in the command palette. The page of the
-agent is at the bottom there: "View: Move Panel Right" gives it more height.
+agent is at the bottom there: "View: Move Panel Right" gives it more height. The colors, the hidden
+bars and the tabs that come only when they are needed are also of this program alone.
 
 ## The agent
 
-Circuit → "Show the Agent" opens the agent to the right of the drawing, in a small terminal.
-Its page is the one of [cli-tui](https://github.com/Lang0722/cli-tui). Ask there in your own
-words what a block does, why a check stands there, or which transistors are not in
-saturation. The agent does not have to guess from the text: it can ask the program for the
-circuit, with its levels, nets and calculated sizes, for the checks, the operating point, for
-what is different in another version, and for what has happened to the netlist or to one device. It
-has [twelve tools](agent/HANDOVER-cli-tui-backend.md#3-give-it-the-tools-for-the-circuit)
-for that, and each answer is short enough for a model, however large the netlist is.
+The button "Ask", or Circuit → "Show the Agent", opens the agent to the right of the drawing, in a
+small terminal. In a small window the lists on the left make room for it, and come back when you
+close it. Its page is the one of [cli-tui](https://github.com/Lang0722/cli-tui). Ask there in your
+own words what a block does, why a check stands there, or which transistors are not in saturation.
+The agent does not have to guess from the text: it can ask the program for the circuit, with its
+levels, nets and calculated sizes, for the checks, the operating point, for what is different in
+another version, and for what has happened to the netlist or to one device. It has [twelve
+tools](agent/HANDOVER-cli-tui-backend.md#3-give-it-the-tools-for-the-circuit) for that, and each
+answer is short enough for a model, however large the netlist is.
 
 It also knows what you have selected, so "what is this for?" is a whole question. The line above
 the terminal shows what that is. With several devices and nets selected, it gets all of them,
@@ -880,19 +892,18 @@ beside the drawing.) The menus "Selection" and "Go" made room for "Circuit",
 and what only a programmer needs has left the other menus, the right click in a text
 and the status bar; the command palette still has it.
 
-In: the explorer, the editor with all that language plugins add to it, search,
-the extensions view, the settings and the keyboard shortcuts, the command
-palette, themes, output, problems, and the plugin interface. A plugin that
-calls a part that is out gets an error that says so ("This editor has no
-notebooks."), and the rest of it works. VS Code hands a text above 50 MB to no
-plugin; here the limit is 450 MB. The panel with the output, the problems
-and the agent opens on the right, not at the bottom: a conversation needs height.
-Where the window has room, it is wide enough for some 75 columns of the terminal.
+In: the explorer, the editor with all that language plugins add to it, search, the extensions view,
+the settings and the keyboard shortcuts, the command palette, themes, output, problems, and the
+plugin interface. A plugin that calls a part that is out gets an error that says so ("This editor
+has no notebooks."), and the rest of it works. VS Code hands a text above 50 MB to no plugin; here
+the limit is 450 MB. The panel with the output, the problems and the agent opens on the right, not
+at the bottom: a conversation needs height. It takes a quarter of the window, but at least some 45
+columns of the terminal.
 
 The program does not ask whether you trust the authors of a folder, as VS Code does. A
 folder is not trusted until you say so (`F1`, "Manage Workspace Trust"): its settings cannot
-name a program to start, and a plugin that asks for trust stays off in it. Then the status
-bar says "Some Plugins Are Off", and a click there leads to the same page. The circuit
+name a program to start, and a plugin that asks for trust stays off in it. Then a box
+says that some plugins are off, and its button "Manage" leads to the same page. The circuit
 view and the HSPICE plugin work without it, and so does the agent, but it asks before each
 change there, whatever `agent.approval` says.
 

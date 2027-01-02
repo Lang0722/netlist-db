@@ -34,7 +34,7 @@ function pastOf({ context, now, view, cursor, editors, history, comparison, prop
     if (!k) return before ? comparison.withVersion(before.id) : now.draft ? proposals.end(now.draft.id) : view.tell({ type: "say", text: "The netlist is like that now, and there is no earlier version to compare it with" });
     view.open();
     view.tell({ type: "say", text: `Reading the version of ${Words.moment(one.time)} …` });
-    const engine = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: "Reading an earlier version" }, () => history.engineOf(id, of, (next) => (isStill() ? (own.engine = next) : next.dispose()))).catch(({ message }) => void (isStill() && fail(`The version of ${Words.moment(one.time)} was not drawn: ${message}`)));
+    const engine = await view.working("Reading an earlier version", () => history.engineOf(id, of, (next) => (isStill() ? (own.engine = next) : next.dispose()))).catch(({ message }) => void (isStill() && fail(`The version of ${Words.moment(one.time)} was not drawn: ${message}`)));
     if (!engine) return undefined;
     const ask = (...question) => engine.ask(...question), since = before ? history.sinceThen(before.id, (texts) => ask("before", ...texts.flat()), of) : {};
     const [changes, checks, cells, top, changed] = await Promise.all([since, ask("checks"), ask("cells"), ask("children", ""), of.repository.differences(id, of.files)]);

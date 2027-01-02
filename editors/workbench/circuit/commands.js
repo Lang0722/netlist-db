@@ -5,7 +5,7 @@ const Picked = require("./media/picked");
 const Words = require("./media/words");
 const { wordAt } = require("./text");
 
-const PAGE = ["back", "forward", "up", "into", "find", "only", "fit", "zoomIn", "zoomOut", "zoomBox", "checks", "properties", "devices", "text", "copied", "update", "picture", "pictureSvg", "copyPicture", "help", "history", "nextChange", "previousChange"];
+const PAGE = ["back", "forward", "up", "into", "find", "only", "fit", "zoomIn", "zoomOut", "zoomBox", "checks", "properties", "devices", "text", "beside", "copied", "update", "picture", "pictureSvg", "copyPicture", "help", "history", "nextChange", "previousChange"];
 
 function commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, past, saving, connection, jump, back }) {
   // The schematic of what the text is about: of the cell that holds the line, of the block that an X line makes (`isInto`),
@@ -93,7 +93,7 @@ function commandsOf({ context, now, view, drawing, editors, places, netlist, sim
     // From a key or a menu: what the cursor is on. (A menu gives other things behind the file)
     schematic: (uri, line, isInto) => showSchematic({ uri: typeof uri === "string" ? vscode.Uri.parse(uri) : uri, ...(typeof line === "number" ? { line, isInto } : { isInto: true }) }),
     showNet: (uri) => showSchematic({ uri, isNet: true }),
-    whereUsed, cellText: showCellText, example: openExample,
+    whereUsed, cellText: showCellText, example: openExample, lists: () => vscode.commands.executeCommand("workbench.view.extension.circuit"),
     readAgain: netlist.readAgain, addFile: netlist.addFile, document: saving.saveDocument,
     compare: () => comparison.compare(),
     compareWith: (uri) => uri && comparison.compare(uri.fsPath),

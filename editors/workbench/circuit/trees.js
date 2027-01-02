@@ -78,9 +78,9 @@ class Hierarchy {
       return item;
     }
     const current = node.current === undefined ? "" : amperes(node.current, 3), [words, color] = this.marks.get(of.cell.toLowerCase()) || [];
-    item.description = [isTop ? "" : of.cell + (node.group ? ` ×${times}` : ""), current, of.mosfets ? `${short(of.mosfets * times)} MOS` : "", words].filter(Boolean).join(" · ");
+    item.description = [isTop ? "" : of.cell + (node.group ? ` ×${times}` : ""), words].filter(Boolean).join(" · "); // (the rest is in the tip: the names are what one looks for)
     item.tooltip = `${of.path}\n${isTop ? "top cell" : `cell ${of.cell}`}, ${some(of.mosfets, "transistor")}${current ? `\nSupply current at the operating point: ${current}` : ""}`;
-    item.iconPath = new vscode.ThemeIcon(node.group ? "layers" : "chip", color);
+    if (node.group || color) item.iconPath = new vscode.ThemeIcon(node.group ? "layers" : "chip", color);
     if (!node.group) item.command = { command: "circuit.go", title: "Show", arguments: [node.path] };
     return item;
   }

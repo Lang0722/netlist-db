@@ -4,7 +4,7 @@ const vscode = require("vscode");
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
-const { fail } = require("./boxes");
+const { fail, inform } = require("./boxes");
 
 // `media`: the folder of the page
 function viewOf({ circuit, media }) {
@@ -40,6 +40,9 @@ function viewOf({ circuit, media }) {
     return vscode.commands.executeCommand("agent.page.focus");
   }
 
+  // Shows it, or closes it if it is there
+  const turn = () => (page && page.visible ? vscode.commands.executeCommand("workbench.action.closePanel") : focus());
+
   // ----------------------------------------------------------------------- the page
 
   const HEARS = { // what the page says, and what is done then: `{ type: take(message) }`. The other parts have theirs in extension.js
@@ -60,6 +63,8 @@ function viewOf({ circuit, media }) {
       if (take) await Promise.resolve(take(m)).catch((e) => fail(e.message));
     });
     const gone = () => (isHere = isReady = hasKeys = false);
+    view.onDidChangeVisibility(() => view === page && circuit.makeRoom(view.visible));
+    circuit.makeRoom(true);
     view.onDidDispose(() => view === page && (page = undefined, gone()));
     load = () => {
       const nonce = crypto.randomBytes(16).toString("hex"), given = { media: view.webview.asWebviewUri(media), source: view.webview.cspSource, nonce };
@@ -85,7 +90,7 @@ function viewOf({ circuit, media }) {
   return {
     get isHere() { return isHere; },
     get isReady() { return isReady; },
-    tell, keepKeys, isTyping, focus, place, hears: (all) => Object.assign(HEARS, all),
+    tell, keepKeys, isTyping, focus, turn, place, hears: (all) => Object.assign(HEARS, all),
     // Its terminal is there: from now on the page can be used
     ready() {
       isReady = true;
@@ -101,11 +106,12 @@ function viewOf({ circuit, media }) {
     },
     // So many messages of the commands wait until the agent is done
     waits(count) {
-      if (count > waiting) vscode.window.setStatusBarMessage("The agent does this when it is done with the last question", 5000);
+      if (count > waiting) inform("The agent does this when it is done with the last question");
       waiting = count;
     },
     // The agent waits for so many answers
     count(answers) {
+      circuit.setWaiting(answers);
       if (page) page.badge = { value: answers, tooltip: answers ? "The agent waits for your answer" : "" }; // (VS Code 1.89 takes 0 away, and not `undefined`)
     },
     // The agent asks something: whoever does not see the page gets a note

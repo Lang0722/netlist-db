@@ -1572,6 +1572,337 @@ index 81eb0ffd..0f0ed53a 100644
 -					},
  				]
  			}, {
+diff --git a/extensions/theme-defaults/themes/dark_modern.json b/extensions/theme-defaults/themes/dark_modern.json
+index d6703a73..777a843d 100644
+--- a/extensions/theme-defaults/themes/dark_modern.json
++++ b/extensions/theme-defaults/themes/dark_modern.json
+@@ -4,20 +4,28 @@
+ 	"include": "./dark_plus.json",
+ 	"colors": {
+-		"activityBar.activeBorder": "#0078D4",
+-		"activityBar.background": "#181818",
+-		"activityBar.border": "#2B2B2B",
++		"list.inactiveSelectionBackground": "#2B3140",
++		"list.activeSelectionBackground": "#2F3B55",
++		"list.activeSelectionForeground": "#FFFFFF",
++		"list.hoverBackground": "#272B32",
++		"editor.findMatchHighlightBackground": "#2A3858",
++		"breadcrumb.background": "#17191D",
++		"tree.indentGuidesStroke": "#2C3037",
++		"menu.border": "#353A43",
++		"activityBar.activeBorder": "#6C9BFF",
++		"activityBar.background": "#1E2126",
++		"activityBar.border": "#2C3037",
+ 		"activityBar.foreground": "#D7D7D7",
+ 		"activityBar.inactiveForeground": "#868686",
+-		"activityBarBadge.background": "#0078D4",
++		"activityBarBadge.background": "#3E6FE0",
+ 		"activityBarBadge.foreground": "#FFFFFF",
+-		"badge.background": "#616161",
++		"badge.background": "#3A404B",
+ 		"badge.foreground": "#F8F8F8",
+-		"button.background": "#0078D4",
++		"button.background": "#3E6FE0",
+ 		"button.border": "#FFFFFF12",
+ 		"button.foreground": "#FFFFFF",
+-		"button.hoverBackground": "#026EC1",
+-		"button.secondaryBackground": "#313131",
++		"button.hoverBackground": "#4E7EEC",
++		"button.secondaryBackground": "#2C3038",
+ 		"button.secondaryForeground": "#CCCCCC",
+-		"button.secondaryHoverBackground": "#3C3C3C",
++		"button.secondaryHoverBackground": "#383D47",
+ 		"chat.slashCommandBackground": "#34414B",
+ 		"chat.slashCommandForeground": "#40A6FF",
+@@ -26,14 +34,14 @@
+ 		"debugToolBar.background": "#181818",
+ 		"descriptionForeground": "#9D9D9D",
+-		"dropdown.background": "#313131",
+-		"dropdown.border": "#3C3C3C",
++		"dropdown.background": "#24272D",
++		"dropdown.border": "#353A43",
+ 		"dropdown.foreground": "#CCCCCC",
+ 		"dropdown.listBackground": "#1F1F1F",
+-		"editor.background": "#1F1F1F",
++		"editor.background": "#17191D",
+ 		"editor.findMatchBackground": "#9E6A03",
+ 		"editor.foreground": "#CCCCCC",
+-		"editorGroup.border": "#FFFFFF17",
+-		"editorGroupHeader.tabsBackground": "#181818",
+-		"editorGroupHeader.tabsBorder": "#2B2B2B",
++		"editorGroup.border": "#2C3037",
++		"editorGroupHeader.tabsBackground": "#1E2126",
++		"editorGroupHeader.tabsBorder": "#2C3037",
+ 		"editorGutter.addedBackground": "#2EA043",
+ 		"editorGutter.deletedBackground": "#F85149",
+@@ -42,11 +50,11 @@
+ 		"editorLineNumber.foreground": "#6E7681",
+ 		"editorOverviewRuler.border": "#010409",
+-		"editorWidget.background": "#202020",
++		"editorWidget.background": "#24272D",
+ 		"errorForeground": "#F85149",
+-		"focusBorder": "#0078D4",
++		"focusBorder": "#6C9BFF",
+ 		"foreground": "#CCCCCC",
+ 		"icon.foreground": "#CCCCCC",
+-		"input.background": "#313131",
+-		"input.border": "#3C3C3C",
++		"input.background": "#24272D",
++		"input.border": "#353A43",
+ 		"input.foreground": "#CCCCCC",
+ 		"input.placeholderForeground": "#989898",
+@@ -54,15 +62,15 @@
+ 		"inputOption.activeBorder": "#2488DB",
+ 		"keybindingLabel.foreground": "#CCCCCC",
+-		"menu.background": "#1F1F1F",
+-		"menu.selectionBackground": "#0078d4",
++		"menu.background": "#24272D",
++		"menu.selectionBackground": "#34415F",
+ 		"notificationCenterHeader.background": "#1F1F1F",
+ 		"notificationCenterHeader.foreground": "#CCCCCC",
+-		"notifications.background": "#1F1F1F",
++		"notifications.background": "#24272D",
+ 		"notifications.border": "#2B2B2B",
+ 		"notifications.foreground": "#CCCCCC",
+-		"panel.background": "#181818",
+-		"panel.border": "#2B2B2B",
+-		"panelInput.border": "#2B2B2B",
+-		"panelTitle.activeBorder": "#0078D4",
++		"panel.background": "#1E2126",
++		"panel.border": "#2C3037",
++		"panelInput.border": "#2C3037",
++		"panelTitle.activeBorder": "#6C9BFF",
+ 		"panelTitle.activeForeground": "#CCCCCC",
+ 		"panelTitle.inactiveForeground": "#9D9D9D",
+@@ -72,6 +80,6 @@
+ 		"peekViewResult.matchHighlightBackground": "#BB800966",
+ 		"pickerGroup.border": "#3C3C3C",
+-		"progressBar.background": "#0078D4",
+-		"quickInput.background": "#222222",
++		"progressBar.background": "#6C9BFF",
++		"quickInput.background": "#24272D",
+ 		"quickInput.foreground": "#CCCCCC",
+ 		"settings.dropdownBackground": "#313131",
+@@ -79,33 +87,33 @@
+ 		"settings.headerForeground": "#FFFFFF",
+ 		"settings.modifiedItemIndicator": "#BB800966",
+-		"sideBar.background": "#181818",
+-		"sideBar.border": "#2B2B2B",
++		"sideBar.background": "#1E2126",
++		"sideBar.border": "#1E2126",
+ 		"sideBar.foreground": "#CCCCCC",
+-		"sideBarSectionHeader.background": "#181818",
+-		"sideBarSectionHeader.border": "#2B2B2B",
++		"sideBarSectionHeader.background": "#1E2126",
++		"sideBarSectionHeader.border": "#1E2126",
+ 		"sideBarSectionHeader.foreground": "#CCCCCC",
+ 		"sideBarTitle.foreground": "#CCCCCC",
+-		"statusBar.background": "#181818",
+-		"statusBar.border": "#2B2B2B",
++		"statusBar.background": "#1E2126",
++		"statusBar.border": "#2C3037",
+ 		"statusBar.debuggingBackground": "#0078D4",
+ 		"statusBar.debuggingForeground": "#FFFFFF",
+ 		"statusBar.focusBorder": "#0078D4",
+ 		"statusBar.foreground": "#CCCCCC",
+-		"statusBar.noFolderBackground": "#1F1F1F",
++		"statusBar.noFolderBackground": "#1E2126",
+ 		"statusBarItem.focusBorder": "#0078D4",
+ 		"statusBarItem.prominentBackground": "#6E768166",
+ 		"statusBarItem.remoteBackground": "#0078D4",
+ 		"statusBarItem.remoteForeground": "#FFFFFF",
+-		"tab.activeBackground": "#1F1F1F",
+-		"tab.activeBorder": "#1F1F1F",
+-		"tab.activeBorderTop": "#0078D4",
++		"tab.activeBackground": "#17191D",
++		"tab.activeBorder": "#17191D",
++		"tab.activeBorderTop": "#6C9BFF",
+ 		"tab.activeForeground": "#FFFFFF",
+-		"tab.border": "#2B2B2B",
+-		"tab.hoverBackground": "#1F1F1F",
+-		"tab.inactiveBackground": "#181818",
++		"tab.border": "#2C3037",
++		"tab.hoverBackground": "#17191D",
++		"tab.inactiveBackground": "#1E2126",
+ 		"tab.inactiveForeground": "#9D9D9D",
+-		"tab.unfocusedActiveBorder": "#1F1F1F",
++		"tab.unfocusedActiveBorder": "#17191D",
+ 		"tab.unfocusedActiveBorderTop": "#2B2B2B",
+-		"tab.unfocusedHoverBackground": "#1F1F1F",
++		"tab.unfocusedHoverBackground": "#17191D",
+ 		"terminal.foreground": "#CCCCCC",
+ 		"terminal.tab.activeBorder": "#0078D4",
+@@ -113,17 +121,17 @@
+ 		"textBlockQuote.border": "#616161",
+ 		"textCodeBlock.background": "#2B2B2B",
+-		"textLink.activeForeground": "#4daafc",
+-		"textLink.foreground": "#4daafc",
++		"textLink.activeForeground": "#8FB3FF",
++		"textLink.foreground": "#8FB3FF",
+ 		"textPreformat.foreground": "#D0D0D0",
+ 		"textPreformat.background": "#3C3C3C",
+ 		"textSeparator.foreground": "#21262D",
+-		"titleBar.activeBackground": "#181818",
++		"titleBar.activeBackground": "#1E2126",
+ 		"titleBar.activeForeground": "#CCCCCC",
+-		"titleBar.border": "#2B2B2B",
+-		"titleBar.inactiveBackground": "#1F1F1F",
++		"titleBar.border": "#1E2126",
++		"titleBar.inactiveBackground": "#1E2126",
+ 		"titleBar.inactiveForeground": "#9D9D9D",
+ 		"welcomePage.tileBackground": "#2B2B2B",
+ 		"welcomePage.progress.foreground": "#0078D4",
+-		"widget.border": "#313131",
++		"widget.border": "#353A43",
+ 	},
+ }
+diff --git a/extensions/theme-defaults/themes/light_modern.json b/extensions/theme-defaults/themes/light_modern.json
+index d39d41ee..5e3a49fc 100644
+--- a/extensions/theme-defaults/themes/light_modern.json
++++ b/extensions/theme-defaults/themes/light_modern.json
+@@ -4,17 +4,20 @@
+ 	"include": "./light_plus.json",
+ 	"colors": {
+-		"activityBar.activeBorder": "#005FB8",
+-		"activityBar.background": "#F8F8F8",
+-		"activityBar.border": "#E5E5E5",
++		"list.inactiveSelectionBackground": "#E6EBF7",
++		"editor.findMatchHighlightBackground": "#DFE8FD",
++		"tree.indentGuidesStroke": "#E2E5EA",
++		"activityBar.activeBorder": "#2F6BED",
++		"activityBar.background": "#F6F7F9",
++		"activityBar.border": "#E6E8EC",
+ 		"activityBar.foreground": "#1F1F1F",
+ 		"activityBar.inactiveForeground": "#616161",
+-		"activityBarBadge.background": "#005FB8",
++		"activityBarBadge.background": "#2F6BED",
+ 		"activityBarBadge.foreground": "#FFFFFF",
+ 		"badge.background": "#CCCCCC",
+ 		"badge.foreground": "#3B3B3B",
+-		"button.background": "#005FB8",
++		"button.background": "#2F6BED",
+ 		"button.border": "#0000001a",
+ 		"button.foreground": "#FFFFFF",
+-		"button.hoverBackground": "#0258A8",
++		"button.hoverBackground": "#2459CF",
+ 		"button.secondaryBackground": "#E5E5E5",
+ 		"button.secondaryForeground": "#3B3B3B",
+@@ -33,7 +36,7 @@
+ 		"editor.inactiveSelectionBackground": "#E5EBF1",
+ 		"editor.selectionHighlightBackground": "#ADD6FF80",
+-		"editorGroup.border": "#E5E5E5",
+-		"editorGroupHeader.tabsBackground": "#F8F8F8",
+-		"editorGroupHeader.tabsBorder": "#E5E5E5",
++		"editorGroup.border": "#E6E8EC",
++		"editorGroupHeader.tabsBackground": "#F6F7F9",
++		"editorGroupHeader.tabsBorder": "#E6E8EC",
+ 		"editorGutter.addedBackground": "#2EA043",
+ 		"editorGutter.deletedBackground": "#F85149",
+@@ -44,7 +47,7 @@
+ 		"editorOverviewRuler.border": "#E5E5E5",
+ 		"editorSuggestWidget.background": "#F8F8F8",
+-		"editorWidget.background": "#F8F8F8",
++		"editorWidget.background": "#FFFFFF",
+ 		"errorForeground": "#F85149",
+-		"focusBorder": "#005FB8",
++		"focusBorder": "#2F6BED",
+ 		"foreground": "#3B3B3B",
+ 		"icon.foreground": "#3B3B3B",
+@@ -57,12 +60,12 @@
+ 		"inputOption.activeForeground": "#000000",
+ 		"keybindingLabel.foreground": "#3B3B3B",
+-		"list.activeSelectionBackground": "#E8E8E8",
++		"list.activeSelectionBackground": "#DCE6FB",
+ 		"list.activeSelectionForeground": "#000000",
+ 		"list.activeSelectionIconForeground": "#000000",
+-		"list.hoverBackground": "#F2F2F2",
++		"list.hoverBackground": "#ECEEF2",
+ 		"list.focusAndSelectionOutline": "#005FB8",
+ 		"menu.border": "#CECECE",
+-		"menu.selectionBackground": "#005FB8",
+-		"menu.selectionForeground": "#ffffff",
++		"menu.selectionBackground": "#DCE6FB",
++		"menu.selectionForeground": "#1F1F1F",
+ 		"notebook.cellBorderColor": "#E5E5E5",
+ 		"notebook.selectedCellBackground": "#C8DDF150",
+@@ -72,8 +75,8 @@
+ 		"notifications.border": "#E5E5E5",
+ 		"notifications.foreground": "#3B3B3B",
+-		"panel.background": "#F8F8F8",
+-		"panel.border": "#E5E5E5",
+-		"panelInput.border": "#E5E5E5",
+-		"panelTitle.activeBorder": "#005FB8",
++		"panel.background": "#F6F7F9",
++		"panel.border": "#E6E8EC",
++		"panelInput.border": "#E6E8EC",
++		"panelTitle.activeBorder": "#2F6BED",
+ 		"panelTitle.activeForeground": "#3B3B3B",
+ 		"panelTitle.inactiveForeground": "#3B3B3B",
+@@ -84,5 +87,5 @@
+ 		"pickerGroup.foreground": "#8B949E",
+ 		"ports.iconRunningProcessForeground": "#369432",
+-		"progressBar.background": "#005FB8",
++		"progressBar.background": "#2F6BED",
+ 		"quickInput.background": "#F8F8F8",
+ 		"quickInput.foreground": "#3B3B3B",
+@@ -94,18 +97,18 @@
+ 		"settings.numberInputBorder": "#CECECE",
+ 		"settings.textInputBorder": "#CECECE",
+-		"sideBar.background": "#F8F8F8",
+-		"sideBar.border": "#E5E5E5",
++		"sideBar.background": "#F6F7F9",
++		"sideBar.border": "#F6F7F9",
+ 		"sideBar.foreground": "#3B3B3B",
+-		"sideBarSectionHeader.background": "#F8F8F8",
+-		"sideBarSectionHeader.border": "#E5E5E5",
++		"sideBarSectionHeader.background": "#F6F7F9",
++		"sideBarSectionHeader.border": "#F6F7F9",
+ 		"sideBarSectionHeader.foreground": "#3B3B3B",
+ 		"sideBarTitle.foreground": "#3B3B3B",
+-		"statusBar.background": "#F8F8F8",
++		"statusBar.background": "#F6F7F9",
+ 		"statusBar.foreground": "#3B3B3B",
+-		"statusBar.border": "#E5E5E5",
++		"statusBar.border": "#E6E8EC",
+ 		"statusBar.debuggingBackground": "#FD716C",
+ 		"statusBar.debuggingForeground": "#000000",
+ 		"statusBar.focusBorder": "#005FB8",
+-		"statusBar.noFolderBackground": "#F8F8F8",
++		"statusBar.noFolderBackground": "#F6F7F9",
+ 		"statusBarItem.errorBackground": "#C72E0F",
+ 		"statusBarItem.focusBorder": "#005FB8",
+@@ -115,9 +118,9 @@
+ 		"tab.activeBackground": "#FFFFFF",
+ 		"tab.activeBorder": "#F8F8F8",
+-		"tab.activeBorderTop": "#005FB8",
++		"tab.activeBorderTop": "#2F6BED",
+ 		"tab.activeForeground": "#3B3B3B",
+-		"tab.border": "#E5E5E5",
++		"tab.border": "#E6E8EC",
+ 		"tab.hoverBackground": "#FFFFFF",
+-		"tab.inactiveBackground": "#F8F8F8",
++		"tab.inactiveBackground": "#F6F7F9",
+ 		"tab.inactiveForeground": "#868686",
+ 		"tab.lastPinnedBorder": "#D4D4D4",
+@@ -132,13 +135,13 @@
+ 		"textBlockQuote.border": "#E5E5E5",
+ 		"textCodeBlock.background": "#F8F8F8",
+-		"textLink.activeForeground": "#005FB8",
+-		"textLink.foreground": "#005FB8",
++		"textLink.activeForeground": "#2459CF",
++		"textLink.foreground": "#2459CF",
+ 		"textPreformat.foreground": "#3B3B3B",
+ 		"textPreformat.background":	"#0000001F",
+ 		"textSeparator.foreground": "#21262D",
+-		"titleBar.activeBackground": "#F8F8F8",
++		"titleBar.activeBackground": "#F6F7F9",
+ 		"titleBar.activeForeground": "#1E1E1E",
+-		"titleBar.border": "#E5E5E5",
+-		"titleBar.inactiveBackground": "#F8F8F8",
++		"titleBar.border": "#F6F7F9",
++		"titleBar.inactiveBackground": "#F6F7F9",
+ 		"titleBar.inactiveForeground": "#8B949E",
+ 		"welcomePage.tileBackground": "#F3F3F3",
 diff --git a/package.json b/package.json
 index 5f0902d4..bf175323 100644
 --- a/package.json
@@ -4326,8 +4657,8 @@ index 94ec1087..07ba1a00 100644
  		LayoutStateKeys.SIDEBAR_SIZE.defaultValue = Math.min(300, workbenchDimensions.width / 4);
  		LayoutStateKeys.AUXILIARYBAR_SIZE.defaultValue = Math.min(300, workbenchDimensions.width / 4);
 -		LayoutStateKeys.PANEL_SIZE.defaultValue = (this.stateCache.get(LayoutStateKeys.PANEL_POSITION.name) ?? LayoutStateKeys.PANEL_POSITION.defaultValue) === Position.BOTTOM ? workbenchDimensions.height / 3 : workbenchDimensions.width / 4;
-+		// On the right it holds the agent, whose page is a terminal: 640 are some 75 columns. The first 1000 are for the lists and the drawing
-+		LayoutStateKeys.PANEL_SIZE.defaultValue = (this.stateCache.get(LayoutStateKeys.PANEL_POSITION.name) ?? LayoutStateKeys.PANEL_POSITION.defaultValue) === Position.BOTTOM ? workbenchDimensions.height / 3 : Math.max(workbenchDimensions.width / 4, Math.min(640, workbenchDimensions.width - 1000));
++		// On the right it holds the agent, whose page is a terminal: 400 are some 45 columns, and 640 some 75. More is for the drawing and the netlist
++		LayoutStateKeys.PANEL_SIZE.defaultValue = (this.stateCache.get(LayoutStateKeys.PANEL_POSITION.name) ?? LayoutStateKeys.PANEL_POSITION.defaultValue) === Position.BOTTOM ? workbenchDimensions.height / 3 : Math.max(400, Math.min(640, workbenchDimensions.width / 4));
  		LayoutStateKeys.SIDEBAR_HIDDEN.defaultValue = this.contextService.getWorkbenchState() === WorkbenchState.EMPTY;
  
 diff --git a/src/vs/workbench/browser/media/style.css b/src/vs/workbench/browser/media/style.css
@@ -4392,6 +4723,95 @@ index 77d8a445..6eae8e96 100644
 -	toggleTerminal,
  	toggleFullscreen,
  	showSettings
+diff --git a/src/vs/workbench/browser/parts/editor/editorTitleControl.ts b/src/vs/workbench/browser/parts/editor/editorTitleControl.ts
+index 5ff3995f..a05e8c29 100644
+--- a/src/vs/workbench/browser/parts/editor/editorTitleControl.ts
++++ b/src/vs/workbench/browser/parts/editor/editorTitleControl.ts
+@@ -19,4 +19,5 @@ import { MultiRowEditorControl } from 'vs/workbench/browser/parts/editor/multiRo
+ import { IReadonlyEditorGroupModel } from 'vs/workbench/common/editor/editorGroupModel';
+ import { NoEditorTabsControl } from 'vs/workbench/browser/parts/editor/noEditorTabsControl';
++import { IContextKeyService } from 'vs/platform/contextkey/common/contextkey';
+ 
+ export interface IEditorTitleControlDimensions {
+@@ -50,8 +51,12 @@ export class EditorTitleControl extends Themable {
+ 		private readonly model: IReadonlyEditorGroupModel,
+ 		@IInstantiationService private instantiationService: IInstantiationService,
+-		@IThemeService themeService: IThemeService
++		@IThemeService themeService: IThemeService,
++		@IContextKeyService private readonly contextKeyService: IContextKeyService
+ 	) {
+ 		super(themeService);
+ 
++		const ofCircuit = new Set(['circuit.files']);
++		this._register(contextKeyService.onDidChangeContext(e => e.affectsSome(ofCircuit) && this.showTabsIfNeeded()));
++
+ 		this.editorTabsControl = this.createEditorTabsControl();
+ 		this.breadcrumbsControlFactory = this.createBreadcrumbsControl();
+@@ -77,4 +82,21 @@ export class EditorTitleControl extends Themable {
+ 	}
+ 
++	// The schematic, and a text of the netlist beside it, need no tab while nothing else is open in their group: the page and the
++	// path above the text say what they are
++	private isWithoutTabs = false;
++	private needsNoTabs(): boolean {
++		const editor = this.model.activeEditor;
++		if (this.groupsView.partOptions.showTabs !== 'multiple' || this.model.count > 1 || !editor) {
++			return false;
++		}
++		const { viewType } = editor as EditorInput & { viewType?: string }, file = editor.resource?.fsPath;
++		return viewType?.endsWith('circuit.schematic') || (this.groupsView.groups.length > 1 && file !== undefined && this.contextKeyService.getContextKeyValue<Record<string, boolean>>('circuit.files')?.[file] === true);
++	}
++	private showTabsIfNeeded(): void {
++		if (this.needsNoTabs() !== this.isWithoutTabs) {
++			this.groupView.relayout(); // (`layout` shows or hides them)
++		}
++	}
++
+ 	private createBreadcrumbsControl(): BreadcrumbsControlFactory | undefined {
+ 		if (this.groupsView.partOptions.showTabs === 'single') {
+@@ -115,4 +137,5 @@ export class EditorTitleControl extends Themable {
+ 
+ 	private handleOpenedEditors(didChange: boolean): void {
++		this.showTabsIfNeeded();
+ 		if (didChange) {
+ 			this.breadcrumbsControl?.update();
+@@ -139,4 +162,5 @@ export class EditorTitleControl extends Themable {
+ 
+ 	private handleClosedEditors(): void {
++		this.showTabsIfNeeded();
+ 		if (!this.groupView.activeEditor) {
+ 			this.breadcrumbsControl?.update();
+@@ -197,5 +221,7 @@ export class EditorTitleControl extends Themable {
+ 
+ 		// Layout tabs control
+-		const tabsControlDimension = this.editorTabsControl.layout(dimensions);
++		this.isWithoutTabs = this.needsNoTabs();
++		this.parent.classList.toggle('without-tabs', this.isWithoutTabs);
++		const tabsControlDimension = this.isWithoutTabs ? new Dimension(dimensions.container.width, 0) : this.editorTabsControl.layout(dimensions);
+ 
+ 		// Layout breadcrumbs if visible
+@@ -213,5 +239,5 @@ export class EditorTitleControl extends Themable {
+ 
+ 	getHeight(): IEditorGroupTitleHeight {
+-		const tabsControlHeight = this.editorTabsControl.getHeight();
++		const tabsControlHeight = this.isWithoutTabs ? 0 : this.editorTabsControl.getHeight();
+ 		const breadcrumbsControlHeight = this.breadcrumbsControl?.isHidden() === false ? BreadcrumbsControl.HEIGHT : 0;
+ 
+diff --git a/src/vs/workbench/browser/parts/editor/media/editortitlecontrol.css b/src/vs/workbench/browser/parts/editor/media/editortitlecontrol.css
+index a24f7613..868e5bf8 100644
+--- a/src/vs/workbench/browser/parts/editor/media/editortitlecontrol.css
++++ b/src/vs/workbench/browser/parts/editor/media/editortitlecontrol.css
+@@ -4,4 +4,10 @@
+  *--------------------------------------------------------------------------------------------*/
+ 
++/* The schematic alone, or a text beside it (editorTitleControl.ts) */
++
++.monaco-workbench .part.editor > .content .editor-group-container > .title.without-tabs > .tabs-and-actions-container {
++	display: none;
++}
++
+ /* Breadcrumbs (below multiple editor tabs) */
+ 
 diff --git a/src/vs/workbench/browser/parts/globalCompositeBar.ts b/src/vs/workbench/browser/parts/globalCompositeBar.ts
 index 5d203718..beb3f550 100644
 --- a/src/vs/workbench/browser/parts/globalCompositeBar.ts
@@ -4866,6 +5286,22 @@ index 5d203718..beb3f550 100644
 -function setAccountsActionVisible(storageService: IStorageService, visible: boolean) {
 -	storageService.store(AccountsActivityActionViewItem.ACCOUNTS_VISIBILITY_PREFERENCE_KEY, visible, StorageScope.PROFILE, StorageTarget.USER);
 -}
+diff --git a/src/vs/workbench/browser/parts/paneCompositeBar.ts b/src/vs/workbench/browser/parts/paneCompositeBar.ts
+index 94dce01b..4e4b0b69 100644
+--- a/src/vs/workbench/browser/parts/paneCompositeBar.ts
++++ b/src/vs/workbench/browser/parts/paneCompositeBar.ts
+@@ -296,5 +296,10 @@ export class PaneCompositeBar extends Disposable {
+ 			const cachedViewContainer = this.cachedViewContainers.filter(({ id }) => id === viewContainer.id)[0];
+ 			if (!cachedViewContainer) {
+-				this.compositeBar.pin(viewContainer.id);
++				// (beside the agent the lists of problems and of output have a tab only while they are open)
++				if (this.location === ViewContainerLocation.Panel && !viewContainer.extensionId) {
++					this.compositeBar.unpin(viewContainer.id);
++				} else {
++					this.compositeBar.pin(viewContainer.id);
++				}
+ 			}
+ 
 diff --git a/src/vs/workbench/browser/parts/statusbar/statusbarModel.ts b/src/vs/workbench/browser/parts/statusbar/statusbarModel.ts
 index 8fd7e353..5588fed2 100644
 --- a/src/vs/workbench/browser/parts/statusbar/statusbarModel.ts
@@ -5164,17 +5600,52 @@ index 697e6742..85f108d7 100644
  
  	/**
 diff --git a/src/vs/workbench/browser/workbench.contribution.ts b/src/vs/workbench/browser/workbench.contribution.ts
-index 4824d6c8..efa73f88 100644
+index 4824d6c8..512566d1 100644
 --- a/src/vs/workbench/browser/workbench.contribution.ts
 +++ b/src/vs/workbench/browser/workbench.contribution.ts
-@@ -506,5 +506,5 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+@@ -6,4 +6,5 @@
+ import { Registry } from 'vs/platform/registry/common/platform';
+ import { localize } from 'vs/nls';
++import { CommandsRegistry } from 'vs/platform/commands/common/commands';
+ import { IConfigurationRegistry, Extensions as ConfigurationExtensions, ConfigurationScope } from 'vs/platform/configuration/common/configurationRegistry';
+ import { isMacintosh, isWindows, isLinux, isWeb } from 'vs/base/common/platform';
+@@ -11,5 +12,5 @@ import { ConfigurationMigrationWorkbenchContribution, DynamicWorkbenchSecurityCo
+ import { isStandalone } from 'vs/base/browser/browser';
+ import { WorkbenchPhase, registerWorkbenchContribution2 } from 'vs/workbench/common/contributions';
+-import { ActivityBarPosition, EditorActionsLocation, EditorTabsMode, LayoutSettings } from 'vs/workbench/services/layout/browser/layoutService';
++import { ActivityBarPosition, EditorActionsLocation, EditorTabsMode, IWorkbenchLayoutService, LayoutSettings, Parts } from 'vs/workbench/services/layout/browser/layoutService';
+ import { defaultWindowTitle, defaultWindowTitleSeparator } from 'vs/workbench/browser/parts/titlebar/windowTitle';
+ import { CustomEditorLabelService } from 'vs/workbench/services/editor/common/customEditorLabelService';
+@@ -17,4 +18,7 @@ import { CustomEditorLabelService } from 'vs/workbench/services/editor/common/cu
+ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration);
+ 
++// For the circuit plugin: it opens its lists again only if nothing else is in their place
++CommandsRegistry.registerCommand('_circuit.isSideBarOpen', accessor => accessor.get(IWorkbenchLayoutService).isVisible(Parts.SIDEBAR_PART));
++
+ // Configuration
+ (function registerConfiguration(): void {
+@@ -506,5 +510,5 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
  				'type': 'string',
  				'enum': ['left', 'bottom', 'right'],
 -				'default': 'bottom',
 +				'default': 'right',
  				'description': localize('panelDefaultLocation', "Controls the default location of the panel (Terminal, Debug Console, Output, Problems) in a new workspace. It can either show at the bottom, right, or left of the editor area."),
  			},
-@@ -716,5 +716,5 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+@@ -522,5 +526,5 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+ 			'workbench.statusBar.visible': {
+ 				'type': 'boolean',
+-				'default': true,
++				'default': false,
+ 				'description': localize('statusBarVisibility', "Controls the visibility of the status bar at the bottom of the workbench.")
+ 			},
+@@ -528,5 +532,5 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+ 				'type': 'string',
+ 				'enum': ['default', 'top', 'bottom', 'hidden'],
+-				'default': 'default',
++				'default': 'hidden',
+ 				'markdownDescription': localize({ comment: ['This is the description for a setting'], key: 'activityBarLocation' }, "Controls the location of the Activity Bar relative to the Primary and Secondary Side Bars."),
+ 				'enumDescriptions': [
+@@ -716,5 +720,5 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
  						localize('window.openFilesInNewWindow.default', "Files will open in a new window unless picked from within the application (e.g. via the File menu).")
  				],
 -				'default': 'off',
@@ -8236,9 +8707,16 @@ index eae75a6e..8362c152 100644
  			}
  		});
 diff --git a/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts b/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
-index 541f119b..d1d967bb 100644
+index 541f119b..bc73b93b 100644
 --- a/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
 +++ b/src/vs/workbench/contrib/workspace/browser/workspace.contribution.ts
+@@ -12,5 +12,5 @@ import { ConfigurationScope, Extensions as ConfigurationExtensions, IConfigurati
+ import { IDialogService } from 'vs/platform/dialogs/common/dialogs';
+ import { IInstantiationService, ServicesAccessor } from 'vs/platform/instantiation/common/instantiation';
+-import { Severity } from 'vs/platform/notification/common/notification';
++import { INotificationService, NeverShowAgainScope, Severity } from 'vs/platform/notification/common/notification';
+ import { Registry } from 'vs/platform/registry/common/platform';
+ import { IWorkspaceTrustEnablementService, IWorkspaceTrustManagementService, IWorkspaceTrustRequestService, WorkspaceTrustUriResponse } from 'vs/platform/workspace/common/workspaceTrust';
 @@ -37,5 +37,6 @@ import { IHostService } from 'vs/workbench/services/host/browser/host';
  import { IBannerItem, IBannerService } from 'vs/workbench/services/banner/browser/bannerService';
  import { isVirtualWorkspace } from 'vs/platform/workspace/common/virtualWorkspace';
@@ -8247,13 +8725,15 @@ index 541f119b..d1d967bb 100644
 +import { EnablementState } from 'vs/workbench/services/extensionManagement/common/extensionManagement';
  import { IWorkbenchEnvironmentService } from 'vs/workbench/services/environment/common/environmentService';
  import { WORKSPACE_TRUST_SETTING_TAG } from 'vs/workbench/contrib/preferences/common/preferences';
-@@ -249,4 +250,5 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+@@ -249,4 +250,7 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
  		@IEnvironmentService private readonly environmentService: IEnvironmentService,
  		@IFileService private readonly fileService: IFileService,
 +		@IExtensionsWorkbenchService private readonly extensionsWorkbenchService: IExtensionsWorkbenchService,
++		@INotificationService private readonly notificationService: INotificationService,
++		@ICommandService private readonly commandService: ICommandService,
  	) {
  		super();
-@@ -315,4 +317,8 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+@@ -315,4 +319,8 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
  		}));
  
 +		this._register(this.extensionsWorkbenchService.onChange(() => {
@@ -8262,14 +8742,14 @@ index 541f119b..d1d967bb 100644
 +
  		this._register(this.workspaceTrustRequestService.onDidInitiateWorkspaceTrustRequestOnStartup(async () => {
  
-@@ -612,5 +618,5 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+@@ -612,5 +620,5 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
  		return {
  			name: localize('status.WorkspaceTrust', "Workspace Trust"),
 -			text: `$(shield) ${localize('untrusted', "Restricted Mode")}`,
 +			text: `$(shield) ${localize('untrusted', "Some Plugins Are Off")}`,
  			ariaLabel: ariaLabel,
  			tooltip: toolTip,
-@@ -621,10 +627,10 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
+@@ -621,12 +629,16 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
  
  	private updateStatusbarEntry(trusted: boolean): void {
 -		if (trusted && this.statusbarEntryAccessor.value) {
@@ -8282,21 +8762,27 @@ index 541f119b..d1d967bb 100644
 +		if (!this.statusbarEntryAccessor.value) {
  			const entry = this.getRestrictedModeStatusbarEntry();
  			this.statusbarEntryAccessor.value = this.statusbarService.addEntry(entry, this.entryId, StatusbarAlignment.LEFT, 0.99 * Number.MAX_VALUE /* Right of remote indicator */);
-@@ -738,5 +744,5 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
++			// (the status bar is hidden at first, so a box says it, too)
++			this.notificationService.prompt(Severity.Info, localize('pluginsAreOff', "Some plugins are off, because you have not said yet that you trust this folder."),
++				[{ label: localize('manageTrust', "Manage"), run: () => this.commandService.executeCommand('workbench.trust.manage') }],
++				{ sticky: true, neverShowAgain: { id: 'workspace.trust.pluginsAreOff', scope: NeverShowAgainScope.WORKSPACE } });
+ 		}
+ 	}
+@@ -738,5 +750,5 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
  			[WORKSPACE_TRUST_STARTUP_PROMPT]: {
  				type: 'string',
 -				default: 'once',
 +				default: 'never',
  				description: localize('workspace.trust.startupPrompt.description', "Controls when the startup prompt to trust a workspace is shown."),
  				tags: [WORKSPACE_TRUST_SETTING_TAG],
-@@ -751,5 +757,5 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+@@ -751,5 +763,5 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
  			[WORKSPACE_TRUST_BANNER]: {
  				type: 'string',
 -				default: 'untilDismissed',
 +				default: 'never',
  				description: localize('workspace.trust.banner.description', "Controls when the restricted mode banner is shown."),
  				tags: [WORKSPACE_TRUST_SETTING_TAG],
-@@ -764,5 +770,5 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
+@@ -764,5 +776,5 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
  			[WORKSPACE_TRUST_UNTRUSTED_FILES]: {
  				type: 'string',
 -				default: 'prompt',
@@ -8400,7 +8886,7 @@ diff --git a/src/vs/workbench/services/actions/common/menusExtensionPoint.ts b/s
 index 6791e000..0273abd2 100644
 --- a/src/vs/workbench/services/actions/common/menusExtensionPoint.ts
 +++ b/src/vs/workbench/services/actions/common/menusExtensionPoint.ts
-@@ -123,4 +123,24 @@ const apiMenus: IAPIMenu[] = [
+@@ -123,4 +123,29 @@ const apiMenus: IAPIMenu[] = [
  		supportsSubmenus: false
  	},
 +	{
@@ -8412,6 +8898,11 @@ index 6791e000..0273abd2 100644
 +		key: 'menuBar/edit',
 +		id: MenuId.MenubarEditMenu,
 +		description: localize('menus.edit', "The top level Edit menu")
++	},
++	{
++		key: 'menuBar/view',
++		id: MenuId.MenubarViewMenu,
++		description: localize('menus.view', "The top level View menu")
 +	},
 +	{
 +		key: 'menuBar/circuit',
@@ -8552,6 +9043,30 @@ index d3fbff27..2a397b5b 100644
 +			Event.map(this.onDidChangeActiveWindow, () => true, this._store)
  		), undefined, this._store
  	);
+diff --git a/src/vs/workbench/services/themes/common/workbenchThemeService.ts b/src/vs/workbench/services/themes/common/workbenchThemeService.ts
+index f6791507..8be02610 100644
+--- a/src/vs/workbench/services/themes/common/workbenchThemeService.ts
++++ b/src/vs/workbench/services/themes/common/workbenchThemeService.ts
+@@ -58,13 +58,13 @@ export enum ThemeSettingDefaults {
+ 
+ export const COLOR_THEME_DARK_INITIAL_COLORS = {
+-	'activityBar.background': '#181818',
+-	'statusBar.background': '#181818',
+-	'statusBar.noFolderBackground': '#1f1f1f',
++	'activityBar.background': '#1e2126',
++	'statusBar.background': '#1e2126',
++	'statusBar.noFolderBackground': '#1e2126',
+ };
+ 
+ export const COLOR_THEME_LIGHT_INITIAL_COLORS = {
+-	'activityBar.background': '#f8f8f8',
+-	'statusBar.background': '#f8f8f8',
+-	'statusBar.noFolderBackground': '#f8f8f8'
++	'activityBar.background': '#f6f7f9',
++	'statusBar.background': '#f6f7f9',
++	'statusBar.noFolderBackground': '#f6f7f9'
+ };
+ 
 diff --git a/src/vs/workbench/services/timer/browser/timerService.ts b/src/vs/workbench/services/timer/browser/timerService.ts
 index 1c752ee7..c85c0898 100644
 --- a/src/vs/workbench/services/timer/browser/timerService.ts
