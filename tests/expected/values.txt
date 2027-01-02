@@ -173,6 +173,11 @@ l = 2e-6
 w = 5e-6
 k = 3e-6
 <exit code 0>
+=== tests/decks/signals.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === tests/decks/top.sp
 errors = true
 parhier = global

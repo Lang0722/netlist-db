@@ -27,6 +27,32 @@ namespace spice {
 // The devices of a cell are counted through its lists, in the order of `for_each_list`.
 std::size_t device_count(const Cell& cell);
 const Device& device_at(const Cell& cell, std::size_t number);
+// Calls `f` with the device as what it is: a MosfetDevice, ...
+template <class F>
+void with_device(const Cell& cell, std::size_t number, F f) {
+    bool is_done = false;
+    for_each_list(cell, [&](const auto& list) {
+        if (is_done) return;
+        if (number < list.size()) {
+            is_done = true;
+            f(list[number]);
+        } else {
+            number -= list.size();
+        }
+    });
+}
+
+// The name of a port of a cell, and of a node of it that is none of its instances (NodeId)
+std::string_view port_name_at(const Cell& cell, std::size_t port);
+std::string_view node_name(const Circuit& circuit, const Cell& cell, NodeId node);
+
+// The ports of the `.subckt` line of a cell, with their nodes in it. Also of the cell where the
+// elaboration starts: there they are own nodes, and kNoId when no line is on them.
+struct PortNode {
+    std::string_view name;
+    NodeId node = kNoId;
+};
+std::vector<PortNode> ports_of(const Circuit& circuit, CellId id);
 
 // The calls that lead from a cell down to an instance in it
 using Way = std::vector<const Call*>;

@@ -14,6 +14,7 @@
 #include "query/element_info.h"
 #include "query/session.h"
 #include "query/subckts.h"
+#include "spice/circuit.h"
 #include "text/chars.h"
 
 namespace query_explore {
@@ -31,6 +32,7 @@ constexpr std::size_t kMaxSubckts = 60;
 constexpr std::size_t kMaxScopes = 40;
 constexpr std::size_t kMaxDepth = 4;
 constexpr std::size_t kMaxElements = 40;
+constexpr std::size_t kMaxRootCalls = 5;
 constexpr std::size_t kMaxNets = 30;
 constexpr std::size_t kMaxNames = 60;
 
@@ -141,6 +143,22 @@ inline std::vector<string> subckt_names(const spice::query::Session* session) {
     return names;
 }
 
+// The questions that follow the connections of the nets `nets` of `scope`
+inline void explore_signals(Explorer& e, const Scope& scope, const std::vector<string>& nets) {
+    for (const string& net : nets) {
+        for (const char* direction : {"back", "forward"})
+            e.ask({"trace_signal", scope.path, net, direction, "", "", "", kAll, ""});
+        e.ask({"net_summary", scope.path, net, kAll, ""});
+        e.ask({"devices", scope.path, "", kAll, "", net});
+    }
+    if (nets.size() < 2) return;
+    const string &first = nets.front(), &last = nets.back();
+    e.ask_paged({"trace_signal", scope.path, first, "back", "", "3", "through"});
+    e.ask_paged({"trace_signal", scope.path, first, "back", last, "", ""});
+    e.ask_paged({"net_summary", scope.path, first});
+    e.ask({"devices", scope.path, "mosfet", kAll, "", "g=" + first + "," + last});
+}
+
 // The questions about the elements, parameters and nets of `scope`; the
 // scopes of its instances go to `scopes`
 inline void explore_scope(Explorer& e, const Scope& scope, string_view text,
@@ -150,6 +168,13 @@ inline void explore_scope(Explorer& e, const Scope& scope, string_view text,
     std::vector<string> elements;
     if (scope.subckt.empty()) {
         elements = first_words(text);
+        if (e.session() != nullptr) { // (the words of the text can all be those of its subckts)
+            const spice::Circuit& circuit = e.session()->circuit();
+            const std::vector<spice::Call>& calls = circuit.cells[circuit.root_cell].calls;
+            for (std::size_t k = 0; k < std::min(calls.size(), kMaxRootCalls); ++k)
+                elements.emplace_back(calls[k].name());
+            elements = first_distinct(elements, elements.size());
+        }
     } else {
         e.ask({"subckt_info", scope.subckt, kAll, ""});
         SubcktInfo info;
@@ -182,12 +207,15 @@ inline void explore_scope(Explorer& e, const Scope& scope, string_view text,
     }
     for (const string& name : first_distinct(params, kMaxNames))
         e.ask({"resolve_param", scope.path, name});
-    for (const string& net : first_distinct(nets, kMaxNets)) {
+    nets = first_distinct(nets, kMaxNets);
+    for (const string& net : nets) {
         e.ask_paged({"net_info", scope.path, net, "logical"});
         e.ask_paged({"net_info", scope.path, net, "physical"});
         for (const char* direction : {"down", "up", "both"})
             e.ask_paged({"trace_net", scope.path, net, direction, "3"});
     }
+    e.ask_paged({"level_info", scope.path});
+    explore_signals(e, scope, nets);
 }
 
 // The questions about the deck whose file holds `text`, loaded as `session`
@@ -241,6 +269,10 @@ inline std::vector<string> explore_deck(const spice::query::Session* session, st
     e.ask({"resolve_param", "", "no_such_name"});
     e.ask({"net_info", "", "no_such_net", "logical", kAll, ""});
     e.ask({"trace_net", "", "no_such_net", "down", "3", kAll, ""});
+    e.ask({"trace_signal", "", "no_such_net", "back", "", "", "", kAll, ""});
+    e.ask({"net_summary", "", "no_such_net", kAll, ""});
+    e.ask({"level_info", "no_such_scope", kAll, ""});
+    e.ask({"devices", "", "", kAll, "", "no_such_net"});
     return e.questions();
 }
 

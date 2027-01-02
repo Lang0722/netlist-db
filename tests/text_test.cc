@@ -13,6 +13,7 @@
 #include "text/chars.h"
 #include "text/close_names.h"
 #include "text/interner.h"
+#include "text/natural_order.h"
 
 using spice::Interner;
 using spice::NameChoice;
@@ -178,6 +179,20 @@ TEST(Names, ABackslash) {
     EXPECT_EQ(name_run_len("n\\(b,c", true), 4u);
     EXPECT_EQ(name_run_len("n\\=b=1", true), 4u);
     EXPECT_EQ(name_run_len("n\\ b", true), 2u);
+}
+
+TEST(Names, InTheOrderOfTheirNumbers) {
+    using spice::compare_natural;
+    const std::vector<std::string> names = {"",     "7",    "A",     "a0",   "a1",    "A2",  "a10",
+                                            "a010b", "a10b2", "a10b11", "a[2]", "a[10]", "a_1", "ab",
+                                            "b"};
+    for (size_t i = 0; i < names.size(); ++i) {
+        for (size_t j = 0; j < names.size(); ++j) {
+            const int order = compare_natural(names[i], names[j]);
+            EXPECT_EQ((order > 0) - (order < 0), (i > j) - (i < j)) << names[i] << " " << names[j];
+        }
+    }
+    EXPECT_EQ(compare_natural("X007", "x7"), 0);
 }
 
 TEST(CloseNames, ClosestFirst) {

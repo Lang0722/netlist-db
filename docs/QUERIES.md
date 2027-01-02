@@ -33,6 +33,16 @@ and what the limits are. The README says how to install the Python module, and
   are one net, named by the node that HSPICE keeps; `subckt_info` and
   `summary` list the `.connect` statements, and `element_info` gives the
   net that HSPICE uses for a pin on a node that `.connect` replaces.
+- Where a signal comes from, what follows it, and the way between two nets,
+  through transistors, gates and registers (`trace_signal`; "Following a
+  signal" below).
+- What is on a net, also on a supply with millions of pins: how many by the
+  kind of device, by cell and by block (`net_summary`; "What is on a net").
+- What is in an instance: its ports with what they do, and its lines with
+  their nets, where a bus or an array is one row (`level_info`; "What is in a
+  block").
+- Which devices are on a net, or between two nets, through all levels of the
+  hierarchy (`devices` with `nets`; "The devices on a net").
 - DSPF parasitic files: included as netlist text, or given with
   `.option sim_dspf`. Parasitic R and C are not devices. A DSPF net is one
   logical net, with its parasitic sums. DSPF names can be paths, with the
@@ -94,6 +104,238 @@ has each finding with its deck.
   a measure. The result of another measure stays a text, `m1*2`, and
   `rise=last` is -1. A node or an element that the deck does not have is not
   there. It is a caveat, and a warning `output_values` of `diagnostics`.
+
+## Rows that stand for many
+
+`trace_signal`, `net_summary` and `level_info` stay short on a large netlist,
+because three or more things that differ only in the numbers of their names
+are one row. A number that changes is a letter in the row, and `for` gives its
+values. The 16 cells of a small memory in `level_info`:
+
+```json
+{"name": "xc{i}_{j}", "cell": "bit", "in": {"wl": "wl[{i}]"},
+ "inout": {"bl": "bl[{j}]", "blb": "blb[{j}]"},
+ "for": "i=0..3, j=0..3", "count": 16}
+```
+
+One of them is `xc2_1`, with `wl[2]`, `bl[1]` and `blb[1]`.
+
+- A number can be computed from the letters: `n{i+1}`, `w{8*i+j}`. `{i:02}`
+  has two digits or more: `03`.
+- The values are a range or a list: `i=0..3,7,9`. `i=0..30..2` has every
+  second number.
+- A name alone has the values in it: `x{0..31}.q` stands for 32 pins.
+- In two names that belong together, as a pin and its net, the numbers go
+  together one by one: `"d[{0..3}]": "in[{7..4}]"` has `in[7]` at `d[0]` and
+  `in[4]` at `d[3]`.
+
+Nothing is lost by it: the rows written out are the steps or the lines again.
+`count` says how many are in a row, `all_steps` and `all_lines` how many there
+are.
+
+## Following a signal
+
+A netlist says which pins are on a net. It does not say which of them drives
+the net, so a search by names ends at the next gate. `trace_signal` reads it
+from the transistors, as an engineer reads a schematic, and goes on from
+there:
+
+- `back`, the default: what decides the voltage of the net, then what decides
+  that, and so on.
+- `forward`: what follows the net.
+- `to` another net: the shortest way between the two. The answer tells it from
+  its start to its end, whichever of the two nets that is. A way without a
+  register comes before one through registers. `inverts` says whether the last
+  net goes down when the first one goes up.
+
+Back from `wl[2]` of `tests/decks/signals.sp`:
+
+| `step` | `net` | `by` | `from` | |
+|---|---|---|---|---|
+| 1 | `wl[2]` | `xl1.xf2`, pin `q` of `ff` | `d=xl1.n[2]`, `ck=xl1.cki` | register |
+| 2 | `xl1.n[2]` | `xl1.xn2`, pin `y` of `nd2` | `a=w[2]`, `b=en` | inverts |
+| 2 | `xl1.cki` | `xl1.xb2`, pin `y` of `inv` | `a=xl1.ckb` | inverts |
+| 3 | `w[2]` | `xl0.xf2`, pin `q` of `ff` | `d=xl0.n[2]`, `ck=xl0.cki` | register |
+| 3 | `xl1.ckb` | `xl1.xb1`, pin `y` of `inv` | `a=ck` | inverts |
+
+`ends` has the register `xl0.xf2.q` and the sources `ven` and `vck`.
+
+**A step** is a net with what drives it.
+
+- A cell of at most 200 transistors is one step: a gate, a flip-flop, an
+  op-amp. `by` is the instance, `cell` its subckt, `pin` the port on the net,
+  and `from` has the ports that this one follows. The engine finds these from
+  the transistors of the cell, once for all its instances.
+- The trace goes into a larger cell, and into the instances that the question
+  is about: that of `scope_path`, and those that the nets are in. So
+  `trace_signal("xl1.xf2", "q")` shows what is in that flip-flop. It also goes
+  into a cell that makes a supply, such as a regulator.
+- There, `through` says what the step is made of: `transistors` (a gate or an
+  amplifier), `pass transistor` (a switch to another net), `resistor`,
+  `resistors` (a divider), `capacitor`, `diode`, `voltage source` or
+  `controlled source`. `by` is the instance that they are in, and `from` names
+  their pins: `m3.g`.
+- `register`: the net follows `from` only through a state, as the output of a
+  latch, a flip-flop or a memory cell does. `holds` has the other nets with
+  this state, where it is not inside of one cell.
+- `inverts`: the net goes down when those of `from` go up.
+
+Resistors and voltage sources between two nets do not count in `step`. The
+trace stops after 20 steps, or after `depth`; between two nets it goes as far as
+it takes. It goes through the register where it starts and ends at the next
+ones; with `registers="through"` it goes through them all.
+
+**An end** (`ends`) says why the trace does not go on there:
+
+| `end` | |
+|---|---|
+| `register` | its output, or forward its input |
+| `source` | a V, I or P line |
+| `port` | a port of the subckt that the deck was loaded with as its `top` |
+| `supply` | the signal switches or controls this supply; what the supply feeds is not followed |
+| `undriven` | nothing in the netlist gives the net a voltage: an input, or a wrong name |
+| `constant` | its gates are on supplies, as in a tie cell |
+| `inside` | the signal goes into a cell, and no pin of the cell follows it |
+| `unread` | nothing reads the net |
+| `unknown` | an X line whose subckt the deck does not have, or a T, W, S line |
+| `depth` | the trace was not to go further |
+
+### What drives a net
+
+The engine looks at connections, and never at sizes or voltages:
+
+- **Supplies.** A supply has a name with `vdd`, `vcc`, `vpwr`, `vpp`, `vbat` or
+  `pwr`, or `gnd`, `vss` or `vee` (not `vdd_ok` or `en_vddio`: these are
+  signals), or it is the net of a source with the sources of transistors on
+  it, or the net where the sources of many gates meet. The cells below get it
+  through their ports. A trace back from a supply finds what makes it: a
+  source, a regulator, a power switch, a charge pump. Forward from a supply is
+  no question for `trace_signal`, since that is each gate of the chip:
+  `net_summary` says what is on it.
+- **Gates and amplifiers.** A net from which transistors lead to a power supply
+  and to a ground follows the gates of these transistors.
+- **Switches.** Through a transistor whose other side is no supply, a net
+  follows the net there when something else drives that one. So a transmission
+  gate has a direction although its two sides are alike. Two switches that a
+  decoder, or a clock with its inverse, never turns on together make no way
+  through both.
+- **States.** Two gates in a loop, also with a transmission gate between them,
+  hold a state: it is a register. A latch does not drive its own input, and the
+  second latch of a flip-flop does not drive the first. Where the connections
+  do not tell the way, as at the bit lines of a memory cell, the answer has
+  both.
+- **Loads.** A resistor to a supply, or a transistor with its gate on the net
+  itself, decides a net only when nothing else does. So an input with a
+  pull-down is still an input.
+- **Dividers.** The taps of a string of resistors follow its two ends, and not
+  the switches that take a voltage from them.
+- **Capacitors.** A net that can float (only switches, loads and capacitors are
+  on it) follows the other side of its capacitors, as in a sampling stage or a
+  charge pump. Coupling capacitors of wires do not count.
+- **Inputs.** A net that gates read and nothing drives is an input, and an end
+  of the kind `undriven`. This is also what a slip in a net name looks like.
+
+The name of a model or a subckt tells what a device is when the deck does not
+have the PDK: `nmos`, `pfet`, `nch_mac`, `pmos_lvt` and `npn` are transistors,
+`cap`, `mom`, `mim` and `nvar` capacitors, `res`, `rppoly` and `rm1` resistors,
+`dio` and `dnw` diodes, `ind` and `spiral` inductors. A subckt that a PDK has
+around one transistor is that transistor. `caveats` lists the names that were
+read so.
+
+### Netlists after the layout
+
+The resistors of an extraction cut a net into many pieces. The queries about
+signals join them again, so that a trace is the one of the schematic:
+
+- A 0 V source is a wire. So are the resistors below 1 kOhm of a cell that has
+  at least 8 of them without a model, most with a value of their own. The
+  capacitors without a model in that cell are then those of the wires, and no
+  signal passes them. An engineer draws round values, or equal ones, so a
+  resistor ladder or a capacitor array of a schematic is no wire. An extraction
+  of capacitors alone is found by their number and values too. `caveats` says
+  how many were read so.
+- Calibre can write a subckt for the wires of each net (`PM_top%out`). Such a
+  cell with nothing but resistors and capacitors is the wires of a net.
+- A net has the name of a port, or of a node with a plain name, among its
+  pieces. Else it has the name inside of those of its pieces: `out` of
+  `N_out_M1_d`, as Calibre writes them. These queries take the name of the net
+  and the name of a piece. `net_summary` lists the pieces.
+- A `*|NET` block of an included DSPF is a net, as in `net_info`.
+
+### What a trace does not see
+
+- It has no sizes: of two drivers on one net it does not say which one is
+  stronger.
+- No signal goes through the coupled inductors of a K line. An F or H line
+  follows the nets of the source whose current controls it; a current into the
+  ground is not followed.
+- The control voltage of a varactor ends as `unread`, since the capacitor
+  passes no constant voltage.
+- The two sides of a switch stay `inout` where nothing in the cell tells the
+  way, as in a switched capacitor. A comparator with a positive feedback loop
+  at its outputs is a `register`.
+- Capacitors drawn with values of four digits or more can be taken for those of
+  wires, where a cell has at least 8 of them and half as many as transistors.
+- One question looks at most at 50 million pins, and a trace has at most
+  200,000 steps. `truncated` is then `true`.
+
+## What is on a net
+
+`net_summary(scope_path, net)` counts the pins of devices on a net, in the
+instance `scope_path` and below it, through all ports:
+
+- `pins`: how many. `outside`: how many more the net has above the instance.
+- `devices`: the same by kind, model and pin, with the first of each:
+  `{"kind": "mosfet", "model": "pch", "pin": "s", "count": 115, "first":
+  "xl0.xb1.mp"}`.
+- `cells`: the small cells on the net, those that are one step of a trace.
+  `drives` marks the pins that are outputs, so here are the gates that drive a
+  signal and the number of its loads.
+- `parts`: how the pins are spread over the lines of the instance, or of the
+  deepest block that has all of them (`level` says which one), the most pins
+  first. To look into a part, ask again with it as `scope_path`.
+- `supply`: `power` or `ground` for a supply. `names`: the other names of the
+  net. `wires`: the resistors that are its wires, which are in no other number.
+
+The pins are those of lines: one with `m=4` counts once, as in `net_info`.
+`net_info` is still the query for one level of the hierarchy as written, and
+for the parasitics of a DSPF.
+
+## What is in a block
+
+`level_info(path)` shows one level: the instance `path`, or the top with `""`.
+
+- `ports`: the ports with the nets outside, by what they do: `in`, `out`,
+  `inout`, `supply` or `unused`. The netlist does not say it; it is read from
+  the transistors in the cell, by the rules above.
+- `kinds`: what the level is made of, the cells with the most transistors
+  first.
+- `lines`: each instance with its nets, its ports grouped in the same way, and
+  each device with its nets and sizes. Buses and arrays are one row, and the
+  blocks with the most transistors come first.
+- `nets`, `transistors`: how many nets the level has of its own, and how many
+  transistors are in it and below. `wire_resistors` and `wire_capacitors` were
+  left out of `lines`: they are wires of an extraction.
+
+A chip is understood from the top down with it: ask for `""`, then for the path
+of a row.
+
+## The devices on a net
+
+`devices(path, kind, nets=[...])` gives only the devices that are on all of the
+nets. A net is the real one: through the ports of the hierarchy, whatever its
+name is in a cell, and joined where a wire joins it.
+
+- `nets=["bias"]`: each device with a pin on `bias`. `pins` of a row says
+  which.
+- `nets=["g=bias"]`: those with their gate there. The pins are `d g s b` of a
+  MOSFET, `c b e s` of a bipolar transistor, `p n` of a diode, `1 2` of a
+  resistor, a capacitor or a source, and `n1 n2 ...` of an X line whose subckt
+  the deck does not have.
+- `nets=["out", "vdd"]`: those between two nets.
+
+The nets are those of the instance `path`, and the devices those in it and
+below it. A subckt of a PDK around one device counts as the device.
 
 ## Limits
 

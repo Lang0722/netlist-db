@@ -9,9 +9,12 @@ import tempfile
 import netlist_db
 from netlist_mcp import server
 
-sys.path.append(str(pathlib.Path(__file__).resolve().parents[2] / "tests"))
+TESTS = pathlib.Path(__file__).resolve().parents[2] / "tests"
+sys.path.append(str(TESTS))
 from hspice import unpack
 
+# two rows of registers, a RAM and a regulator
+SIGNALS = TESTS / "decks" / "signals.sp"
 # (a deck of tests/hspice/ is DECKS/NAME/deck.sp)
 FOLDER = tempfile.TemporaryDirectory()
 DECKS = pathlib.Path(FOLDER.name)
@@ -120,13 +123,48 @@ def test_devices():
     assert page["items"] + rest == lib.devices(limit=23)["devices"]["items"]
 
 
+def test_the_questions_that_follow_a_signal():
+    h = call("load_netlist", path=str(SIGNALS))["handle"]
+    lib = netlist_db.load(SIGNALS)
+    back = call("trace_signal", handle=h, scope_path="", net="out[2]")
+    assert back == lib.trace_signal("", "out[2]")
+    assert {end["end"]: end["count"] for end in back["ends"]} == {"register": 8, "source": 1}
+    # an empty text is the default
+    given = {"direction": "", "to": "", "registers": "", "cursor": ""}
+    assert call("trace_signal", handle=h, scope_path="", net="out[2]", **given) == back
+    path = call("trace_signal", handle=h, scope_path="", net="ck", to="out[1]")
+    assert path["found"] and path == lib.trace_signal("", "ck", to="out[1]")
+    args = {"direction": "forward", "depth": 4, "registers": "through", "limit": 2}
+    page = call("trace_signal", handle=h, scope_path="", net="ck", **args)
+    assert page == lib.trace_signal("", "ck", **args)
+    assert (len(page["steps"]["items"]), page["steps"]["next_cursor"]) == (2, "2")
+    bad = call("trace_signal", handle=h, scope_path="", net="ck", direction="down")
+    assert bad["error"]["kind"] == "bad_argument"
+
+
+def test_a_level_a_large_net_and_the_devices_on_nets():
+    h = call("load_netlist", path=str(SIGNALS))["handle"]
+    lib = netlist_db.load(SIGNALS)
+    assert call("level_info", handle=h) == lib.level_info()
+    assert call("level_info", handle=h, path="xram", limit=1) == lib.level_info("xram", limit=1)
+    vdd = call("net_summary", handle=h, scope_path="", net="vdd", limit=2)
+    assert vdd == lib.net_summary("", "vdd", limit=2)
+    assert vdd["parts"]["next_cursor"] == "2"
+    on_ck = call("devices", handle=h, nets=["g=ck"])
+    assert on_ck == lib.devices(nets=["g=ck"]) and on_ck["devices"]["total"] == 4
+    # no names of nets, or empty ones: all the devices
+    for nets in ([], ["", " "]):
+        assert call("devices", handle=h, nets=nets) == lib.devices()
+
+
 def test_tools_have_docs():
     tools = asyncio.run(server.mcp.list_tools())
     names = {t.name for t in tools}
     assert names == {
         "load_netlist", "unload_netlist", "summary", "diagnostics", "analyses", "list_subckts",
         "subckt_info", "subckt_text", "instances_of", "devices", "element_info",
-        "resolve_param", "resolve_element", "resolve_model", "net_info", "trace_net", "more",
+        "resolve_param", "resolve_element", "resolve_model", "net_info", "trace_net",
+        "trace_signal", "net_summary", "level_info", "more",
     }
     for t in tools:
         assert t.description and len(t.description) > 40, t.name
@@ -209,6 +247,49 @@ def test_more_gives_the_rest_of_every_list(tmp_path):
 
     # an answer that holds its lists whole has no `more`
     assert "more" not in call("element_info", handle=h, path="x1.r1")
+
+
+def whole_pins(h: str, answer: dict, pointer: str, limit: int = 500) -> list:
+    """Every pin of the object at `pointer` of `answer` with its net: those
+    shown, then the pages of `more`."""
+    (cut,) = [c for c in answer["more"] if c["list"] == pointer]
+    shown = answer
+    for key in pointer.strip("/").split("/"):
+        shown = shown[int(key)] if isinstance(shown, list) else shown[key]
+    pins = list(shown.items())
+    assert cut["shown"] == len(pins)
+    cursor = cut["cursor"]
+    while cursor is not None:
+        page = call("more", handle=h, cursor=cursor, limit=limit)
+        assert (page["list"], page["total"]) == (pointer, cut["total"])
+        pins += page["items"].items()
+        cursor = page["next_cursor"]
+    assert len(pins) == cut["total"]
+    return pins
+
+
+def test_more_gives_the_rest_of_the_pins(tmp_path):
+    # 125 inputs with names that do not fold into a bus
+    names = [a + b + c for a in "abcde" for b in "abcde" for c in "abcde"]
+    deck = tmp_path / "many_pins.sp"
+    deck.write_text(
+        "* t\n.model n nmos\n.model p pmos\n"
+        + f".subckt many {' '.join(names)} vdd\n"
+        + "".join(
+            f"mn{n} y{n} {n} 0 0 n w=1u l=1u\nmp{n} y{n} {n} vdd vdd p w=1u l=1u\n" for n in names
+        )
+        + f".ends\nx1 {' '.join('n_' + n for n in names)} vdd many\nv1 vdd 0 1\n"
+    )
+    h = call("load_netlist", path=str(deck))["handle"]
+    net = netlist_db.load(deck)
+    # of a block in the level a few, of the instance that was asked more
+    top = call("level_info", handle=h)
+    assert [(c["list"], c["shown"]) for c in top["more"]] == [("/lines/items/0/in", 6)]
+    line = net.level_info()["lines"]["items"][0]
+    assert whole_pins(h, top, "/lines/items/0/in", 50) == list(line["in"].items())
+    x1 = call("level_info", handle=h, path="x1")
+    assert [(c["list"], c["shown"]) for c in x1["more"]] == [("/ports/in", 50)]
+    assert whole_pins(h, x1, "/ports/in") == [(n, "n_" + n) for n in names]
 
 
 def test_more_of_a_list_in_an_item_of_more(tmp_path):

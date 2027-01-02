@@ -109,3 +109,40 @@ The memory follows the nets and the devices: ten times the parasitic lines take
 no more of it. The gate checks this on two files of 50,000 nets. It also asks the
 physical view of a net of 200,000 parasitics, which reads its block again: 0.2 s,
 and the gate allows 3 s.
+
+## The questions about signals
+
+These numbers are from 2027-01-01, on a cloud machine with 4 cores (Xeon, 2.1
+GHz), where the parse and the circuit of the chip take about twice as long as
+above. The first deck is that chip of 300 million MOSFETs. The second one is
+flat, as Calibre extracts it from a layout: 200,000 MOSFETs in one level with
+1.1 million resistors and 400,000 capacitors, 86 MB.
+
+```bash
+python3 tests/perf/gen_extraction.py 10000 /tmp/extraction.sp
+```
+
+| Question | The chip | After the layout |
+| --- | --- | --- |
+| The load | 0.2 s | 1.5 s |
+| The circuit, once | 0.35 s | 3.9 s |
+| The tables of its cells, once: the first of these questions | 0.15 s | 1.4 s |
+| `net_summary` of the supply | 241 million pins, 0.02 s | 240,002 pins, 0.45 s |
+| `level_info` of the largest level | 240 lines, 1 ms | 200,000 lines, 0.45 s (1.7 s the first time) |
+| `trace_signal` of the clock, forward | 158,560 steps, 1.6 s | 40,000 steps, 1.3 s |
+| `trace_signal` of a register, back | | 12 ms |
+| `devices` with the gate on the clock | 120,250 of them, 2 ms | 20,000 of them, 0.1 s |
+| Peak memory | 0.5 GB | 1.4 GB |
+
+What makes it fast, and must stay so:
+
+- What a cell does to a signal, and what it has on a net, is computed once for
+  the cell. Only the nets and the instances on the way of a trace are made.
+- The answer about each net is kept for the trace, also that of a question which
+  asks about other nets: whether a latch drives a net depends on what writes the
+  latch, through a whole row of registers (`Feeds::drives_out`).
+- A trace forward from a net asks back from each net that could follow. So the
+  cost is that of the pins on the nets of the trace, not that of the circuit.
+
+The gate has such a row of 5,000 registers (80,000 MOSFETs in one level) and an
+extraction of 1,000 registers; each question answers in less than 1 s.

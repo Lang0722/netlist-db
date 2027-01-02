@@ -220,6 +220,10 @@ def numbers_of_a_question():
         ("trace_net\t\ta\tdown\t4294967296\t9\t", "depth `4294967296` is not a number"),
         ("trace_net\t\ta\tdown\t\t9\t", "depth `` is not a number"),
         ("trace_net\t\ta\tdown\t1x\t9\t", "depth `1x` is not a number"),
+        ("trace_signal\t\ta\tback\t\t1x\t\t9\t", "depth `1x` is not a number"),
+        ("trace_signal\t\ta\tback\t\t\t\t9\t", '"net":"a"'),
+        ("net_summary\t\ta\t1x\t", "limit `1x` is not a number"),
+        ("level_info\t\t\t", "limit `` is not a number"),
     ]:
         result = subprocess.run([tool("spice_query"), path], input=question.encode(),
                                 capture_output=True, timeout=120)
