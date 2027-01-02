@@ -4,14 +4,13 @@ const vscode = require("vscode");
 const path = require("path");
 const { warn, tellError, isYes } = require("./boxes");
 const { carry } = require("./carry");
-const { Engine } = require("./client");
 const { withTexts } = require("./files");
 const { Sync } = require("./sync");
 const Words = require("./media/words");
 
 // `base`: the netlists as Virtuoso wrote them (base.js); `origins`: which schematics they are from
 // (origin.js); `restore`: writes a netlist (restore.js)
-function aheadOf({ context, now, tool, view, connection, jump, base, origins, restore }) {
+function aheadOf({ context, now, engines, view, connection, jump, base, origins, restore }) {
   const sync = new Sync({
     virtuoso: connection.virtuoso,
     origins,
@@ -37,7 +36,7 @@ function aheadOf({ context, now, tool, view, connection, jump, base, origins, re
     for (const one of comparing.splice(0)) one.dispose();
     const { deck } = now;
     const open = (texts) => {
-      const one = new Engine(tool, deck, () => {}, own.more, texts);
+      const one = engines.read(deck, { more: own.more, texts });
       comparing.push(one);
       return one;
     };

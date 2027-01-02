@@ -1186,7 +1186,7 @@ test("the program that reads the netlist stops: the person can have it read agai
     return asked.apply(this, question);
   };
   await w.circuit.ask("files");
-  own.process.kill();
+  own.program.process.kill();
   assert.equal((await page.gets("level", ({ version }) => version === 2)).level.path, "");
 });
 
@@ -1201,7 +1201,7 @@ test("the window is closed while a netlist is read: the program that reads it st
   };
   const opening = w.circuit.open(at("ldo.sp"));
   w.close();
-  assert.equal(own.process.killed, true);
+  assert.equal(own.program.process.killed, true);
   await opening; // (nobody hears of it)
   assert.deepEqual(w.boxes, []);
 });

@@ -3,8 +3,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { carry, merged } = require("../carry");
-const { Engine } = require("../client");
-const { it } = require("./asker");
+const { it, enginesFor } = require("./asker");
 
 const WAS = `** Generated for: hspiceD
 ** Generated on: Mar  3 10:12:45 2025
@@ -56,7 +55,7 @@ async function carried(t, own, there = [], was = WAS, program = () => process.en
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "carry-"));
   const file = path.join(folder, "netlist");
   const next = change(was, LATER, ...there);
-  const open = (texts) => new Engine(program(), file, () => {}, [], texts);
+  const open = (texts) => enginesFor(t, program()).read(file, { texts });
   fs.writeFileSync(file, next);
   t.after(() => fs.rmSync(folder, { recursive: true }));
   const { text, count, words, left, found } = await carry(

@@ -1593,6 +1593,27 @@ it("hundreds of versions that came at once: each entry of the list says what was
   assert.deepEqual([found.length, unknown], [121, 0]);
 });
 
+it("a netlist with a large library: each save, and each version that is shown, is read by one of two programs", async (t) => {
+  const { at, put, window } = desk(t, {
+    "ldo.sp": LDO.replace(/^(\.model.*\n)/m, ".include 'models.inc'\n$1"),
+    "models.inc": Array.from({ length: 2000 }, (_, k) => `.model n${k} nmos vth0=0.4\n`).join(""),
+  });
+  const begun = () => fs.readFileSync(at("../begun"), "utf8").split("\n").length - 1;
+  put("../engine", `#!/bin/sh\necho begun >> "${at("../begun")}"\nexec "${ENGINE}" "$@"\n`);
+  fs.chmodSync(at("../engine"), 0o755);
+  const { edit, has, tell, shown, marks, versions } = await window({
+    settings: { "circuit.engine": at("../engine") },
+  });
+  for (const [k, one] of [WIDER, LOWER, DRIVEN].entries()) {
+    await edit("ldo.sp", one);
+    await has(k + 2); // (the words come last: then the program has nothing more to do)
+  }
+  tell("show", { id: versions()[1].id });
+  const then = await shown(({ draft }) => draft && draft.past);
+  assert.deepEqual(marks(then), ["ldo R2 changed"]);
+  assert.equal(begun(), 2);
+});
+
 it("quick clicks on several versions of a netlist that takes long to be read: only the last one is read to its end", async (t) => {
   const { at, put, window } = desk(t);
   const slow = at("../slow");

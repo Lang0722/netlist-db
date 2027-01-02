@@ -16,8 +16,8 @@ written out (`Flat`), and the pins and the devices are counted.
   sharing    `circuit_checks` of a cell that is used n times: n times what it has when each
              instance has a cell of its own
   again      the files change while `netlist-mcp` is open: it answers as one that was started
-             just now. So does `circuit-engine` about the netlist with older texts in place of
-             files: as one that was started with them
+             just now. So does `circuit-engine` that reads each state of them, and about the
+             netlist with older texts in place of files: as one that was started with them
 
     python3 tests/random_netlists.py                    # as ctest runs it
     python3 tests/random_netlists.py --seeds 0 2000     # many more, by hand
@@ -588,7 +588,7 @@ def again(run, rng):
     files = files_of(cells, threshold, corner)
     write(files)
     netlist = os.path.join(run.folder, "deck.sp")
-    with Agent(netlist) as agent:
+    with Agent(netlist) as agent, Server("circuit-engine") as engine:
         for _ in range(4):
             was = files
             change = rng.choice(["value", "value", "cells", "models", "corner", "gone", "nothing"])
@@ -626,20 +626,26 @@ def again(run, rng):
                                                     if was[name] != files.get(name))
                      for field in (os.path.join(run.folder, name),
                                    run.write(was[name], f"older{k}.txt"))]
-            if not older:
-                continue
             texts = [word for k in range(0, len(older), 2) for word in ("--text", *older[k:k + 2])]
+            questions = ("cells", "files", f"children\t{level}", "checks", "devices\t\t1000\t0")
             with Server("circuit-engine", netlist) as now, \
                     Server("circuit-engine", *texts, netlist) as then:
+                right = {fresh: [fresh.line(question) for question in questions]
+                         for fresh in (now, then)}
+                for fresh, given in rng.sample([(now, []), (then, older)], 2):
+                    engine.line("\t".join(["read", netlist, "", *given]))
+                    said = [engine.line(question) for question in questions]
+                    run.check(said == right[fresh], f"read after {change} with {given}", said,
+                              right[fresh])
+                if not older:
+                    continue
                 changes = now.line("\t".join(["before", *older]))
                 run.check(changes == now.line("\t".join(["since", *older])),
                           f"before and since with {older}", changes)
                 now.line("\t".join(["propose", *older]))
-                for question in ("cells", f"children\t{level}", "checks", "devices\t\t1000\t0"):
-                    right = then.line(question)
-                    for version in ("was", "would"):
-                        said = now.line(f"{version}\t{question}")
-                        run.check(said == right, f"{version} {question} with {older}", said, right)
+                for version in ("was", "would"):
+                    said = [now.line(f"{version}\t{question}") for question in questions]
+                    run.check(said == right[then], f"{version} with {older}", said, right[then])
 
 
 CHECKS = [nets, filters, widths, gates, versions, sharing, again]

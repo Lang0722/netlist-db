@@ -92,8 +92,9 @@ below:
 
 With 100 MB of models in five corners, of which the netlist takes one, the
 workbench finds what is different from an older version in 0.18 s. It was 0.73 s
-when each comparison parsed them. What is left is the circuit of the cells in
-the models that nobody uses.
+when each comparison parsed them. A netlist that is saved is drawn anew after
+0.7 s, with what is different in it, and it was 2.2 s. What is left is the circuit
+of the cells in the models that nobody uses.
 
 ## The load of a query session
 

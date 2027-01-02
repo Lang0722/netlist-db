@@ -580,6 +580,14 @@ parses only the others.
 - No list of files is kept somewhere beside the decks, so nothing must be
   cleared: a file lives as long as the last deck that has it.
 
+The window of the workbench goes on answering with the open netlist while the
+next state of it is read. So another program reads that (`circuit-engine`). The
+program that is not needed any more then reads the state after it, and has the
+files of before for that: two of them take turns (`enginesOf` in
+`editors/workbench/circuit/client.js`). One with most of its text in the netlist
+itself ends instead: it would find little to take over, and a large extracted
+netlist takes much memory.
+
 **The result is the one of a read from scratch.** `tests/read_again_test.cc`
 does each read in both ways and compares all that they say, on every deck and on
 random netlists with random changes. What no read can see: a second write of the

@@ -2,7 +2,6 @@
 // it is decided; and an earlier version of it (past.js), until the person goes on.
 const fs = require("fs");
 const path = require("path");
-const { Engine } = require("./client");
 const { homeOf, draftOf } = require("./drawing");
 const { isNewNetlist, startOf, withTexts } = require("./files");
 
@@ -11,7 +10,7 @@ const isNothing = (all) =>
   all && [all.cells, all.new, all.gone, all.params].every((one) => !one.length);
 
 // `openNetlist`: opens another one
-function proposalsOf({ context, now, tool, view, lists, drawing, recent, openNetlist }) {
+function proposalsOf({ context, now, engines, view, lists, drawing, recent, openNetlist }) {
   // A change of the netlist that somebody proposes, or a new netlist, is drawn before it is
   // written: the engine reads it with the new texts in place of the files. The page and the lists
   // show that, and all else goes on with the netlist as it is.
@@ -110,7 +109,7 @@ function proposalsOf({ context, now, tool, view, lists, drawing, recent, openNet
   }
   async function asNew(file, texts) {
     const own = await withTexts(texts, async (all) => {
-      const one = new Engine(tool, file, () => {}, [], all);
+      const one = engines.read(file, { texts: all });
       await one.ask("cells");
       return one;
     });

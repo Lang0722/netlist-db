@@ -4,7 +4,7 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { Engine } = require("../client");
+const { enginesFor } = require("./asker");
 const { Base } = require("../base");
 const { carry } = require("../carry");
 const { stampOf } = require("../files");
@@ -91,6 +91,7 @@ async function desk(
     faultOf: ({ kind, message }) => [kind, message],
     tell: (view) => views.push(view),
   });
+  const engines = enginesFor(t);
   let engine;
   const own = {
     v,
@@ -105,7 +106,7 @@ async function desk(
     async read() {
       if (engine) engine.dispose();
       const stamp = await stampOf(file);
-      const one = (engine = new Engine(tool, file, () => {}));
+      const one = (engine = engines.read(file));
       await one.ask("cells");
       const since = async (texts) => {
         const all = Object.entries(texts).map(([name, what], k) => {
@@ -122,8 +123,7 @@ async function desk(
         ask: (...question) => one.ask(...question),
         since,
         isOpen: () => one === engine,
-        carry: (name, texts) =>
-          carry(name, texts, (all) => new Engine(tool, file, () => {}, [], all)),
+        carry: (name, texts) => carry(name, texts, (all) => engines.read(file, { texts: all })),
         put: async (name, what, words, then) => {
           fs.writeFileSync(name, what, "latin1");
           await then();
@@ -177,10 +177,7 @@ async function desk(
       differences(read(netlist(v, lib, cell)), read(inTest(fs.readFileSync(file, "utf8")))),
     netlist: (date) => netlist(v, lib, cell, { date }),
   };
-  t.after(() => {
-    if (engine) engine.dispose();
-    fs.rmSync(folder, { recursive: true });
-  });
+  t.after(() => fs.rmSync(folder, { recursive: true }));
   write(own.was);
   fs.utimesSync(file, new Date(STAMP), new Date(STAMP));
   await own.read();
@@ -203,9 +200,8 @@ async function copier(t, { changed = [] } = {}) {
       netlist(v, "comp_lib", "tb_comp"),
     ),
   );
-  const engine = new Engine(tool, file, () => {}, []);
+  const engine = enginesFor(t).read(file);
   t.after(async () => {
-    engine.dispose();
     await copies.last;
     fs.rmSync(folder, { recursive: true, force: true });
   });

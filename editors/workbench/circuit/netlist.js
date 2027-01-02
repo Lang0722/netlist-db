@@ -4,7 +4,6 @@ const vscode = require("vscode");
 const fs = require("fs");
 const path = require("path");
 const { inform } = require("./boxes");
-const { Engine } = require("./client");
 const { homeOf } = require("./drawing");
 const { asNetlist } = require("./editors");
 const {
@@ -25,7 +24,7 @@ const QUICK = 400;
 function netlistOf({
   context,
   now,
-  tool,
+  engines,
   kept,
   view,
   lists,
@@ -69,13 +68,11 @@ function netlistOf({
     const more = kept.moreOf(file).filter((one) => fs.existsSync(one));
     const began = Date.now();
     const stamp = stampOf(file).catch(() => undefined);
-    const next = (now.coming = new Engine(
-      tool,
-      file,
-      (why) => next === now.engine && lost(why),
+    const next = (now.coming = engines.read(file, {
       more,
-    ));
-    Object.assign(next, { again, name, more, stamps: stampsOf(again ? watched() : [file]) });
+      lost: (why) => next === now.engine && lost(why),
+    }));
+    Object.assign(next, { again, name, stamps: stampsOf(again ? watched() : [file]) });
     if (!again) {
       view.open();
       view.tell({ type: "reading", name });

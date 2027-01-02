@@ -1,7 +1,7 @@
 // The interface of the circuit plugin without VS Code, with the real engine behind it.
 // CIRCUIT_ENGINE is that program; without it the tests that need one are left out.
 const path = require("path");
-const { Engine, othersOf, toolsIn } = require("../../circuit/client");
+const { enginesOf, othersOf, toolsIn } = require("../../circuit/client");
 const { toolsOf } = require("../../circuit/picture");
 
 const tool = process.env.CIRCUIT_ENGINE;
@@ -9,7 +9,8 @@ const tools = () => toolsIn(tool);
 
 async function circuitOf(deck, listing) {
   const NOTHING = { parts: [], nets: [] };
-  const others = othersOf(tool);
+  const [engines, others] = [enginesOf(tool), othersOf(tool)];
+  const dispose = () => [engines, others].forEach((one) => one.dispose());
   const shown = [];
   let engine;
   let level;
@@ -32,14 +33,17 @@ async function circuitOf(deck, listing) {
   }
   async function open(file) {
     if (engine) engine.dispose();
-    [deck, engine, selected, result, changes] = [file, new Engine(tool, file, () => {}), NOTHING];
+    [deck, engine, selected, result, changes] = [file, engines.read(file), NOTHING];
     level = await engine.ask("children", "");
     files = await engine.ask("files");
     version++;
     if (level.error) throw new Error(level.error);
     level.file ||= file;
   }
-  await open(deck);
+  await open(deck).catch((e) => {
+    dispose();
+    throw e;
+  });
   if (listing) {
     result = await engine.ask("results", listing);
     level = await engine.ask("children", "");
@@ -66,7 +70,7 @@ async function circuitOf(deck, listing) {
     },
     select,
     shown,
-    dispose: () => [engine, others].forEach((one) => one.dispose()),
+    dispose,
   };
 }
 
