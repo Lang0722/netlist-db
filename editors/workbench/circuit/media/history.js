@@ -8,15 +8,19 @@ const column = Versions.Column({
   place: (cell, row = {}) => api.postMessage({ type: "place", cell, element: row.element, is: row.is }), only: (is) => { isHere = is; render(); },
 });
 
+// (the newest edit of a question has the id of the whole entry)
+const nameOf = (one) => one && one.dataset.id && `${one.classList.contains("step") ? "step " : ""}${one.dataset.id}`;
+
 let seen; // the version that was in front last: another one is moved into view
 function render() {
-  const had = document.activeElement && document.activeElement.dataset.id, { choices, list, about } = column.content(at.history, at.front, isHere), { id } = at.front.front || {};
+  const had = nameOf(document.activeElement), { choices, list, about } = column.content(at.history, at.front, isHere), { id } = at.front.front || {};
   $("choices").hidden = !choices;
   $("choices").replaceChildren(...[choices || []].flat());
   $("versions").replaceChildren(...list);
   $("about").replaceChildren(...about.flat(Infinity).filter(Boolean));
-  const now = $("versions").querySelector(".is-shown"), again = had && [...$("versions").querySelectorAll("button.version")].find((one) => one.dataset.id === had);
+  const now = $("versions").querySelector(".is-shown"), again = had && [...$("versions").querySelectorAll("button.version")].find((one) => nameOf(one) === had);
   if (again) again.focus({ preventScroll: true });
+  if (id !== seen) $("about").scrollTop = 0;
   if (now && id !== seen) now.scrollIntoView({ block: "nearest" });
   seen = id;
 }
@@ -33,6 +37,7 @@ $("versions").addEventListener("keydown", (e) => {
 });
 window.addEventListener("message", ({ data }) => {
   if (data.type === "history" && data.file !== at.history.file) [isHere, seen] = [false, undefined];
+  if (data.type === "front" && data.isSame) data.changes = at.front.changes; // (they can be large, and are told once)
   at[data.type] = data;
   render();
 });

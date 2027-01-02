@@ -315,6 +315,9 @@ test("below the list: the version in front, why it was made, and what it has cha
   assert.match(textOf(about), /^Make it stableAgent · .*14:32 · 2 edits · Give it a name …ldo.*RZ.*and 51 more.*bias.*RS.*New cells.*buf.*Cells that are gone.*old.*Simulation and parameters.*vdd/); // (the open cell is the first one)
   assert.deepEqual([rows[0].tag, press(rows[0]), press(find(about, "h3").flatMap((one) => find(one, "button"))[1]), press(rows.at(-1))], ["button.row.is-shown", [["place", "ldo", changes.cells[1].rows[0]]], [["place", "bias"]], [["place", "buf"]]]);
   assert.deepEqual(press(find(about, "button.link")[0]), [["history", "name", { id: "v5" }]]);
+  // a change in thousands of cells: the open one and some others are listed, and the rest is counted
+  const wide = content({ front: { id: "v3" }, definition: 2999, changes: { ...none, cells: Array.from({ length: 3000 }, (_, k) => ({ cell: `u${k}`, definition: k, count: 1, rows: [row("changed", "M7")] })) } }).about;
+  assert.deepEqual([find(wide, "h3").length, textOf(find(wide, "h3")[0]), /and 2,940 more cells/.test(textOf(wide))], [60, "u2999", true]);
   // a single edit has its own reason, and against now it says so
   assert.match(textOf(content({ front: { id: "v5", isAgainst: true }, changes }).about), /^A wider pass device.*The dropout was 180 mV\.What has changed since then:/);
   assert.match(textOf(content({ front: { id: "v3" }, changes: none }).about), /^Save power.*Less current.*The circuit is the same/);

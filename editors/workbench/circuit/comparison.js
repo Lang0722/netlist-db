@@ -145,7 +145,7 @@ function comparisonOf({ now, view, drawing, proposals, history, kept, openFirst,
   // The person wants to see what is different from this version. (The line that only says that something has changed asks for the same). `was`: as in past.js, for
   // the way back. `of`: what they want to see is the newest version, `{ id, was }`, and `id` is the one before it
   async function withVersion(id, { was, of } = {}) {
-    const all = history.open ? await history.list() : [], k = all.findIndex((one) => one.id === id), isOld = now.since && now.since.isNotice && now.since.id === id;
+    const all = history.open ? await history.list() : [], k = all.findIndex((one) => one.id === id), isOld = !of && !now.draft && now.since && now.since.isNotice && now.since.id === id; // (else it is asked for in the history)
     if (k < 0) return;
     if (now.draft) await proposals.end(now.draft.id);
     view.open();

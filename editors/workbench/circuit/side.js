@@ -8,7 +8,7 @@ const AGAIN = 3; // times that the page is loaded once more when a file of it ha
 // `step(what, more)`: what the page asks for, as the one with the drawing does. `moved`: the person goes elsewhere in the drawing.
 // `seen`: is called when it is there now, or not any more
 function sideOf({ context, now, view, moved, step, seen }) {
-  let page, isReady = false, lost = 0, versions = { type: "history" }, timer; // `versions`: the last message with them
+  let page, isReady = false, lost = 0, versions = { type: "history" }, timer, told; // `versions`: the last message with them; `told`: the changes that the page has
   const tell = (message) => void (page && isReady && page.webview.postMessage(message));
 
   // The version that is in front, `{ id, was, isAgainst: it is compared with what is there now }`; undefined: none
@@ -19,14 +19,16 @@ function sideOf({ context, now, view, moved, step, seen }) {
     return since.of || { id: since.id, was: since.was, isAgainst: true };
   }
   function sendFront() {
-    const front = frontOf(), { level, changes } = now.shown, { at, parts = [] } = now.picked || {};
-    tell({ type: "front", front, changes: front && changes, isOpen: level !== undefined, cell: level ? level.cell || "" : undefined, definition: level && level.definition, parts: level && at === level.path ? parts : [] });
+    if (!page || !isReady) return;
+    const front = frontOf(), { level, changes: all } = now.shown, { at, parts = [] } = now.picked || {}, changes = front && all, isSame = changes !== undefined && changes === told;
+    told = changes;
+    tell({ type: "front", front, ...(isSame ? { isSame } : { changes }), isOpen: level !== undefined, cell: level ? level.cell || "" : undefined, definition: level && level.definition, parts: level && at === level.path ? parts : [] });
   }
   const renew = () => { clearTimeout(timer); timer = setTimeout(sendFront); }; // (several things change in one go)
 
   const TAKE = {
     ready() {
-      isReady = true;
+      [isReady, told] = [true, undefined];
       tell(versions);
       sendFront();
     },

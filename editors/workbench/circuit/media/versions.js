@@ -6,6 +6,7 @@
 const Versions = (() => {
 const MANY = 40; // versions of one question, until the person wants to see more
 const ROWS = 100; // elements of a cell that are listed
+const CELLS = 60; // cells of which that is listed: a change of a large netlist can be in thousands, and the list is made anew at each step in the drawing
 const MAKERS = { agent: "Agent", hand: "You", back: "You", virtuoso: "Virtuoso", program: "Other program" };
 
 // `versions`: as the plugin tells them, the newest first, and `before`: the id of the one that is older than all of them. The answer is `[{ id: of the newest one
@@ -91,8 +92,8 @@ function Column(tell) {
         own.length > 0 && h("div.row", {}, signOf("changed"), h("span.diffs", {}, own.map((one, k) => [k ? ", " : "", one]))), rows.slice(0, ROWS).map((row) => rowOf(change, row)), left > 0 && hint(`and ${Words.whole(left)} more`));
     };
     const names = (title, list, is, isOpen) => list.length > 0 && h("section", {}, h("h3", {}, title), list.slice(0, ROWS).map((one) => (isOpen && one.path ? h("button.row", { onclick: () => tell.place(one.cell), title: "Open this cell" }, signOf(is), one.cell) : h("div.row", {}, signOf(is), one.cell || "Top level"))));
-    const commands = commandRows(changes), all = [...changes.cells].sort((a, b) => isHere(b) - isHere(a)).map(cell).filter(Boolean);
-    const told = [...all, names("New cells", changes.new, "new", true), names("Cells that are gone", changes.gone, "gone"), commands.length > 0 && h("section.commands", {}, h("h3", {}, "Simulation and parameters"), commands)].filter(Boolean);
+    const commands = commandRows(changes), real = changes.cells.filter((change) => change.count > change.rows.filter(Words.isSmall).length || ownRows(change).length > 0).sort((a, b) => isHere(b) - isHere(a));
+    const told = [...real.slice(0, CELLS).map(cell).filter(Boolean), real.length > CELLS && hint(`and ${Words.whole(real.length - CELLS)} more cells: the arrows above the drawing lead to each of them`), names("New cells", changes.new, "new", true), names("Cells that are gone", changes.gone, "gone"), commands.length > 0 && h("section.commands", {}, h("h3", {}, "Simulation and parameters"), commands)].filter(Boolean);
     return told.length ? told : [hint("The circuit is the same: only the text, names or values of the layout are different.")];
   }
 

@@ -832,6 +832,39 @@ it("the history takes the place of the blocks on the left: it has the versions, 
   assert.deepEqual([(w.circuit.state().since || {}).isAsked, (await shown(({ draft }) => !draft)).draft], [undefined, undefined]); // (what nobody has said OK to yet is marked again)
 });
 
+it("a version of a large netlist that is clicked on is in front in the list, also while a line above the drawing says that it was changed", async (t) => {
+  const { at, put, write, window } = desk(t), slow = at("../slow");
+  put("../slow", `#!/bin/sh\nsleep 1.6\nexec "${ENGINE}" "$@"\n`);
+  fs.chmodSync(slow, 0o755);
+  const own = await window({ settings: { "circuit.engine": slow } }), { w, page, versions, tell } = own, { side, front } = await besides(own), isNotice = () => (w.circuit.state().since || {}).isNotice;
+  write("ldo.sp", LOWER);
+  await w.circuit.read();
+  await until(() => versions().length === 2 && isNotice(), "the line");
+  const [newest, first] = versions();
+  side.tells("history", { do: "show", id: newest.id });
+  assert.deepEqual((await front((one) => one.front && one.changes)).front, { id: newest.id, was: undefined });
+  // what is different is told once, and not at each step in the drawing
+  page.tells("picked", { at: "", parts: ["R2"] });
+  await front(({ isSame, changes }) => isSame && !changes);
+  // its new name is there at once
+  tell("close");
+  await front((one) => !one.front);
+  side.tells("history", { do: "show", id: first.id });
+  await front((one) => one.front && !one.front.isAgainst);
+  page.tells("history", { do: "compare", id: first.id });
+  await front((one) => one.front && one.front.isAgainst);
+  w.answers.push([/^A Name/, "before layout"]);
+  side.tells("history", { do: "name", id: first.id });
+  await until(() => (page.last("changes").since || {}).name === "before layout", "the name above the drawing");
+  // what was asked for last counts: the older one is not drawn any more when it has been read
+  side.tells("history", { do: "show", id: first.id });
+  await new Promise((done) => setTimeout(done, 300));
+  side.tells("history", { do: "compare", id: first.id });
+  await front((one) => one.front && one.front.isAgainst);
+  await new Promise((done) => setTimeout(done, 2200));
+  assert.deepEqual([w.circuit.state().draft, side.last("front").front.isAgainst], [undefined, true]);
+});
+
 it("the history is there again in the next session, if it was there in the last one", async (t) => {
   const own = await desk(t).window(), { w } = own, kept = () => w.circuitContext.workspaceState.values.isInFront;
   await besides(own);

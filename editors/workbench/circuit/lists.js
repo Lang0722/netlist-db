@@ -48,6 +48,7 @@ function listsOf({ context, now, view, side }) {
   // Which of them is there, for the next session. (When one takes the place of the other, both tell it, in any order)
   let keeping;
   function keep() {
+    if (side.isSeen) isFolded = false; // (the person has opened it in the place of the blocks)
     clearTimeout(keeping);
     keeping = setTimeout(() => !isFolded && context.workspaceState.update("isInFront", side.isSeen ? "history" : tree.visible), 50);
   }

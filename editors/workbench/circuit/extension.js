@@ -162,6 +162,7 @@ function activate(context) {
     more: () => history.more(),
     show: ({ id, was }) => past.show(id, was),
     async close() { // (the netlist as it is now, and nothing beside it)
+      past.forget();
       if (now.since && now.since.isAsked) await endCompare(); // (first, or it is seen for a moment when the version goes)
       if (now.draft && now.draft.past) await proposals.end(now.draft.id);
     },
@@ -206,7 +207,7 @@ function activate(context) {
   const history = historyOf({ context, now, tool, kept, view, elsewhere: (deck) => comparison.wait(deck) }), proposals = proposalsOf({ context, now, tool, view, lists, drawing, recent, openNetlist });
   const simulation = simulationOf({ context, now, kept, view, lists, drawing, proposals, openFirst, openNetlist });
   const comparison = comparisonOf({ now, view, drawing, proposals, history, kept, openFirst, watch: () => netlist.watch() });
-  const past = pastOf({ context, now, view, cursor, editors, history, comparison, proposals }), restore = restoreOf({ now, view, history, readNow: () => netlist.readNow() });
+  const past = pastOf({ context, now, view, cursor, editors, history, comparison, proposals, tellChanges: () => drawing.tellChanges() }), restore = restoreOf({ now, view, history, readNow: () => netlist.readNow() });
   const base = new Base(path.join(context.globalStorageUri.fsPath, "netlists")), origins = new Origins(base);
   const library = libraryOf({ now, base, origins }), connection = connectOf({ context, view, recent, seen: (all) => [back, copying, ahead].forEach((one) => one.enter(all)) });
   const jump = jumpOf({ now, view, library, connection }), copying = copyingOf({ context, now, view, library, connection }), button = buttonOf({ kept, base, virtuoso: connection.virtuoso });
