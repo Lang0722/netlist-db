@@ -1,12 +1,12 @@
 // The JSON value, its reader (RFC 8259, nothing more), and its writer.
-#include "lsp/json.h"
+#include "query/json_value.h"
 
 #include <charconv>
 #include <cmath>
 #include <cstring>
 #include <cstdlib>
 
-namespace spice::lsp {
+namespace spice::query {
 
 namespace {
 
@@ -342,7 +342,7 @@ bool parse_json(std::string_view text, Value& value) {
     return false;
 }
 
-void write(query::JsonWriter& json, const Value& value) {
+void write(JsonWriter& json, const Value& value) {
     switch (value.kind()) {
     case Value::Kind::Null: json.null(); break;
     case Value::Kind::Boolean: json.boolean(*value.boolean()); break;
@@ -374,9 +374,9 @@ void write(query::JsonWriter& json, const Value& value) {
 }
 
 std::string to_json(const Value& value) {
-    query::JsonWriter json;
+    JsonWriter json;
     write(json, value);
     return json.take();
 }
 
-} // namespace spice::lsp
+} // namespace spice::query

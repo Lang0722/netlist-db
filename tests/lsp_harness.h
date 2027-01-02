@@ -21,7 +21,7 @@
 #include <vector>
 
 #include "deck/paths.h"
-#include "lsp/json.h"
+#include "query/json_value.h"
 #include "lsp/rpc.h"
 #include "lsp/session.h"
 #include "lsp/uri.h"
@@ -30,7 +30,7 @@
 
 namespace lsp_test {
 
-using spice::lsp::Value;
+using spice::query::Value;
 using namespace test_kit;
 
 // How long a request of a test waits for a deck or an evaluation: the
@@ -44,7 +44,7 @@ inline std::string json_string(std::string_view text) {
     return json.take();
 }
 
-inline std::string text_of(const Value& value) { return spice::lsp::to_json(value); }
+inline std::string text_of(const Value& value) { return spice::query::to_json(value); }
 
 inline const char* const kTop =
     "* top deck\n"

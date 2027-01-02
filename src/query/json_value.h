@@ -1,5 +1,5 @@
-// The JSON of the editor's messages: a value, a strict reader, and the value
-// written back with the engine's writer (query/json.h).
+// A JSON value: a strict reader of a message (that of an editor, the arguments of a tool, an answer
+// of this library), and the value written back with the writer of json.h.
 #pragma once
 
 #include <cstddef>
@@ -12,7 +12,7 @@
 
 #include "query/json.h"
 
-namespace spice::lsp {
+namespace spice::query {
 
 class Value {
   public:
@@ -56,7 +56,7 @@ class Value {
 // not UTF-8 or holds a lone surrogate)
 bool parse_json(std::string_view text, Value& value);
 
-void write(query::JsonWriter& json, const Value& value);
+void write(JsonWriter& json, const Value& value);
 std::string to_json(const Value& value);
 
-} // namespace spice::lsp
+} // namespace spice::query

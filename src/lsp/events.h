@@ -10,9 +10,11 @@
 
 #include "lsp/deck.h"
 #include "lsp/evaluations.h"
-#include "lsp/json.h"
+#include "query/json_value.h"
 
 namespace spice::lsp {
+
+using query::Value;
 
 struct Event {
     enum class Kind {

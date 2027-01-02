@@ -8,10 +8,12 @@
 #include <string>
 #include <string_view>
 
-#include "lsp/json.h"
+#include "query/json_value.h"
 #include "query/json.h"
 
 namespace spice::lsp {
+
+using query::Value;
 
 enum class Read {
     Message,
