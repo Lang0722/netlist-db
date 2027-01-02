@@ -82,8 +82,9 @@ string title_of(Bench& bench, const Value& level, const Value& cells) {
         if (text_of(one["cell"]) == cell) all = std::max(all, number_of(one["copies"]));
     }
     const string place = cell + " (" + bench.place_of(level) + ")";
-    if (path[0] == '(')
+    if (path[0] == '(') {
         return path + " is the cell " + place + ", which nothing uses: " + each + ".";
+    }
     if (path == text_of(level["top"])) { // (the netlist has no top level)
         return "The top cell " + place + ": " + each + ".";
     }

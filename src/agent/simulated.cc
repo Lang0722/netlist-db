@@ -89,8 +89,9 @@ string loop_text(const query::LoopRow& loop, const Written& line) {
         is_written = is_written && line.has(first) && line.has(last);
         changes.push_back(name_of(loop.changes[k]) + " from " + si(first) + " to " + si(last));
     }
-    if (is_written)
+    if (is_written) {
         return loop.changes.size() == 1 && loop.changes[0].kind == "run" ? joined(changes) : "";
+    }
     return joined(changes) + (points.empty() ? "" : " in " + points);
 }
 
