@@ -30,11 +30,12 @@ class Engine {
       this.rest.push(lines[lines.length - 1]);
     });
   }
+  // (what a model names can have a tab or a line break in it. That would be another field, or a question of its own: one that writes a file, too)
   ask(...fields) {
     if (this.failed) return Promise.resolve({ error: this.failed });
     return new Promise((done) => {
       this.waiting.push(done);
-      this.process.stdin.write(fields.join("\t") + "\n");
+      this.process.stdin.write(fields.map((field) => String(field ?? "").replace(/[\t\r\n]+/g, " ")).join("\t") + "\n");
     });
   }
   dispose() {

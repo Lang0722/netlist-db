@@ -34,6 +34,7 @@ type bridged struct {
 	mu      sync.Mutex
 	bench   *workbench         // the window, or
 	reader  *mcp.ClientSession // netlist-mcp: one of them answers, if there is one
+	files   []*mcp.Tool        // those of netlist-mcp
 	tools   []string           // the names of what the agent has now
 	prompts []string
 	isFiles bool   // these are the tools of netlist-mcp
@@ -110,11 +111,11 @@ func (b *bridged) find(ctx context.Context) (isOther bool, err error) {
 	if b.path != "" { // (this window alone is asked for)
 		return false, err
 	}
-	reader, none := openReader(ctx)
+	reader, tools, none := openReader(ctx)
 	if none != nil {
 		return false, err
 	}
-	b.reader = reader
+	b.reader, b.files = reader, tools
 	go func() {
 		_ = reader.Wait()
 		b.drop(reader)
@@ -132,17 +133,28 @@ func (b *bridged) drop(reader *mcp.ClientSession) {
 	}
 }
 
-// openReader starts netlist-mcp, which stands beside this program.
-func openReader(ctx context.Context) (*mcp.ClientSession, error) {
+// openReader starts netlist-mcp, which stands beside this program, and asks
+// for its tools: without them it is of no use, and the next question starts
+// another one.
+func openReader(ctx context.Context) (*mcp.ClientSession, []*mcp.Tool, error) {
 	own, err := os.Executable()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	cmd := exec.Command(filepath.Join(filepath.Dir(own), "netlist-mcp"))
 	cmd.Stderr = os.Stderr
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	return mcp.NewClient(&mcp.Implementation{Name: "circuit-agent", Version: version}, nil).Connect(ctx, &mcp.CommandTransport{Command: cmd}, nil)
+	reader, err := mcp.NewClient(&mcp.Implementation{Name: "circuit-agent", Version: version}, nil).Connect(ctx, &mcp.CommandTransport{Command: cmd}, nil)
+	if err != nil {
+		return nil, nil, err
+	}
+	tools, err := collect(reader.Tools(ctx, nil))
+	if err != nil {
+		go reader.Close()
+		return nil, nil, err
+	}
+	return reader, tools, nil
 }
 
 // offer gives the agent what the one that answers has, in place of what it had.
@@ -151,7 +163,7 @@ func (b *bridged) offer(ctx context.Context) {
 	var prompts []benchPrompt
 	news := nowFiles
 	if b.isFiles = b.bench == nil; b.isFiles {
-		tools, _ = collect(b.reader.Tools(ctx, nil))
+		tools = b.files
 	} else {
 		for _, x := range b.bench.tools {
 			tools = append(tools, &mcp.Tool{Name: x.name, Description: x.about, InputSchema: x.schema, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: x.isLook}})

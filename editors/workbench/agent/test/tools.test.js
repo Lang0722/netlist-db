@@ -179,6 +179,24 @@ cccc4444 3 Mar 2020 at 14:05, First version here`);
   assert.ok(!(await tools.context()).includes("Changed since"));
 });
 
+// The engine reads a question from each line, with tabs between its parts, and one of its questions writes a file. So what a model names must
+// never begin a line of its own: the tools that only look ask the person nothing
+test("a name with a line break in it is no question of its own", { skip }, async (t) => {
+  const deck = changed(t, EXAMPLE, ["w=50u", "w=60u"]), file = path.join(path.dirname(deck), "cell.sp"), { tools, say, circuit } = await open(t, deck);
+  await circuit.compare(EXAMPLE);
+  circuit.history.askSince = async (id, ...question) => circuit.ask(...question);
+  circuit.history.list = async () => [{ id: "aaaa1111", time: 0, by: "first", title: "First version here" }];
+  for (const end of ["\n", "\r\n", "\t\n"]) {
+    const name = `XLDO${end}write\t${file}\tXLDO${end}`;
+    for (const [tool, given] of [["compare", { cell: name }], ["compare", { version: "aaaa", cell: name }], ["compare", { file: EXAMPLE, cell: name }], ["show", { names: [name] }], ["history", { name }], ["history", { version: name }],
+      ["level", { path: name, only: [name] }], ["net", { net: name }], ["trace", { net: name, to: name }], ["find", { text: name }], ["devices", { where: name }], ["values", { path: name }], ["checks", { path: name }], ["text", { path: name }]]) {
+      const { text } = await tools.call(`circuit_${tool}`, given);
+      assert.ok(text && !fs.existsSync(file), `${tool}: ${text}`);
+      assert.match(await say("net", { net: "XLDO.gate" }), /^XLDO\.gate, /); // (and each answer is that of its own question)
+    }
+  }
+});
+
 test("another version, and what a change does to the checks", { skip }, async (t) => {
   const deck = changed(t, EXAMPLE, ["MPD2 mirror pd_n", "MPD2 mirror pdb"], ["w=50u", "w=60u"]);
   const { say, refuse, circuit } = await open(t, deck);
@@ -192,7 +210,12 @@ test("another version, and what a change does to the checks", { skip }, async (t
   assert.match(await say("compare", { cell: "ldo" }), /^new\.sp, compared with ldo\.sp \(was → now\):\nCell ldo \(XLDO\): 1 difference\n {2}changed MPASS [^\n]*$/);
   assert.match(await say("overview"), /\nIt is compared with ldo\.sp \(circuit_compare\)$/);
   // what a change did to the checks (answers.js)
-  const was = await open(t, EXAMPLE), news = async (before) => (await circuit.ask("news", "", JSON.stringify(before))).text;
-  assert.match(await news(await was.circuit.ask("checks")), /^Gone from the checks: 1\n- warning: The gate of MPD2 is open/);
-  assert.equal(await news(await circuit.ask("checks")), "The checks find nothing new.");
+  const was = await open(t, EXAMPLE), checks = (circuit) => circuit.ask("checks", "", "all"), news = async (before) => (await circuit.ask("news", "", JSON.stringify(before))).text;
+  assert.match(await news(await checks(was.circuit)), /^Gone from the checks: 1\n- warning: The gate of MPD2 is open/);
+  assert.equal(await news(await checks(circuit)), "The checks find nothing new.");
+  // (of very many, too. The window shows only the first ones of them)
+  const many = (from) => written(t, { "many.sp": `* many\nv1 a 0 1\n${Array.from({ length: 1500 }, (_, k) => `r${k} a ${k < from ? 0 : `n${k}x`} 1k`).join("\n")}\n.end\n` }), [old, now] = [await open(t, many(0)), await open(t, many(3))];
+  const all = await checks(old.circuit);
+  assert.deepEqual([all.rows.length, (await old.circuit.ask("checks")).rows.length], [1500, 1000]);
+  assert.match((await now.circuit.ask("news", "", JSON.stringify(all))).text, /^Gone from the checks: 3\n- note: One end of r0 is open\. [^\n]*\n- note: One end of r1 [^\n]*\n- note: One end of r2 [^\n]*$/);
 });

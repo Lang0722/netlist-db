@@ -21,7 +21,8 @@
 //     devices<TAB>PATH<TAB>MOST<TAB>FROM   the devices in a level and below it, with their values, behind the first FROM
 //     content<TAB>PATH               how many devices of each model that are
 //     simulation
-//     checks<TAB>PATH                those in a level and below it; no path: all
+//     checks<TAB>PATH<TAB>ALL        those in a level and below it; no path: all of the netlist. ALL: any text, for all rows; without it the
+//                                    first 1,000 of each level
 //     cells
 //     ports                          those of each cell
 //     files
@@ -32,7 +33,8 @@
 //     told<TAB>WITH<TAB>FOLDER<TAB>CELL<TAB>FIRST<TAB>PATH<TAB>TEXT...   what is different from an earlier version, as a tool tells it: the
 //                                    one of `compare` or `before`, or the one whose files had these texts. WITH: what it is called.
 //                                    CELL: only what is different in this one, from the difference FIRST on
-//     news<TAB>FOLDER<TAB>CHECKS     what is new in the checks since this earlier answer to `checks`, and what is gone, as a tool tells it
+//     news<TAB>FOLDER<TAB>CHECKS     what is new in the checks since this earlier answer to `checks` with all rows, and what is gone, as a
+//                                    tool tells it
 //     place<TAB>NAME<TAB>HOW<TAB>PATH...   what a name means in one of these levels, or elsewhere (name_reader.h). Nothing has it: an error
 //                                    that tells names which are like it. HOW: `name`: then `{}`; `word`: the same, and it counts only
 //                                    if an element there or a cell is called so, as any word of a text can be the name of a net
@@ -209,7 +211,7 @@ std::string news(agent::Netlist& of, const std::vector<std::string>& field) {
     const agent::Bench bench(of, field[1], "");
     agent::Value was, now;
     agent::Answer told;
-    told.is_error = !agent::read_answer(field[2], was, told.text) || !agent::read_answer(of.navigator().checks(""), now, told.text);
+    told.is_error = !agent::read_answer(field[2], was, told.text) || !agent::read_answer(of.navigator().checks("", true), now, told.text);
     if (!told.is_error) told.text = agent::news_of_checks(was, now, bench);
     return as_json(told);
 }
@@ -250,7 +252,7 @@ std::string answer(agent::Netlist& netlist, const std::vector<std::string>& fiel
            : question == "devices"  ? of.devices(field[1], number(2), number(3))
            : question == "content"  ? of.content(field[1])
            : question == "simulation" ? of.simulation()
-           : question == "checks"   ? of.checks(field[1])
+           : question == "checks"   ? of.checks(field[1], !field[2].empty())
            : question == "cells"    ? of.cells()
            : question == "ports"    ? of.ports()
            : question == "files"    ? of.files()

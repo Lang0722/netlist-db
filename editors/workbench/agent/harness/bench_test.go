@@ -542,9 +542,45 @@ func TestBridgeToFiles(t *testing.T) {
 	}
 }
 
-// likeReader stands in for netlist-mcp.
+// A netlist-mcp that ends before it has said what it can do is not the last
+// one.
+func TestBridgeStartsReaderAgain(t *testing.T) {
+	t.Parallel()
+	programs := t.TempDir()
+	own := filepath.Join(programs, "circuit-agent")
+	raw, err := os.ReadFile(os.Args[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := "#!/bin/sh\nunset AS_CIRCUIT_AGENT\nmkdir '" + programs + "/first' 2> /dev/null && export NO_TOOLS=1\nAS_READER=1 exec '" + own + "'\n"
+	if err := errors.Join(os.WriteFile(own, raw, 0o755), os.WriteFile(filepath.Join(programs, "netlist-mcp"), []byte(script), 0o755)); err != nil {
+		t.Fatal(err)
+	}
+	o := newOutsider(t, own)
+	if tools := o.tools(); tools != "" {
+		t.Errorf("it has the tools %s of a program that has ended", tools)
+	}
+	o.hears("another one was started")
+	if tools := o.tools(); tools != "end net open trace" {
+		t.Errorf("then it has the tools %s", tools)
+	}
+	if got := o.call("net", "net", "a"); got != `false read {"net":"a"}` {
+		t.Errorf("the tool says %s", got)
+	}
+}
+
+// likeReader stands in for netlist-mcp. With NO_TOOLS it ends when it is asked
+// for them.
 func likeReader() {
 	s := mcp.NewServer(&mcp.Implementation{Name: "netlist-db", Version: "1"}, &mcp.ServerOptions{Instructions: "It reads files."})
+	s.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
+		return func(ctx context.Context, method string, q mcp.Request) (mcp.Result, error) {
+			if method == "tools/list" && os.Getenv("NO_TOOLS") != "" {
+				os.Exit(3)
+			}
+			return next(ctx, method, q)
+		}
+	})
 	for _, name := range []string{"open", "net", "trace", "end"} {
 		s.AddTool(&mcp.Tool{Name: "circuit_" + name, InputSchema: json.RawMessage(`{"type":"object"}`), Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}, func(ctx context.Context, q *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			if name == "end" {

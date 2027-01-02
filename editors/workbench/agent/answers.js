@@ -3,8 +3,8 @@
 // netlist has it with its reason (turns.js), and the agent hears what it has done to the checks.
 
 function answersOf({ circuit, files, proposed, tools, turns, view }) {
-  const before = new Map(); // what the checks said of a file before the agent wrote it
-  const checks = async (file) => (files.isPart(file) ? circuit.ask("checks") : undefined);
+  const before = new Map(); // what the checks said of a file before the agent wrote it: all of them
+  const checks = async (file) => (files.isPart(file) ? circuit.ask("checks", "", "all") : undefined);
 
   // A file was written: what the agent should know then
   async function news(file) {
