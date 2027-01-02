@@ -1,8 +1,8 @@
 name: release
 
-# Adds `tools.zip` to a release: the command-line tools of the C++ engine,
-# linked statically (they run on any x86-64 Linux), with the decks of
-# `tests/decks` to try them on.
+# Adds `tools.zip` to a release: the command-line tools of the C++ engine and
+# the MCP server, linked statically (they run on any x86-64 Linux), with the
+# decks of `tests/decks` to try them on.
 on:
   release:
     types: [published]
@@ -18,11 +18,11 @@ jobs:
       - name: Build
         run: |
           cmake -S . -B build -DCMAKE_EXE_LINKER_FLAGS=-static
-          cmake --build build -j4 --target spice_dump spice_eval spice_models spice_elab spice_bench spice_query
+          cmake --build build -j4 --target spice_dump spice_eval spice_models spice_elab spice_bench spice_query netlist-mcp
       - name: Prepare files
         run: |
           mkdir spice_tools_x86_64-linux
-          cp build/spice_dump build/spice_eval build/spice_models build/spice_elab build/spice_bench build/spice_query spice_tools_x86_64-linux
+          cp build/spice_dump build/spice_eval build/spice_models build/spice_elab build/spice_bench build/spice_query build/netlist-mcp spice_tools_x86_64-linux
           cp -r tests/decks spice_tools_x86_64-linux/decks
           zip -r tools.zip spice_tools_x86_64-linux
       - name: Upload to Release

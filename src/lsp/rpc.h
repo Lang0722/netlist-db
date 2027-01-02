@@ -2,16 +2,20 @@
 // a `Content-Length` header, a blank line, and a JSON-RPC body.
 #pragma once
 
-#include <cstdint>
 #include <istream>
 #include <ostream>
 #include <string>
 #include <string_view>
 
-#include "lsp/json.h"
-#include "query/json.h"
+#include "query/json_rpc.h"
+#include "query/json_value.h"
 
 namespace spice::lsp {
+
+using query::begin_notification;
+using query::begin_response;
+using query::error_response;
+using query::Value;
 
 enum class Read {
     Message,
@@ -25,16 +29,5 @@ Read read_message(std::istream& input, Value& message);
 
 // Writes the message whose JSON text is `body`.
 void write_message(std::ostream& output, std::string_view body);
-
-// Starts the response to the request `id`: its result is the value that is
-// written next, and `json.end_object()` ends it.
-void begin_response(query::JsonWriter& json, const Value& id);
-
-// Starts the notification `method`: its params are the value that is written
-// next, and `json.end_object()` ends it.
-void begin_notification(query::JsonWriter& json, std::string_view method);
-
-// The error response to the request `id`
-std::string error_response(const Value& id, std::int64_t code, std::string_view message);
 
 } // namespace spice::lsp

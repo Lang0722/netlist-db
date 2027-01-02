@@ -60,8 +60,8 @@ while read -r checksum file; do name=${file%%.*}; declare "$name=$work/$name-${c
 all
 zig=$zig/zig headers=$node node=$node/bin/node
 
-printf '\n== engine and language server\n'
-id=$(files CMakeLists.txt include src tools/netlist_lsp.cc editors/workbench/circuit/engine editors/workbench/make/compile.sh); engine=engine-$id
+printf '\n== the engine and the two servers, for editors and for agents\n'
+id=$(files CMakeLists.txt include src tools/netlist_{lsp,mcp}.cc editors/workbench/circuit/engine editors/workbench/make/compile.sh); engine=engine-$id
 step engine "$id" "$here/make/compile.sh" engine "$zig"
 
 printf '\n== Git, which keeps the history of the netlists\n'
@@ -131,7 +131,7 @@ package() {
   install -D "$work/$engine/circuit-engine" "$plugins/circuit/bin/circuit-engine"; install -D "$work/$engine/netlist-lsp" "$plugins/hspice-netlist/server/netlist-lsp"
   # (the GPL 2 wants that the source of Git goes with it)
   install "$work/$history/git" "$plugins/circuit/bin/git"; cat "$git"/{COPYING,zlib/LICENSE} > "$plugins/circuit/bin/git.LICENSE.txt"; cp "$parts/git.tar.xz" "$plugins/circuit/bin/git.source.tar.xz"
-  mkdir "$plugins/circuit-agent/bin"; cp "$work/$agent"/{circuit-agent,agenttui,LICENSES.txt} "$plugins/circuit-agent/bin"; cp -al "$work/$results" "$plugins/circuit-agent/bin/results"
+  mkdir "$plugins/circuit-agent/bin"; cp "$work/$agent"/{circuit-agent,agenttui,LICENSES.txt} "$work/$engine/netlist-mcp" "$plugins/circuit-agent/bin"; cp -al "$work/$results" "$plugins/circuit-agent/bin/results"
   sed -i "s/@@COMMIT@@/$commit/; s/@@DATE@@/$(date -u +%FT%TZ)/" "$app/resources/app/product.json"
   printf '\n== check: nothing in the package may ask for more than glibc 2.17\n'
   "$node" "$here/make/glibc.js" "$app"

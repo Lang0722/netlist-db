@@ -13,8 +13,8 @@ the name is only a working title.
 | Folder | What it holds |
 |---|---|
 | `cut/` | what is taken out of VS Code 1.89.1: `removed.txt`, the files and folders that go, and `cut.patch`, the edits of the files that stay |
-| `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it. `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `virtuoso.il`: what Virtuoso runs to open a schematic, to select in it, to copy how it is drawn, to change it, and to write its netlist. `sync.js`: brings the changes of a netlist into the schematics that it was written from. `history.js`: keeps each state of a netlist as a version, with Git (`versions.js`). `test/`: tests of that, with a stand-in for Virtuoso. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
-| `agent/` | the agent plugin. `harness/`: the agent itself, a program in Go that asks the model, runs the tools and keeps the conversations; `vendor/` in it has the source of the modules that it uses. `media/`: its page, a small terminal in which the program of [cli-tui](https://github.com/Lang0722/cli-tui) draws the conversation. `tools.js`: what the agent can ask about the circuit. `edits.js`: what the terminal shows of its edits, a line for each, and all that is different when it is done. `proposed.js`: a change that it asks about, in the drawing and in the text, until you have said yes or no. `skills/`: how it does a kind of work, such as to prove in a simulator what it says of a circuit |
+| `circuit/` | the circuit plugin. `engine/`: the program that reads a netlist and answers questions about it; the answers themselves are in the library (`src/view/`). `media/`: the page with the drawing; `schematic.js` in it makes a schematic of a level. `virtuoso.il`: what Virtuoso runs to open a schematic, to select in it, to copy how it is drawn, to change it, and to write its netlist. `sync.js`: brings the changes of a netlist into the schematics that it was written from. `history.js`: keeps each state of a netlist as a version, with Git (`versions.js`). `test/`: tests of that, with a stand-in for Virtuoso. `example/`: the netlist behind "Try the example", and what a simulation of it gives |
+| `agent/` | the agent plugin. `harness/`: the agent itself, a program in Go that asks the model, runs the tools and keeps the conversations; `vendor/` in it has the source of the modules that it uses. `media/`: its page, a small terminal in which the program of [cli-tui](https://github.com/Lang0722/cli-tui) draws the conversation. `tools.js`: what the agent can ask about the circuit that is open. What it can ask about any netlist is defined in the library (`src/agent/`, [`docs/TOOLS.md`](../../docs/TOOLS.md)). `edits.js`: what the terminal shows of its edits, a line for each, and all that is different when it is done. `proposed.js`: a change that it asks about, in the drawing and in the text, until you have said yes or no. `skills/`: how it does a kind of work, such as to prove in a simulator what it says of a circuit |
 | `picture-viewer/` | a small plugin that shows a picture in a tab, such as a plot that the agent has made. VS Code's own can also play sound and video, and is out |
 | `make/` | the steps of the build: `patch.js` applies `cut.patch`, `compile.sh` compiles C and C++ for glibc 2.17, `editor.js` compiles VS Code and puts the program together, `glibc.js` fails when a part of it needs more than glibc 2.17. `zig.patch` is a correction of the compiler, which `vendor.sh` applies |
 | `build.sh` | makes the package, without network |
@@ -659,7 +659,7 @@ does not get the address and the key that you gave to the agent here, and `Alt+\
 How to connect a backend of cli-tui, step by step, and how to put it into the package:
 [`agent/HANDOVER-cli-tui-backend.md`](agent/HANDOVER-cli-tui-backend.md). An agent that runs
 elsewhere can have these tools, too: "Let Another Agent Ask About the Circuit" shows what goes
-into its settings.
+into its settings. While no window is open, it has the same tools for the files of a netlist.
 
 **To work on it.** `agent/harness/go.mod` names the commit of cli-tui that is built in, and
 `vendor/` beside it has a copy of that, which `build.sh` takes. To have the newest one, or a copy
@@ -816,7 +816,7 @@ netlist had.
 |---|---|
 | `base.js` | keeps the netlist as Virtuoso wrote it, with what has come into the schematics since then. Keeps the earlier ones, too, in which something was changed here that the new one lacks |
 | `carry.js` | puts that into the new one, statement by statement and word by word. It compares three texts: the earlier netlist as Virtuoso wrote it, as it was here last, and the new one. In the end the engine has to find that nothing else is different from the new one |
-| `engine/changes.h` | tells what is different between two states of a netlist, in the words of the circuit |
+| `src/view/changes.h` | tells what is different between two states of a netlist, in the words of the circuit |
 | `names.js`, `form.js` | what something is called there: `xi1_0` is `I1<0>`, a net with another name in the netlist has its old one there, and `w=4e-6` is `4u` in the field `Wfg` of the form |
 | `wires.js` | makes each change of the wires on paper first, works out what is connected then, and refuses one that would connect anything else |
 | `update.js` | makes of all this the steps for one schematic, and says why something cannot be done |
@@ -843,7 +843,7 @@ version before that question, and only this is shown.
 | `versions.js` | gives the versions to Git, and asks it for them. No other file calls Git. Its first comment says what is where in a repository |
 | `comparison.js` | compares the netlist with another version, and decides when that is shown without being asked for |
 | `past.js`, `restore.js` | an earlier version as it was then; the way back to one, one change taken back, and what `carry.js` brings over |
-| `engine/changes.h` | compares two circuits. `media/words.js` says it in words, which are the same at the symbols, in the lists, in the terminal and for the model |
+| `src/view/changes.h` | compares two circuits. `media/words.js` says it in words, which are the same at the symbols, in the lists, in the terminal and for the model |
 | `media/chips.js` | what stands at the symbols, such as `W 4 → 6 µm`, where it covers as little as possible |
 | `side.js`, `media/history.html`, `media/history.js` | the page on the left with the list of the versions: which one is in front, and what is asked for there |
 | `media/changed.js`, `media/changes.js`, `media/versions.js` | the line above the drawing, the tab "Changes", and the list of the versions |
@@ -919,8 +919,6 @@ lines in `cut.patch` go back to what VS Code has. None was brought back yet.
 
 ## Limits
 
-- `engine/` is a prototype: its questions (a net through all levels, find, the checks)
-  belong into the library, next to the other queries.
 - A level with some hundred elements is larger than the window: it opens at a part of it, in a
   size that can be read, and `F` shows all of it. To choose the places of 1,000 elements takes up to
   1.5 s (of 1,000 equal cells 0.5 s), of 3,000 about 3 s, and of 10,000 about 4 to 10 s; the window

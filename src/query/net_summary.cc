@@ -30,26 +30,7 @@ using std::string_view;
 // The names of lines that are alike take no more letters, or else the row has the first name alone.
 constexpr size_t kMostLetters = 200;
 
-// The nodes of the net in an instance
-struct Level {
-    Place at = 0;
-    std::vector<NodeId> nodes;
-};
-
-// Where the net is in the instance `scope` and below: at its home, and in the instances above whose
-// lines name it there (`V1 Xb.vreg 0 1`). A net that comes in from outside is at the nodes of
-// `scope`.
-std::vector<Level> levels_in(SignalQuestion& q, Net net, Place scope) {
-    std::vector<Level> levels;
-    if (!q.is_in(q.flat().home(net), scope)) {
-        levels.push_back(Level{scope, q.nodes_in(scope, net)});
-        return levels;
-    }
-    q.flat().for_each_level(net, [&](Place at, NodeId node) {
-        if (q.is_in(at, scope)) levels.push_back(Level{at, {node}});
-    });
-    return levels;
-}
+using Level = SignalQuestion::Level;
 
 // The lines on the net as rows, each level with its own path
 class Parts {
@@ -154,9 +135,9 @@ class Parts {
 
     std::uint32_t number_of(std::uint32_t before, std::uint32_t kind, Count pins) {
         const What made{before, kind, add_counts(whats_[before].pins, pins)};
-        const auto [known, is_new] = numbers_.try_emplace(
-            std::make_tuple(made.before, made.kind, made.pins),
-            static_cast<std::uint32_t>(whats_.size()));
+        const auto [known, is_new] =
+            numbers_.try_emplace(std::make_tuple(made.before, made.kind, made.pins),
+                                 static_cast<std::uint32_t>(whats_.size()));
         if (is_new) whats_.push_back(made);
         return known->second;
     }
@@ -304,7 +285,7 @@ bool net_summary(Signals& signals, string_view scope_path, string_view name, con
 
     NetTally tally(signals);
     Totals devices(q, tally), cells(q, tally);
-    const std::vector<Level> levels = levels_in(q, net, scope);
+    const std::vector<Level> levels = q.levels_in(net, scope);
     for (const Level& level : levels) {
         for (const NodeId node : level.nodes) {
             const NetTally::Tally& own = tally.of(q.flat().cell_id(level.at), node);
@@ -318,7 +299,7 @@ bool net_summary(Signals& signals, string_view scope_path, string_view name, con
     answer.cells = cells.rows();
     if (scope != 0) {
         Count all = 0;
-        for (const Level& level : levels_in(q, net, 0)) {
+        for (const Level& level : q.levels_in(net, 0)) {
             for (const NodeId node : level.nodes) {
                 all = add_counts(all, tally.of(q.flat().cell_id(level.at), node).pins);
             }

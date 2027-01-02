@@ -1,4 +1,4 @@
-// The framing of the messages and the envelopes of JSON-RPC.
+// The framing of the messages.
 #include "lsp/rpc.h"
 
 #include <charconv>
@@ -49,42 +49,6 @@ void write_message(std::ostream& output, std::string_view body) {
     output << "Content-Length: " << body.size() << "\r\n\r\n";
     output.write(body.data(), static_cast<std::streamsize>(body.size()));
     output.flush();
-}
-
-void begin_response(query::JsonWriter& json, const Value& id) {
-    json.begin_object();
-    json.key("jsonrpc");
-    json.string("2.0");
-    json.key("id");
-    write(json, id);
-    json.key("result");
-}
-
-void begin_notification(query::JsonWriter& json, std::string_view method) {
-    json.begin_object();
-    json.key("jsonrpc");
-    json.string("2.0");
-    json.key("method");
-    json.string(method);
-    json.key("params");
-}
-
-std::string error_response(const Value& id, std::int64_t code, std::string_view message) {
-    query::JsonWriter json;
-    json.begin_object();
-    json.key("jsonrpc");
-    json.string("2.0");
-    json.key("id");
-    write(json, id);
-    json.key("error");
-    json.begin_object();
-    json.key("code");
-    json.integer(code);
-    json.key("message");
-    json.string(message);
-    json.end_object();
-    json.end_object();
-    return json.take();
 }
 
 } // namespace spice::lsp

@@ -1,5 +1,5 @@
 // The engine: a process that has read one netlist. A question goes in as a line, its answer comes back as a line of JSON.
-const { spawn } = require("child_process");
+const { execFile, spawn } = require("child_process");
 
 class Engine {
   // `lost(why)`: it stopped, and nobody asked it to. `more`: files that have what the netlist lacks. `texts`: `[file, text]`, a file
@@ -43,4 +43,24 @@ class Engine {
   }
 }
 
-module.exports = { Engine };
+// An engine for netlists that an agent names beside the open one. It is there from the first question on, and goes when nobody has asked for a while
+const A_WHILE = 15 * 60 * 1000;
+function othersOf(tool) {
+  let engine, timer;
+  const dispose = () => { clearTimeout(timer); if (engine) engine.dispose(); engine = undefined; };
+  async function ask(...question) {
+    clearTimeout(timer);
+    if (!engine || engine.failed) engine = new Engine(tool, "--others", () => {});
+    const answer = await engine.ask(...question);
+    if (!engine) return answer;
+    clearTimeout(timer);
+    timer = setTimeout(dispose, A_WHILE);
+    return answer;
+  }
+  return { ask, dispose };
+}
+
+// What an agent can ask about a netlist (the question `tool` in engine/main.cc), and what it is told about that: `{ about, tools }`
+const toolsIn = (tool) => new Promise((done, fail) => execFile(tool, ["--tools"], { maxBuffer: 1 << 24 }, (e, text) => (e ? fail(e) : done(JSON.parse(text)))));
+
+module.exports = { Engine, othersOf, toolsIn };

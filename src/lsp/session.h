@@ -27,7 +27,7 @@
 #include "lsp/deck.h"
 #include "lsp/evaluations.h"
 #include "lsp/events.h"
-#include "lsp/json.h"
+#include "query/json_value.h"
 #include "query/json.h"
 
 namespace spice::lsp {

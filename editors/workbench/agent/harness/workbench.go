@@ -122,13 +122,15 @@ func withFull(input json.RawMessage, names []string, full func(string) string) (
 	return input, files
 }
 
+var errClosed = errors.New("the workbench is closed")
+
 func (b *workbench) listen() {
 	in := bufio.NewReaderSize(b.link, 1<<16)
 	for {
 		raw, err := in.ReadBytes('\n')
 		if err != nil {
 			b.mu.Lock()
-			b.end = errors.New("the workbench is closed")
+			b.end = errClosed
 			for id, to := range b.waiting {
 				to <- reply{ID: id, Error: b.end.Error()}
 			}
@@ -171,7 +173,10 @@ func (b *workbench) ask(ctx context.Context, question map[string]any, to any) er
 	question["id"] = id
 	raw, err := json.Marshal(question)
 	if err == nil {
-		_, err = b.link.Write(append(raw, '\n'))
+		if _, err = b.link.Write(append(raw, '\n')); err != nil {
+			b.end = errClosed
+			err = b.end
+		}
 	}
 	if err != nil {
 		delete(b.waiting, id)

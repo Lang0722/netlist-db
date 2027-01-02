@@ -12,8 +12,9 @@ on:
 jobs:
   # The C++ engine: its build and its tests (the outputs of its tools on
   # every deck of the repository against the kept ones are among them, and
-  # the sessions of the language server), and a short session with the
-  # language server as VS Code holds it.
+  # the sessions of the two servers), and a short session with each server:
+  # the language server as VS Code holds it, the MCP server as an agent
+  # does.
   cpp:
     name: C++ engine
     runs-on: ubuntu-latest
@@ -25,10 +26,12 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Try the language server
         run: node .github/scripts/lsp-smoke.js build/netlist-lsp
-  # The Python module (pip builds it with CMake) and the MCP server: their
-  # tests, on the oldest CPython that the module serves
+      - name: Try the MCP server
+        run: node .github/scripts/mcp-smoke.js build/netlist-mcp
+  # The Python module (pip builds it with CMake): its tests, on the oldest
+  # CPython that it serves
   python:
-    name: Python module and MCP server
+    name: Python module
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,11 +39,11 @@ jobs:
         with:
           python-version: "3.10"
       - name: Build
-        run: pip install ./pybind -e mcp_server pytest "mcp>=2,<3"
+        run: pip install ./pybind pytest
       - name: Run Tests
-        run: pytest pybind/tests mcp_server/tests
-  # The share of the lines of the engine, its tools and the language server
-  # that the tests run
+        run: pytest pybind/tests
+  # The share of the lines of the engine, its tools and its servers that the
+  # tests run
   codecov:
     needs: cpp
     name: Code Coverage

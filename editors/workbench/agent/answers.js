@@ -1,7 +1,6 @@
 // What the agent asks this window, and the answers (harness/workbench.go is the other end): the tools for the circuit, the files as
 // the editor has them, to write one, and to show a plot. So the person sees a change in the drawing and in the text, the history of the
 // netlist has it with its reason (turns.js), and the agent hears what it has done to the checks.
-const { newsOf } = require("./tools");
 
 function answersOf({ circuit, files, proposed, tools, turns, view }) {
   const before = new Map(); // what the checks said of a file before the agent wrote it
@@ -15,8 +14,8 @@ function answersOf({ circuit, files, proposed, tools, turns, view }) {
     const isPart = files.isPart(file), [why] = await Promise.all([isPart ? circuit.read() : undefined, circuit.history.end(file)]);
     if (!isPart) return "The netlist that is open does not use this file.";
     if (why) return `The netlist cannot be read now: ${why}`;
-    const now = await circuit.ask("checks");
-    return was && !was.error && !now.error ? newsOf(was, now) : "";
+    const { text, isError } = was && !was.error ? await circuit.ask("news", files.folder(), JSON.stringify(was)) : {};
+    return isError || !text ? "" : text;
   }
   // A file is about to be written, for this `reason`. `isOpen`: that is done in the editor (`write`). Else the agent writes it itself, and says so (`changed`)
   async function begin({ path: file, reason }) {
@@ -35,7 +34,7 @@ function answersOf({ circuit, files, proposed, tools, turns, view }) {
   }
 
   const ANSWERS = {
-    tools: () => ({ about: tools.about, tools: tools.tools, prompts: tools.prompts }),
+    tools: tools.list,
     call: ({ name, arguments: given }) => view.keepKeys(() => tools.call(name, given)),
     context: async () => ({ text: await tools.context(files.cursor()) }),
     read: ({ path: file }) => ({ text: files.unsavedOf(file) }), // (without a text it is the one on the disk)

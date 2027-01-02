@@ -416,7 +416,8 @@ std::string Loader::overridden_section(const std::string& file_name, std::string
     if (options_.lib_overrides.empty()) return section;
     for (std::size_t k = 0; k < options_.lib_overrides.size(); ++k) {
         const LibOverride& override = options_.lib_overrides[k];
-        if (!equals_ignore_case(spice::file_name(override.file), spice::file_name(file_name)) ||
+        const string_view file = spice::file_name(override.file);
+        if (!(file.empty() || equals_ignore_case(file, spice::file_name(file_name))) ||
             !equals_ignore_case(override.from, section) || override.to.empty()) {
             continue;
         }

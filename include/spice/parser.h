@@ -26,8 +26,8 @@ enum class TitleLine {
 
 // A `.lib '<path>' <section>` call whose file name (the last part of
 // `<path>`) is that of `file` and whose section is `from` loads the section
-// `to` instead. Names compare in any letter case. An empty `to` names no
-// section and changes nothing.
+// `to` instead. Names compare in any letter case. An empty `file` is any
+// library. An empty `to` names no section and changes nothing.
 struct LibOverride {
     std::string file;
     std::string from;

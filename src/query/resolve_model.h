@@ -11,6 +11,10 @@
 
 namespace spice::query {
 
+// The caveats of each answer with a card: where its parameters are evaluated, and that they are
+// not what the simulator makes of them
+std::vector<std::string> usual_card_caveats();
+
 // The card of the element `path` (`x1.m3`, any case): for a MOSFET the
 // selector's choice (models/selector.h), for an R, C, L, D or Q line the
 // nearest card of its type (elab/card_finder.h). Its `key=value` items are

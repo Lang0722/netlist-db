@@ -1,5 +1,5 @@
 // What has to be done in a schematic, so that it has the changes of the netlist that was written from it. Three things are
-// compared: the netlist as Virtuoso wrote it, the netlist as it is now (the engine has compared these two, engine/changes.h), and
+// compared: the netlist as Virtuoso wrote it, the netlist as it is now (the engine has compared these two, src/view/changes.h), and
 // the schematic as it is now (CwbRead of virtuoso.il). So of each change one of these is true, and the designer sees which:
 //   "do"     the schematic has what the old netlist had: it can be changed
 //   "is"     it has what the netlist has now

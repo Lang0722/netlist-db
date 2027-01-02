@@ -6,7 +6,7 @@
 // What is open: deck, level, drawing, `only` if it shows not all of the level (only.js), checks, followed, `changes` if the netlist
 // is compared with another version (with `since`, if that is an earlier state of its own: what has happened since then, as ../comparison.js tells
 // it), and `result` if the operating point of a simulation is shown: what the engine says of its
-// listing (engine/results.h), with a `name`, an `id` that is a new one for each point, and `isOld`: the netlist is newer. While the
+// listing (src/view/results.h), with a `name`, an `id` that is a new one for each point, and `isOld`: the netlist is newer. While the
 // other version is shown, `level` is its one, and `now` the one of the netlist (`left`: the part of each that was drawn then). `like`: where
 // all is in the version that it is compared with (placesHere), if it is drawn like that one.
 //

@@ -4,9 +4,11 @@
 #include <string>
 #include <vector>
 
-#include "lsp/json.h"
+#include "query/json_value.h"
 
 namespace spice::lsp {
+
+using query::Value;
 
 // `text` after `changes`, the `contentChanges` of a `didChange` notification:
 // each one replaces a range of the text that the ones before it left, or the

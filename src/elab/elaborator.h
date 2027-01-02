@@ -147,6 +147,7 @@ class Elaborator : public CellWalk {
 
     std::map<std::string, NamedVoltages> named_voltages_; // by the `subckt_key`
 
+    const std::vector<std::string_view> more_globals_; // ElabOptions::globals
     GlobalNets globals_;
     std::unordered_map<std::string, NodeId> global_nodes_; // of each name of `globals_`, by key
     CircuitNames cell_names_;

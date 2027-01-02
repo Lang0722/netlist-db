@@ -32,7 +32,10 @@ class Signals {
 
     const NetNames& net_names() const { return net_names_; }
 
-    // Of a line of a cell, by its number (CellPins). In lower case
+    // A name of the netlist as the answers show it: in lower case, or as it is written
+    // (LoadOptions::as_written)
+    std::string shown(std::string_view name) const;
+    // Of a line of a cell, by its number (CellPins), as it is shown
     std::string line_name(CellId id, std::uint32_t line) const;
     // `mosfet`, `resistor`, ...: of an X line that is one device, that of the device
     std::string kind_of(CellId id, std::uint32_t line) const;
@@ -79,12 +82,21 @@ class SignalQuestion {
     // The nodes of the net in an instance: those that its lines and its ports have there. More than
     // one when two ports lead to it
     std::vector<NodeId> nodes_in(signal::Place at, signal::Net net);
+    struct Level {
+        signal::Place at = 0;
+        std::vector<NodeId> nodes;
+    };
+    // Where the net is in the instance `scope` and below: at its home, and in the instances above
+    // whose lines name it there (`V1 Xb.vreg 0 1`). A net that comes in from outside is at its
+    // nodes in `scope`.
+    std::vector<Level> levels_in(signal::Net net, signal::Place scope);
     // Whether the instance is `above` or one in it
     bool is_in(signal::Place at, signal::Place above) const;
     // The other names of the net at its home, where wires join them
     std::vector<std::string> other_names(signal::Net net) const;
 
-    // The names that the answers show: from the root, in lower case
+    // The names that the answers show: from the root, and before them the name that the session has
+    // for it (Root::name)
     std::string name_of(signal::Net net) const;
     std::string path_of(signal::Place at) const;
     // That of a node as a line of the instance names it, and not from the root

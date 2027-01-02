@@ -60,7 +60,7 @@ class Hierarchy {
       for (const row of one.group) row.parent = one;
     }
     for (const row of rows) this.nodes.set(row.path.toLowerCase(), row);
-    return level.blocks > rows.length ? [...shown, { more: level.blocks - rows.length, parent: node }] : shown; // (engine/navigator.h)
+    return level.blocks > rows.length ? [...shown, { more: level.blocks - rows.length, parent: node }] : shown; // (src/view/navigator.h)
   }
   getParent(node) {
     return node.parent;

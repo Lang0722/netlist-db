@@ -1,4 +1,4 @@
-// What looks like a mistake (../engine/checks.cc): of the whole netlist, and of a level with all that is below it. It needs the
+// What looks like a mistake (src/view/checks.cc): of the whole netlist, and of a level with all that is below it. It needs the
 // engine: CIRCUIT_ENGINE=…/circuit-engine node --test
 const assert = require("node:assert/strict");
 const fs = require("fs");

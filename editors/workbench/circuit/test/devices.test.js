@@ -1,4 +1,4 @@
-// What the engine takes for a device of a PDK, and how it calls its pins (../engine/devices.cc, ../engine/kinds.cc). It needs the
+// What the engine takes for a device of a PDK, and how it calls its pins (src/view/devices.cc, src/view/kinds.cc). It needs the
 // engine:
 //   CIRCUIT_ENGINE=…/circuit-engine node --test
 const assert = require("node:assert/strict");

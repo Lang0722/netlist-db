@@ -362,7 +362,7 @@ function socketOf(t) {
 test("the tools: the circuit, files that are open, and changes in the editor", { skip }, async (t) => {
   const { w, at } = await start(t, { files: { "ldo.sp": LDO, "note.txt": "one\ntwo\n", "other.txt": "" } }), ask = socketOf(t);
   const { about, tools, prompts } = await ask("tools");
-  assert.ok(about && tools.length === 12 && prompts.length > 3);
+  assert.ok(about && tools.length === 14 && prompts.length > 3);
   const { text } = await ask("call", { name: "circuit_level", arguments: { path: "XLDO.XAMP" } });
   assert.match(text, /error_amp/);
   assert.deepEqual(await ask("nothing"), { error: "there is no question nothing" });
@@ -763,7 +763,7 @@ ${half} TIME, the agent: Half the upper resistor\n  ldo: R1 R 120 → 60 kΩ
 ${first} TIME, First version here`);
   assert.equal(device, `What has happened to R1 in the cell ldo, the newest first:\n${by} TIME, Changed by another program: R 60 → 70 kΩ\n${half} TIME, the agent: Half the upper resistor: R 120 → 60 kΩ`);
   assert.ok(one.startsWith(`${wider} TIME, the agent: A wider pass device\nThe person had asked: “Make it stronger”\nIn the circuit: ldo: MPASS W 50 → 60 µm\n\nldo.sp, was → now:\n@@ `) && one.includes(`\n-${MPASS}\n+${MPASS.replace("50u", "60u")}\n`), one);
-  assert.equal(different, `ldo.sp, compared with the version of TIME (${first}) (was → now):\nCell ldo (XLDO): 2 differences\n  changed R1 (line 74): Resistance 120 kΩ → 70 kΩ\n  changed MPASS (line 73): Width 50 µm → 60 µm`);
+  assert.equal(different, `ldo.sp, compared with the version of TIME (${first}) (was → now):\nCell ldo (XLDO): 2 differences\n  changed R1 (line 74): r 120k → 70k\n  changed MPASS (line 73): w 50u → 60u\nThe checks find nothing new.`);
   assert.match(none, /No version of this netlist begins with feedbeef/);
 });
 

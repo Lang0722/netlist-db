@@ -19,6 +19,7 @@ using Values = std::vector<std::int64_t>;
 
 // Of a number that is counted with: products of two are in the range. A longer one is text.
 constexpr size_t kMostDigits = 9;
+constexpr size_t kFewestNames = 3; // that become one
 constexpr char kNumber = '\x01';   // in a shape: a number
 constexpr char kTextEnd = '\x02';  // in a shape: the end of a text
 
@@ -238,7 +239,7 @@ class Writer {
 
 // Calls `f(first, block, writer)` for the blocks of all the rows: `first` is the first row of one.
 template <class F>
-void for_each_block(const std::vector<PatternRow>& rows, F f) {
+void for_each_block(const std::vector<PatternRow>& rows, size_t fewest, F f) {
     Numbers numbers;
     std::vector<size_t> starts; // of the numbers of each row
     std::unordered_map<string, size_t> known;
@@ -279,7 +280,7 @@ void for_each_block(const std::vector<PatternRow>& rows, F f) {
             }
             table.add(row);
         }
-        for (const NumberBlock& block : table.blocks()) {
+        for (const NumberBlock& block : table.blocks(fewest)) {
             const size_t first = group.rows[block.first];
             f(first, block,
               Writer(group, block, numbers.values.data() + starts[first],
@@ -290,9 +291,9 @@ void for_each_block(const std::vector<PatternRow>& rows, F f) {
 
 } // namespace
 
-std::vector<Pattern> patterns_of(const std::vector<PatternRow>& rows) {
+std::vector<Pattern> patterns_of(const std::vector<PatternRow>& rows, size_t fewest) {
     std::vector<Pattern> patterns;
-    for_each_block(rows, [&](size_t first, const NumberBlock& block, const Writer& writer) {
+    for_each_block(rows, fewest, [&](size_t first, const NumberBlock& block, const Writer& writer) {
         Pattern pattern;
         pattern.first = first;
         if (block.dimensions.empty()) {
@@ -312,7 +313,7 @@ std::vector<string> name_patterns(const std::vector<string>& names) {
     rows.reserve(names.size());
     for (const string& name : names) rows.push_back(PatternRow{{name}, 0});
     std::vector<string> patterns;
-    for_each_block(rows, [&](size_t first, const NumberBlock& block, const Writer& writer) {
+    const auto add = [&](size_t first, const NumberBlock& block, const Writer& writer) {
         if (block.dimensions.empty()) {
             patterns.push_back(names[first]);
             return;
@@ -321,7 +322,8 @@ std::vector<string> name_patterns(const std::vector<string>& names) {
         string text = writer.texts(has_ranges)[0];
         if (!has_ranges) text += " for " + writer.range();
         patterns.push_back(std::move(text));
-    });
+    };
+    for_each_block(rows, kFewestNames, add);
     return patterns;
 }
 
@@ -329,7 +331,6 @@ std::vector<string> name_patterns(const std::vector<string>& names) {
 
 namespace {
 
-constexpr size_t kFewestPairs = 3; // that become one
 // Where a list does not go on by the same step; a longer one is more than one pair.
 constexpr size_t kMostBreaks = 24;
 
@@ -421,7 +422,7 @@ std::vector<NamePair> pair_patterns(const std::vector<NamePair>& pairs) {
     const auto with_number = std::count_if(pairs.begin(), pairs.end(), [](const NamePair& pair) {
         return has_digit(pair.first);
     });
-    if (static_cast<size_t>(with_number) < kFewestPairs) return pairs;
+    if (static_cast<size_t>(with_number) < kFewestNames) return pairs;
     std::vector<Parts> names, nets;
     names.reserve(pairs.size());
     nets.reserve(pairs.size());
@@ -453,7 +454,7 @@ std::vector<NamePair> pair_patterns(const std::vector<NamePair>& pairs) {
                 all_names.push_back(&next_name);
                 all_nets.push_back(&next_net);
             }
-            if (end - k < kFewestPairs) {
+            if (end - k < kFewestNames) {
                 made.emplace_back(first, pairs[first]);
                 ++k;
                 continue;

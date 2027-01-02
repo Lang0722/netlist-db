@@ -18,17 +18,17 @@
 #include <vector>
 
 #include "hier/roots.h"
-#include "lsp/json.h"
+#include "query/json_value.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
 #include "temp_folder.h"
 
-namespace spice::lsp {
+namespace spice::query {
 
 // (how GoogleTest shows a value)
 inline void PrintTo(const Value& value, std::ostream* out) { *out << to_json(value); }
 
-} // namespace spice::lsp
+} // namespace spice::query
 
 namespace test_kit {
 
@@ -143,12 +143,12 @@ inline bool close(double a, double b) { return a == b || close_rel(a, b, 1e-12);
 
 // ------------------------------------------------------------------- JSON
 
-using Json = spice::lsp::Value;
+using Json = spice::query::Value;
 
 // The JSON value of `text`; a test failure when it is not JSON
 inline Json json_of(std::string_view text) {
     Json value;
-    EXPECT_TRUE(spice::lsp::parse_json(text, value)) << text.substr(0, 200);
+    EXPECT_TRUE(spice::query::parse_json(text, value)) << text.substr(0, 200);
     return value;
 }
 

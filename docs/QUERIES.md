@@ -3,7 +3,7 @@
 The query engine (`src/query/`) parses a deck once and answers small questions
 about it, in JSON. This file says what the questions are, how to read an answer,
 and what the limits are. The README says how to install the Python module, and
-`mcp_server/README.md` has the tools of the MCP server.
+`docs/TOOLS.md` has the tools of an agent, which are made from these questions.
 
 ## What it answers
 

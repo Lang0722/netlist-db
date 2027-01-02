@@ -99,7 +99,7 @@ function commandsOf({ circuit, conversation, files, setup, tools, view, renew })
   // The same tools for an agent that runs elsewhere
   async function share() {
     const text = JSON.stringify({ mcpServers: { "circuit-workbench": { command: setup.programs.agent, args: ["mcp"] }, ...(setup.parser && { spice: { command: setup.parser } }) } }, null, 2);
-    if (await vscode.window.showInformationMessage(`Another agent can ask this window about the circuit, too${setup.parser ? ", and read the results of simulations" : ""}: over MCP, the protocol for tools of agents. Most of them take this in their settings:`, { modal: true, detail: text }, "Copy It")) vscode.env.clipboard.writeText(text);
+    if (await vscode.window.showInformationMessage(`Another agent can ask this window about the circuit, too${setup.parser ? ", and read the results of simulations" : ""}: over MCP, the protocol for tools of agents. While no window is open, the same tools read the files. Most agents take this in their settings:`, { modal: true, detail: text }, "Copy It")) vscode.env.clipboard.writeText(text);
   }
   function showPlace() {
     const now = circuit.state();
