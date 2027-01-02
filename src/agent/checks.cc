@@ -6,6 +6,7 @@
 
 #include "agent/answers.h"
 #include "agent/lines.h"
+#include "agent/rows.h"
 
 namespace spice::agent {
 
@@ -73,21 +74,27 @@ bool checks(Bench& bench, const Given& given, string& text) {
             return false;
         }
     }
-    if (!starts_in(first, rows.size(), text)) return false;
     Texts some;
-    for (size_t k = first - 1; k < rows.size() && some.size() < kMost; ++k) {
-        some.push_back(check_line(rows[k], bench));
-    }
-    some.resize(some.empty() ? 0 : fitting(some));
+    for (const Value& check : rows) some.push_back(check_line(check, bench));
+    some = with_rows(some);
+    const size_t count = some.size();
+    if (!starts_in(first, count, text)) return false;
+    some.erase(some.begin(), some.begin() + static_cast<std::ptrdiff_t>(first - 1));
+    some.resize(std::min(kMost, some.empty() ? 0 : fitting(some)));
+    const bool is_cut = some.size() < count, is_folded = count < rows.size();
     Lines lines;
     if (name != nullptr) lines.add(checks_of_line(all, path, bench));
     lines.add(found_count(all) == 0 ? "The checks find nothing" + where + "."
                                     : found_text(all) + where + ":");
     if (is_part) lines.add("(Only the first " + whole(known) + " are known here.)");
-    if (some.size() < rows.size()) {
-        lines.add("(" + kinds_of(rows) + (kind == nullptr ? "; kind picks one of these" : "") +
-                  ". Here are " + whole(first) + " to " + whole(first + some.size() - 1) + " of " +
-                  whole(rows.size()) + ".)");
+    if (is_cut || is_folded) {
+        lines.add("(" + kinds_of(rows) + (kind == nullptr ? "; kind picks one of these." : ".") +
+                  (is_folded ? " Those that are alike are in one row." : "") +
+                  (is_cut
+                       ? " Here are " + string(is_folded ? "the rows " : "") + whole(first) +
+                             " to " + whole(first + some.size() - 1) + " of " + whole(count) + "."
+                       : "") +
+                  ")");
     }
     text = lines.add(some).text();
     return true;

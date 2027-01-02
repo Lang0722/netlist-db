@@ -281,15 +281,49 @@ TEST(AgentLevel, WhatIsAlikeInALargeOneIsInOneRow) {
 TEST(AgentLevel, ABlockWhoseLineAloneIsLongerThanAnAnswer) {
     string ports, nets;
     for (int k = 0; k < 3000; ++k) {
-        ports += " bus" + std::to_string(k);
-        nets += " net_bus" + std::to_string(k);
+        ports += " p" + word(k);
+        nets += " net_" + word(k);
     }
-    const Written deck(".subckt macro" + ports + "\nr1 bus0 bus1 1k\n.ends\nx1" + nets +
+    const Written deck(".subckt macro" + ports + "\nr1 pa pb 1k\n.ends\nx1" + nets +
                        " macro\n.end\n");
     const string text = Desk(deck.path).say("level");
-    EXPECT_PARTS(text, "\n5 x1 bus0=net_bus0 bus1=net_bus1 ");
+    EXPECT_PARTS(text, "\n5 x1 pa=net_a pb=net_b ");
     EXPECT_TRUE(ends_with(text, "\n… cut here: ask for a smaller part."));
     EXPECT_LT(text.size(), 30100u);
+}
+
+// Each bus of a block with more than a few pins is one word, its pins and their nets one by one
+TEST(AgentLevel, TheBusesOfABlockWithManyPins) {
+    const auto bus = [](const string& name, int from, int to) {
+        string all;
+        for (int k = from;; k += from < to ? 1 : -1) {
+            all += " " + name + "<" + std::to_string(k) + ">";
+            if (k == to) return all;
+        }
+    };
+    string cell = ".subckt reg vdd vss en" + bus("d", 19, 0) + bus("q", 19, 0) + "\nr0 en vss 1k\n";
+    for (int k = 0; k < 20; ++k) {
+        const string n = std::to_string(k), pins = " q<" + n + "> d<" + n + "> ";
+        cell +=
+            "mn" + n + pins + "vss vss nch w=1u l=1u\nmp" + n + pins + "vdd vdd pch w=2u l=1u\n";
+    }
+    const Written deck(cell + ".ends\n.subckt top" + bus("in", 0, 19) + " on vdd\nx1 vdd 0 on" +
+                       bus("in", 0, 19) + bus("a", 19, 0) + " reg\nx2 vdd 0 on" + bus("a", 19, 0) +
+                       " b<7> b<6>" + bus("c", 2, 19) + " reg\n.ends\n");
+    Desk desk(deck.path);
+    EXPECT_PARTS(
+        desk.say("level", R"({"path": "top"})"),
+        "\n22 ports in their order, a bus in the place of its first: in<{0..19}> (in), on, "
+        "vdd (supply)\n",
+        " x1 vdd=vdd vss=0 en=on d<{19..0}>=in<{0..19}> q<{19..0}>=a<{19..0}> reg\n",
+        " x2 vdd=vdd vss=0 en=on d<{19..0}>=a<{19..0}> q<19>=b<7> q<18>=b<6> "
+        "q<{17..0}>=c<{2..19}> reg\n");
+    EXPECT_PARTS(desk.say("level", R"({"path": "top.x1"})"),
+                 ": vdd (supply), vss = 0 (supply), en = on, d<{19..0}> = in<{0..19}> (in), "
+                 "q<{19..0}> = a<{19..0}> (out)\n");
+    EXPECT_PARTS(desk.say("level", R"({"path": "top", "only": ["x2"]})"),
+                 "\nNets only between them: b<7>; b<6>; c<{2..19}>\n"
+                 "Nets to the rest of the circuit: on (a port of the cell, x1); a<{19..0}> (x1)\n");
 }
 
 // ---- a part of a level
@@ -359,9 +393,8 @@ TEST(AgentLevel, WhatAPersonHasSelected) {
     EXPECT_EQ(lines_of(text).size(), 41u);
     ASSERT_TRUE(spice::agent::part_text(part, "", selection, 201, true, text));
     EXPECT_PARTS(text, "\nThese elements, 201 to 250 of 250, with their lines:\n202 R200 ",
-                 "\nNets only between them: n0; n1; ",
-                 "; and 190 more\nNets to the rest of the "
-                 "circuit: n250 (R250)");
+                 "\nNets only between them: n{0..249}\n"
+                 "Nets to the rest of the circuit: n250 (R250)\n");
 }
 
 TEST(AgentLevel, BlocksWithoutTheirCell) {

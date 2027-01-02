@@ -5,6 +5,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "agent/answers.h"
@@ -52,15 +53,21 @@ string parameters_of(const Value& level) {
     return joined(all);
 }
 
-// `in = vin (in), out (out)`
+// `Ports in their order: in = vin (in), out (out)`
 string ports_of(const Value& level) {
-    Texts all;
+    std::vector<query::NamePair> ports;
     for (const Value& port : level["ports"].elements()) {
         const string name = text_of(port[0]), above = text_of(port[1]);
         const bool is_same = above.empty() || equals_ignore_case(above, name);
-        all.push_back(name + (is_same ? "" : " = " + above) + in_brackets({text_of(port[2])}));
+        ports.emplace_back(name, (is_same ? "" : " = " + above) + in_brackets({text_of(port[2])}));
     }
-    return joined(all);
+    if (ports.empty()) return "";
+    const Texts all = with_buses(ports);
+    return (all.size() == ports.size()
+                ? "Ports in their order: "
+                : whole(ports.size()) +
+                      " ports in their order, a bus in the place of its first: ") +
+           joined(all);
 }
 
 // What it is, and how often the circuit has it
@@ -87,10 +94,7 @@ string title_of(Bench& bench, const Value& level, const Value& cells) {
 }
 
 // A level with more than a few elements, those that are alike in one row
-bool folded(Bench& bench, const string& path, const Value& level, size_t first, Lines& lines,
-            string& fault) {
-    LevelRows rows;
-    if (!level_rows(bench, path, first, kMostElements, rows, fault)) return false;
+bool folded(const Value& level, LevelRows rows, size_t first, Lines& lines, string& fault) {
     if (rows.total == 0) {
         lines.add("It has " + count(number_of(level["count"]), "element") +
                   ", all of them resistors and capacitors of wires, as an extraction writes them. "
@@ -151,19 +155,18 @@ bool level(Bench& bench, const Given& given, string& text) {
     if (!read_answer(in.checks(path), checks, text) || !read_answer(in.cells(), cells, text)) {
         return false;
     }
-    lines.add(title_of(bench, one, cells));
-    if (const string ports = ports_of(one); !ports.empty()) {
-        lines.add("Ports in their order: " + ports);
-    }
+    lines.add(title_of(bench, one, cells)).add(ports_of(one));
     if (const string params = parameters_of(one); !params.empty()) {
         lines.add("Parameters: " + params);
     }
     Lines list;
     if (all > kMostElements) {
-        LevelRows rows; // (in the schematic of an analog block hardly anything is alike)
-        if (!level_rows(bench, path, 1, 1, rows, text)) return false;
-        if (all > kMostAtOnce || (rows.total > 0 && rows.total * 2 < all)) {
-            if (!folded(bench, path, one, first, list, text)) return false;
+        LevelRows rows;
+        if (!level_rows(bench, path, first, kMostElements, rows, text)) return false;
+        // (in the schematic of an analog block hardly anything is alike)
+        if ((all > kMostAtOnce || (rows.total > 0 && rows.total * 2 < all)) &&
+            !folded(one, std::move(rows), first, list, text)) {
+            return false;
         }
     }
     if (list.is_empty()) {

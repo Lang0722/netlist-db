@@ -75,6 +75,13 @@ struct Written {
     std::string path;
 };
 
+// A name without a number in it, another one for each `k`: names that are not alike
+inline std::string word(int k) {
+    std::string name;
+    for (; k >= 0; k = k / 26 - 1) name.insert(name.begin(), static_cast<char>('a' + k % 26));
+    return name;
+}
+
 // Those of `parts` that are not in `text`, with the text, so that a failure shows it
 inline Texts missing_in(const std::string& text, const Texts& parts) {
     Texts missing;

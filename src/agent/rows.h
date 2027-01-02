@@ -9,8 +9,16 @@
 #include "agent/bench.h"
 #include "agent/words.h"
 #include "query/answers.h"
+#include "query/patterns.h"
 
 namespace spice::agent {
+
+// Names with what stands behind each: a pin with its net, a net with what is on it. Of more than a
+// few names, each bus is one of the texts: `a<{7..0}>=b<{0..7}>`
+Texts with_buses(const std::vector<query::NamePair>& names);
+// Lines; of more than a few, those that differ only in their numbers are one:
+// `The gate of m{i} is open. for i=0..7 (8 of them)`
+Texts with_rows(const Texts& lines);
 
 // `for i=0..31 (32 of them)`; empty for one
 std::string range_text(const std::string& range, std::size_t count);

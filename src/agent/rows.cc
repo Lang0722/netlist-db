@@ -14,7 +14,8 @@ using std::string_view;
 
 namespace {
 
-constexpr size_t kMostPins = 24; // of one direction that a row tells
+constexpr size_t kMostPins = 24;                 // of one direction that a row tells
+constexpr size_t kFewNames = 16, kFewLines = 12; // that are told one by one
 
 string value_text(const query::DeviceValue& value) {
     if (!value.is_number) return value.text;
@@ -25,6 +26,27 @@ string value_text(const query::DeviceValue& value) {
 }
 
 } // namespace
+
+Texts with_buses(const std::vector<query::NamePair>& names) {
+    Texts texts;
+    for (const auto& [name, rest] :
+         names.size() > kFewNames ? query::pair_patterns(names) : names) {
+        texts.push_back(name + rest);
+    }
+    return texts;
+}
+
+Texts with_rows(const Texts& lines) {
+    if (lines.size() <= kFewLines) return lines;
+    std::vector<query::PatternRow> rows;
+    for (const string& line : lines) rows.push_back({{line}, 0});
+    Texts texts;
+    for (const query::Pattern& row : query::patterns_of(rows)) {
+        const string range = range_text(row.range, row.count);
+        texts.push_back(row.texts[0] + (range.empty() ? "" : " " + range));
+    }
+    return texts;
+}
 
 string range_text(const string& range, size_t count) {
     if (count < 2) return "";

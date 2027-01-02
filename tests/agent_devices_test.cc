@@ -273,8 +273,7 @@ TEST(AgentChecks, OfThePinsOfABlock) {
 
 TEST(AgentChecks, VeryManyOfThem) {
     string text = ".subckt load a\n";
-    for (int k = 0; k < 1500; ++k)
-        text += "r" + std::to_string(k) + " a n" + std::to_string(k) + " 1k\n";
+    for (int k = 0; k < 1500; ++k) text += "r" + word(k) + " a n" + word(k) + " 1k\n";
     const Written deck(text +
                        ".ends\n"
                        ".subckt gate a y\nm1 y a 0 0 nch w=1u l=1u\n"
@@ -291,4 +290,27 @@ TEST(AgentChecks, VeryManyOfThem) {
                  "note: The pin y of x2 is not used.",
                  "\n0 errors, 1 warning, 0 notes in x2 (cell gate) and all below it:\n"
                  "warning: The gate of m2 is open");
+}
+
+TEST(AgentChecks, ThoseThatAreAlikeAreOneRow) {
+    const auto deck_of = [](int all) {
+        string text = ".model nch nmos\nv1 b 0 1\nm1 b open 0 0 nch w=1u l=1u\n";
+        for (int k = 0; k < all; ++k) {
+            const string n = std::to_string(k);
+            text += "m" + n + "x b n<" + n + "> 0 0 nch w=1u l=1u\n";
+        }
+        return text;
+    };
+    const Written few(deck_of(4)), many(deck_of(200));
+    EXPECT_EQ(lines_of(Desk(few.path).say("checks")).size(), 6u); // (each one by itself)
+    Desk desk(many.path);
+    const string rows =
+        "warning: The gate of m1 is open. Its net open has no other connection. [m1, deck.sp:4]\n"
+        "warning: The gate of m{i}x is open. Its net n<{i}> has no other connection. [m{i}x, "
+        "deck.sp:{i+5}] for i=0..199 (200 of them)";
+    EXPECT_EQ(desk.say("checks"),
+              "0 errors, 201 warnings, 0 notes:\n(201 open gate; kind picks one of these. Those "
+              "that are alike are in one row.)\n" +
+                  rows);
+    EXPECT_PARTS(desk.say("level"), "\nChecks here:\n" + rows);
 }

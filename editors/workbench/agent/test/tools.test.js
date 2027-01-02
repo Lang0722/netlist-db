@@ -120,7 +120,7 @@ test("a part of the circuit: several devices and nets, which the person has sele
   const many = await open(t, written(t, { "many.sp": `* many\n${Array.from({ length: 300 }, (_, k) => `R${k} n${k} n${k + 1} ${k + 1}`).join("\n")}\n.end\n` }));
   many.circuit.select({ parts: Array.from({ length: 250 }, (_, k) => `R${k}`) });
   assert.match(await many.tools.context(), /\nSelected: 250 elements of this level\. circuit_level with selected: true has all of them, and their nets\. The first 40:\n2 R0 n0 n1 r=1\n[^]*\n41 R39 [^\n]*$/);
-  assert.match(await many.say("level", { selected: true, first: 201 }), /These elements, 201 to 250 of 250, with their lines:\n202 R200 [^]*\nNets only between them: n0; n1; [^]*; and 190 more\nNets to the rest of the circuit: n250 \(R250\)\n/);
+  assert.match(await many.say("level", { selected: true, first: 201 }), /These elements, 201 to 250 of 250, with their lines:\n202 R200 [^]*\nNets only between them: n\{0\.\.249\}\nNets to the rest of the circuit: n250 \(R250\)\n/);
 });
 
 test("names as the schematic in Virtuoso has them, and those in a text", { skip }, async (t) => {

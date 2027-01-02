@@ -4,6 +4,7 @@
 #include <cmath>
 #include <utility>
 
+#include "agent/rows.h"
 #include "deck/paths.h"
 #include "scan/number.h"
 #include "text/chars.h"
@@ -114,10 +115,11 @@ string about(const Value& element) {
     const std::vector<Value>& pins = element["pins"].elements();
     const bool is_named = std::any_of(
         pins.begin(), pins.end(), [](const Value& pin) { return !is_pin_number(text_of(pin[0])); });
-    Texts words;
+    std::vector<query::NamePair> nets;
     for (const Value& pin : pins) {
-        words.push_back((is_named ? text_of(pin[0]) + "=" : "") + text_of(pin[1]));
+        nets.emplace_back(is_named ? text_of(pin[0]) + "=" : "", text_of(pin[1]));
     }
+    Texts words = with_buses(nets);
     if (kind == "block") {
         const string unfit = text_of(element["unfit"]);
         words.push_back(!cell.empty()
@@ -304,28 +306,35 @@ string check_line(const Value& check, const Bench& bench) {
            (more.empty() ? "" : ". " + more) + " [" + joined(places) + "]";
 }
 
-Texts checks_here(const Value& checks, const Value& level, const Bench& bench,
-                  const std::function<bool(const Value& check)>& is_wanted) {
-    Texts lines;
-    size_t all = 0;
-    for (const Value& check : checks["rows"].elements()) {
-        if (check["definition"] != level["definition"] || (is_wanted && !is_wanted(check))) {
-            continue;
-        }
-        if (++all <= 20) lines.push_back(check_line(check, bench));
-    }
+// The first of the checks, and that there are more
+static Texts few_checks(const string& words, const Texts& checks) {
+    constexpr size_t kMost = 20;
+    Texts lines = with_rows(checks);
+    const size_t all = lines.size();
     if (all == 0) return {};
-    lines.insert(lines.begin(), "Checks here:");
-    if (all > 20) lines.push_back("… and " + std::to_string(all - 20) + " more (circuit_checks)");
+    if (all > kMost) {
+        lines.resize(kMost);
+        lines.push_back("… and " + whole(all - kMost) + " more (circuit_checks)");
+    }
+    lines.insert(lines.begin(), words);
     return lines;
 }
 
+Texts checks_here(const Value& checks, const Value& level, const Bench& bench,
+                  const std::function<bool(const Value& check)>& is_wanted) {
+    Texts lines;
+    for (const Value& check : checks["rows"].elements()) {
+        if (check["definition"] == level["definition"] && (!is_wanted || is_wanted(check))) {
+            lines.push_back(check_line(check, bench));
+        }
+    }
+    return few_checks("Checks here:", lines);
+}
+
 Texts checks_of_line(const Value& checks, const string& path, const Bench& bench) {
-    const std::vector<Value>& all = checks["line"].elements();
-    if (all.empty()) return {};
-    Texts lines = {"On the line of " + path + " itself, in the level above:"};
-    for (size_t k = 0; k < all.size() && k < 20; ++k) lines.push_back(check_line(all[k], bench));
-    return lines;
+    Texts lines;
+    for (const Value& check : checks["line"].elements()) lines.push_back(check_line(check, bench));
+    return few_checks("On the line of " + path + " itself, in the level above:", lines);
 }
 
 string found_text(const Value& checks) {

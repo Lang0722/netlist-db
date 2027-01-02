@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include "agent/lines.h"
+#include "agent/rows.h"
 #include "spice/netlist.h"
 #include "text/chars.h"
 
@@ -51,7 +52,7 @@ bool read(Bench& bench, const string& path, const Selection& of, const char* wan
     for (const Value& one : part.around["elements"].elements()) {
         part.elements.insert(text_of(one["name"]));
     }
-    Texts inside, outside, supplies, chosen;
+    std::vector<query::NamePair> inside, outside, supplies, chosen; // with what else is on them
     for (const Value& net : part.around["nets"].elements()) {
         const string name = text_of(net["net"]);
         Texts others; // what else is on it
@@ -61,20 +62,21 @@ bool read(Bench& bench, const string& path, const Selection& of, const char* wan
         if (const std::uint64_t n = number_of(net["others"]); n > names.size()) {
             others.push_back(whole(n - names.size()) + " more");
         }
-        const string wire = others.empty() ? name : name + " (" + joined(others) + ")";
+        const string rest = others.empty() ? "" : " (" + joined(others) + ")";
         if (asked.count(ascii_lower(name)) != 0) {
-            chosen.push_back(wire);
+            chosen.emplace_back(name, rest);
             part.nets.insert(name);
         }
         if (number_of(net["mine"]) == 0) continue;
         if (text_of(net["way"]) == "supply") {
-            supplies.push_back(name);
+            supplies.emplace_back(name, "");
         } else {
-            (others.empty() ? inside : outside).push_back(wire);
+            (others.empty() ? inside : outside).emplace_back(name, rest);
         }
     }
-    const auto add = [&](const string& words, const Texts& all) {
-        if (!all.empty()) part.connections.push_back(words + ": " + few_of(all, kMostNets));
+    const auto add = [&](const string& words, const std::vector<query::NamePair>& nets) {
+        if (nets.empty()) return;
+        part.connections.push_back(words + ": " + few_of(with_buses(nets), kMostNets));
     };
     add("Nets only between them", inside);
     add("Nets to the rest of the circuit", outside);

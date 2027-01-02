@@ -23,7 +23,7 @@ std::string_view about_the_tools() {
            "there: /I0/M7 is xi0.mm7. All tools take both. w='2*wn'=800n is a formula of the "
            "netlist and its value in this instance. What is alike is in one row: x<{i}> with "
            "a=n<{i+1}> for i=0..31 stands for 32 of them, and a name alone has the numbers in it: "
-           "x<{0..31}>.y.\n\n"
+           "x<{0..31}>.y. The pins of a bus go one by one: a<{7..0}>=n<{0..7}>.\n\n"
            "What stands in parentheses at the end of an answer says what makes it less certain. "
            "The tools see the files as they are saved, and the first run of an .alter.";
 }
