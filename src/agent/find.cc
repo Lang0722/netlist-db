@@ -18,35 +18,40 @@ namespace {
 constexpr size_t kMost = 100;
 constexpr size_t kMostBesides = 40; // others, when the cell of this name is told
 
-// Where a cell is used
-bool uses_of(Bench& bench, const string& path, Lines& lines, string& fault) {
+// How a list goes on that has `all` entries and ends with the one `last` here
+string rest_text(size_t last, std::uint64_t all) {
+    return last >= all ? ""
+                       : "… and " + whole(all - last) +
+                             " more (go on with first: " + std::to_string(last + 1) + ")";
+}
+
+// Where a cell is used: the places from the one `first` on
+bool uses_of(Bench& bench, const string& path, size_t first, Lines& lines, string& fault) {
     view::Navigator& in = bench.navigator();
     Value cell, uses;
     if (!read_answer(in.children(path, 0), cell, fault) ||
-        !read_answer(in.uses(number_of(cell["definition"]), kMost), uses, fault)) {
+        !read_answer(in.uses(number_of(cell["definition"]), first - 1 + kMost), uses, fault)) {
         return false;
     }
-    const std::uint64_t all = number_of(uses["total"]);
+    const std::uint64_t all = number_of(uses["total"]), copies = number_of(uses["copies"]);
     const std::vector<Value>& rows = uses["rows"].elements();
-    const string what = text_of(cell["cell"]) + " is a cell (" + bench.place_of(cell) + ").";
+    const string what = text_of(cell["cell"]) + " is a cell (" + bench.place_of(cell) + ")";
+    if (!starts_in(first, all, fault)) return false;
     if (all == 0) {
-        lines.add(what + " Nothing uses it.");
+        lines.add(what + ". Nothing uses it.");
         return true;
     }
-    std::uint64_t copies = 0;
-    for (const Value& row : rows) copies += number_of(row["copies"]);
-    lines.add(
-        what + " It stands in " + count(all, "place") + " of the netlist" +
-        (all > rows.size() ? "" : ", " + count(copies, "copy", "copies") + " in the circuit") +
-        ":");
-    for (const Value& row : rows) {
-        const string above = text_of(row["cell"]);
-        const std::uint64_t each = number_of(row["copies"]);
-        lines.add(path_of(text_of(row["path"]), text_of(row["name"])) + ", " +
+    lines.add(what + ", with " + count(copies, "copy", "copies") +
+              " in the circuit. It stands in " + count(all, "place") + " of the netlist" +
+              part_text(first, rows.size() - (first - 1), all) + ":");
+    for (size_t k = first - 1; k < rows.size(); ++k) {
+        const string above = text_of(rows[k]["cell"]);
+        const std::uint64_t each = number_of(rows[k]["copies"]);
+        lines.add(path_of(text_of(rows[k]["path"]), text_of(rows[k]["name"])) + ", " +
                   (above.empty() ? "at the top level" : "in cell " + above) +
                   (each > 1 ? ", " + count(each, "copy", "copies") : ""));
     }
-    if (all > rows.size()) lines.add("… and " + whole(all - rows.size()) + " more");
+    lines.add(rest_text(rows.size(), all));
     return true;
 }
 
@@ -93,8 +98,11 @@ string row_text(const Value& row) {
 
 bool find(Bench& bench, const Given& given, string& text) {
     const string& part = *given.text("text");
+    const size_t first = given.number("first", 1);
     Value found;
-    if (!read_answer(bench.navigator().find(part, kMost, bench.level()), found, text)) return false;
+    if (!read_answer(bench.navigator().find(part, first - 1 + kMost, bench.level()), found, text)) {
+        return false;
+    }
     const std::uint64_t all = number_of(found["total"]);
     const std::vector<Value>& rows = found["rows"].elements();
     Lines lines;
@@ -103,7 +111,11 @@ bool find(Bench& bench, const Given& given, string& text) {
                equals_ignore_case(text_of(row["name"]), trim(part));
     });
     const bool has_cell = cell != rows.end();
-    if (has_cell && !uses_of(bench, text_of((*cell)["path"]), lines, text)) return false;
+    if (has_cell && !uses_of(bench, text_of((*cell)["path"]), first, lines, text)) return false;
+    if (has_cell && first > 1) { // (the rest of its places)
+        text = lines.text();
+        return true;
+    }
     const bool is_missing = !has_cell && calls_of_missing(bench, string(trim(part)), lines);
     if (all == 0) {
         text = is_missing ? lines.text()
@@ -111,18 +123,21 @@ bool find(Bench& bench, const Given& given, string& text) {
                                 ". A part of a name is enough, and * and ? stand for any letters.";
         return true;
     }
+    if (!starts_in(first, all, text)) return false;
     Texts others;
-    for (const Value& row : rows) {
+    for (size_t k = first - 1; k < rows.size(); ++k) {
         if (others.size() == (has_cell ? kMostBesides : kMost)) break;
-        if (!has_cell || &row != &*cell) others.push_back(row_text(row));
+        if (!has_cell || &rows[k] != &*cell) others.push_back(row_text(rows[k]));
     }
     const std::uint64_t left = all - has_cell;
     if (!others.empty()) {
         lines.add((has_cell || is_missing ? "\n" + whole(left) + " others have it in their name"
                                           : whole(left) + " found") +
-                  (left > others.size() ? ", here are " + whole(others.size()) : "") +
+                  part_text(first, others.size(), left) +
                   ". Of a cell that is used often only one copy is listed:");
         lines.add(others);
+        // (the whole name of a cell has its own list: there a part of the name finds the others)
+        if (!has_cell) lines.add(rest_text(first - 1 + others.size(), left));
     }
     text = lines.text();
     return true;

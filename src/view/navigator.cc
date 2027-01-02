@@ -836,6 +836,13 @@ void Navigator::write_elements(JsonWriter& out, const Cell& cell, Parameters& pa
                     out.string("bin", string_view(card.name).substr(name.size() + 1));
                 }
             }
+            if constexpr (std::is_same_v<std::decay_t<decltype(device)>, BlackBox>) {
+                // The netlist has a cell of this name, and the block cannot be one
+                if (device.def != nullptr && is_block(kind)) {
+                    const bool has_pins = device.def->def->ports.size() == device.nodes.size();
+                    out.string("unfit", has_pins ? "loop" : "pins");
+                }
+            }
             write_values(out, cell, device);
             if (at != Results::kNone) results_->write_part(out, at, number, are_all);
             out.end_object();
@@ -1041,6 +1048,7 @@ string Navigator::cell(string_view name, string_view file, std::uint32_t line, s
 // The cells that hold an instance of a definition, with the instances in them
 string Navigator::uses(size_t definition, size_t most) const {
     size_t total = 0;
+    std::uint64_t copies = 0;
     JsonWriter out;
     out.begin_object();
     out.key("rows");
@@ -1048,7 +1056,9 @@ string Navigator::uses(size_t definition, size_t most) const {
     for (const Definition& one : definitions_) {
         const Cell& cell = circuit_.cells[one.cell];
         for (const Call& call : cell.calls) {
-            if (definition_of_[call.cell] != definition || total++ >= most) continue;
+            if (definition_of_[call.cell] != definition) continue;
+            copies = add_counts(copies, one.copies);
+            if (total++ >= most) continue;
             out.begin_object();
             out.string("name", call.name());
             out.string("path", one.path);
@@ -1059,6 +1069,7 @@ string Navigator::uses(size_t definition, size_t most) const {
     }
     out.end_array();
     out.number("total", total);
+    out.number("copies", copies);
     out.end_object();
     return out.take();
 }

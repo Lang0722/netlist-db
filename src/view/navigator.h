@@ -127,7 +127,8 @@ class Navigator {
     // Blocks, devices, nets and cells by a part of the name or a path; `here`: the level that is
     // open
     std::string find(std::string_view text, std::size_t most, std::string_view here);
-    std::string uses(std::size_t definition, std::size_t most) const; // the instances of a cell
+    // The instances of a cell, where they stand, and how many copies they are
+    std::string uses(std::size_t definition, std::size_t most) const;
     // Where to see a cell of the text: its instance that is nearest to the level `here`. Without a
     // name: the level with the element that starts in this line, which is in no cell of this file.
     // `wanted`: its name, when the text has changes that are not saved. Then it is the one of this

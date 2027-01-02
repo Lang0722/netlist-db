@@ -37,7 +37,8 @@ const std::vector<Tool>& tools() {
          "simulated (analyses, measurements, corner, temperature, options, parameters), the "
          "operating point that is shown, the files with results of simulations, and how many "
          "checks there are. Begin with it when you do not know the netlist yet.",
-         {},
+         {{"first", Kind::Number,
+           "Of a netlist with very many cells: only these, from this one on, by size"}},
          overview},
         {"circuit_level",
          "One level of the circuit: the ports with the nets that they are connected to above, its "
@@ -83,7 +84,8 @@ const std::vector<Tool>& tools() {
          "path. The whole name of a cell gives all places where it is used, also of one that the "
          "netlist does not have. * and ? stand for any letters; paths may look as other tools "
          "write them: X1.X2.M3, /I1/I2/M3, v(x1.out).",
-         {{"text", Kind::Text, "The name, or a part of it", true}},
+         {{"text", Kind::Text, "The name, or a part of it", true},
+          {"first", Kind::Number, "The first one to list, from 1"}},
          find},
         {"circuit_devices",
          "The devices in a level and in all levels below it that fit a filter, with their sizes, "

@@ -73,9 +73,13 @@ string title_of(Bench& bench, const Value& level, const Value& cells) {
     for (const Value& one : cells.elements()) {
         if (text_of(one["cell"]) == cell) all = std::max(all, number_of(one["copies"]));
     }
-    const bool is_cell = path == text_of(level["top"]) || path[0] == '(';
-    string text = path + " is " + (is_cell ? "the cell itself" : "an instance") + " of the cell " +
-                  cell + " (" + bench.place_of(level) + "): " + each;
+    const string place = cell + " (" + bench.place_of(level) + ")";
+    if (path[0] == '(')
+        return path + " is the cell " + place + ", which nothing uses: " + each + ".";
+    if (path == text_of(level["top"])) { // (the netlist has no top level)
+        return "The top cell " + place + ": " + each + ".";
+    }
+    string text = path + " is an instance of the cell " + place + ": " + each;
     if (all < 2) return text + "; the circuit has it once.";
     text += " each, and " + whole(all) + " copies in the circuit";
     if (all > alike) text += ", " + whole(alike) + " of them with these parameters";
@@ -128,19 +132,18 @@ bool level(Bench& bench, const Given& given, string& text) {
     const std::uint64_t all = number_of(one["count"]);
     Lines lines;
     if (is_yes(one["definitions"])) {
-        lines.add("This file only defines cells. Its top cells:");
-        if (!starts_in(first, elements.size(), text)) return false;
-        Texts some;
-        for (size_t k = first - 1; k < elements.size(); ++k) {
-            some.push_back(text_of(elements[k]["name"]) + " (" +
-                           count(number_of(elements[k]["mosfets"]), "transistor") + ")");
-        }
-        const size_t shown = some.empty() ? 0 : fitting(some);
-        some.resize(shown);
+        Texts some = top_cells(one);
+        const size_t count = some.size();
+        if (!starts_in(first, count, text)) return false;
+        some.erase(some.begin(), some.begin() + static_cast<std::ptrdiff_t>(first - 1));
+        some.resize(some.empty() ? 0 : fitting(some));
+        const size_t last = first - 1 + some.size();
+        lines.add("This file only defines cells. Its top cells, the largest first" +
+                  part_text(first, some.size(), count) + ":");
         lines.add(some);
-        if (first - 1 + shown < elements.size()) {
-            lines.add("… and " + whole(elements.size() - (first - 1 + shown)) +
-                      " more, go on with first: " + std::to_string(first + shown));
+        if (last < count) {
+            lines.add("… and " + whole(count - last) +
+                      " more (go on with first: " + std::to_string(last + 1) + ")");
         }
         text = lines.text();
         return true;

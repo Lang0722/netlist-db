@@ -92,7 +92,8 @@ void add_left_out(const Session& session, std::vector<string>& notes) {
         notes.push_back("lower bound: " + x_lines(n) + " " + plural(n, "calls", "call") +
                         " a name with no subckt definition, which a Verilog-A module or an "
                         "encrypted block can have (diagnostic `unresolved_subckt`); " +
-                        plural(n, "it is", "they are") + " counted neither as instances nor as "
+                        plural(n, "it is", "they are") +
+                        " counted neither as instances nor as "
                         "devices");
     }
     if (const std::size_t n = lines.ports) {
@@ -152,8 +153,10 @@ void add_errors(const Session& session, std::vector<string>& notes) {
         for (const auto& [code, count] : errors) {
             codes += (codes.empty() ? "" : ", ") + ticked(code) + " " + to_string(count);
         }
-        notes.push_back("caveat: HSPICE rejects the deck for other errors, which do not change "
-                        "the counts (diagnostics " + codes + ")");
+        notes.push_back(
+            "caveat: HSPICE rejects the deck for other errors, which do not change "
+            "the counts (diagnostics " +
+            codes + ")");
     }
 }
 
@@ -212,16 +215,8 @@ std::uint64_t copies_of(const Session& session, const SubcktDef* def) {
     return known == nullptr ? 0 : known->copies;
 }
 
-// An included DSPF, with its parasitics in the totals of the flat circuit
-void add_included(const Session& session, const dspf::IncludedDspf& dspf, Summary& answer) {
-    DspfFile row;
-    row.file = dspf.file().file->path;
-    row.mode = "included";
-    if (dspf.def() != nullptr) row.subckt = qualified_name(*dspf.def());
-    row.nets = dspf.blocks();
-    row.resistors = dspf.resistors();
-    row.capacitors = dspf.capacitors();
-    answer.dspf.push_back(std::move(row));
+// The parasitics of an included DSPF, in the totals of the flat circuit
+void add_parasitics(const Session& session, const dspf::IncludedDspf& dspf, Summary& answer) {
     if (!answer.has_expanded) return;
     const std::uint64_t copies = copies_of(session, dspf.def());
     const auto add = [&](const char* type, std::uint64_t in_one) {
@@ -234,9 +229,19 @@ void add_included(const Session& session, const dspf::IncludedDspf& dspf, Summar
     add("resistor", dspf.resistors());
 }
 
+DspfFile row_of(const dspf::IncludedDspf& dspf) {
+    DspfFile row;
+    row.file = dspf.file().file->path;
+    row.mode = "included";
+    if (dspf.def() != nullptr) row.subckt = qualified_name(*dspf.def());
+    row.nets = dspf.blocks();
+    row.resistors = dspf.resistors();
+    row.capacitors = dspf.capacitors();
+    return row;
+}
+
 // A file of `.option sim_dspf`
-void add_back_annotated(const dspf::BackAnnotated& ba, Summary& answer) {
-    if (ba.status != dspf::BackAnnotated::Status::Read) return;
+DspfFile row_of(const dspf::BackAnnotated& ba) {
     DspfFile row;
     row.file = ba.option.file;
     row.mode = "sim_dspf";
@@ -260,10 +265,21 @@ void add_back_annotated(const dspf::BackAnnotated& ba, Summary& answer) {
     row.instance_pins = DspfPins{ba.records, ba.resolved};
     // a flat file that fits says nothing of its pins
     row.has_instance_pins = ba.hierarchical || ba.resolved < ba.records;
-    answer.dspf.push_back(std::move(row));
+    return row;
 }
 
 } // namespace
+
+std::vector<DspfFile> dspf_files(const Session& session) {
+    std::vector<DspfFile> rows;
+    session.with_dspf([&](dspf::DspfFiles& files) {
+        for (const dspf::IncludedDspf& dspf : files.included()) rows.push_back(row_of(dspf));
+        for (const dspf::BackAnnotated& ba : files.back_annotated()) {
+            if (ba.status == dspf::BackAnnotated::Status::Read) rows.push_back(row_of(ba));
+        }
+    });
+    return rows;
+}
 
 Summary summary(const Session& session) {
     const Netlist& netlist = session.netlist();
@@ -286,12 +302,10 @@ Summary summary(const Session& session) {
     }
     answer.parhier = session.top().scope.parhier() == ParHier::Global ? "global" : "local";
     count_diagnostics(session, answer);
+    answer.dspf = dspf_files(session);
     session.with_dspf([&](dspf::DspfFiles& files) {
         for (const dspf::IncludedDspf& dspf : files.included()) {
-            add_included(session, dspf, answer);
-        }
-        for (const dspf::BackAnnotated& ba : files.back_annotated()) {
-            add_back_annotated(ba, answer);
+            add_parasitics(session, dspf, answer);
         }
     });
     answer.top_level_connects = connect_statements(session, nullptr);

@@ -118,9 +118,13 @@ string about(const Value& element) {
         words.push_back((is_named ? text_of(pin[0]) + "=" : "") + text_of(pin[1]));
     }
     if (kind == "block") {
-        words.push_back(!cell.empty() ? cell
-                                      : (model.empty() ? "a cell" : model) +
-                                            " (the netlist does not have it)");
+        const string unfit = text_of(element["unfit"]);
+        words.push_back(!cell.empty()
+                            ? cell
+                            : (model.empty() ? "a cell" : model) +
+                                  (unfit == "pins"   ? " (the cell has other pins)"
+                                   : unfit == "loop" ? " (the cell is inside itself)"
+                                                     : " (the netlist does not have it)"));
     } else if (!model.empty() || !cell.empty()) {
         words.push_back(model.empty() ? cell : model);
     } else if (!is_one_of(kind, {"resistor", "capacitor", "inductor", "vsource", "isource"})) {
@@ -242,6 +246,19 @@ string match_text(const Value& match) {
 }
 
 } // namespace
+
+Texts top_cells(const Value& top) {
+    std::vector<const Value*> cells;
+    for (const Value& cell : top["elements"].elements()) cells.push_back(&cell);
+    const auto size = [](const Value* cell) { return number_of((*cell)["mosfets"]); };
+    std::stable_sort(cells.begin(), cells.end(),
+                     [&](const Value* a, const Value* b) { return size(a) > size(b); });
+    Texts lines;
+    for (const Value* cell : cells) {
+        lines.push_back(text_of((*cell)["name"]) + " (" + count(size(cell), "transistor") + ")");
+    }
+    return lines;
+}
 
 string to_match(const Value& matches, const std::function<bool(const string&)>& is_wanted) {
     Texts all;

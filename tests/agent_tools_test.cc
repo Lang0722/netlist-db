@@ -49,8 +49,10 @@ TEST(AgentTools, EachSaysWhichOfItsArgumentsAreFilesAndWhetherItWritesOne) {
 
 TEST(AgentTools, TheSchemaOfTheArguments) {
     EXPECT_EQ(schema_of(*spice::agent::tool_named("circuit_overview")),
-              R"({"type":"object","properties":{"netlist":{"type":"string","description":"The )"
-              R"(file of another netlist than the open one, such as a testbench"}},"required":[],)"
+              R"({"type":"object","properties":{"first":{"type":"integer","minimum":1,)"
+              R"("description":"Of a netlist with very many cells: only these, from this one on, )"
+              R"(by size"},"netlist":{"type":"string","description":"The file of another netlist )"
+              R"(than the open one, such as a testbench"}},"required":[],)"
               R"("additionalProperties":false})");
     const Json trace = json_of(schema_of(*spice::agent::tool_named("circuit_trace")));
     std::map<string, string> types;

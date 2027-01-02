@@ -73,9 +73,102 @@ TEST(AgentOverview, TheCornerAndTheFilesOfAPdk) {
                  "\nOptions: post, scale=1\n", "\nTemperature: 85 °C\n", "\nParameters: wn=400n\n");
 }
 
+// Each analysis with the numbers that its line does not show itself
+TEST(AgentOverview, WhatTheAnalysesRunMeasureAndWrite) {
+    const Written deck(
+        ".param vdd=0.9 tper=10n ts='tper/2000' te='8*tper+5n' name=str('a b')\n"
+        "v1 vdd 0 vdd\nvin in 0 pulse(0 vdd 0 10p 10p 'tper/2' tper)\nr1 in out 1k\n"
+        ".tran ts te\n"
+        ".tran 1p 10n 10p 100n start=5n\n"
+        ".tran 1p 10n sweep data=corner\n"
+        ".tran 1p 10n sweep monte=30\n"
+        ".dc vdd 0.6 'vdd+0.1' 0.1 sweep temp lin 3 -40 125\n"
+        ".ac dec 10 1 1g\n"
+        ".op 10n 'tper*2'\n"
+        ".data corner vdd tper\n0.8 1n\n0.9 2n\n.enddata\n"
+        ".probe tran v(out) i(v1) v(nowhere)\n"
+        ".meas tran td trig v(in) val='vdd/2' rise=last targ v(out) val='vdd/2' rise=1\n"
+        ".meas tran late param='td*2'\n.end\n");
+    EXPECT_PARTS(Desk(deck.path).say("overview"),
+                 "\nWhat is simulated:\n"
+                 ".tran ts te (deck.sp:6): steps of 5ps up to 85ns\n"
+                 ".tran 1p 10n 10p 100n start=5n (deck.sp:7)\n"
+                 ".tran 1p 10n sweep data=corner (deck.sp:8): vdd tper = 800m 1n; 900m 2n\n"
+                 ".tran 1p 10n sweep monte=30 (deck.sp:9)\n"
+                 ".dc vdd 0.6 'vdd+0.1' 0.1 sweep temp lin 3 -40 125 (deck.sp:10): "
+                 "vdd from 600m to 1 in 5 points\n"
+                 ".ac dec 10 1 1g (deck.sp:11)\n"
+                 ".op 10n 'tper*2' (deck.sp:12): at 20ns\n"
+                 ".meas tran td trig v(in) val='vdd/2' rise=last targ v(out) val='vdd/2' rise=1 "
+                 "(deck.sp:18): trig val=450m, targ val=450m\n"
+                 ".meas tran late param='td*2' (deck.sp:19)\n"
+                 ".probe tran v(out) i(v1) (deck.sp:17)\n"
+                 "(.probe tran v(out) i(v1) v(nowhere): the circuit has no node nowhere: ",
+                 "\nParameters: vdd=0.9, tper=10n, ts='tper/2000'=5p, te='8*tper+5n'=85n, name=");
+}
+
+TEST(AgentOverview, ManyRowsOfDataAndManyLines) {
+    const Written deck(
+        "r1 a 0 r=x\nv1 a 0 1\n.param x=1\n.dc data=long\n.data long x\n" +
+        many(40, [](const string& k, const string&) { return k + "k"; }) + ".enddata\n" +
+        many(70, [](const string& k, const string&) { return ".meas dc m" + k + " max v(a)"; }) +
+        many(15, [](const string&, const string&) { return string(".print dc v(a)"); }) + ".end\n");
+    EXPECT_PARTS(Desk(deck.path).say("overview"),
+                 "\n.dc data=long (deck.sp:5): x from 0 to 39k in 40 points\n.meas dc m0 max v(a) ",
+                 "\n.meas dc m58 max v(a) (deck.sp:106)\n… and 11 more\n.print dc v(a) ",
+                 "\n… and 3 more lines that write results\nTemperature: ");
+}
+
+TEST(AgentOverview, TheWiresOfAnExtraction) {
+    EXPECT_PARTS(Desk(repo("tests/decks/dspf_hier/post.sp")).say("overview"),
+                 "\nIt includes 1 file: top.dspf\n",
+                 "\nWires of an extraction, for the cell top: top.dspf has 5 nets with 12 "
+                 "resistors and 5 capacitors\n");
+    TempFolder folder;
+    folder.write("a.dspf",
+                 "*|DSPF 1.5\n*|DIVIDER /\n.SUBCKT top a b\n*|NET a 1e-15\nR1 a a:1 10\n"
+                 "*|NET gone 1e-15\nC1 gone 0 1e-15\n.ENDS\n");
+    folder.write("deck.sp",
+                 "* t\n.option sim_dspf=\"top a.dspf\"\n.subckt top a b\nr1 a b 1k\n.ends\n"
+                 "x1 1 0 top\nv1 1 0 1\n.op\n.end\n");
+    EXPECT_PARTS(
+        Desk(folder.file("deck.sp")).say("overview"),
+        "\nWires of an extraction, for the cell top: a.dspf has 2 nets with 1 resistor and "
+        "1 capacitor; 1 of these nets is not in the netlist\n");
+}
+
 TEST(AgentOverview, AFileThatOnlyDefinesCells) {
     Desk desk(repo("tests/decks/async_sync_dff.cdl"));
-    EXPECT_PARTS(desk.say("overview"), "\nThe file only defines cells. Its top cells:\n");
+    EXPECT_PARTS(desk.say("overview"),
+                 "\nThe file only defines cells. Its top cells, the largest first:\n");
+    // empty cells, as a layout leaves them, are only counted
+    const string cell = "\nm1 a b c d nch\n.ends\n";
+    const Written layout(".subckt via a b\n.ends\n.subckt one a b c d" + cell +
+                         ".subckt two a b c d\nm2 a b c d nch\nx1 a b c d one" + cell);
+    EXPECT_PARTS(Desk(layout.path).say("overview"),
+                 "Its top cells, the largest first:\ntwo (3 transistors)\n… and 1 more without a "
+                 "transistor (circuit_level with path \"\")\n",
+                 "\nCells, by size:\ntwo: 3 transistors, a top cell\none: 1 transistor, used 1 "
+                 "time, first at two.x1\nvia: 0 transistors, a top cell\n");
+    // a library of cells that do not use each other
+    const Written library(".subckt one a b c d" + cell + ".subckt two a b c d" + cell);
+    EXPECT_PARTS(Desk(library.path).say("overview"),
+                 "\nThe file only defines cells, and none of them uses another one.\n\nCells, by "
+                 "size:\none: 1 transistor, a top cell\n");
+}
+
+TEST(AgentOverview, ManyCellsInParts) {
+    const Written deck(many(300, [](const string& k, const string&) {
+        return ".subckt c" + k + " a\nr1 a 0 1\n.ends";
+    }));
+    Desk desk(deck.path);
+    EXPECT_PARTS(desk.say("overview"), "\nCells, by size, 1 to 60 of 300:\nc0: ",
+                 "\n… and 240 more (circuit_overview with first: 61)\n");
+    const string rest = desk.say("overview", R"({"first": 61})");
+    EXPECT_TRUE(starts_with(rest, "Cells, by size, 61 to 260 of 300:\nc60: ")) << rest;
+    EXPECT_PARTS(rest, "\n… and 40 more (circuit_overview with first: 261)");
+    EXPECT_EQ(lines_of(desk.say("overview", R"({"first": 261})")).size(), 41u);
+    EXPECT_EQ(desk.refuse("overview", R"({"first": 301})"), "The list has only 300 entries.");
 }
 
 TEST(AgentOverview, ResultsBesideTheNetlistAndRunsOfAlter) {
@@ -271,13 +364,27 @@ TEST(AgentLevel, WhatAPersonHasSelected) {
                  "circuit: n250 (R250)");
 }
 
+TEST(AgentLevel, BlocksWithoutTheirCell) {
+    Desk desk(repo("tests/decks/errors.sp"));
+    EXPECT_PARTS(desk.say("level"), "\n28 X2 a cell (the cell has other pins)\n",
+                 "\n30 X4 a b nowhere (the netlist does not have it)\n");
+    EXPECT_PARTS(desk.say("level", R"({"path": "X6"})"),
+                 "\n17 X1 a b loop (the cell is inside itself)\n");
+    // each of them is one check
+    const string checks = desk.say("checks");
+    EXPECT_PARTS(checks, "\nerror: The cell loop is inside itself. X1 uses it. A simulator refuses",
+                 "\nerror: The cell nowhere is missing. X4 uses it. The netlist does not define it",
+                 "\nerror: X2 has 1 pin, its cell has 2. ");
+    EXPECT_EQ(checks.find("errors.sp:17]"), checks.rfind("errors.sp:17]")) << checks;
+}
+
 // ---------------------------------------------------------------------- find
 
 TEST(AgentFind, NamesAndWhereACellIsUsed) {
     Desk desk(example());
     EXPECT_PARTS(desk.say("find", R"({"text": "inv"})"),
-                 "inv is a cell (ldo.sp:12). It stands in 11 places of the netlist, 13 copies in "
-                 "the circuit:\n",
+                 "inv is a cell (ldo.sp:12), with 13 copies in the circuit. It stands in 11 places "
+                 "of the netlist:\n",
                  "\nXDIV.XM.XQB, in cell latch, 2 copies");
     EXPECT_PARTS(desk.say("find", R"({"text": "mp"})"),
                  "14 found. Of a cell that is used often only one copy is listed:\n",
@@ -288,6 +395,25 @@ TEST(AgentFind, NamesAndWhereACellIsUsed) {
         starts_with(desk.say("find", R"({"text": "nix"})"), "Nothing has a name like nix."));
     Desk drawn(virtuoso());
     EXPECT_PARTS(drawn.say("find", R"({"text": "/I0/M7"})"), "xi0.mm7 ");
+}
+
+TEST(AgentFind, LongListsInParts) {
+    const Written deck(
+        ".subckt cell a\nr1 a 0 1\n.ends\n" +
+        many(250, [](const string& k, const string&) { return "x" + k + " n cell"; }) + ".end\n");
+    Desk desk(deck.path);
+    const string uses = desk.say("find", R"({"text": "cell"})");
+    EXPECT_PARTS(uses, "It stands in 250 places of the netlist, 1 to 100 of 250:\nx0, at the top ",
+                 "\n… and 150 more (go on with first: 101)");
+    EXPECT_PARTS(desk.say("find", R"({"text": "cell", "first": 201})"),
+                 "It stands in 250 places of the netlist, 201 to 250 of 250:\nx200, at the top ",
+                 "\nx249, at the top level");
+    EXPECT_PARTS(desk.say("find", R"({"text": "x*", "first": 101})"),
+                 "250 found, 101 to 200 of 250. ", "\n… and 50 more (go on with first: 201)");
+    for (const char* text : {"cell", "x*"}) {
+        EXPECT_EQ(desk.refuse("find", string(R"({"text": ")") + text + R"(", "first": 251})"),
+                  "The list has only 250 entries.");
+    }
 }
 
 TEST(AgentFind, ACellThatTheNetlistDoesNotHave) {

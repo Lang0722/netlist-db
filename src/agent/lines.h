@@ -57,6 +57,10 @@ class Elements {
 
 // ---- the others
 
+// The top cells of a netlist that only defines cells, `inv (2 transistors)`, the largest first.
+// `top`: the answer to `children` for its top level
+Texts top_cells(const Value& top);
+
 // `To match: Current mirror MP3 : MP4 = 1 : 1; …`, of `matches` in an answer to `children`; empty
 // when there are none. `is_wanted`: whether an element is in the part that is asked for
 std::string to_match(const Value& matches,

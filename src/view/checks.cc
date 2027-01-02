@@ -283,8 +283,10 @@ class Checker {
         }
         for (const Diag& d : in_.session_.diagnostics()) {
             if (d.code == "file_unreadable") has_all_files_ = false;
+            // (`missing_cells`, `pin_counts` and the models tell these)
             if (d.level == DiagLevel::Info || d.code == "unresolved_subckt" ||
-                d.code == "unresolved_model" || d.code == "port_count_mismatch") {
+                d.code == "unresolved_model" || d.code == "port_count_mismatch" ||
+                d.code == "subckt_cycle") {
                 continue;
             }
             // (`C1 a b $[cap_nmos] w=5u l=3u`: a netlist for LVS has the size in place of the
@@ -444,6 +446,7 @@ class Checker {
         Check check;
         std::vector<string> users; // the first ones
         size_t count = 0;
+        bool is_loop = false; // (a cell that is there, and uses itself)
         void add(string_view user) {
             if (count++ < 3) users.push_back(string(user));
         }
@@ -477,19 +480,23 @@ class Checker {
                 Missing& missing = cells[ascii_lower(cell)];
                 if (missing.count == 0) {
                     missing.check = check_of(d, *box.line, NoCell);
-                    if (has_encrypted_ && box.def == nullptr) missing.check.level = Warning;
-                    missing.check.title =
-                        "The cell " + cell +
-                        (box.def != nullptr ? " is inside itself" : " is missing");
+                    missing.is_loop = box.def != nullptr;
+                    if (has_encrypted_ && !missing.is_loop) missing.check.level = Warning;
+                    missing.check.title = "The cell " + cell +
+                                          (missing.is_loop ? " is inside itself" : " is missing");
                 }
                 missing.add(box.name());
             }
         }
         for (auto& [name, missing] : cells) {
             missing.check.more =
-                missing.text() + " The netlist does not define it" +
-                (missing.check.level == Warning ? ", or only in its encrypted text" : "") +
-                ", so nothing is known of its inside.";
+                missing.text() + (missing.is_loop ? " A simulator refuses such a netlist, so the "
+                                                    "block is drawn without its cell."
+                                                  : string(" The netlist does not define it") +
+                                                        (missing.check.level == Warning
+                                                             ? ", or only in its encrypted text"
+                                                             : "") +
+                                                        ", so nothing is known of its inside.");
             found.add(std::move(missing.check));
         }
     }

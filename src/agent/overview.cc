@@ -9,6 +9,8 @@
 #include "agent/answers.h"
 #include "agent/lines.h"
 #include "agent/rows.h"
+#include "agent/simulated.h"
+#include "query/summary.h"
 #include "view/result_files.h"
 
 namespace spice::agent {
@@ -19,27 +21,9 @@ using std::string;
 namespace {
 
 constexpr size_t kMostLines = 60; // of the top level, of the cells
+constexpr size_t kMostTopCells = 20;
+constexpr size_t kMostCells = 200; // when they are asked for alone
 constexpr size_t kMostPoints = 20;
-
-// `.tran 10p 40n (ldo.sp:92)`
-Texts commands_of(const Value& simulation, const Bench& bench) {
-    Texts commands;
-    for (const char* list : {"analyses", "measures"}) {
-        for (const Value& one : simulation[list].elements()) {
-            commands.push_back(text_of(one["text"]) + " (" + bench.place_of(one) + ")");
-        }
-    }
-    return commands;
-}
-
-// `name=text` of each
-string settings(const Value& list, size_t most) {
-    Texts all;
-    for (const Value& one : list.elements()) {
-        all.push_back(text_of(one["name"]) + (one.has("text") ? "=" + text_of(one["text"]) : ""));
-    }
-    return first_of(all, most);
-}
 
 // The operating points of a listing in a few words each: `125 °C`, `vdd = 1.6, 25 °C`, `at 10ns`
 Texts names_of_points(const std::vector<Value>& points) {
@@ -106,42 +90,6 @@ string point_text(Bench& bench) {
     return text;
 }
 
-// What the netlist simulates, and how
-Texts simulated(Bench& bench) {
-    Value simulation;
-    string fault;
-    Lines lines;
-    if (!read_answer(bench.navigator().simulation(), simulation, fault)) {
-        return {sentence(fault), point_text(bench)};
-    }
-    const Texts commands = commands_of(simulation, bench);
-    lines.add(commands.empty() ? "The netlist has no analysis."
-                               : "What is simulated:\n" + first_of(commands, kMostLines, "\n"));
-    Texts temperatures, libraries;
-    for (const Value& one : simulation["temperatures"].elements()) {
-        temperatures.push_back(plain(real_of(one), 6));
-    }
-    if (!temperatures.empty()) lines.add("Temperature: " + joined(temperatures) + " °C");
-    for (const Value& one : simulation["libraries"].elements()) {
-        libraries.push_back(text_of(one["section"]) + " of " + text_of(one["library"]) + " (" +
-                            bench.place_of(one) + ")");
-    }
-    if (!libraries.empty()) {
-        lines.add("Sections of libraries (the corner): " + first_of(libraries, 30));
-    }
-    if (const string options = settings(simulation["options"], 60); !options.empty()) {
-        lines.add("Options: " + options);
-    }
-    if (const string params = settings(simulation["params"], 80); !params.empty()) {
-        lines.add("Parameters: " + params);
-    }
-    if (const size_t runs = bench.netlist().session().netlist().alters.size(); runs > 0) {
-        lines.add(count(runs, ".alter block") + (runs == 1 ? " changes" : " change") +
-                  " the netlist for more runs: the answers are about the first run.");
-    }
-    return lines.add(point_text(bench)).lines();
-}
-
 string runs_text(const std::vector<view::ResultRuns>& all, bool have_sizes) {
     Texts texts;
     for (const view::ResultRuns& one : all) {
@@ -183,19 +131,47 @@ string files_text(const Bench& bench, const std::vector<string>& files) {
     return "It includes " + count(others.size(), "file") + ": " + first_of(others, 30);
 }
 
-// What is at the top
-bool top_level(Bench& bench, const Value& top, Lines& lines, string& fault) {
+// The files with the wires of an extraction
+Texts wires_text(Bench& bench) {
+    Texts lines;
+    for (const query::DspfFile& one : query::dspf_files(bench.netlist().session())) {
+        string text =
+            "Wires of an extraction" + (one.subckt.empty() ? "" : ", for the cell " + one.subckt) +
+            ": " + bench.file_name(one.file) + " has " + count(one.nets, "net") + " with " +
+            count(one.resistors, "resistor") + " and " + count(one.capacitors, "capacitor");
+        if (one.unmatched_nets > 0) {
+            text += "; " + whole(one.unmatched_nets) + " of these nets " +
+                    (one.unmatched_nets == 1 ? "is" : "are") + " not in the netlist";
+        }
+        if (one.has_instance_pins && one.instance_pins.resolved < one.instance_pins.records) {
+            text += "; " + whole(one.instance_pins.records - one.instance_pins.resolved) + " of " +
+                    whole(one.instance_pins.records) + " pins of devices are not in the netlist";
+        }
+        lines.push_back(std::move(text));
+    }
+    return lines;
+}
+
+// What is at the top. `cells`: how many the netlist has
+bool top_level(Bench& bench, const Value& top, size_t cells, Lines& lines, string& fault) {
     const std::uint64_t all = number_of(top["count"]);
     const std::vector<Value>& elements = top["elements"].elements();
     if (is_yes(top["definitions"])) {
-        lines.add("The file only defines cells. Its top cells:");
-        for (size_t k = 0; k < elements.size() && k < kMostLines; ++k) {
-            lines.add(text_of(elements[k]["name"]) + " (" +
-                      count(number_of(elements[k]["mosfets"]), "transistor") + ")");
+        if (elements.size() == cells) {
+            lines.add("The file only defines cells, and none of them uses another one.");
+            return true;
         }
-        if (elements.size() > kMostLines) {
-            lines.add("… and " + whole(elements.size() - kMostLines) +
-                      " more (circuit_level with path \"\")");
+        // (a layout leaves many empty cells behind)
+        const auto full = static_cast<size_t>(
+            std::count_if(elements.begin(), elements.end(),
+                          [](const Value& one) { return number_of(one["mosfets"]) > 0; }));
+        Texts some = top_cells(top);
+        some.resize(std::min(full > 0 ? full : some.size(), kMostTopCells));
+        lines.add("The file only defines cells. Its top cells, the largest first:").add(some);
+        if (elements.size() > some.size()) {
+            lines.add("… and " + whole(elements.size() - some.size()) + " more" +
+                      (some.size() == full ? " without a transistor" : "") +
+                      " (circuit_level with path \"\")");
         }
         return true;
     }
@@ -225,30 +201,35 @@ bool top_level(Bench& bench, const Value& top, Lines& lines, string& fault) {
     return true;
 }
 
-string cells_text(std::vector<const Value*> cells) {
-    if (cells.empty()) return "";
+// `inv: 2 transistors, used 4 times, first at XB0.XI0`
+string cell_line(const Value& cell) {
+    const string name = text_of(cell["cell"]), first = text_of(cell["first"]);
+    const std::uint64_t copies = number_of(cell["copies"]);
+    return name + ": " + count(number_of(cell["mosfets"]), "transistor") + ", " +
+           (copies == 0     ? "nothing uses it"
+            : first == name ? "a top cell"
+                            : "used " + count(copies, "time") + ", first at " + first);
+}
+
+// The cells by their size, `most` of them from the one `first` on
+string cells_text(std::vector<const Value*> cells, size_t first, size_t most) {
     std::stable_sort(cells.begin(), cells.end(), [](const Value* a, const Value* b) {
         return number_of((*a)["mosfets"]) > number_of((*b)["mosfets"]);
     });
+    const size_t end = std::min(cells.size(), first - 1 + most);
     Lines lines;
-    lines.add("Cells, by size" +
-              (cells.size() > kMostLines ? ", the first " + std::to_string(kMostLines) : string()) +
-              ":");
-    for (size_t k = 0; k < cells.size() && k < kMostLines; ++k) {
-        const Value& one = *cells[k];
-        const std::uint64_t copies = number_of(one["copies"]);
-        lines.add(text_of(one["cell"]) + ": " + count(number_of(one["mosfets"]), "transistor") +
-                  ", " +
-                  (copies == 0
-                       ? "nothing uses it"
-                       : "used " + count(copies, "time") + ", first at " + text_of(one["first"])));
+    lines.add("Cells, by size" + part_text(first, end - (first - 1), cells.size()) + ":");
+    for (size_t k = first - 1; k < end; ++k) lines.add(cell_line(*cells[k]));
+    if (end < cells.size()) {
+        lines.add("… and " + whole(cells.size() - end) +
+                  " more (circuit_overview with first: " + std::to_string(end + 1) + ")");
     }
     return lines.text();
 }
 
 } // namespace
 
-bool overview(Bench& bench, const Given&, string& text) {
+bool overview(Bench& bench, const Given& given, string& text) {
     view::Navigator& in = bench.navigator();
     Value top, cells, found, content;
     if (!read_answer(in.children("", 2000), top, text) || !read_answer(in.cells(), cells, text) ||
@@ -260,6 +241,11 @@ bool overview(Bench& bench, const Given&, string& text) {
     for (const Value& cell : cells.elements()) {
         if (!cell.has("device")) own.push_back(&cell);
     }
+    if (const size_t first = given.number("first", 1); first > 1) {
+        if (!starts_in(first, own.size(), text)) return false;
+        text = cells_text(std::move(own), first, kMostCells);
+        return true;
+    }
     Texts models;
     for (const Value& row : content["rows"].elements()) {
         const string model = text_of(row["model"]);
@@ -270,11 +256,12 @@ bool overview(Bench& bench, const Given&, string& text) {
     head.add("Netlist: " + bench.file()).add(files_text(bench, files));
     head.add(count(number_of(top["mosfets"]), "transistor") + ", " + count(own.size(), "cell") +
              (models.empty() ? "" : ". Devices: " + first_of(models, 30)));
-    if (!top_level(bench, top, level, text)) return false;
-    rest.add(simulated(bench)).add(results(bench, files));
+    head.add(wires_text(bench));
+    if (!top_level(bench, top, own.size(), level, text)) return false;
+    rest.add(simulated(bench)).add(point_text(bench)).add(results(bench, files));
     rest.add("Checks: " + found_text(found));
     Texts parts = {head.text(), level.text()};
-    if (!own.empty()) parts.push_back(cells_text(std::move(own)));
+    if (!own.empty()) parts.push_back(cells_text(std::move(own), 1, kMostLines));
     parts.push_back(rest.text());
     text = joined(parts, "\n\n");
     return true;

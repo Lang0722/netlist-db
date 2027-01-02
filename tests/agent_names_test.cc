@@ -132,7 +132,8 @@ TEST(AgentNames, WithoutATopLevelTheTopCellsAreWhatIsThere) {
     ASSERT_GE(top["elements"].elements().size(), 1u);
     const string cell = string_of(top["elements"][0]["name"]);
     EXPECT_EQ(meaning(desk, cell), "top: element " + cell);
-    EXPECT_TRUE(contains(desk.say("level", "{\"path\": \"" + cell + "\"}"), " is the cell itself"));
+    EXPECT_TRUE(
+        starts_with(desk.say("level", "{\"path\": \"" + cell + "\"}"), "The top cell " + cell));
 }
 
 // What a word of a text can be: any word is the name of some net, so only elements and cells count
