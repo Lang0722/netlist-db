@@ -695,8 +695,8 @@ and a false alarm gets a comment with its reason. `.clang-tidy` is for the C++
 code, and `editors/eslint.config.js` for the JavaScript of the editors:
 
 ```bash
-cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-run-clang-tidy-18 -p build -quiet '/(src|tools|tests|engine)/'   # all files: half an hour
+cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DSPICE_PYTHON=ON
+run-clang-tidy-18 -p build -quiet '/(src|tools|tests|engine|pybind)/'   # all files: half an hour
 git diff -U0 main -- '*.cc' '*.h' | clang-tidy-diff-18.py -p1 -path build -quiet   # the lines changed since main
 cd editors && npm ci && npm run lint
 ```
