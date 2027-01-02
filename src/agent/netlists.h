@@ -4,8 +4,6 @@
 #pragma once
 
 #include <cstddef>
-#include <cstdint>
-#include <filesystem>
 #include <list>
 #include <memory>
 #include <string>
@@ -14,6 +12,7 @@
 
 #include "agent/bench.h"
 #include "agent/tools.h"
+#include "deck/file_stamp.h"
 
 namespace spice::agent {
 
@@ -38,28 +37,17 @@ class Netlists {
                 const Value& arguments);
 
   private:
-    // What tells a file apart from a later version of it
-    struct Stamp {
-        explicit Stamp(const std::string& file);
-        bool operator!=(const Stamp& other) const {
-            return is_there != other.is_there || size != other.size || time != other.time;
-        }
-        bool is_there = false;
-        std::uint64_t size = 0;
-        std::filesystem::file_time_type time{};
-    };
-    using Stamps = std::vector<std::pair<std::string, Stamp>>;
+    using Stamps = std::vector<std::pair<std::string, FileStamp>>;
     struct One {
         Reading how;
         std::unique_ptr<Netlist> netlist; // null: it is not in memory
-        Stamps files;            // that it was read from, and where one that is missing could come
-        bool is_certain = false; // none of them was written just when it was read
+        Stamps files; // that it was read from, and where one that is missing could come
         Stamps listings;
     };
 
     One& one_of(const std::string& file);
     static Stamps stamps_of(const std::vector<std::string>& files);
-    static bool is_changed(const Stamps& all);
+    static Changed changed(const Stamps& all); // one of them
     bool read(One& one, std::string& fault);
     static void read_results(One& one, std::string& fault);
 

@@ -396,9 +396,9 @@ below it. A subckt of a PDK around one device counts as the device.
   nearest block). On a file of 305 MB these take 1-3 s. A parasitic element
   found once is found again at once, and a name that named none is not
   looked for again.
-- When the file changed since the load (its size or modification time),
-  these answers fail with the error `source_changed` instead of answering
-  from another file, and with `source_unreadable` when it cannot be read.
+- When the file changed since the load, or is gone, these answers fail with
+  the error `source_changed` instead of answering from another file, and with
+  `source_unreadable` when its lines cannot be read.
   The lines of a block too large to hold give `over_limit`, as do more than
   2^20 parasitic elements read again. The answers from what the load kept
   (totals, logical nets, diagnostics) still come. A file that changes while

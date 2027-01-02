@@ -207,7 +207,7 @@ bool read_parasitics(const IncludedFile& file, ParasiticLines& lines, ReadError&
         }
     }
     error.message = read.error();
-    return error.message.empty() && source.stamp.check(source.path, error);
+    return error.message.empty() && source.check(error);
 }
 
 bool read_statement(const IncludedFile& file, const ParasiticLine& line, std::string& text,
@@ -224,7 +224,7 @@ bool read_statement(const IncludedFile& file, const ParasiticLine& line, std::st
         }
     }
     error.message = read.error();
-    return error.message.empty() && source.stamp.check(source.path, error);
+    return error.message.empty() && source.check(error);
 }
 
 } // namespace spice::dspf

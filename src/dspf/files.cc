@@ -92,8 +92,7 @@ const ParasiticLines* DspfFiles::parasitics(const IncludedFile& file, ReadError&
         if (!read_parasitics(file, lines.lines, lines.error)) lines.lines = ParasiticLines{};
     } else if (!lines.failed()) {
         error = ReadError{};
-        const Source& source = file.read->source;
-        return source.stamp.check(source.path, error) ? &lines.lines : nullptr;
+        return file.read->source.check(error) ? &lines.lines : nullptr;
     }
     error = lines.error;
     return lines.failed() ? nullptr : &lines.lines;

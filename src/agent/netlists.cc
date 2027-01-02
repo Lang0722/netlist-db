@@ -1,10 +1,8 @@
 #include "agent/netlists.h"
 
 #include <algorithm>
-#include <chrono>
 #include <iterator>
 #include <set>
-#include <system_error>
 
 #include "deck/paths.h"
 #include "dspf/back_annotated.h"
@@ -12,7 +10,6 @@
 
 namespace spice::agent {
 
-namespace fs = std::filesystem;
 using std::size_t;
 using std::string;
 
@@ -20,10 +17,6 @@ namespace {
 
 constexpr size_t kMostInMemory = 4;
 constexpr std::uint64_t kLargeListing = 200u << 20; // bytes: it is only read when it was named
-// Some disks tell the time of a file in whole seconds, and the clock of another machine can be a
-// little off: one that was written so shortly before it was read can change without a sign
-constexpr std::chrono::seconds kSoon{2};
-constexpr std::chrono::seconds kFarOff{60}; // in the future: such a time tells nothing
 
 // The files that a netlist was read from, and those that were missing, where they could come
 std::vector<string> files_of(const query::Session& session) {
@@ -56,26 +49,18 @@ bool is_read_so(const Reading& one, const Reading& other) {
 
 } // namespace
 
-Netlists::Stamp::Stamp(const string& file) {
-    std::error_code failed;
-    size = fs::file_size(file, failed);
-    if (!failed) time = fs::last_write_time(file, failed);
-    is_there = !failed;
-    if (failed) {
-        size = 0;
-        time = {};
-    }
-}
-
 Netlists::Stamps Netlists::stamps_of(const std::vector<string>& files) {
     Stamps all;
-    for (const string& file : files) all.emplace_back(file, Stamp(file));
+    for (const string& file : files) all.emplace_back(file, FileStamp::of(file));
     return all;
 }
 
-bool Netlists::is_changed(const Stamps& all) {
-    return std::any_of(all.begin(), all.end(),
-                       [](const auto& one) { return Stamp(one.first) != one.second; });
+Changed Netlists::changed(const Stamps& all) {
+    Changed found = Changed::No;
+    for (const auto& [file, stamp] : all) {
+        found = std::max(found, stamp.changed(FileStamp::of(file)));
+    }
+    return found;
 }
 
 // (it goes to the end: nobody has asked about the others for a longer time)
@@ -96,18 +81,13 @@ bool Netlists::read(One& one, string& fault) {
     for (auto other = std::next(all_.rbegin()); other != all_.rend(); ++other) {
         if (other->netlist != nullptr && ++others == kMostInMemory) other->netlist.reset();
     }
-    const fs::file_time_type start = fs::file_time_type::clock::now();
     query::LoadOptions options;
     options.path = one.how.file;
     options.lib_overrides = one.how.sections;
     options.title_line = one.how.title_line;
     one.netlist = Netlist::load(std::move(options), one.how.more, fault);
     if (one.netlist == nullptr) return false;
-    const query::Session& session = one.netlist->session();
-    one.files = stamps_of(files_of(session));
-    one.is_certain = std::none_of(one.files.begin(), one.files.end(), [&](const auto& file) {
-        return file.second.time > start - kSoon && file.second.time < start + kFarOff;
-    });
+    one.files = stamps_of(files_of(one.netlist->session()));
     return true;
 }
 
@@ -133,7 +113,7 @@ void Netlists::read_results(One& one, string& fault) {
 bool Netlists::open(const Reading& how, string& fault) {
     One& one = one_of(how.file);
     const Reading before = one.how;
-    if (one.netlist != nullptr && (!is_read_so(before, how) || is_changed(one.files))) {
+    if (one.netlist != nullptr && (!is_read_so(before, how) || changed(one.files) != Changed::No)) {
         one.netlist.reset();
     }
     one.how = how;
@@ -158,18 +138,19 @@ bool Netlists::open(const Reading& how, string& fault) {
 Answer Netlists::call(const Tool& tool, const string& file, const string& folder,
                       const Value& arguments) {
     One& one = one_of(file);
-    const bool was_changed = one.netlist != nullptr && is_changed(one.files);
+    // (nobody knows what they were, if it is not in memory)
+    const Changed files = one.netlist != nullptr ? changed(one.files) : Changed::Maybe;
     string fault;
-    if (one.netlist == nullptr || was_changed || !one.is_certain) {
+    if (files != Changed::No) {
         if (!read(one, fault)) return {fault, true};
         read_results(one, fault);
-    } else if (is_changed(one.listings) ||
+    } else if (changed(one.listings) != Changed::No ||
                (one.how.listing.empty() && view::listings_of(file).size() != one.listings.size())) {
         read_results(one, fault);
     }
     Bench bench(*one.netlist, folder, "");
     Answer answer = agent::call(tool, bench, arguments);
-    if (was_changed) {
+    if (files == Changed::Yes) {
         answer.text = "(The files of " + bench.file_name(file) +
                       " have changed since the last question: this is about the new ones.)\n" +
                       answer.text;

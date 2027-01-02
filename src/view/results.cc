@@ -315,15 +315,14 @@ bool Results::read(const string& file, string& fault) {
     directories_.clear();
     circuits_.clear();
     file_ = file;
-    std::error_code failed;
-    file_size_ = std::filesystem::file_size(file, failed);
-    if (!failed) file_time_ = std::filesystem::last_write_time(file, failed);
+    stamp_ = FileStamp::of(file);
     Index index(*this);
-    if (failed || !for_each_line(file, 0, file_size_,
-                                 [&](string_view line, uint64_t at) { index.line(line, at); })) {
+    if (!stamp_.is_there ||
+        !for_each_line(file, 0, stamp_.size,
+                       [&](string_view line, uint64_t at) { index.line(line, at); })) {
         return fault = "The file cannot be read.", false;
     }
-    index.end(file_size_);
+    index.end(stamp_.size);
     if (points_.empty()) return fault = "The file has no operating point.", false;
     const auto first = std::find_if(points_.begin(), points_.end(),
                                     [](const Point& point) { return point.has_devices; });
@@ -341,9 +340,7 @@ bool Results::fits() const {
 }
 
 bool Results::open(size_t point, string& fault) {
-    std::error_code failed;
-    if (std::filesystem::file_size(file_, failed) != file_size_ || failed ||
-        std::filesystem::last_write_time(file_, failed) != file_time_) {
+    if (stamp_.changed(FileStamp::of(file_)) == Changed::Yes) {
         return fault = "The file was changed.", false;
     }
     if (point >= points_.size()) {

@@ -40,8 +40,7 @@ class DspfFiles {
     const IncludedDspf* flattening(const SubcktDef* def, std::string_view prefix);
 
     // Read on first use and held; null with `error` when the file is not the
-    // one that the load read (its size or modification time, checked at each
-    // call), or cannot be read
+    // one that the load read (checked at each call), or cannot be read
     const ParasiticLines* parasitics(const IncludedFile& file, ReadError& error);
 
     // The first parasitic line named `name` (any letter case) of the included

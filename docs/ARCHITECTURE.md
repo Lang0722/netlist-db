@@ -160,7 +160,7 @@ it in this table (`tests/layers.py` checks this).
 | `src/*.h` | What the folders below share: every error message (`messages`), why a statement failed (`failure.h`) |
 | `src/element/` | One file for each family of element lines (R/C/L, V/I, M, Q/D, X, E/F/G/H, K) |
 | `src/parse/` | The parse of one file: its statements (`file_parser`), the dot commands that become records (`records`), the analyses with their sweeps (`analysis`), the output lines and the measures (`outputs`), `.subckt` and `.data` blocks (`blocks`), the title line, `.lib` lines (`lib_line`), `.prot`, the blocks it keeps as text (`unread_block`: `.variation`), the forms it keeps that HSPICE rejects or warns about (`kept_forms`, `value_faults`) |
-| `src/deck/` | The files of a deck: the loader, the pool of threads, paths, `.lib` sections, the final order |
+| `src/deck/` | The files of a deck: the loader, the pool of threads, paths, `.lib` sections, the final order, and whether a file on the disk is still the one that was read (`file_stamp`) |
 | `src/eval/` | Parameters: the expression parser (`expr`), the arithmetic of HSPICE (`math`), the levels of parameters (`scope`, `scope_data`), one evaluation (`evaluation`) and its limits (`limits.h`), and the expression that a simulator takes for a value that reads voltages (`reduce`) |
 | `src/netlist/` | From the parse to one netlist (`build`), its parameters level by level (`levels`), the nodes that the `.connect` statements of a level join (`connect`), the nodes of an element line with the one rule for what net a name is (`level_nets`), and the walk over the `.if` branches and the definition bodies of a level as written (`level_walk`) |
 | `src/models/` | Model selection (`selection`): the MOSFET line (`mos_line`), the `.option` values that choose models (`options`), the models of a level and the choice of a bin (`selector`, `bin_rules`), and the lines of an instance with their nodes and their `.connect` joins (`instance_nodes`) |
@@ -618,6 +618,7 @@ a text, a folder that goes away.
 | Tests | What they check |
 | --- | --- |
 | `unit`, `text`, `parse`, `one_parse`, `analysis`, `outputs` | the text and the small readers, the loader, and what the parse tree keeps of each kind of line |
+| `file_stamp` | whether a file is still the one that was read |
 | `netlist`, `eval`, `element_values` | the netlist of a deck, the evaluator on its own, and the values of each kind of element line |
 | `walk`, `cells`, `facts`, `order`, `stack` | the walks down the hierarchy, the facts read from the circuit, the order in which HSPICE creates the instances, and the stack that the worst decks need |
 | `elab`, `elab_analysis`, `analysis_plan`, `output_plan`, `sweep_point`, `circuit_index`, `design` | the circuit: its devices, nodes, models and problems; its analyses, outputs and measures; the circuit at a point of a sweep; the look-ups by a full name and by a node; its owner |

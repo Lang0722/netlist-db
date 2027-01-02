@@ -101,7 +101,7 @@ void add_prefixes(string_view name, string_view divider, NameSet& out) {
 bool read_included(const string& path, DecodedText& text, IncludedRead& read, string& error) {
     Source& source = read.source;
     source.path = path;
-    if (!Stamp::of(path, source.stamp, error)) return false;
+    source.stamp = FileStamp::of(path);
     Heads heads;
     if (!read_facts(path, WantWords::Yes, heads, error)) return false;
     Lines lines;
@@ -117,7 +117,7 @@ bool read_included(const string& path, DecodedText& text, IncludedRead& read, st
     }
     // both passes must read the same file
     ReadError changed;
-    if (!source.stamp.check(path, changed)) {
+    if (!source.check(changed)) {
         error = changed.text() + ": load the deck again";
         return false;
     }

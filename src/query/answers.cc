@@ -58,8 +58,8 @@ bool dspf_unread(QueryError& error, std::string_view path, const dspf::ReadError
     const std::string file = "the DSPF `" + std::string(path) + "`";
     if (why.changed) {
         return query_failed(error, QueryError::Kind::SourceChanged,
-                            file + " changed since the load (its size or its modification "
-                                   "time): its lines cannot be read again. Load the deck again");
+                            file + " changed since the load: its lines cannot be read again. "
+                                   "Load the deck again");
     }
     return query_failed(error, QueryError::Kind::SourceUnreadable,
                         file + " cannot be read again (" + why.message +

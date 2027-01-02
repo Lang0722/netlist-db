@@ -152,8 +152,8 @@ bool BackAnnotatedRows::is_read() {
     switch (file_.status) {
     case BackAnnotated::Status::FileMissing:
         add("dspf_file_missing", "`.option sim_dspf` names " + name_ +
-                                     ", which cannot be read (looked for " + ticked(file_.path) +
-                                     "): its parasitics are not given");
+                                     ", which cannot be read (looked for " +
+                                     ticked(file_.source.path) + "): its parasitics are not given");
         return false;
     case BackAnnotated::Status::ScopeUnknown:
         add("dspf_scope_unknown",

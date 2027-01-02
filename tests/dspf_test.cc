@@ -432,25 +432,6 @@ TEST(DspfScanner, ScanOfOneBlock) {
     EXPECT_EQ(scanner.next(), nullptr);
 }
 
-// A stamp sees a file of another size, and a file that is gone.
-TEST(DspfFile, StampSeesAnotherSize) {
-    const TempFolder folder;
-    const string path = folder.write("t.dspf", "*|DSPF\n").string();
-    Stamp stamp;
-    string error;
-    ReadError changed;
-    EXPECT_TRUE(Stamp::of(path, stamp, error));
-    EXPECT_TRUE(stamp.check(path, changed));
-    folder.write("t.dspf", "*|DSPF\n* more\n");
-    EXPECT_FALSE(stamp.check(path, changed));
-    EXPECT_TRUE(changed.changed);
-    std::filesystem::remove(path);
-    EXPECT_FALSE(stamp.check(path, changed));
-    EXPECT_TRUE(changed.changed);
-    EXPECT_FALSE(Stamp::of(path, stamp, error));
-    EXPECT_EQ(error, "No such file or directory");
-}
-
 TEST(DspfFile, IsDspfFile) {
     const TempFolder folder;
     EXPECT_TRUE(is_dspf_file(folder.write("t.dspf", "* a netlist\n\n  *|dspf 1.0\n").string()));
