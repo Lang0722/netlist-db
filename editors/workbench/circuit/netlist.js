@@ -102,7 +102,7 @@ function netlistOf({
     if (why) {
       now.coming = undefined;
       next.dispose();
-      return (failing = failed(file, again, ...why));
+      return (failing = failed(file, again && next, ...why));
     }
     if (!again) await editors.hide(); // of the netlist that was open
     if (next !== now.coming) return;
@@ -175,6 +175,7 @@ function netlistOf({
     });
   }
 
+  // `again`: the engine that has tried to read it again
   async function failed(file, again, why, more = "") {
     const name = path.basename(file);
     if (!now.engine) {
@@ -187,7 +188,7 @@ function netlistOf({
       now.unread = why;
       await isFollowed(); // (the history can still be at the version before this one)
       if (now.unread !== why) return undefined;
-      const { by } = (await history.broken(why).catch(() => {})) || {};
+      const { by } = (await history.broken(why, () => isReadBy(again)).catch(() => {})) || {};
       // (it hears of that, and has not done yet)
       if (comparison.isAtWork && (by === "agent" || !fs.existsSync(file))) return undefined;
       if (now.unread !== why) return undefined; // (it was read meanwhile)
@@ -299,8 +300,10 @@ function netlistOf({
   ];
   // Is it read already as it is on the disk now, or just being read? The disk tells of a change
   // some seconds after VS Code does, and a large netlist takes that long to be read
-  async function isRead() {
-    const had = await (now.coming || now.engine || {}).stamps;
+  const isRead = () => isReadBy(now.coming || now.engine || {});
+  // Has nobody written it since this engine has begun to read it?
+  async function isReadBy({ stamps }) {
+    const had = await stamps;
     const is = await stampsOf(watched());
     return (
       had !== undefined &&

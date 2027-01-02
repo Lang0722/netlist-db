@@ -586,13 +586,14 @@ function historyOf({ context, now, tool, kept, view, elsewhere }) {
       fill();
     },
     // It was changed, and nobody can read it now. The answer is that version. (There is none while
-    // the netlist is away)
-    async broken(why) {
+    // the netlist is away). `isStill`: has it still the text that nobody could read? If not, this
+    // version is a later one, and what is wrong with it has to be read from its own text
+    async broken(why, isStill) {
       const told =
         open && open.deck === now.deck && fs.existsSync(now.deck) && (await record(open));
       if (!told) return undefined;
       Object.assign(open, told);
-      if (told.before && !told.version.words) {
+      if (told.before && !told.version.words && (await isStill())) {
         await told.repository.note(told.version.id, [`${BROKEN}: ${why}`], {});
         await send();
       }
