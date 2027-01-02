@@ -840,7 +840,7 @@ version before that question, and only this is shown.
 | `engine/changes.h` | compares two circuits. `media/words.js` says it in words, which are the same at the symbols, in the lists, in the terminal and for the model |
 | `media/chips.js` | what stands at the symbols, such as `W 4 → 6 µm`, where it covers as little as possible |
 | `media/changed.js`, `media/changes.js`, `media/versions.js` | the line above the drawing, the tab "Changes", and the tab "History" |
-| `media/schematic.js` | draws a level `like` another drawing: what is in both stands on the same side of its neighbours, and is turned the same way. So "Before" looks like "Now" |
+| `media/schematic.js` | draws a level `like` another drawing: what is in both stands on the same side of its neighbours, and is turned the same way. So "Before" looks like "Now", and a netlist that is read again with other values stands as it stood |
 
 | In `agent/` | |
 |---|---|

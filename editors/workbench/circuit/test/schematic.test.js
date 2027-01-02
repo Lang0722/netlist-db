@@ -9,6 +9,7 @@ const Schematic = require("../media/schematic");
 const { load, toolsOf } = require("../picture");
 const { it, asker } = require("./asker");
 const { shown, elk } = require("./shown");
+const { pageOf } = require("./page");
 
 const bits = (name, count) => Array.from({ length: count }, (_, k) => `${name}_${k}`);
 // A line with very many names, as a netlister writes it
@@ -298,6 +299,43 @@ it("another value of a device moves nothing", async (t) => {
   const before = { ...now, elements: now.elements.map((e) => (e.name === "MM46" ? { ...e, params: { ...e.params, w: 2 * e.params.w, nfin: 4 } } : e)) }, like = await Schematic.layout(before, none, false, Schematic.placesOf(last));
   assert.notDeepEqual(like.parts.find((p) => p.name === "MM46").lines, last.parts.find((p) => p.name === "MM46").lines);
   assert.deepEqual([last.parts.length, standing(like)], [32, standing(last)]);
+});
+
+it("one half of a pair gets another width: the drawing stays as it is, and is not mirrored", async (t) => {
+  const ask = await asker(t, path.join(__dirname, "../example/ldo.sp")), level = await ask("children", "XLDO.XAMP"), was = standing(await Schematic.layout(level, elk));
+  for (const name of ["MN1", "MN2", "MP3", "MP4"]) {
+    const other = structuredClone(level), { params } = other.elements.find((e) => e.name === name);
+    params.w *= 1.5;
+    assert.deepEqual(standing(await Schematic.layout(other, elk)), was, name); // (by itself: also the next time that the netlist is opened)
+  }
+});
+
+it("the netlist is read again with another value: all in the open drawing stands as it stood", async (t) => {
+  // a comparator: its two halves are as good the one way round as the other, so the width of one transistor decides it
+  const text = `* a comparator
+.subckt sense q qb ck inp inn vdd vss
+m1 t ck vss vss nch w=4u l=.1u
+m2 a inp t vss nch w=4u l=.1u
+m3 b inn t vss nch w=4u l=.1u
+m4 qb q a vss nch w=2u l=.1u
+m5 q qb b vss nch w=2u l=.1u
+m6 qb q vdd vdd pch w=2u l=.1u
+m7 q qb vdd vdd pch w=2u l=.1u
+m8 qb ck vdd vdd pch w=1u l=.1u
+m9 q ck vdd vdd pch w=1u l=.1u
+.ends
+x1 q qb ck inp inn vdd 0 sense
+v1 vdd 0 1
+.end
+`;
+  const page = await pageOf(t, text), places = () => JSON.parse(page.see("JSON.stringify(at.drawing.parts.map(({ name, x, y, flip }) => [name, x, y, flip]))")).sort((a, b) => a[2] - b[2] || a[1] - b[1]).map(([name, , , flip]) => [name, flip]); // (not where exactly: a longer text needs more room)
+  await page.go("x1");
+  const was = places(), level = await page.ask("children", "x1");
+  const read = async (act, version) => { act(level); page.show(structuredClone(level), { version }); await page.rest(() => page.see("at.version") === version && page.see("at.drawing !== undefined")); };
+  await read(({ elements }) => (elements.find(({ name }) => name === "m8").params.w *= 1.5), 2);
+  assert.deepEqual(places(), was);
+  await read(({ elements }) => elements.reverse(), 3); // (in another order, as another netlister writes it)
+  assert.deepEqual(places(), was);
 });
 
 const block = (name, cell, ...pins) => ({ name, kind: "instance", cell, pins }), cellOf = (elements, ports) => ({ path: "x", cell: "x", count: elements.length, ports, elements });
