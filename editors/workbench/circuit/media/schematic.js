@@ -850,8 +850,9 @@ const hasLead = (p) => tieOf(p) === "";
 const leadWidth = (p, ctx) => (ctx.isBare(p.body) ? 5 : widthOf(p.body, 10)); // (the sign of the only ground needs no name)
 const leadHalf = (p, ctx) => Math.max(1, Math.ceil((leadWidth(p, ctx) / 2 + 1) / G)); // of one that lies
 
-// Pairs of a differential circuit: from two equal devices on one net along equal ones, upwards and downwards
-function mirrors(g, isApart) {
+// Pairs of a differential circuit: from two equal devices on one net along equal ones, upwards and downwards. Where none are equal, from two of
+// any size: a pair of which somebody has made one half wider is still one, and its drawing does not change for that
+function mirrors(g, isApart, isAnySize = false) {
   const near = (p) => (p.polarity === "p" ? p.a : p.b), far = (p) => (p.polarity === "p" ? p.b : p.a);
   const on = new Map();
   for (const p of g.parts) for (const net of [p.a, p.b]) if (!isApart(net)) { if (!on.has(net)) on.set(net, []); on.get(net).push(p); }
@@ -859,7 +860,7 @@ function mirrors(g, isApart) {
   const tried = new Set();
   const mos = g.parts.filter((p) => p.gate !== undefined);
   for (const p of mos) for (const q of mos) {
-    if (p === q || tried.has(q.name + "\t" + p.name) || p.polarity !== q.polarity || p.size !== q.size || near(p) !== near(q) || far(p) === far(q) || isApart(far(p)) || isApart(far(q)) || (isApart(near(p)) && !(p.gate === far(q) && q.gate === far(p)))) continue;
+    if (p === q || tried.has(q.name + "\t" + p.name) || p.polarity !== q.polarity || (!isAnySize && p.size !== q.size) || near(p) !== near(q) || far(p) === far(q) || isApart(far(p)) || isApart(far(q)) || (isApart(near(p)) && !(p.gate === far(q) && q.gate === far(p)))) continue;
     tried.add(p.name + "\t" + q.name);
     const nets = new Map(), pair = new Map(), queue = [];
     const link = (n, m) => {
@@ -882,7 +883,7 @@ function mirrors(g, isApart) {
     }
     found.push({ pair, left: p, tail: near(p) });
   }
-  return found.sort((a, b) => b.pair.size - a.pair.size).slice(0, 4);
+  return found.length || isAnySize ? found.sort((a, b) => b.pair.size - a.pair.size).slice(0, 4) : mirrors(g, isApart, true);
 }
 
 // Which of the devices above a net stands on which one below it (where they are: a ring has no top)
@@ -1212,8 +1213,9 @@ function arrange(groups, rows, ctx) {
     const states = [];
     const save = (cost, columns, toggles) => states.push({ cost, columns, toggles, flips: g.parts.map((p) => p.flip), isPaired: g.parts.map((p) => p.isPaired) });
     // As one half and its mirror image, around what both share
-    for (const { pair, left } of mirrors(g, isApart)) {
+    for (const { pair, left: first } of mirrors(g, isApart)) {
       if (pair.size < 2 || pair.size * 2 < g.parts.length) continue;
+      const left = wasAt([first], ctx) > wasAt([pair.get(first)], ctx) ? pair.get(first) : first; // (the half that is on the left in the other version)
       const lefts = new Set([left]);
       for (const more of [1, 2, 3, 4, 5, 6]) for (const p of g.parts) { // a side for each pair: that of its neighbours
         if (!pair.has(p) || lefts.has(p) || lefts.has(pair.get(p))) continue;
@@ -2514,13 +2516,14 @@ function check(sheet, labels) {
 }
 
 const FEW = 60; // devices that a sheet can hold
+const SOME = 300; // elements of a board that is drawn twice, if that can be more like the other version
 const MOST = 10000; // elements of one drawing: so many take 10 s, and nobody can read them
 // `hasPoint`: with room for the voltages and currents of an operating point (`pointOf`). `like`: another version of it, as `placesOf` tells
 // it. But for `sheet`, the router's grid, the answer is all data: it can come from another thread
 async function layout(level, elk, hasPoint = false, like = undefined) {
   if (!like || !like.parts.length) return drawLevel(level, elk, hasPoint);
   const one = await drawLevel(level, elk, hasPoint, likeOf(like)), isSmall = level.elements.length <= 20;
-  if (!one || !(isSmall || (!one.isBoard && movedIn(one, like)))) return one;
+  if (!one || !(isSmall || ((!one.isBoard || level.elements.length <= SOME) && movedIn(one, like)))) return one;
   // (among few elements one can be all that holds two halves together. Where it is missing they stand apart, and with it that is no good drawing:
   // its wires are longer than those of both. And where only a value is different, it can be more like the other one by itself)
   const alone = await drawLevel(level, elk, hasPoint);

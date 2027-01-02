@@ -147,6 +147,7 @@ function activate(context) {
     width(m) {
       const isFirst = width === undefined;
       width = m.width;
+      editors.resized();
       return isFirst && fold();
     },
     virtuoso: (m) => jump.to(m),

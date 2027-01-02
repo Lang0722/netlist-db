@@ -847,7 +847,7 @@ version before that question, and only this is shown.
 | `media/chips.js` | what stands at the symbols, such as `W 4 → 6 µm`, where it covers as little as possible |
 | `side.js`, `media/history.html`, `media/history.js` | the page on the left with the list of the versions: which one is in front, and what is asked for there |
 | `media/changed.js`, `media/changes.js`, `media/versions.js` | the line above the drawing, the tab "Changes", and the list of the versions |
-| `media/schematic.js` | draws a level `like` another drawing: what is in both stands on the same side of its neighbours, and is turned the same way. So "Before" looks like "Now" |
+| `media/schematic.js` | draws a level `like` another drawing: what is in both stands on the same side of its neighbours, and is turned the same way. So "Before" looks like "Now", and a netlist that is read again with other values stands as it stood |
 
 | In `agent/` | |
 |---|---|

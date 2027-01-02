@@ -235,6 +235,48 @@ test("the text beside the drawing: for as long as the person likes it there, and
   assert.deepEqual(sizes(), [0, 50, 50]);
 });
 
+test("the text that the person closes by its tab has the same size when it is there again", async (t) => {
+  const { w, page, text } = await start(t), sizes = () => w.sizes.map((size) => Math.round(size * 100));
+  const close = async () => { await w.window.tabGroups.close(w.groups[1].tabs[0]); await page.gets("look", ({ look }) => look.isText === false); };
+  page.tells("look", { look: { isText: true } });
+  await text();
+  w.sizes = [0.7, 0.3]; // the person moves the edge: the page tells that it has another size
+  page.tells("width", { width: 900 });
+  await pause(20);
+  await close();
+  page.tells("width", { width: 901 }); // (now it has all the room. That is no size of the text)
+  await pause(20);
+  await text();
+  assert.deepEqual(sizes(), [70, 30]);
+});
+
+test("the text goes to the other side of the drawing while there are more editors, and these stay", async (t) => {
+  const { turned } = require("../editors"), layout = (orientation, ...groups) => ({ orientation, groups }), round = ({ size, groups }) => (groups ? [Math.round(size * 100), groups.map(round)] : Math.round(size * 100));
+  const turn = (from, drawing, text, orientation, part = 0.4) => { const to = turned(from, { drawing, text, orientation, part }); return to && [to.orientation, to.groups.map(round)]; }, one = (size, ...groups) => ({ size, ...(groups.length && { groups }) });
+  // the text below the drawing, and something beside both: and to and fro
+  const below = layout(0, one(0.6, one(0.6), one(0.4)), one(0.4));
+  assert.deepEqual(turn(below, 0, 1, 0), [0, [36, 24, 40]]);
+  assert.deepEqual(turn(layout(0, one(0.36), one(0.24), one(0.4)), 0, 1, 1), [0, [[60, [60, 40]], 40]]);
+  // three in a row below each other: two of them are beside each other then, above the third one
+  assert.deepEqual(turn(layout(1, one(0.3), one(0.3), one(0.4)), 0, 1, 0), [1, [[60, [60, 40]], 40]]);
+  // the text shares a column with another one, which has it alone then
+  assert.deepEqual(turn(layout(0, one(0.5), one(0.5, one(0.5), one(0.5))), 0, 1, 1), [0, [[50, [60, 40]], 50]]);
+  // the text is before the drawing: it stays there
+  assert.deepEqual(turn(layout(1, one(0.3), one(0.3), one(0.4)), 1, 0, 0), [1, [[60, [40, 60]], 40]]);
+  // something is between them, or they are in another window
+  assert.deepEqual([turn(layout(0, one(0.3), one(0.3), one(0.4)), 0, 2, 1), turn(layout(0, one(0.5), one(0.5)), 1, 2, 1)], [undefined, undefined]);
+
+  const { w, page, at, text } = await start(t, { files: { "ldo.sp": LDO, "notes.txt": "one" } });
+  await text();
+  await w.show(at("notes.txt"), { viewColumn: 3 });
+  const asked = [], run = w.vscode.commands.executeCommand;
+  w.vscode.commands.executeCommand = async (name, ...more) => (name === "vscode.getEditorLayout" ? below : name === "vscode.setEditorLayout" ? void asked.push(more[0]) : run(name, ...more));
+  page.tells("look", { look: { isBeside: true } });
+  page.tells("text", { isTurned: true });
+  await until(() => asked.length, "the other way");
+  assert.deepEqual([asked[0].orientation, asked[0].groups.length, w.groups.map(({ tabs }) => tabs.length)], [0, 3, [1, 1, 1]]);
+});
+
 test("the page hears which files of the netlist are not saved", async (t) => {
   const { w, page, at } = await start(t), editor = await w.show(at("ldo.sp"), { viewColumn: 2 });
   w.write(editor, 1, "* more");
