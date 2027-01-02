@@ -338,6 +338,24 @@ v1 vdd 0 1
   assert.deepEqual(places(), was);
 });
 
+it("a circuit without any order is read again: nothing moves, with another value or with none", async (t) => {
+  let seed = 7;
+  const any = (most) => (seed = (seed * 1103515245 + 12345) % 2147483648) % most, net = () => `n${any(50)}`;
+  const text = `* any\n.subckt any vdd vss n0\n${Array.from({ length: 100 }, (_, k) => `m${k} ${net()} ${net()} ${net()} vss nch w=1u l=.1u`).join("\n")}\n.ends\nx1 vdd 0 a any\nv1 vdd 0 1\n.end\n`;
+  const page = await pageOf(t, text), places = () => page.see("JSON.stringify(at.drawing.parts.map(({ name, x, y, flip }) => [name, x, y, flip]))");
+  await page.go("x1");
+  const was = places(), level = await page.ask("children", "x1");
+  const read = async (version) => { page.show(structuredClone(level), { version }); await page.rest(() => page.see("at.version") === version && page.see("at.drawing !== undefined")); };
+  await read(2);
+  assert.deepEqual([places(), page.see("at.like") === undefined], [was, true]); // (it is the drawing that is known: it is not made once more)
+  level.elements[1].params.w *= 1.5;
+  await read(3);
+  const [before, now] = [was, places()].map((all) => new Map(JSON.parse(all).map(([name, ...at]) => [name, at]))), names = [...before.keys()];
+  const order = (all) => names.flatMap((one, k) => names.slice(k + 1).map((other) => [0, 1].map((way) => Math.sign(all.get(one)[way] - all.get(other)[way])))); // (not where exactly: a longer text needs more room)
+  const after = order(now), wrong = order(before).filter((one, k) => after[k].some((way, n) => way * one[n] < 0));
+  assert.equal(wrong.length, 0);
+});
+
 const block = (name, cell, ...pins) => ({ name, kind: "instance", cell, pins }), cellOf = (elements, ports) => ({ path: "x", cell: "x", count: elements.length, ports, elements });
 test("one gate less in a block: the other gates stay where they are", async () => {
   for (const count of [60, 200]) {

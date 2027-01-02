@@ -453,8 +453,10 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
   }
   const isOld = !what && ((isAgain && next.what !== inView) || (isBack && earlier && next.what === earlier.selection));
   const isNew = at.version !== version || idOf(at.result) !== idOf(result); // it was read, or read again
-  // All earlier versions like the first one of them, and that like the netlist. And where only values are different, nothing moves. (The one before can still be on its way: then it is as that one will be)
-  const isPast = draft && draft.past, like = !isAgain || !(isPast || isSameCircuit(left, level)) ? undefined : (isPast && at.draft && at.draft.past && likeNow()) || placesHere(way.nameIn) || (isPast ? undefined : likeNow());
+  // All earlier versions like the first one of them, and that like the netlist. And where only values are different, nothing moves: it is like the
+  // drawing that is there. (That can still be on its way: then it is as that one will be. And without any difference it is that one)
+  const isPast = draft && draft.past, isSameDrawing = () => Schematic.keyOf(left, Boolean(left.volts)) === Schematic.keyOf(level, Boolean(level.volts));
+  const like = !isAgain ? undefined : isPast ? (at.draft && at.draft.past && likeNow()) || placesHere(way.nameIn) : !isSameCircuit(left, level) ? undefined : isSameDrawing() ? likeNow() : placesHere(way.nameIn) || likeNow();
   Object.assign(at, { level, deck, file, version, extra, result, from, draft, like, drawing: undefined, only: next.only, copied: undefined, content: undefined, now: undefined, ...NOTHING });
   if (changes !== undefined) at.changes = changes || undefined;
   if (since !== undefined) at.since = since || undefined;

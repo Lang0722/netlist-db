@@ -2516,13 +2516,14 @@ function check(sheet, labels) {
 }
 
 const FEW = 60; // devices that a sheet can hold
+const SOME = 300; // elements of a board that is drawn twice, if that can be more like the other version
 const MOST = 10000; // elements of one drawing: so many take 10 s, and nobody can read them
 // `hasPoint`: with room for the voltages and currents of an operating point (`pointOf`). `like`: another version of it, as `placesOf` tells
 // it. But for `sheet`, the router's grid, the answer is all data: it can come from another thread
 async function layout(level, elk, hasPoint = false, like = undefined) {
   if (!like || !like.parts.length) return drawLevel(level, elk, hasPoint);
   const one = await drawLevel(level, elk, hasPoint, likeOf(like)), isSmall = level.elements.length <= 20;
-  if (!one || !(isSmall || (!one.isBoard && movedIn(one, like)))) return one;
+  if (!one || !(isSmall || ((!one.isBoard || level.elements.length <= SOME) && movedIn(one, like)))) return one;
   // (among few elements one can be all that holds two halves together. Where it is missing they stand apart, and with it that is no good drawing:
   // its wires are longer than those of both. And where only a value is different, it can be more like the other one by itself)
   const alone = await drawLevel(level, elk, hasPoint);
