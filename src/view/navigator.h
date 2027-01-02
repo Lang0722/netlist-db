@@ -95,9 +95,8 @@ class Navigator {
     // with the voltages of its nets
     std::string element(std::string_view path, std::string_view name);
     // The names of the parameters that a level has: on its line, as defaults of its cell, and in
-    // its
-    // `.param` lines (of the top level: those in the file of the netlist first). None: there are
-    // none, or no such level
+    // its `.param` lines (of the top level: those in the file of the netlist first). None: there
+    // are none, or no such level
     std::vector<std::string> parameter_names(std::string_view path);
     // Some elements and nets of a level. `names`: those of the elements, and behind an empty one
     // those of the nets; `missing` has the names that are not there. `elements`: as in `children`.
