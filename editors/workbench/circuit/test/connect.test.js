@@ -636,11 +636,11 @@ test("both machines have the same home, but not all their disks", async (t) => {
       fs.renameSync(disk, unseen);
     }
   };
-  v.ask(
-    `${fs.readFileSync(path.join(__dirname, "../virtuoso.il"), "utf8")} CwbEnter("${post}" "")`,
-  );
+  v.ask(fs.readFileSync(path.join(__dirname, "../virtuoso.il"), "utf8"));
   await run("connect", [CONNECTED, undefined]);
-  await until(() => ask.call(v, "CwbPosts").startsWith('(""'), "that Virtuoso knows of us");
+  await until(() => ask.call(v, "CwbPosts") === '("")', "that Virtuoso knows of us");
+  // (and it knows our file, too. This window was there last over the bridge)
+  v.ask(`CwbEnter("${post}" "") CwbCame("")`);
   v.ask('CwbJump("comp_lib" "tb_chain" "schematic" nil nil)');
   // what is selected needs no more than the file: the user does not even have to click into this
   // window. And it is shown once
