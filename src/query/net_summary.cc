@@ -278,16 +278,17 @@ Count pins_in(SignalQuestion& q, NetTally& tally, Net net, Place at) {
     return pins;
 }
 
-// The same, as the level above counts them: a subckt that is one device has the pins of one there
+// The same of an instance, as the level above counts them: a subckt that is one device has the pins
+// of one there
 Count pins_from_above(SignalQuestion& q, NetTally& tally, Net net, Place at) {
     const signal::CellTables& tables = q.signals().tables();
     signal::Flat& flat = q.flat();
-    if (tables[flat.cell_id(at)].kind.does == Does::Cell || q.is_in(flat.home(net), at)) {
-        return pins_in(q, tally, net, at);
-    }
     const Place above = flat.above(at);
     const CellId id = flat.cell_id(above);
     const std::uint32_t own = tables[id].devices + flat.call(at);
+    if (tables[id].kinds[own].does == Does::Cell || q.is_in(flat.home(net), at)) {
+        return pins_in(q, tally, net, at);
+    }
     Count pins = 0;
     for (const NodeId node : q.nodes_in(above, net)) {
         tables.for_each_pin(id, node, [&](std::uint32_t line, std::uint32_t) {

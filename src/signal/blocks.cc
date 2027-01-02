@@ -245,9 +245,9 @@ bool PinModel::follows_gate(NodeId node) const {
            });
 }
 
-Blocks::Blocks(const Circuit& circuit, const std::vector<std::vector<NodeId>>& joined,
-               bool has_meters)
-    : tables_(circuit, joined, has_meters), states_(circuit.cells.size(), State::New),
+Blocks::Blocks(const Circuit& circuit, const Kinds& kinds,
+               const std::vector<std::vector<NodeId>>& joined, bool has_meters)
+    : tables_(circuit, kinds, joined, has_meters), states_(circuit.cells.size(), State::New),
       models_(circuit.cells.size()) {}
 
 Blocks::~Blocks() = default;
@@ -260,14 +260,17 @@ const BlockModel* Blocks::model(CellId id) {
         for (size_t k = 0; k < cells.size(); ++k) {
             const CellTable& table = tables_[cells[k]];
             if (table.transistors == 0 || table.transistors > kMostTransistors ||
-                table.has_unknown || table.kind.does != Does::Cell) {
+                table.has_unknown) {
                 states_[cells[k]] = State::Opened;
                 continue;
             }
-            for (const Call& call : tables_.circuit().cells[cells[k]].calls) {
-                if (states_[call.cell] == State::New &&
-                    std::find(cells.begin(), cells.end(), call.cell) == cells.end()) {
-                    cells.push_back(call.cell);
+            const std::vector<Call>& calls = tables_.circuit().cells[cells[k]].calls;
+            for (size_t c = 0; c < calls.size(); ++c) {
+                const CellId below = calls[c].cell;
+                if (table.kinds[table.devices + c].does == Does::Cell &&
+                    states_[below] == State::New &&
+                    std::find(cells.begin(), cells.end(), below) == cells.end()) {
+                    cells.push_back(below);
                 }
             }
         }

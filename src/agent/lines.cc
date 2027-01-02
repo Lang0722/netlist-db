@@ -32,7 +32,7 @@ bool is_pin_number(string_view pin) {
 }
 
 bool is_left_out(string_view kind, string_view param) {
-    return kind != "block" && view::is_layout(param);
+    return kind != "block" && signal::is_layout(param);
 }
 
 // (a simulator writes `5.55e-88` for nothing)

@@ -197,7 +197,7 @@ Numbers DeviceSites::blocks_in(const State& state, const Cell& cell) const {
         std::iota(calls.begin(), calls.end(), 0u);
     }
     const auto is_device = [&](std::uint32_t number) {
-        return !is_block(in_.devices_.kind_of(cell.calls[number]));
+        return !in_.kinds_.of(cell.calls[number]).is_block();
     };
     calls.erase(std::remove_if(calls.begin(), calls.end(), is_device), calls.end());
     return calls;
@@ -312,9 +312,8 @@ Numbers DeviceSites::parts_on(const Walk& walk, const Spot& spot, const Cell& ce
     Numbers parts;
     for (const std::uint32_t line : walk.on->lines_near(spot)) {
         // (a resistor that is a wire of the net is no part on it)
-        const bool is_part = line < devices
-                                 ? !walk.is_wanted || !tables_->is_wire(spot.cell, line)
-                                 : !is_block(in_.devices_.kind_of(cell.calls[line - devices]));
+        const bool is_part = line < devices ? !walk.is_wanted || !tables_->is_wire(spot.cell, line)
+                                            : !in_.kinds_.of(cell.calls[line - devices]).is_block();
         if (is_part && walk.on->is_on(spot, line, nullptr) && has_pins(walk, spot, cell, line)) {
             parts.push_back(line);
         }
@@ -330,8 +329,7 @@ bool DeviceSites::has_pins(const Walk& walk, const Spot& spot, const Cell& cell,
     const size_t devices = device_count(cell);
     const Call* call = line < devices ? nullptr : &cell.calls[line - devices];
     const ElementLine& element = call != nullptr ? *call->line : *device_at(cell, line).line;
-    const std::string_view kind =
-        call != nullptr ? in_.devices_.kind_of(*call) : in_.devices_.kind_of(device_at(cell, line));
+    const DeviceKind kind = in_.kinds_.of(cell, line);
     const SubcktDef* callee = call != nullptr ? in_.circuit_.cells[call->cell].def : nullptr;
     // (in the circuit of the signals a node can have another number)
     const Cell& same = tables_->circuit().cells[spot.cell];

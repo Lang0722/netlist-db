@@ -4,6 +4,7 @@
 // on the cards on the instance path of the line, so the line is read there.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <string_view>
 #include <vector>
@@ -72,6 +73,8 @@ void element_values(const ElementLine& line, const InstancePath& path, const Sel
 
 // The values of an M line as `mos` reads it; `wl`: `.option wl`.
 void mosfet_values(const MosLine& mos, bool wl, ElementValues& out);
+// The name of the value `place` after the model of such a line, or empty: HSPICE reads eight
+std::string_view mosfet_value_name(std::size_t place, bool wl);
 
 // Whether `name` is a list, of which each number is one value: the `poly` of a C or L line, the
 // `reluctance` and the `transformer_nt` of an L line, the `hb`, `hbac` and `snac` of a V, I or

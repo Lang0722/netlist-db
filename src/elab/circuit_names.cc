@@ -55,7 +55,7 @@ std::vector<PortNode> ports_of(const Circuit& circuit, CellId id) {
         const auto node = static_cast<NodeId>(circuit.shared_nodes.size() + k);
         ports.push_back({port_name_at(cell, k), node});
     }
-    if (id != circuit.root_cell || cell.def == nullptr) return ports;
+    if (cell.ports != 0 || cell.def == nullptr) return ports;
     CircuitNames names(circuit);
     for (const Span port : cell.def->def->ports) {
         const string_view name = text_of(cell.def->file->text, port);

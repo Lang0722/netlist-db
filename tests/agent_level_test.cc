@@ -259,6 +259,19 @@ TEST(AgentLevel, FormulasAndTheValuesOfTheLayoutOfAPdk) {
                  " w='wp*1.5'=4.5u multi=2\n");
 }
 
+// An M line can have its length and width without their names. `.option wl`: the width comes first
+TEST(AgentLevel, SizesWithoutNames) {
+    const string line = "m1 d g 0 0 nch 2u 10u ad=1p\n";
+    for (const bool is_width_first : {false, true}) {
+        const Written deck(line + (is_width_first ? ".option wl\n" : ""));
+        Desk desk(deck.path);
+        const string size = is_width_first ? "l=10u w=2u" : "l=2u w=10u";
+        EXPECT_PARTS(desk.say("level"), "\n2 m1 d=d g=g s=0 b=0 nch " + size + "\n");
+        EXPECT_PARTS(desk.say("devices", R"({"where": "w>5u"})"),
+                     is_width_first ? " 0 fit w>5u." : " 1 fits w>5u.");
+    }
+}
+
 // The one closest to the top wins, also over the value on the line (`parhier=global`)
 TEST(AgentLevel, AParameterThatALevelAboveHasToo) {
     const Written deck(".subckt inv a y wn=1u\nm1 y a 0 0 nch w=wn l=100n\n.ends\n"

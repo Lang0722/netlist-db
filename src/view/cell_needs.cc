@@ -95,7 +95,9 @@ void CellNeeds::add_level(const Level& level) {
     }
 }
 
-void CellNeeds::add_card(string_view model) { cards_.insert(ascii_lower(without_bin(model))); }
+void CellNeeds::add_card(string_view model) {
+    cards_.insert(ascii_lower(signal::without_bin(model)));
+}
 
 void CellNeeds::add(const SubcktDef& cell) {
     std::unordered_set<string> asked;
@@ -190,8 +192,8 @@ string CellNeeds::from_around(const Place& at, const InstancePath& path) const {
                     if (device.model == kNoId || !found.empty()) continue;
                     const auto place = cards.find(circuit.models[device.model].card);
                     if (place != cards.end()) {
-                        found = inside("the model " +
-                                           string(without_bin(circuit.models[device.model].name)),
+                        found = inside("the model " + string(signal::without_bin(
+                                                          circuit.models[device.model].name)),
                                        place->second);
                     }
                 }

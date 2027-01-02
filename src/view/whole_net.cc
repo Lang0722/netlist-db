@@ -53,21 +53,17 @@ class PieceWalk {
         node = tables_.net_of(id, node);
         if (!is_cut && tables_.wires(id).has_pieces) is_cut = add_cut(at, cell, node);
         const signal::CellTable& table = tables_[id];
-        const auto shared = static_cast<std::uint32_t>(tables_.shared());
         const string path = q_.path_of(at);
         std::vector<std::pair<std::uint32_t, NodeId>> below; // calls to go into
         tables_.for_each_pin(id, node, [&](std::uint32_t line, std::uint32_t pin) {
             if (line < table.devices) return add_device(id, path, cell, line, pin);
             const Call& call = cell.calls[line - table.devices];
-            const string_view kind = in_.devices_.kind_of(call);
             // (a cell that is one device has its pins by their places, another one by its nodes)
-            const bool is_node = table.kinds[line].does == Does::Cell;
-            if (kind.empty()) {
-                below.emplace_back(line - table.devices, is_node ? pin : shared + pin);
-            } else if (const std::uint32_t place = is_node ? pin - shared : pin;
-                       place < call.nodes.size()) {
-                add_row({path, &cell, call.line, in_.circuit_.cells[call.cell].def, kind, place,
-                         call.nodes.size(), call.nodes[place]});
+            if (table.kinds[line].does == Does::Cell) {
+                below.emplace_back(line - table.devices, pin);
+            } else {
+                add_row({path, &cell, call.line, in_.circuit_.cells[call.cell].def,
+                         table.kinds[line], pin, call.nodes.size(), call.nodes[pin]});
             }
         });
         for (const auto& [number, inner] : below) {
@@ -127,11 +123,10 @@ class PieceWalk {
             farads_ += static_cast<const PassiveDevice&>(device).value * device.m;
             return;
         }
-        const string_view kind = in_.devices_.kind_of(device);
         // (behind the nodes come the nets that only the value of the line reads)
-        if (kind.empty() || pin >= device.nodes.size()) return;
-        add_row(
-            {path, &cell, device.line, nullptr, kind, pin, device.nodes.size(), device.nodes[pin]});
+        if (pin >= device.nodes.size()) return;
+        add_row({path, &cell, device.line, nullptr, tables_[id].kinds[line], pin,
+                 device.nodes.size(), device.nodes[pin]});
     }
 
     // False: the net is whole in this instance

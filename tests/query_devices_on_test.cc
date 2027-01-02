@@ -119,13 +119,14 @@ TEST(QueryDevicesOn, WhatIsAroundATransistor) {
 }
 
 // What is between two pins of one net is on it, as a dummy is. But it is no part of the device that
-// its subckt is
+// its subckt, one of a PDK, is
 TEST(QueryDevicesOn, ADummy) {
     TempFolder folder;
     const Net net = load_lines(folder, "dummy",
-                               ".subckt nwrap d g s b\nm1 d g s b nch\nm2 s g s b nch\n.ends\n"
-                               ".subckt rwrap a b\nr1 a n 1k\nr2 n b 1k\nr3 b b 1k\n.ends\n"
-                               "x1 out in 0 0 nwrap\nx2 out k rwrap\nrk k k 1k\n");
+                               ".subckt nwrap d g s b\nm1 d g s b nch\nm2 s g s b nch\n"
+                               ".model nch nmos level=1\n.ends\n"
+                               ".subckt rpoly a b\nr1 a n 1k\nr2 n b 1k\nr3 b b 1k\n.ends\n"
+                               "x1 out in 0 0 nwrap\nx2 out k rpoly\nrk k k 1k\n");
     EXPECT_EQ(rows(devices_on(net, {"out"})), (Texts{"x1.m1 d", "x2.r1 1", "x2.r2 a"}));
     EXPECT_EQ(rows(devices_on(net, {"k"})), (Texts{"rk 1, 2", "x2.r1 b", "x2.r2 2", "x2.r3 1, 2"}));
     EXPECT_EQ(rows(devices_on(net, {"in"})), (Texts{"x1.m1 g", "x1.m2 g"}));
@@ -136,8 +137,8 @@ TEST(QueryDevicesOn, ANetOfAllLevelsInsideOfOneDevice) {
     TempFolder folder;
     const Net net = load_lines(folder, "inside",
                                ".subckt nwrap d g s\nm1 d g s 0 nch\n.ends\n"
-                               ".subckt rwrap a b\nr1 a n 1k\nr2 n b 1k\nc1 n 0 1f\n.ends\n"
-                               "x1 out in k nwrap\nx2 out k rwrap\n");
+                               ".subckt rpoly a b\nr1 a n 1k\nr2 n b 1k\nc1 n 0 1f\n.ends\n"
+                               "x1 out in k nwrap\nx2 out k rpoly\n");
     EXPECT_EQ(rows(devices_on(net, {"0"})), (Texts{"vdd 2", "x1.m1 b", "x2.c1 2"}));
     EXPECT_EQ(rows(devices_on(net, {"b=0"})), (Texts{"x1.m1 b"}));
     EXPECT_EQ(rows(devices_on(net, {"k", "0"})), (Texts{"x1.m1 s; b"}));

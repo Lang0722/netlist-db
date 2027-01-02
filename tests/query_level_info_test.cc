@@ -267,16 +267,18 @@ TEST(QueryLevelInfo, WhatIsNoCellOfTransistors) {
     TempFolder folder;
     const Net net = load_lines(
         folder, "odd",
-        // two resistors to the ground are no resistor between the ports; a series of two is one
+        // the resistor of a PDK, and two cells with resistors that a designer has drawn
+        ".subckt rpoly a b\nr1 a m 50\nr2 m b 50\nc1 m 0 1f\n.ends\n"
         ".subckt term a b\nr1 a 0 50\nr2 b 0 50\n.ends\n"
-        ".subckt rser a b\nr1 a m 50\nr2 m b 50\nc1 m 0 1f\n.ends\n"
+        ".subckt snub a b\nr1 a m 50\nr2 m b 50\nc1 m 0 1f\n.ends\n"
         ".subckt coils a b\nl1 a 0 1n\nl2 b 0 2n\nk1 l1 l2 0.5\n.ends\n"
         ".subckt empty a b\n.ends\n"
-        "x1 p r term\nx2 p q rser\nx3 p q coils\nx4 p q empty\nx5 p nosuch\nx6 p q nosuch2 w=1\n"
-        "x7 d g s 0 nch_lvt w=1u l=30n\n");
+        "x1 p r term\nx2 p q rpoly\nx3 p q coils\nx4 p q empty\nx5 p nosuch\nx6 p q nosuch2 w=1\n"
+        "x7 d g s 0 nch_lvt w=1u l=30n\nx8 p q snub\n");
     const LevelInfo top = level_of(net, "");
     EXPECT_EQ(text_of(line_of(top, "x1")), "x1 term: inout a=p, b=r");
-    EXPECT_EQ(text_of(line_of(top, "x2")), "x2 resistor rser: pins a=p, b=q");
+    EXPECT_EQ(text_of(line_of(top, "x2")), "x2 resistor rpoly: pins a=p, b=q");
+    EXPECT_EQ(text_of(line_of(top, "x8")), "x8 snub: inout a=p, b=q");
     EXPECT_EQ(text_of(line_of(top, "x3")), "x3 coils: inout a=p, b=q");
     EXPECT_EQ(text_of(line_of(top, "x4")), "x4 empty: unused a=p, b=q");
     // what the deck does not have
@@ -327,8 +329,9 @@ TEST(QueryLevelInfo, TheSizesOfTransistorsWithoutTheirPdk) {
 TEST(QueryLevelInfo, AnAnswerHasEachNameOnce) {
     TempFolder folder;
     const Net net = load_lines(folder, "twice",
-                               ".subckt dup p p q\nr1 p q 1k\n.ends\n"
-                               "c5 a 0 poly 1p 2p 3p\nr5 a 0 1k scale=3 scale=5\nxd a b c dup\n");
+                               ".subckt nch_rf d g s b b\nm1 d g s b nch w=1u l=1u\n.ends\n"
+                               "c5 a 0 poly 1p 2p 3p\nr5 a 0 1k scale=3 scale=5\n"
+                               "xd a b c d e nch_rf\n");
     const LevelInfo level = level_of(net, "");
     for (const DeviceValue& value : line_of(level, "c5").params) {
         if (value.name != "poly") continue;
@@ -337,5 +340,5 @@ TEST(QueryLevelInfo, AnAnswerHasEachNameOnce) {
     EXPECT_EQ(params(line_of(level, "r5")), "r=1000, scale=5");
     const string text = to_json(level);
     EXPECT_NE(text.find("\"poly\":[1e-12,2e-12,3e-12]"), string::npos) << text;
-    EXPECT_NE(text.find("{\"p\":\"a, b\",\"q\":\"c\"}"), string::npos) << text;
+    EXPECT_NE(text.find("\"s\":\"c\",\"b\":\"d, e\"}"), string::npos) << text;
 }

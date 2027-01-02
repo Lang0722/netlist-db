@@ -32,8 +32,10 @@ struct PathElement {
 };
 
 // The role of pin `pin` of `line`, which has `nodes` nodes: as
-// PathElement::roles. `binds_to`: the definition an X line binds to, or null.
-std::string pin_role(const ElementLine& line, std::size_t pin, std::size_t nodes,
+// PathElement::roles. `device`: the kind of `line`, or of an X line that stands
+// for a device that of the device (signal::DeviceKind::line). `binds_to`: the
+// definition an X line binds to, or null.
+std::string pin_role(const ElementLine& line, RecordKind device, std::size_t pin, std::size_t nodes,
                      const SubcktDef* binds_to);
 
 // Why the X line `shown` (as the answer shows it), which calls subckt

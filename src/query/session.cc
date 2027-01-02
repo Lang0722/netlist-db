@@ -13,6 +13,7 @@
 #include "query/diagnostics.h"
 #include "query/signals.h"
 #include "query/written.h"
+#include "signal/kinds.h"
 
 namespace spice::query {
 
@@ -188,6 +189,11 @@ const Circuit& Session::circuit() const {
         elaborate_from(netlist(), root(), options, circuit_);
     });
     return circuit_;
+}
+
+const signal::Kinds& Session::kinds() const {
+    std::call_once(kinds_once_, [&] { kinds_ = std::make_unique<signal::Kinds>(circuit()); });
+    return *kinds_;
 }
 
 Signals& Session::signals() const {

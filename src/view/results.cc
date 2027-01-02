@@ -706,13 +706,19 @@ void Results::place_devices_of_pdk(Number circuit) {
         std::vector<std::pair<string_view, double>> params;
     };
     std::vector<Device> silent, printed;
-    auto place = [&](size_t part, string_view name, string_view kind, CellId callee, ModelId model,
-                     const std::vector<NodeId>& nodes, double m, const std::vector<Param>* params) {
-        const string_view table = is_transistor(kind)              ? "mosfets"
-                                  : kind == "npn" || kind == "pnp" ? "bipolar junction transistors"
-                                  : kind == "diode"                ? "diodes"
-                                  : kind == "resistor"             ? "resistors"
-                                                                   : "";
+    const auto table_of = [](RecordKind device) -> string_view {
+        switch (device) {
+        case RecordKind::Mosfet: return "mosfets";
+        case RecordKind::Bjt: return "bipolar junction transistors";
+        case RecordKind::Diode: return "diodes";
+        case RecordKind::Resistor: return "resistors";
+        default: return "";
+        }
+    };
+    auto place = [&](size_t part, string_view name, const DeviceKind& kind, CellId callee,
+                     ModelId model, const std::vector<NodeId>& nodes, double m,
+                     const std::vector<Param>* params) {
+        const string_view table = table_of(kind.line);
         if (table.empty()) return;
         const Number inside = child(circuit, name);
         const std::uint32_t element = inside == kNone ? kNone : only_element(inside, table);
@@ -725,12 +731,11 @@ void Results::place_devices_of_pdk(Number circuit) {
     };
     size_t part = devices - cell.black_boxes.size();
     for (const BlackBox& box : cell.black_boxes) {
-        place(part, box.name(), in_.devices_.kind_of(box), 0, box.model, box.nodes, box.m,
-              &box.params);
+        place(part, box.name(), in_.kinds_.of(box), 0, box.model, box.nodes, box.m, &box.params);
         ++part;
     }
     for (const Call& call : cell.calls) {
-        place(part, call.name(), in_.devices_.kind_of(call), call.cell, kNoId, call.nodes, call.m,
+        place(part, call.name(), in_.kinds_.of(call), call.cell, kNoId, call.nodes, call.m,
               nullptr);
         ++part;
     }
@@ -904,8 +909,7 @@ void Results::sum_currents() {
                     for (size_t n = 0; n < device.nodes.size() && n < into.size(); ++n) {
                         add(device.nodes[n], into[n] * share.of);
                     }
-                } else if (const string_view kind = in_.devices_.kind_of(device);
-                           kind != "capacitor") {
+                } else if (in_.kinds_.of(device).line != RecordKind::Capacitor) {
                     for (NodeId node : device.nodes) add(node, NAN);
                 }
             }
@@ -1207,7 +1211,7 @@ string Results::path_of(Number circuit) const {
 bool Results::is_in_device(Number circuit) const {
     for (; circuit != kNone && circuits_[circuit].call != nullptr;
          circuit = circuits_[circuit].parent) {
-        if (!in_.devices_.kind_of(*circuits_[circuit].call).empty()) return true;
+        if (!in_.kinds_.of(*circuits_[circuit].call).is_block()) return true;
     }
     return false;
 }

@@ -92,7 +92,7 @@ bool DevicesOn::has_name(CellId id, std::uint32_t line, std::uint32_t pin,
                          const string& name) const {
     if (name.empty() || same_name(q_.signals().pin_name(id, line, pin), name)) return true;
     // (`g` of an X line, whose subckt calls it `gate`)
-    return signal::terminal_name(tables_[id].kinds[line], pin) == name;
+    return signal::usual_pin(tables_[id].kinds[line].line, pin) == name;
 }
 
 bool DevicesOn::is_on(const Spot& spot, std::uint32_t line, Names* pins) const {

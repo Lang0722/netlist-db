@@ -28,16 +28,6 @@ string with_path(const string& path, const string& name) {
     return path.empty() ? name : path + "." + name;
 }
 
-// `nch` of the bin `nch.3`
-string_view without_bin(string_view model) {
-    const size_t dot = model.rfind('.');
-    if (dot == string_view::npos || dot == 0 || dot + 1 == model.size()) return model;
-    const bool is_bin = std::all_of(model.begin() + static_cast<std::ptrdiff_t>(dot) + 1,
-                                    model.end(), is_ascii_digit);
-    return is_bin ? model.substr(0, dot) : model;
-}
-
-// What a name says that a device is
 string word_of(const signal::DeviceKind& kind) {
     switch (kind.does) {
     case Does::Switch:
@@ -56,7 +46,8 @@ string word_of(const signal::DeviceKind& kind) {
 
 Signals::Signals(const Session& session, bool has_meters)
     : session_(session), net_names_(session), names_(session.circuit()),
-      blocks_(session.circuit(), net_names_.joined_nodes(), has_meters), port_roles_(blocks_) {
+      blocks_(session.circuit(), session.kinds(), net_names_.joined_nodes(), has_meters),
+      port_roles_(blocks_) {
     net_names_.read_pieces(blocks_.tables(), names_);
     find_caveats();
 }
@@ -84,7 +75,7 @@ string Signals::model_of(CellId id, std::uint32_t line) const {
     const Cell& cell = circuit().cells[id];
     if (line >= devices) return def_name(circuit().cells[cell.calls[line - devices].cell].def);
     const std::uint32_t model = device_at(cell, line).model;
-    return model == kNoId ? string() : string(without_bin(circuit().models[model].name));
+    return model == kNoId ? string() : string(signal::without_bin(circuit().models[model].name));
 }
 
 string Signals::pin_name(CellId id, std::uint32_t line, std::uint32_t pin) const {
@@ -102,12 +93,7 @@ string Signals::pin_name(CellId id, std::uint32_t line, std::uint32_t pin) const
         const size_t number = pin - device.nodes.size() + 1;
         return number == 1 ? "value" : "value" + std::to_string(number);
     }
-    if (device.line->kind() == RecordKind::SubcktCall) {
-        const string_view terminal = signal::terminal_name(kind, pin);
-        if (!terminal.empty()) return string(terminal);
-        if (kind.does != Does::Unknown && device.nodes.size() == 2) return std::to_string(pin + 1);
-    }
-    return pin_role(*device.line, pin, device.nodes.size(), nullptr);
+    return pin_role(*device.line, kind.line, pin, device.nodes.size(), nullptr);
 }
 
 // ------------------------------------------------------------- the caveats
@@ -142,6 +128,7 @@ void Signals::find_caveats() {
 void Signals::add_named_kinds() {
     std::vector<bool> is_known(circuit().models.size(), false);
     std::vector<string> named;
+    bool has_bulks = false; // a name that does not tell the type: the bulks do
     for (size_t id = 0; id < circuit().cells.size(); ++id) {
         const Cell& cell = circuit().cells[id];
         const signal::CellTable& table = tables()[static_cast<CellId>(id)];
@@ -153,13 +140,17 @@ void Signals::add_named_kinds() {
                 is_known[device.model] = true;
                 const spice::ModelCard& model = circuit().models[device.model];
                 const string word = model.card == nullptr ? word_of(kind) : string();
-                if (!word.empty()) named.push_back(ticked(model.name) + " (" + word + ")");
+                if (word.empty()) continue;
+                named.push_back(ticked(model.name) + " (" + word + ")");
+                has_bulks = has_bulks || (kind.is_mosfet() && kind.type != 0 &&
+                                          signal::transistor_type(model.name) == 0);
             }
         });
     }
     if (named.empty()) return;
     caveats_.push_back("the deck has no subckt and no card of " + capped_list(named, kMostNames) +
-                       ": what they are is read from their names");
+                       ": what they are is read from their names" +
+                       (has_bulks ? " and from the supplies on their bulks" : ""));
 }
 
 // The resistors and the capacitors that an extraction wrote

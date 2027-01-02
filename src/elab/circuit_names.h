@@ -46,8 +46,9 @@ void with_device(const Cell& cell, std::size_t number, F f) {
 std::string_view port_name_at(const Cell& cell, std::size_t port);
 std::string_view node_name(const Circuit& circuit, const Cell& cell, NodeId node);
 
-// The ports of the `.subckt` line of a cell, with their nodes in it. Also of the cell where the
-// elaboration starts: there they are own nodes, and kNoId when no line is on them.
+// The ports of the `.subckt` line of a cell, with their nodes in it. Also of a cell where the
+// elaboration starts, as at the root and at a subckt that nothing calls (ElabOptions::unreached):
+// there they are own nodes, and kNoId when no line is on them.
 struct PortNode {
     std::string_view name;
     NodeId node = kNoId;

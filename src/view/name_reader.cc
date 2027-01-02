@@ -85,7 +85,7 @@ void NameReader::set_call(const Level& level, const Call& call, Named& found) co
     found.what = Named::What::Element;
     found.at = level.place.path;
     found.name = call.name();
-    found.kind = in_.devices_.kind_of(call);
+    found.kind = word_of(in_.kinds_.of(call), call.name());
     found.has_level = true;
 }
 
@@ -94,9 +94,9 @@ void NameReader::set_device(const Level& level, const Device& device, Named& fou
     found.what = Named::What::Element;
     found.at = level.place.path;
     found.name = device.name();
-    found.kind = in_.devices_.kind_of(device);
+    found.kind = word_of(in_.kinds_.of(device), device.name());
     if (device.model != kNoId) {
-        found.model = without_bin(in_.circuit_.models[device.model].name);
+        found.model = signal::without_bin(in_.circuit_.models[device.model].name);
     }
 }
 
@@ -136,8 +136,8 @@ bool NameReader::element_in(const Level& level, string_view name, Named& found) 
 
 bool NameReader::is_on_net(const Cell& cell, NodeId node) const {
     bool is_on = false;
-    in_.devices_.for_each_part(
-        cell, [&](const ElementLine&, const std::vector<NodeId>& nodes, string_view) {
+    in_.kinds_.for_each_line(
+        cell, [&](const ElementLine&, const std::vector<NodeId>& nodes, const DeviceKind&) {
             is_on = is_on || std::find(nodes.begin(), nodes.end(), node) != nodes.end();
         });
     return is_on;

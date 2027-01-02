@@ -117,6 +117,26 @@ TEST(AgentCompare, ACellWithoutADifference) {
     }
 }
 
+// An M line can have its length and width without their names. `.option wl`: the width comes first
+TEST(AgentCompare, SizesWithoutNames) {
+    TempFolder folder;
+    const auto said = [&](const string& was, const string& now) {
+        folder.write("old.sp", "* old\nm1 d g 0 0 nch " + was + "\n");
+        folder.write("new.sp", "* new\nm1 d g 0 0 nch " + now + "\n");
+        Texts lines = lines_of(Desk(folder.file("new.sp")).say("compare", file_is("old.sp")));
+        EXPECT_EQ(lines.back(), "The checks find nothing new.");
+        return Texts(lines.begin() + 1, lines.end() - 1);
+    };
+    const string top = "The top level: 1 difference", option = "line none → .option wl";
+    EXPECT_EQ(said("1u 20u", "l=1u w=20u"), Texts{"The circuit is the same."});
+    EXPECT_EQ(said("1u 20u", "20u 1u\n.option wl"), Texts{option});
+    EXPECT_EQ(said("1u 20u", "1u 10u"), (Texts{top, "  changed m1 (line 2): w 20u → 10u"}));
+    EXPECT_EQ(said("20u 1u\n.option wl", "10u 1u\n.option wl"),
+              (Texts{top, "  changed m1 (line 2): w 20u → 10u"}));
+    EXPECT_EQ(said("1u 20u", "1u 20u\n.option wl"),
+              (Texts{top, "  changed m1 (line 2): w 20u → 1u; l 1u → 20u", option}));
+}
+
 TEST(AgentCompare, AllThatCanBeDifferent) {
     TempFolder folder;
     folder.write("old.sp", "* old\n.param vdd=1.8 wn=1u\n"

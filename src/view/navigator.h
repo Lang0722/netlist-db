@@ -24,7 +24,6 @@
 #include "query/json.h"
 #include "query/session.h"
 #include "spice/eval.h"
-#include "view/devices.h"
 #include "view/kinds.h"
 #include "view/parameters.h"
 
@@ -203,11 +202,9 @@ class Navigator {
     bool starts_at(std::string_view path, std::vector<Below>& starts);
 
     // ---- devices
-    // `callee`: the cell of an X line, if the netlist has it
-    static std::string pin_name(const ElementLine& line, std::string_view kind, std::size_t pin,
-                                std::size_t pins, const SubcktDef* callee);
-    // Whether the pin has this name, or is usually called so
-    static bool is_pin(const ElementLine& line, std::string_view kind, std::size_t pin,
+    // Whether the pin has this name, or is usually called so. `callee`: the cell of an X line, if
+    // the netlist has it
+    static bool is_pin(const ElementLine& line, const DeviceKind& kind, std::size_t pin,
                        std::size_t pins, const SubcktDef* callee, std::string_view name);
 
     // ---- transistors that have to match, see match.h
@@ -230,7 +227,7 @@ class Navigator {
         const Cell* cell = nullptr;
         const ElementLine* line = nullptr;
         const SubcktDef* callee = nullptr; // of a device of a PDK that is an X line
-        std::string_view kind;
+        DeviceKind kind;
         std::size_t pin = 0, pins = 0; // the place on the line, and how many there are
         NodeId node = kNoId;
     };
@@ -262,14 +259,14 @@ class Navigator {
     std::uint32_t last_line(const SubcktDef& def) const;
     // The elements of a cell that are wanted, the X lines first. `at`: the number of the instance
     // in `results_`; `are_all`: with all values that the simulator prints
-    using IsWanted = std::function<bool(const ElementLine& line, std::string_view kind)>;
+    using IsWanted = std::function<bool(const ElementLine& line, const DeviceKind& kind)>;
     void write_elements(JsonWriter& out, const Cell& cell, Parameters& parameters, std::uint32_t at,
                         bool are_all, const IsWanted& is_wanted) const;
     std::vector<NodeId> all_nodes(const Cell& cell) const;
     void write_volts(JsonWriter& out, const Cell& cell, std::uint32_t at,
                      const std::vector<NodeId>& nodes) const; // by the names of the nets
     void write_element(JsonWriter& out, const Cell& cell, const ElementLine& line,
-                       std::string_view kind, const std::vector<NodeId>& nodes,
+                       const DeviceKind& kind, const std::vector<NodeId>& nodes,
                        const SubcktDef* callee, const std::vector<unsigned>* ways) const;
     template <class D>
     void write_values(JsonWriter& out, const Cell& cell, const D& device) const;
@@ -278,8 +275,8 @@ class Navigator {
     std::unique_ptr<query::Session> rooted_; // the last one of `signals_at`; null: none
     const Circuit& circuit_;
     CircuitNames names_;
-    Devices devices_;          // what each line stands for
-    std::vector<Count> below_; // the MOSFETs in one instance of each cell
+    const signal::Kinds& kinds_; // what each line stands for
+    std::vector<Count> below_;   // the MOSFETs in one instance of each cell
     // the X lines in each cell but those that stand for one device
     std::vector<std::size_t> blocks_;
     std::vector<Count> copies_;

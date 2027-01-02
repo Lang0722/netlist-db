@@ -5,15 +5,18 @@
 #include <cstdio>
 #include <map>
 #include <tuple>
+#include <type_traits>
 #include <unordered_map>
 
 #include "query/subckts.h"
 #include "spice/netlist.h"
 #include "text/chars.h"
+#include "view/device_values.h"
 
 namespace spice::view {
 
 using namespace query;
+using signal::DeviceSize;
 using std::size_t;
 using std::string;
 using std::string_view;
@@ -33,30 +36,27 @@ struct Size {
 
 // Takes a value of a transistor by its name
 void take(Size& size, string_view name, double value) {
-    switch (measure_in(name)) {
-    case Measure::Length: size.length = value; break;
-    case Measure::Fins: size.width = value, size.has_fins = true; break;
-    case Measure::Width:
+    switch (signal::size_in(name)) {
+    case DeviceSize::Length: size.length = value; break;
+    case DeviceSize::Fins: size.width = value, size.has_fins = true; break;
+    case DeviceSize::Width:
         if (!size.has_fins && (size.width == 0 || name.size() == 1)) size.width = value;
         break; // (some have more than one)
-    case Measure::Fingers: size.fingers = value; break;
-    case Measure::Times:
+    case DeviceSize::Fingers: size.fingers = value; break;
+    case DeviceSize::Times:
         if (name.size() != 1) size.times *= value;
         break; // (its `m` is known: Device::m)
     default: break;
     }
 }
 
-Size size_of(const Device& d) {
+template <class D>
+Size size_of(const D& device) {
     Size size;
-    for (const Param& p : d.params) take(size, p.name, p.value);
-    size.times *= d.m;
-    return size;
-}
-Size size_of(const MosfetDevice& d) {
-    Size size = size_of(static_cast<const Device&>(d));
-    if (size.length == 0) size.length = d.l;
-    if (size.width == 0) size.width = d.w;
+    for_each_value(device, [&](string_view name, auto value) {
+        if constexpr (std::is_same_v<decltype(value), double>) take(size, name, value);
+    });
+    size.times *= device.m;
     return size;
 }
 // An X line of a cell that the netlist has: what is a formula on it is a number in the cell
@@ -71,8 +71,9 @@ Size size_of(const Call& call, const Cell& cell) {
             } else {
                 take(size, name, p.value.as_number());
             }
-        } else if (const Measure what = measure_in(name);
-                   what == Measure::Fingers || what == Measure::Fins || what == Measure::Times) {
+        } else if (const DeviceSize what = signal::size_in(name); what == DeviceSize::Fingers ||
+                                                                  what == DeviceSize::Fins ||
+                                                                  what == DeviceSize::Times) {
             size.fingers = 0; // (nobody knows how many)
         }
         size.text += ascii_lower(name) + "=" + ascii_lower(line.text(p.value.text())) + " ";
@@ -133,7 +134,7 @@ std::vector<Match> Navigator::matches_in(const Cell& cell) const {
     std::unordered_map<NodeId, char> rails;
     auto rail = [&](NodeId node) {
         const auto [place, is_new] = rails.emplace(node, 0);
-        if (is_new) place->second = node == kGround ? 'n' : rail_in(net_name(cell, node));
+        if (is_new) place->second = signal::supply_type(net_name(cell, node));
         return place->second;
     };
 
@@ -146,17 +147,24 @@ std::vector<Match> Navigator::matches_in(const Cell& cell) const {
         std::vector<size_t> bulks;
     };
     std::unordered_map<NodeId, Pins> nets;
-    auto add_others = [&](const std::vector<NodeId>& nodes, string_view kind) {
-        if (kind == "resistor" || kind == "inductor" || kind == "isource" || kind == "vsource" ||
-            kind == "diode") {
+    auto add_others = [&](const std::vector<NodeId>& nodes, const DeviceKind& kind) {
+        switch (kind.line) {
+        case RecordKind::Resistor:
+        case RecordKind::Inductor:
+        case RecordKind::CurrentSource:
+        case RecordKind::VoltageSource:
+        case RecordKind::Diode:
             for (size_t k = 0; k < 2 && k < nodes.size(); ++k) ++nets[nodes[k]].others;
-        } else if (kind == "npn" || kind == "pnp" || kind == "bjt") {
+            break;
+        case RecordKind::Bjt:
             for (NodeId node : nodes) ++nets[node].others;
+            break;
+        default: break;
         }
     };
-    auto add = [&](const ElementLine& line, const std::vector<NodeId>& nodes, string_view kind,
+    auto add = [&](const ElementLine& line, const std::vector<NodeId>& nodes, bool is_pmos,
                    string model, const Size& size) {
-        const char side = kind == "nmos" ? 'n' : 'p';
+        const char side = is_pmos ? 'p' : 'n';
         NodeId drain = nodes[kDrain], source = nodes[kSource];
         if (drain == source) return; // (a capacitor, or a dummy of the layout)
         if (rail(drain) == side && rail(source) != side) {
@@ -166,7 +174,7 @@ std::vector<Match> Navigator::matches_in(const Cell& cell) const {
             places.emplace(std::make_tuple(side, drain, nodes[kGate], source), all.size());
         if (is_new) {
             all.push_back({{&line},
-                           kind,
+                           is_pmos,
                            std::move(model),
                            drain,
                            nodes[kGate],
@@ -190,10 +198,12 @@ std::vector<Match> Navigator::matches_in(const Cell& cell) const {
     };
     for_each_list(cell, [&](const auto& list) {
         for (const auto& d : list) {
-            const string_view kind = devices_.kind_of(d);
-            if (is_transistor(kind) && d.nodes.size() > kSource) {
-                add(*d.line, d.nodes, kind,
-                    d.model == kNoId ? "" : ascii_lower(without_bin(circuit_.models[d.model].name)),
+            const DeviceKind kind = kinds_.of(d);
+            if (kind.is_mosfet() && d.nodes.size() > kSource) {
+                add(*d.line, d.nodes, kind.is_pmos(),
+                    d.model == kNoId
+                        ? ""
+                        : ascii_lower(signal::without_bin(circuit_.models[d.model].name)),
                     size_of(d));
             } else {
                 add_others(d.nodes, kind);
@@ -201,16 +211,17 @@ std::vector<Match> Navigator::matches_in(const Cell& cell) const {
         }
     });
     for (const Call& call : cell.calls) {
-        const string_view kind = devices_.kind_of(call);
+        const DeviceKind& kind = kinds_.of(call);
         const Cell& callee = circuit_.cells[call.cell];
-        if (is_transistor(kind) && call.nodes.size() > kSource) {
-            add(*call.line, call.nodes, kind, ascii_lower(name_of(callee)), size_of(call, callee));
+        if (kind.is_mosfet() && call.nodes.size() > kSource) {
+            add(*call.line, call.nodes, kind.is_pmos(), ascii_lower(name_of(callee)),
+                size_of(call, callee));
         } else {
             add_others(call.nodes, kind);
         }
     }
     for (size_t k = 0; k < all.size(); ++k) {
-        const int type = all[k].kind == "pmos";
+        const int type = all[k].is_pmos;
         nets[all[k].source].sources[type].push_back(k);
         nets[all[k].drain].drains[type].push_back(k);
         nets[all[k].gate].gates[type].push_back(k);
@@ -219,9 +230,9 @@ std::vector<Match> Navigator::matches_in(const Cell& cell) const {
     // ---- current mirrors: a transistor whose gate is on its own drain, or on that of a cascode
     // above it, and all others with the same gate and source
     // by the gate and the source
-    std::map<std::tuple<string_view, NodeId, NodeId>, std::vector<size_t>> same;
+    std::map<std::tuple<bool, NodeId, NodeId>, std::vector<size_t>> same;
     for (size_t k = 0; k < all.size(); ++k) {
-        same[{all[k].kind, all[k].gate, all[k].source}].push_back(k);
+        same[{all[k].is_pmos, all[k].gate, all[k].source}].push_back(k);
     }
     for (const auto& [key, list] : same) {
         if (list.size() < 2 || rail(std::get<1>(key)) != 0) continue;
@@ -231,7 +242,7 @@ std::vector<Match> Navigator::matches_in(const Cell& cell) const {
         }
         for (size_t n = 0; n < list.size() && reference == all.size(); ++n) {
             const Branch& one = all[list[n]];
-            for (size_t c : nets[one.drain].sources[one.kind == "pmos"]) {
+            for (size_t c : nets[one.drain].sources[one.is_pmos]) {
                 if (all[c].drain == one.gate && all[c].gate != one.gate) reference = list[n];
             }
         }
@@ -251,12 +262,12 @@ std::vector<Match> Navigator::matches_in(const Cell& cell) const {
     // second pair for low voltages.
     auto has_load = [&](const Branch& one) {
         const Pins& pins = nets[one.drain];
-        const int type = one.kind == "pmos";
+        const int type = one.is_pmos;
         return rail(one.drain) != 0 || pins.others != 0 || !pins.drains[1 - type].empty() ||
                !pins.sources[1 - type].empty() || !pins.sources[type].empty();
     };
     for (size_t k = 0; k < all.size(); ++k) {
-        const int type = all[k].kind == "pmos";
+        const int type = all[k].is_pmos;
         const NodeId tail = all[k].source;
         if (rail(tail) != 0) continue;
         const Pins& pins = nets[tail];

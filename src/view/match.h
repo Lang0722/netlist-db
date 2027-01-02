@@ -12,8 +12,8 @@ namespace spice::view {
 // Transistors in parallel, which act as one
 struct Branch {
     std::vector<const ElementLine*> lines;
-    std::string_view kind; // `nmos` or `pmos`
-    std::string model;     // or the cell of the PDK; without the number of a bin
+    bool is_pmos = false;
+    std::string model; // or the cell of the PDK; without the number of a bin
     NodeId drain = 0, gate = 0, source = 0;
     // Of each of them, 0 when they are not alike or not known
     double length = 0, width = 0, fingers = 1;
