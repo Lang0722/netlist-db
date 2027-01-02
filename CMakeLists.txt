@@ -71,6 +71,15 @@ foreach(server lsp mcp)
   target_compile_options(netlist-${server} PRIVATE ${SPICE_WARNINGS})
 endforeach()
 
+# The engine of the Circuit Workbench, which its window and its agent ask
+# about a netlist. Its package has a build of its own
+# (editors/workbench/build.sh); this one is for its tests
+# (editors/workbench/test.sh).
+add_executable(circuit-engine editors/workbench/circuit/engine/main.cc)
+target_link_libraries(circuit-engine PRIVATE spice)
+target_include_directories(circuit-engine PRIVATE src)
+target_compile_options(circuit-engine PRIVATE ${SPICE_WARNINGS})
+
 # The Python module `netlist_db.netlist_db` (pybind/), with `-DSPICE_PYTHON=ON`:
 # pip builds it so (pybind/pyproject.toml). One build serves CPython 3.10 and
 # later (the limited API).

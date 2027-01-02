@@ -1,0 +1,8 @@
+#!/bin/sh
+# The parser of simulation results as an MCP server on stdio. Its Python sees none of another one that the person has.
+# matplotlib keeps a list of fonts, in a folder of its own: the style that the person has set is for other plots.
+unset MATPLOTLIBRC
+export OPENBLAS_NUM_THREADS=1 MPLBACKEND=Agg MPLCONFIGDIR="${XDG_CACHE_HOME:-$HOME/.cache}/circuit-agent/matplotlib"
+# LD_LIBRARY_PATH names the libraries of design tools, and some are too old for numpy. The loader takes the empty path in
+# its place; the variable itself stays as it is, for WaveView.
+exec /lib64/ld-linux-x86-64.so.2 --library-path "" "$(dirname "$(readlink -f "$0")")/python/bin/python3.13" -I -X utf8 -m spice_result_parser.mcp_server
