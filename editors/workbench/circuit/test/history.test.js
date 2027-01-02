@@ -496,7 +496,7 @@ it("a netlist that takes long to be read is compared when the agent is done, or 
 });
 
 it("the agent writes with commands, breaks the netlist on its way, and changes other files", async (t) => {
-  const { at, put, textOf, write, window } = desk(t, { "ldo.sp": LDO, "other.sp": LDO }), { w, page, history, agent, since, marks } = await window(), good = textOf();
+  const { at, put, textOf, write, window } = desk(t, { "ldo.sp": LDO, "other.sp": LDO }), { w, page, history, since, marks } = await window(), good = textOf();
   const over = history.turn({ turn: "1" }), command = async (act) => { const end = history.command({ text: "python3 change.py", turn: "1" }); act(); end(); await w.circuit.read(); };
   await command(() => { put("load.inc", "CLOAD clk_div 0 80f\n"); write("ldo.sp", ["CLOAD clk_div 0 50f", ".include 'load.inc'"]); });
   assert.deepEqual([since()[1], w.circuit.state().since.isWork], [["With a command"], true]);
@@ -586,7 +586,7 @@ it("what comes from Virtuoso or from another program is marked, and the comparis
 });
 
 it("the file that the netlist is compared with is deleted: from then on its own changes are told again", async (t) => {
-  const { at, put, window } = desk(t, { "ldo.sp": LDO, "old.sp": changed(LDO, LOWER) }), { w, page, agent, since, marks } = await window();
+  const { at, put, window } = desk(t, { "ldo.sp": LDO, "old.sp": changed(LDO, LOWER) }), { w, agent, since, marks } = await window();
   await agent("ldo.sp", { title: "And a zero", turn: "1" }, MORE);
   await w.run("circuit.compareWith", w.vscode.Uri.file(at("old.sp")));
   assert.deepEqual([since(), marks().length], [undefined, 4]);
@@ -757,13 +757,14 @@ it("what has happened to an element: also when very many were changed with it, w
 });
 
 it("hundreds of versions that came at once: each entry of the list says what was different, and the page is not told of every one", async (t) => {
-  const { textOf, window } = desk(t), { w, page, history, edit, versions, tell } = await window(), { place } = page.last("history"), steps = (k) => Array.from({ length: 6 }, (_, n) => changed(LDO, ["w=50u", `w=${51 + 6 * k + n}u`]));
+  const { textOf, window } = desk(t), { page, history, edit, versions, tell } = await window(), { place } = page.last("history"), steps = (k) => Array.from({ length: 6 }, (_, n) => changed(LDO, ["w=50u", `w=${51 + 6 * k + n}u`]));
   for (let k = 0; k < 20; k++) addMany(place, `t${k}`, steps(k));
-  const count = () => page.all("history").length, before = count();
+  const count = () => page.all("history").length, before = count(), from = Date.now();
   await edit("ldo.sp", LOWER);
   tell("look", { is: true });
   await until(() => versions().length === 122 && versions().every(({ words }, k) => words || k === 121), "words for all of them", 30000);
-  assert.ok(count() - before < 25, `${count() - before} lists`);
+  const most = 5 + (Date.now() - from) / 500; // (two a second while versions are compared, and a few for what the user does)
+  assert.ok(count() - before <= most, `${count() - before} lists, of ${Math.floor(most)} at the most`);
   assert.equal(textOf().includes("w=50u"), true);
   // and so says the history of one device
   const { found, unknown } = await history.ofElement("ldo", "MPASS");
@@ -881,7 +882,7 @@ it("the history is there again in the next session, if it was there in the last 
 // ------------------------------------------------------------------------ the way back
 
 it("back to an earlier version: that is a version as well, so there is a way back from it", async (t) => {
-  const { at, textOf, window } = desk(t), { w, page, agent, edit, has, tell, since, type } = await window();
+  const { at, textOf, window } = desk(t), { w, page, agent, has, tell, since, type } = await window();
   fs.chmodSync(at("ldo.sp"), 0o640);
   await agent("ldo.sp", { title: "A wider pass device", turn: "1" }, WIDER);
   const wider = textOf(), [, first] = await has(2);

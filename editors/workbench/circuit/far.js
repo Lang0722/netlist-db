@@ -37,7 +37,7 @@ const AWAY = /could not resolve|timed out|no route|unreachable/i; // what it say
 
 // The other end of a tunnel is a socket in a folder of ours alone. (Its name can have 107 bytes)
 function newFolder() {
-  const isGood = (folder) => { try { return folder.length < 80 && !fs.accessSync(folder, fs.constants.W_OK); } catch (_) { return false; } };
+  const isGood = (folder) => { try { return folder.length < 80 && !fs.accessSync(folder, fs.constants.W_OK); } catch { return false; } };
   return fs.mkdtempSync(path.join([process.env.XDG_RUNTIME_DIR || "", os.tmpdir()].find(isGood) || "/tmp", "cwb-"));
 }
 

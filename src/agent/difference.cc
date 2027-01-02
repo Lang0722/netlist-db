@@ -31,7 +31,7 @@ string step(const string& was, const string& now) {
 
 // A value of the netlist, without the quotes of a list
 string value_of(const Value& text) {
-    const string written = text_of(text);
+    string written = text_of(text);
     if (written.empty() || written.find(' ') != string::npos) return written;
     return value_text(text, Value());
 }

@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "query_hier.h"
+#include "time_limit.h"
 
 using namespace query_hier;
 using std::string;
@@ -170,5 +171,5 @@ TEST(HierCounts, DeepAndWideHierarchiesAreLinear) {
     EXPECT_EQ(with_code(net, "hierarchy_too_deep").size(), 1u);
     EXPECT_EQ(copies(net, "wide"), 1u);
     EXPECT_EQ(info(net, "x0" + repeated(".xn", 250) + ".r1").def, "c250");
-    EXPECT_LT(took, std::chrono::seconds(20));
+    EXPECT_LT(took, time_limit(20s));
 }

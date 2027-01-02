@@ -39,7 +39,7 @@ it("each change is a version, and Git itself can read it", async (t) => {
   assert.deepEqual([(await all.list([deck])).map(({ id, words }) => [id, words]), [...(await all.allChanges())]], [[[version.id, ["MPASS: W 1 µm → 2 µm", "and 3 more"]], [before.id, undefined]], [[version.id, { cells: [{ cell: "ldo" }] }]]]);
   await all.note(before.id, ["the first one"], { cells: [], new: ["é"] });
   assert.deepEqual([...(await all.allChanges())].sort(), [[version.id, { cells: [{ cell: "ldo" }] }], [before.id, { cells: [], new: ["é"] }]].sort());
-  assert.match(git(all.place, "log", "-1"), /^commit \w{40}\nAuthor: The agent <agent@workbench>\n[^]*\n    More current\n    \n    The load step took too long:\n      it was 3 us\n    \n    Asked: Make it faster\n    Turn: t-7\n\nNotes:\n    MPASS: W 1 µm → 2 µm\n    and 3 more\n$/);
+  assert.match(git(all.place, "log", "-1"), /^commit \w{40}\nAuthor: The agent <agent@workbench>\n[^]*\n {4}More current\n {4}\n {4}The load step took too long:\n {6}it was 3 us\n {4}\n {4}Asked: Make it faster\n {4}Turn: t-7\n\nNotes:\n {4}MPASS: W 1 µm → 2 µm\n {4}and 3 more\n$/);
   assert.match(git(all.place, "log", "-p", "-1", "--format="), /\n-m1 out in vdd vdd pch w=1u\n\+m1 out in vdd vdd pch w=2u\n$/);
   assert.deepEqual([String(await all.text(before.id, deck)), git(all.place, "fsck", "--strict", "--no-dangling", "--no-progress")], ["* an LDO\nm1 out in vdd vdd pch w=1u\n", ""]);
   assert.match(fs.readFileSync(path.join(all.place, "description"), "utf8"), /^The netlists in \/.*\/work, /);

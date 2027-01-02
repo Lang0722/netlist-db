@@ -65,7 +65,7 @@ void free_deck(Deck deck);
 // files. `uris` names the open documents: the deck is read under the name
 // that the editor has for `root`, so the files it includes are named under
 // the same folder.
-Deck load_deck(const std::string& root, std::shared_ptr<const Buffers> buffers, const Uris& uris,
-               std::uint64_t revision);
+Deck load_deck(const std::string& root, const std::shared_ptr<const Buffers>& buffers,
+               const Uris& uris, std::uint64_t revision);
 
 } // namespace spice::lsp

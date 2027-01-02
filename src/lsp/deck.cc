@@ -75,8 +75,8 @@ void free_deck(Deck deck) {
     }).detach();
 }
 
-Deck load_deck(const std::string& root, std::shared_ptr<const Buffers> buffers, const Uris& uris,
-               std::uint64_t revision) {
+Deck load_deck(const std::string& root, const std::shared_ptr<const Buffers>& buffers,
+               const Uris& uris, std::uint64_t revision) {
     language::DeckOptions options;
     options.path = root;
     auto named = uris.find(root);

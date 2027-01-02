@@ -21,6 +21,16 @@ else()
   set(SPICE_LIBRARY_WARNINGS ${SPICE_WARNINGS} -Wconversion)
 endif()
 
+# A build that looks for faults while it runs, several times slower:
+# `-DSPICE_SANITIZE=address,undefined`, or `-DSPICE_SANITIZE=thread`
+set(SPICE_SANITIZE "" CACHE STRING "The sanitizers of GCC and Clang to build with")
+if(SPICE_SANITIZE)
+  add_compile_options(-O1 -g1 -fno-omit-frame-pointer -fsanitize=${SPICE_SANITIZE}
+                      -fno-sanitize-recover=all)
+  add_link_options(-fsanitize=${SPICE_SANITIZE})
+  add_compile_definitions(SPICE_SANITIZED) # (tests/time_limit.h)
+endif()
+
 # The library: every .cc file under src/. A new file needs no change here
 # (run cmake again).
 file(GLOB_RECURSE SPICE_SOURCES CONFIGURE_DEPENDS src/*.cc)
@@ -70,6 +80,15 @@ foreach(server lsp mcp)
   target_include_directories(netlist-${server} PRIVATE src)
   target_compile_options(netlist-${server} PRIVATE ${SPICE_WARNINGS})
 endforeach()
+
+# The engine of the Circuit Workbench, which its window and its agent ask
+# about a netlist. Its package has a build of its own
+# (editors/workbench/build.sh); this one is for its tests
+# (editors/workbench/test.sh).
+add_executable(circuit-engine editors/workbench/circuit/engine/main.cc)
+target_link_libraries(circuit-engine PRIVATE spice)
+target_include_directories(circuit-engine PRIVATE src)
+target_compile_options(circuit-engine PRIVATE ${SPICE_WARNINGS})
 
 # The Python module `netlist_db.netlist_db` (pybind/), with `-DSPICE_PYTHON=ON`:
 # pip builds it so (pybind/pyproject.toml). One build serves CPython 3.10 and

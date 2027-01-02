@@ -7,8 +7,8 @@ const { toolsOf } = require("../../circuit/picture");
 const tool = process.env.CIRCUIT_ENGINE, tools = () => toolsIn(tool);
 
 async function circuitOf(deck, listing) {
-  const NOTHING = { parts: [], nets: [] }, others = othersOf(tool);
-  let engine, level, result, selected = NOTHING, changes, files, version = 0, shown = [];
+  const NOTHING = { parts: [], nets: [] }, others = othersOf(tool), shown = [];
+  let engine, level, result, selected = NOTHING, changes, files, version = 0;
   // `{ part }`, `{ net }` or `{ parts, nets }`, as the page tells it
   function select({ part, net, parts = part === undefined ? [] : [part], nets = net === undefined ? [] : [net] } = {}) { selected = { parts, nets: nets.map((name) => ({ net: name, full: level.path ? `${level.path}.${name}` : name })) }; }
   async function open(file) {

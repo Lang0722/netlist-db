@@ -108,7 +108,7 @@ it("while the panel is closed, one line says what is selected", async (t) => {
 });
 
 it("it fits from the first moment that a netlist is open", async (t) => {
-  const { page, bar, isFull } = await barOf(t, 1900), { body } = page.document, { bar: wide } = page.inside;
+  const { page, isFull } = await barOf(t, 1900), { body } = page.document, { bar: wide } = page.inside;
   page.inside.bar = (node) => (body.classList.contains("is-empty") ? [0, 0] : wide(node)); // (without a netlist there is no bar)
   body.classList.add("is-empty");
   page.resize(560);
@@ -131,7 +131,7 @@ it("each button says in its tip what it is, whether its name is there or not", a
 });
 
 it("the bar is fitted again only when its width or what stands in it is another one", async (t) => {
-  const { page, bar } = await barOf(t, 1100);
+  const { page } = await barOf(t, 1100);
   page.see("(() => { const { fit } = Bar; Bar.fits = 0; Bar.fit = (...all) => { Bar.fits++; return fit(...all); }; })()");
   const fits = () => { const n = page.see("Bar.fits"); page.see("Bar.fits = 0"); return n; };
   for (const act of ["showBar()", "pick({ part: 'm0' })", "COMMANDS.properties()", "COMMANDS.properties()", "COMMANDS.devices()"]) { page.see(act); await page.rest(); }

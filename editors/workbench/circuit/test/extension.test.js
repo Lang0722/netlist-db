@@ -1328,6 +1328,10 @@ test("the button in a Virtuoso on another machine, in another time zone", async 
 test("no window is there: Virtuoso starts the program, which opens the netlist that waits for it", async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "program-")), command = path.join(root, "bin/circuit-workbench"), appRoot = path.join(root, "resources/app");
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  // (where these tests run with a library path, it would be in the line too: starter.test.js)
+  const { LD_LIBRARY_PATH: libraries } = process.env;
+  delete process.env.LD_LIBRARY_PATH;
+  t.after(() => libraries !== undefined && (process.env.LD_LIBRARY_PATH = libraries));
   fs.mkdirSync(path.dirname(command));
   fs.writeFileSync(command, "", { mode: 0o755 });
   // Virtuoso has the line from an earlier time

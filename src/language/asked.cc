@@ -170,6 +170,7 @@ bool asked_by_site(Reader& reader, std::uint32_t file, std::size_t offset, const
     case editor::SiteKind::Node: asked.kind = Asked::Kind::Node; return true;
     case editor::SiteKind::Key:
         // (a parameter of the element itself has no definition)
+        // NOLINTNEXTLINE(clang-analyzer-core*): a key is always one of an element
         asked.kind = asked.line->kind() == RecordKind::SubcktCall ? Asked::Kind::CalleeParam
                                                                   : Asked::Kind::Element;
         return true;

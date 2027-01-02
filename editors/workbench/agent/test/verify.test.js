@@ -86,7 +86,7 @@ test("each deck shows in HSPICE what it claims", { skip: !tool || !hasHspice }, 
     const listing = fs.readFileSync(path.join(folder, `${name}.lis`), "latin1");
     assert.match(listing, /job concluded/, `${name}: ${listing.match(/\*\*error\*\*.*/g)}`);
     for (const [measure, [from, to]] of Object.entries(says)) {
-      const [, text, unit] = listing.match(new RegExp(`^\\s*${measure}\\s*=\\s*([-+.\\de]+|failed)([a-z]?)`, "m")) || [, "not there"], value = text * (UNITS[unit] ?? 1);
+      const [, text, unit] = listing.match(new RegExp(`^\\s*${measure}\\s*=\\s*([-+.\\de]+|failed)([a-z]?)`, "m")) || ["", "not there"], value = text * (UNITS[unit] ?? 1);
       assert.ok(value >= from && value <= to, `${name}: ${measure} is ${text}${unit ?? ""}`);
     }
   }

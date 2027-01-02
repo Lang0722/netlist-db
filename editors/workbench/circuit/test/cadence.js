@@ -304,7 +304,7 @@ const functionsOf = (v) => {
   const itemOf = (name, text, callback) => Object.assign(new Thing("menuItem", v.menusTell === "items" ? { _name: name } : { _name: null }), { name, text, callback }), menuOf = (mode, kind) => (v.menus && v.menus[mode].get(kind)) || null;
   const named = (given) => Object.fromEntries(given.flatMap((one, k) => (k % 2 ? [[given[k - 1].name, one]] : []))), say = (who, text, all) => v.functions.sprintf[1].call(v, null, text, ...all);
   const libOf = (lib) => (lib instanceof Thing ? lib.facts.name : lib), dialog = (text) => { throw new Error(`Virtuoso waits at a dialog: ${text}`); };
-  const onDisk = (name) => { try { return fs.statSync(name); } catch (_) { return undefined; } }, isRight = (one, is) => Object.entries(is).every(([key, type]) => (type instanceof Function ? type(one[key]) : typeof one[key] === type));
+  const onDisk = (name) => { try { return fs.statSync(name); } catch { return undefined; } }, isRight = (one, is) => Object.entries(is).every(([key, type]) => (type instanceof Function ? type(one[key]) : typeof one[key] === type));
   return {
     // ---- libraries
     ddGetObj: [["text|dd", "text?", "text?", "text?"], (lib, cell, view, file) => {
@@ -330,7 +330,7 @@ const functionsOf = (v) => {
     gets: [["symbol", "port"], (name, port) => { const end = port.from.indexOf("\n", port.at) + 1 || port.from.length, line = port.from.slice(port.at, end) || null; port.at = end; v.values.set(name.name, line); return line; }],
     close: [["port"], (port) => { port.isGone = true; if (port.path) fs.writeFileSync(port.path, port.text); return true; }],
     // (what is written is in the file when it is closed)
-    outfile: [["text", "text?"], (path) => { try { fs.writeFileSync(path, ""); } catch (_) { return null; } return Object.assign(new Thing("port", {}), { path, text: "" }); }],
+    outfile: [["text", "text?"], (path) => { try { fs.writeFileSync(path, ""); } catch { return null; } return Object.assign(new Thing("port", {}), { path, text: "" }); }],
     system: [["text"], (line) => { v.started.push(line); return 0; }],
     getCurrentTime: [[], () => { const [, month, day, year, time] = String(new Date(Date.now() + v.passed * 1000)).split(" "); return `${month} ${day} ${time} ${year}`; }],
     compareTime: [["text", "text"], (one, other) => (Date.parse(one) - Date.parse(other)) / 1000],

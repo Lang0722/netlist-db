@@ -18,6 +18,7 @@ the name is only a working title.
 | `picture-viewer/` | a small plugin that shows a picture in a tab, such as a plot that the agent has made. VS Code's own can also play sound and video, and is out |
 | `make/` | the steps of the build: `patch.js` applies `cut.patch`, `compile.sh` compiles C and C++ for glibc 2.17, `editor.js` compiles VS Code and puts the program together, `glibc.js` fails when a part of it needs more than glibc 2.17. `zig.patch` is a correction of the compiler, which `vendor.sh` applies |
 | `build.sh` | makes the package, without network |
+| `test.sh` | builds what the tests need, and runs them ("Tests", below) |
 | `vendor.sh` | fetches what the program is made of, for another version of it |
 
 In the plugins for the circuit and the agent, `extension.js` only puts the parts together. Its first
@@ -47,6 +48,31 @@ change in `circuit/` or `agent/` it takes seconds. What earlier builds made stay
 drive, let the build work on a local disk: `editors/workbench/build.sh /tmp/workbench`.
 Of the plugins, the package has the files that git knows, so a new one counts after
 `git add`. Any other file could be private: the build names it, and leaves it out.
+
+## Tests
+
+```
+editors/workbench/test.sh
+```
+
+builds the engine and the programs of the agent with the compilers of this computer, into `build/`
+of the repository, and runs the tests of the window, of the agent and of its programs. That takes a
+few minutes, and no package. It needs CMake with a C++ compiler, Go 1.27, Node 22 and git. The first
+lines of the script name its parts, to run one alone: `editors/workbench/test.sh window`. GitHub runs
+them for each pull request.
+
+The tests need neither a screen nor a model: a stand-in for VS Code runs both plugins, and one
+for the server (`agent/test/model.js`) gives the answers of the test. Where `hspice` is in the
+`PATH`, `verify.test.js` also runs the test benches of the skill, and looks at what comes out.
+
+To test the programs of a package, name them:
+
+```
+out=$(realpath editors/workbench/out/latest)
+CIRCUIT_ENGINE=$out/engine/circuit-engine CIRCUIT_GIT=$out/history/git \
+  CIRCUIT_AGENT=$out/agent/circuit-agent AGENTTUI=$out/agent/agenttui \
+  SRP_MCP=$out/results/srp-mcp editors/workbench/test.sh window agent
+```
 
 ## Install
 
@@ -663,23 +689,15 @@ into its settings. While no window is open, it has the same tools for the files 
 
 **To work on it.** `agent/harness/go.mod` names the commit of cli-tui that is built in, and
 `vendor/` beside it has a copy of that, which `build.sh` takes. To have the newest one, or a copy
-of your own, and to run the tests after a first build:
+of your own, and to run the tests:
 
 ```
 cd editors/workbench/agent/harness                 # needs Go 1.26 or later
 go mod edit -replace agenttui=github.com/Lang0722/cli-tui@main
 go mod edit -replace agenttui=/path/to/cli-tui     # or this
 go mod tidy && go mod vendor                       # after each change of go.mod, or of that copy
-go test ./...
-cd .. ; out=$(realpath ../out/latest)
-CIRCUIT_ENGINE=$out/engine/circuit-engine CIRCUIT_GIT=$out/history/git \
-  CIRCUIT_AGENT=$out/agent/circuit-agent AGENTTUI=$out/agent/agenttui \
-  SRP_MCP=$out/results/srp-mcp node --test test/*.test.js
+../../test.sh build programs agent
 ```
-
-The tests need neither a screen nor a model: a stand-in for VS Code runs both plugins, and one
-for the server (`agent/test/model.js`) gives the answers of the test. Where `hspice` is in the
-`PATH`, `verify.test.js` also runs the test benches of the skill, and looks at what comes out.
 
 ## The schematic
 
@@ -823,12 +841,6 @@ netlist had.
 | `virtuoso.js`, `virtuoso.il` | the way to Virtuoso, and what runs there. It looks again whether each step fits before it does the first one |
 | `sync.js` | brings them together. `ahead.js` asks the person, and `media/ahead.js` shows the list |
 | `test/` | a small SKILL (`skill.js`), a stand-in for Virtuoso on it (`cadence.js`, with the libraries in `library.js`) and a netlister. The tests change a netlist, bring that into the stand-in, write the netlist anew and compare the two. `window.js` is a stand-in for VS Code: in it the plugins run as a whole, with the real programs |
-
-```
-cd editors/workbench/circuit                       # after a first build
-out=$(realpath ../out/latest)
-CIRCUIT_ENGINE=$out/engine/circuit-engine CIRCUIT_GIT=$out/history/git node --test test/*.test.js
-```
 
 ## How a change is seen, kept and shown
 

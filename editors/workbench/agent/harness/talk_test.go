@@ -279,7 +279,23 @@ func TestFolderThatIsNotTrusted(t *testing.T) {
 	}
 }
 
-// fullDisk lets no file grow beyond this size while it works.
+// alone runs the test again in a program of its own, and is true there. What a test does to a whole program touches no
+// other test then, nor the notes that Go takes of them.
+func alone(t *testing.T) bool {
+	t.Helper()
+	const variable = "TEST_ALONE"
+	if os.Getenv(variable) == t.Name() {
+		return true
+	}
+	cmd := exec.Command(os.Args[0], "-test.run=^"+t.Name()+"$")
+	cmd.Env = append(os.Environ(), variable+"="+t.Name())
+	if said, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s", err, said)
+	}
+	return false
+}
+
+// fullDisk lets no file of the program grow beyond this size while it works. Only for a test that is alone.
 func fullDisk(t *testing.T, most uint64, work func()) {
 	t.Helper()
 	var limit syscall.Rlimit
@@ -300,13 +316,7 @@ func fullDisk(t *testing.T, most uint64, work func()) {
 // On a full disk nothing is lost that was saved, and what was said meanwhile
 // is saved when there is room again.
 func TestFullDisk(t *testing.T) {
-	// The limit holds for the whole program, also for the notes that Go takes of its tests. So this runs in one of its own
-	if os.Getenv("WITH_FULL_DISK") == "" {
-		cmd := exec.Command(os.Args[0], "-test.run=^TestFullDisk$")
-		cmd.Env = append(os.Environ(), "WITH_FULL_DISK=1")
-		if said, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("%v\n%s", err, said)
-		}
+	if !alone(t) {
 		return
 	}
 	c := newTalk(t.TempDir(), choiceLine{Model: "m"})

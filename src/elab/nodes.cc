@@ -199,7 +199,7 @@ void Elaborator::connect() {
 void Elaborator::connect_problem(const ConnectProblem& problem, const Item<Connect>& statement) {
     const std::string text = "`.connect " + std::string(statement.text(statement->node1)) + " " +
                              std::string(statement.text(statement->node2)) + "`";
-    const auto add = [&](bool is_error, std::string message) {
+    const auto add = [&](bool is_error, const std::string& message) {
         statement_problem(Kind::Connect, is_error, statement.file, statement->node1,
                           text + message);
     };

@@ -12,6 +12,7 @@
 #include "lsp/changes.h"
 #include "lsp/columns.h"
 #include "lsp_harness.h"
+#include "time_limit.h"
 
 using namespace lsp_test;
 using spice::lsp::changed_text;
@@ -145,7 +146,7 @@ TEST(LspChanges, ManyChangesOfOneStepTakeOneCopy) {
     auto started = std::chrono::steady_clock::now();
     EXPECT_EQ(changed_text(text, value.elements()), expected);
     // (with a copy for each it is 200000 times 6 MB)
-    EXPECT_LT(std::chrono::steady_clock::now() - started, std::chrono::seconds(5));
+    EXPECT_LT(std::chrono::steady_clock::now() - started, time_limit(5s));
 }
 
 // The deck is that of the changed text, and so are the folds.

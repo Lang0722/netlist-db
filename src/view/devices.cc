@@ -204,7 +204,7 @@ void Devices::find_types() {
 
 Devices::Inside Devices::look_into(const Cell& cell) const {
     Inside all;
-    std::array<NodeId, 4> pins; // of the first transistor
+    std::array<NodeId, 4> pins{}; // of the first transistor
     auto add = [&](size_t count, const Type& type, bool is_mixed, auto node_at) {
         if (all.count == 0) {
             for (size_t k = 0; k < pins.size(); ++k) pins[k] = node_at(k);

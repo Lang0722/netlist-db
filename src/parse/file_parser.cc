@@ -540,7 +540,7 @@ bool FileParser::dot_unread_block(const Cursor& start, Cursor& c, string_view co
     Command kept;
     kept.name = cmd;
     kept.raw = trimmed_span_between(c, end);
-    scope_->add(RecordKind::Command, scope_->commands, std::move(kept));
+    scope_->add(RecordKind::Command, scope_->commands, kept);
     const std::size_t lines =
         1 + count_lines(trim_end(start.rest().substr(0, end.offset - start.offset)));
     add_diagnostic(*scope_,

@@ -48,7 +48,7 @@ test("what the netlist has in another way than the schematic", { skip: !tool && 
 
 // Where a device stands that is not turned, and the boxes that it takes: [[x0, y0], [x1, y1]]
 const roomOf = ({ symbols, unit }, { at: [x, y], symbol, own }) => (own ? [[own.hit.x, -own.hit.y - own.hit.height], [own.hit.x + own.hit.width, -own.hit.y]].map(([a, b]) => [(a * unit) / 160, (b * unit) / 160]) : symbols[symbol].box).map(([a, b]) => [a + x, b + y]);
-const isOver = ([[a, b], [c, d]], [[x, y], [u, v]]) => a < u && c > x && b < v && d > y, stubsOf = ({ wires, labels }) => wires.flatMap(([points, net, , isAdded], k) => (isAdded ? [[net, (labels.find(([, , , , , on], n) => n >= labels.length - wires.length + k && on === net) || [])[0], points]] : []));
+const isOver = ([[a, b], [c, d]], [[x, y], [u, v]]) => a < u && c > x && b < v && d > y;
 const FRESH = ["\nmm7 ", "\nmm20 net1 clk 0 0 nch w=2e-6 l=30e-9 m=1\nc20 outp 0 5e-15\nmm7 "];
 
 test("what only the netlist has stands beside what it is connected with, with the names of its nets", { skip: !tool && "CIRCUIT_ENGINE is not set" }, async (t) => {

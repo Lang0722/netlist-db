@@ -1,4 +1,4 @@
-// The program that starts the parser of simulation results: build.sh writes it, and SRP_MCP names it. It speaks MCP on
+// The program that starts the parser of simulation results: make/srp-mcp, in a package or from test.sh, and SRP_MCP names it. It speaks MCP on
 // its input and output, a message a line. What it can read is tested where the parser comes from.
 const { test } = require("node:test"), assert = require("node:assert/strict");
 const { spawn } = require("child_process"), readline = require("readline"), fs = require("fs"), os = require("os"), path = require("path");

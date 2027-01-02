@@ -87,23 +87,11 @@ results() {
   # what Python compiles comes with it, for a program folder that cannot be written; without dates, which copies change.
   # (-B: this Python itself writes none of what it loads for that. Those would have dates, and the path of this folder)
   "$1/python/bin/python3.13" -I -B -m compileall -q -j 0 -s "$1/python" --invalidation-mode unchecked-hash "$own"
-  cat > "$1/srp-mcp" << 'END'
-#!/bin/sh
-# The parser of simulation results as an MCP server on stdio. Its Python sees none of another one that the person has.
-# matplotlib keeps a list of fonts, in a folder of its own: the style that the person has set is for other plots.
-unset MATPLOTLIBRC
-export OPENBLAS_NUM_THREADS=1 MPLBACKEND=Agg MPLCONFIGDIR="${XDG_CACHE_HOME:-$HOME/.cache}/circuit-agent/matplotlib"
-# LD_LIBRARY_PATH names the libraries of design tools, and some are too old for numpy. The loader takes the empty path in
-# its place; the variable itself stays as it is, for WaveView.
-exec /lib64/ld-linux-x86-64.so.2 --library-path "" "$(dirname "$(readlink -f "$0")")/python/bin/python3.13" -I -X utf8 -m spice_result_parser.mcp_server
-END
-  chmod +x "$1/srp-mcp"
+  install "$here/make/srp-mcp" "$1/srp-mcp"
   # what its tools are, from the server itself: so the agent knows them before it needs one, and it is clear that the server starts
-  "$1/python/bin/python3.13" -I -c 'import asyncio, json
-from spice_result_parser.mcp_server import server
-print(json.dumps([tool.model_dump(exclude_none=True, by_alias=True) for tool in asyncio.run(server.list_tools())], indent=1))' > "$1/tools.json"
+  "$1/python/bin/python3.13" -I "$here/make/parser-tools.py" > "$1/tools.json"
 }
-id=$(echo "$(files third_party/spice_result_parser editors/workbench/build.sh) $(known "$repo/third_party/spice_result_parser" | sum)" | sum); results=results-$id
+id=$(echo "$(files third_party/spice_result_parser editors/workbench/{build.sh,make/srp-mcp,make/parser-tools.py}) $(known "$repo/third_party/spice_result_parser" | sum)" | sum); results=results-$id
 step results "$id" results
 
 printf '\n== VS Code, cut down to the file editor and the plugin system\n'

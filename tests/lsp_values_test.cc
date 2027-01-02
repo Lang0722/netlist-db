@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "lsp_harness.h"
+#include "time_limit.h"
 
 using namespace lsp_test;
 
@@ -154,7 +155,7 @@ TEST(LspValues, ASubcktWhoseValuesWereDropped) {
     folder.write("cells.sp", text);
     const std::string uri = folder.uri("cells.sp");
     // (an answer without the values comes after this time)
-    Live s(std::chrono::seconds(10));
+    Live s(time_limit(10s));
     s.notify("textDocument/didOpen", open_params(uri, text));
     for (std::size_t k = 0; k <= cells; ++k) {
         const std::uint32_t line = static_cast<std::uint32_t>(2 + 3 * (k % cells));
@@ -228,7 +229,7 @@ TEST(LspValues, SubcktsThatCallEachOtherDoNotHoldUpAnAnswer) {
     auto hints = s.request("textDocument/inlayHint", all_lines(uri));
     auto started = std::chrono::steady_clock::now();
     Answers a = s.run();
-    EXPECT_LT(std::chrono::steady_clock::now() - started, std::chrono::seconds(4));
+    EXPECT_LT(std::chrono::steady_clock::now() - started, time_limit(4s));
     EXPECT_EQ(a.result(hover)["contents"]["value"].kind(), Value::Kind::String);
     EXPECT_EQ(a.result(hints).kind(), Value::Kind::Array);
 }

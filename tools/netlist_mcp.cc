@@ -18,7 +18,7 @@
 
 int main(int argc, char** argv) {
     const std::string file = argc > 1 ? argv[1] : "";
-    if (argc > 2 || file.rfind("-", 0) == 0) {
+    if (argc > 2 || file.rfind('-', 0) == 0) {
         (file == "--help" ? std::cout : std::cerr)
             << "usage: netlist-mcp [NETLIST]\n"
                "An MCP server about HSPICE netlists, for an agent that starts it. It reads its\n"

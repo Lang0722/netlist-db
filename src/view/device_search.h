@@ -22,7 +22,7 @@ enum Size : std::size_t { kWidth, kLength, kFingers, kFins, kValue, kTimes, kSiz
 struct SizeCount {
     std::string model; // or what it is, when its line names no model
     // NaN: it has none, or its text is no number: then it is in `texts`
-    std::array<double, kSizes> numbers;
+    std::array<double, kSizes> numbers{};
     std::array<std::string, kSizes> texts;
     std::size_t count = 0;
     Count copies = 0;

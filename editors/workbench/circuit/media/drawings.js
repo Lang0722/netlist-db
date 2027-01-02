@@ -45,7 +45,8 @@ const Drawings = (() => {
         if (data.isReady) { one.worker.postMessage({ widths: widthsNow() }); return done(); }
         const { job } = one;
         one.job = undefined;
-        if (job) data.fault === undefined ? finish(job, data.drawing) : job.fail(new Error(data.fault));
+        if (job && data.fault !== undefined) job.fail(new Error(data.fault));
+        else if (job) finish(job, data.drawing);
         run();
       };
     })).finally(() => clearTimeout(late));

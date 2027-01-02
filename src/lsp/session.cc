@@ -29,7 +29,7 @@ constexpr std::size_t kMaxIncludedFiles = 50;
 
 // A request about a long text waits longer for its deck: one second more for
 // so many bytes of it (the parse of them takes less, also on a busy computer)
-constexpr std::size_t kBytesOfASecond = 8 * 1024 * 1024;
+constexpr std::size_t kBytesOfASecond = std::size_t{8} * 1024 * 1024;
 
 // The error code that the protocol adds to those of JSON-RPC
 constexpr std::int64_t kRequestCancelled = -32800;
@@ -62,9 +62,7 @@ void Session::run(std::istream& input, std::ostream& output) {
             arrived = events_->pop_until(*deadline, event);
         } else if (!input_ended) {
             event = events_->pop();
-        } else if (parsing_.empty()) {
-            break;
-        } else if (!events_->pop_until(Clock::now() + patience_, event)) {
+        } else if (parsing_.empty() || !events_->pop_until(Clock::now() + patience_, event)) {
             // (the parses that run still have diagnostics to publish)
             break;
         }

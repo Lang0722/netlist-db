@@ -668,29 +668,50 @@ It writes its decks once under `build/perf`:
 timeout 300 build/spice_perf
 ```
 
-To run with the sanitizers, make a second build and point the scripts at
-it:
+To run with the sanitizers, make a second build:
 
 ```bash
-cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -O1"
+cmake -S . -B build-asan -DSPICE_SANITIZE=address,undefined
 cmake --build build-asan -j
-build-asan/spice_tests
-SPICE_BUILD=build-asan python3 tests/expected.py
+ctest --test-dir build-asan -j4
+CIRCUIT_ENGINE=$PWD/build-asan/circuit-engine editors/workbench/test.sh window
 ```
 
-(`-fsanitize=thread` for the thread sanitizer. The parse and the language
-server use threads, and a caller can ask one session from several threads:
-the test `QueryLoad.ThreadsShareASession`.)
+(`-DSPICE_SANITIZE=thread` for the thread sanitizer. The parse and the
+language server use threads, and a caller can ask one session from several
+threads: the test `QueryLoad.ThreadsShareASession`.) A test that fails when a
+run takes too long gets its limit from `tests/time_limit.h`, which gives such
+a build more.
 
 The Python module has its tests in `pybind/tests/`: `pytest pybind/tests`, with
 the module installed (see the README).
 
-CI (`.github/workflows/build.yml`) has three jobs. Its job for the engine
-builds it with the two servers, runs `ctest`, and has a short session with
-each server (`.github/scripts/lsp-smoke.js`, `mcp-smoke.js`). Its job for
-Python installs the module and runs its tests. Its job for coverage builds
-the engine with `--coverage`, runs `ctest` and measures the lines of `src/`
-and `tools/` with gcovr.
+The Circuit Workbench has its own tests, of its window, of its agent and of
+the programs of that: `editors/workbench/test.sh` builds what they need and
+runs them ([README](../editors/workbench/README.md), "Tests").
+
+Two linters look for mistakes that the compilers do not name. Both are clean,
+and a false alarm gets a comment with its reason. `.clang-tidy` is for the C++
+code, and `editors/eslint.config.js` for the JavaScript of the editors:
+
+```bash
+cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DSPICE_PYTHON=ON
+run-clang-tidy-18 -p build -quiet '/(src|tools|tests|engine|pybind)/'   # all files: half an hour
+git diff -U0 main -- '*.cc' '*.h' | clang-tidy-diff-18.py -p1 -path build -quiet   # the lines changed since main
+cd editors && npm ci && npm run lint
+```
+
+CI (`.github/workflows/build.yml`) runs all of this for each pull request and
+each push to `main`:
+
+| Job | What it does |
+| --- | --- |
+| C++ engine | builds it with the two servers, where a warning fails, runs `ctest`, and has a short session with each server (`.github/scripts/lsp-smoke.js`, `mcp-smoke.js`) |
+| Python module | installs the module and runs its tests |
+| Circuit Workbench | `editors/workbench/test.sh`, with the parser of simulation results |
+| Memory checks, Thread checks | `ctest` and the tests of the window with an engine that is built with sanitizers |
+| Linters | clang-tidy on the lines that the pull request changes, and ESLint |
+| Code Coverage | builds the engine with `--coverage`, runs `ctest` and measures the lines of `src/` and `tools/` with gcovr |
 
 ## Known design debts
 

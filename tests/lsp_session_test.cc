@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "lsp_harness.h"
+#include "time_limit.h"
 
 using namespace lsp_test;
 
@@ -543,5 +544,5 @@ TEST(LspSession, ManyUsesOfANameAreListedInTime) {
     // the definition, and each X line
     EXPECT_EQ(a.result(uses).elements().size(), lines + 1);
     // (30000 places took 66 s when each was compared with all before it)
-    EXPECT_LT(std::chrono::steady_clock::now() - started, std::chrono::seconds(20));
+    EXPECT_LT(std::chrono::steady_clock::now() - started, time_limit(20s));
 }

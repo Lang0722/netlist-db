@@ -46,7 +46,7 @@ std::size_t definitions_in(const Level& level) {
 // Why the expanded totals have no number; empty when they have one
 string no_totals(const Session& session, const HierFacts& facts) {
     if (session.root_kind() == RootKind::None) return "no top-level instances";
-    const string stop = open_end(session);
+    string stop = open_end(session);
     if (!stop.empty()) return stop;
     if (facts.instances == kCountOverflow) return "overflow: more than 2^64 instances";
     for (const HierFacts::Devices& devices : facts.devices) {

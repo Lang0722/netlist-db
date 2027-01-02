@@ -105,11 +105,11 @@ const HERE = "127.0.0.1"; // (a bridge that keeps a tunnel to a Virtuoso on anot
 const OWN = ".virtuoso-bridge"; // the folder in the home of the user where it has its keys
 const RUN = /^[0-9a-f]{32}\.json$/; // (a file of one Virtuoso)
 
-const filesIn = (folder, like) => { try { return fs.readdirSync(folder).filter((name) => like.test(name)).map((name) => path.join(folder, name)); } catch (_) { return []; } };
-const read = (file) => { try { return fs.readFileSync(file, "utf8"); } catch (_) { return ""; } };
-const json = (file) => { try { return JSON.parse(read(file)) || {}; } catch (_) { return {}; } };
+const filesIn = (folder, like) => { try { return fs.readdirSync(folder).filter((name) => like.test(name)).map((name) => path.join(folder, name)); } catch { return []; } };
+const read = (file) => { try { return fs.readFileSync(file, "utf8"); } catch { return ""; } };
+const json = (file) => { try { return JSON.parse(read(file)) || {}; } catch { return {}; } };
 const keyIn = (text) => ((/^\s*([0-9a-f]{32,})\s*$/i.exec(text) || [])[1] || "").toLowerCase(); // the key in a text that is nothing else, or ""
-const userName = () => { try { return os.userInfo().username; } catch (_) { return process.env.USER || ""; } }; // (an account that the system does not find)
+const userName = () => { try { return os.userInfo().username; } catch { return process.env.USER || ""; } }; // (an account that the system does not find)
 const isWithin = (one, other) => `${one}.`.toLowerCase().startsWith(`${other}.`.toLowerCase());
 const isSame = (one, other) => isWithin(one, other) || isWithin(other, one); // (the same machine can be ws7 and ws7.lab)
 // Is this the name or the address of this machine?
@@ -147,7 +147,7 @@ function running() {
     try {
       const words = fs.statSync(folder).uid === process.getuid() ? fs.readFileSync(path.join(folder, "cmdline"), "utf8").split("\0") : [], k = words.findIndex((word) => /ramic_bridge_daemon\w*\.py$/.test(word));
       return k < 1 ? [] : [words[k + 2], ...filesIn(path.join(words[k], "../../runs"), RUN).map((file) => json(file).port)].map(Number).filter((port) => port > 0);
-    } catch (_) {
+    } catch {
       return []; // (it has ended)
     }
   });

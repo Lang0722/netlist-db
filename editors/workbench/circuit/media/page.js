@@ -865,7 +865,7 @@ function doubtsOf({ isOld, isBusy, points, open, odd, checked, unplaced, silent,
   return all;
 }
 function showPoint() {
-  const { result, level } = at, bar = $("point"), had = document.activeElement && document.activeElement.id;
+  const { result } = at, bar = $("point"), had = document.activeElement && document.activeElement.id;
   bar.hidden = !result;
   if (!result) return;
   const names = Words.points(result.points), doubts = doubtsOf(result), choice = (id, title, rows, chosen, onchange) => h("select", { id, title, onchange, style: `width: ${Math.ceil(Schematic.style.measure((rows.find(([value]) => value === chosen) || rows[0])[1], 12)) + 24}px` }, rows.map(([value, text]) => h("option", { value, selected: value === chosen }, text)));

@@ -39,7 +39,7 @@ function serverCommand(config) {
   try {
     // (a package that was unpacked without its file modes)
     fs.chmodSync(packaged, 0o755);
-  } catch (error) {
+  } catch {
     // the start reports a file that cannot be run
   }
   return packaged;

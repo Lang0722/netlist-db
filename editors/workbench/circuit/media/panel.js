@@ -76,7 +76,7 @@ function Panel(tell) {
   }
   // A block, or the level itself with the names that its pins have in it
   function powerOf({ pins, op }, voltsOf) {
-    const { supplies, sum } = supplyOf({ pins, op }), into = (op && op.into) || [], power = pins.reduce((all, [pin, net], k) => all + (voltsOf(net) ?? NaN) * (into[k] ?? NaN), 0);
+    const { supplies, sum } = supplyOf({ pins, op }), into = (op && op.into) || [], power = pins.reduce((all, [, net], k) => all + (voltsOf(net) ?? NaN) * (into[k] ?? NaN), 0);
     if (!supplies.length) return undefined;
     const known = supplies.filter(([, x]) => !Number.isNaN(x));
     return section("Operating point", undefined, facts([["Supply current", Number.isNaN(sum) ? "not known" : Words.amperes(sum), "What it takes from the power supplies"], ...(known.length > 1 || known.length < supplies.length ? known.map(([net, x]) => [`from ${net}`, Words.amperes(x)]) : []),

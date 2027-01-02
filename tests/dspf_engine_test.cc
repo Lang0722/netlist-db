@@ -24,7 +24,6 @@ using namespace spice;
 using namespace spice::dspf;
 using test_kit::def_named;
 using test_kit::deck_path;
-using test_kit::repo;
 
 namespace {
 

@@ -20,9 +20,9 @@ struct Argument {
     // A file that it names is read or written: a program can ask the person first
     enum class File { None, Read, Written };
 
-    const char* name;
-    Kind kind;
-    const char* about;
+    const char* name = "";
+    Kind kind = Kind::Text;
+    const char* about = "";
     bool is_needed = false;
     File file = File::None;
 };

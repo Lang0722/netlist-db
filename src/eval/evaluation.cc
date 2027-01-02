@@ -51,9 +51,8 @@ bool by_creation_order(const ScopeData& level, const std::string& name, const Te
     const Functions::value_type* at_top = top->function(name);
     if (at_top != nullptr) {
         if (level.parhier == ParHier::Global || holder == top || holder == &level) return true;
-    } else if (!is_builtin(name)) {
-        return true;
-    } else if (function == nullptr ? !order.concerns(name) : holder == &level) {
+    } else if (!is_builtin(name) ||
+               (function == nullptr ? !order.concerns(name) : holder == &level)) {
         return true;
     }
     std::vector<InstanceStep> path;

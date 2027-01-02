@@ -115,7 +115,7 @@ it("the arrow keys move the window over the drawing", async (t) => {
   // the keyboard repeats a key that is held. That moves nothing: the page goes on by itself
   const was = page.view, at = [];
   page.down("ArrowLeft");
-  for (let k = 0; k < 20; k++) { for (const _ of [1, 2]) page.down("ArrowLeft", { repeat: true }); page.picture(); at.push(page.view.x); }
+  for (let k = 0; k < 20; k++) { for (let n = 0; n < 2; n++) page.down("ArrowLeft", { repeat: true }); page.picture(); at.push(page.view.x); }
   page.down("ArrowUp"); // (and now both)
   page.picture(20);
   page.up("ArrowLeft");

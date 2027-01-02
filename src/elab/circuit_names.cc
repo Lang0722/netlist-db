@@ -33,7 +33,7 @@ size_t device_count(const Cell& cell) {
 const Device& device_at(const Cell& cell, size_t number) {
     const Device* found = nullptr;
     with_device(cell, number, [&](const Device& device) { found = &device; });
-    return *found;
+    return *found; // NOLINT(clang-analyzer-core*): `number` is one of the cell
 }
 
 string_view port_name_at(const Cell& cell, size_t port) {
