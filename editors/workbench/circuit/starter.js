@@ -20,8 +20,8 @@ const inShell = (word) => (/^[\w./:=@%+-]+$/.test(word) ? word : `'${word.replac
 function startLine(root, { env = process.env, proc = "/proc" } = {}) {
   const command = path.join(root, "../../bin/circuit-workbench");
   let words = [];
-  try { fs.accessSync(command, fs.constants.X_OK); } catch (_) { return ""; }
-  try { words = fs.readFileSync(path.join(proc, String(env.VSCODE_PID), "cmdline"), "utf8").split("\0").slice(1); } catch (_) {} // (then without them)
+  try { fs.accessSync(command, fs.constants.X_OK); } catch { return ""; }
+  try { words = fs.readFileSync(path.join(proc, String(env.VSCODE_PID), "cmdline"), "utf8").split("\0").slice(1); } catch {} // (then without them)
   // What Virtuoso starts looks for libraries in the folders of Virtuoso first, and some there have the names of ours. So they are looked
   // for as they are here
   const names = ["LD_LIBRARY_PATH", "LD_PRELOAD"], libraries = [...names.flatMap((name) => ["-u", name]), ...names.filter((name) => env[name]).map((name) => inShell(`${name}=${env[name]}`))];

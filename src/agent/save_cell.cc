@@ -27,7 +27,7 @@ constexpr size_t kMostNames = 40;
 // As many digits as it takes: `code=1048575` is another code than 1.04858meg, and a simulator that
 // multiplies gets less than 1013 out of 1.013k
 string exact(double x) {
-    const string text = si(x);
+    string text = si(x);
     const bool is_whole = x == std::floor(x);
     ScannedNumber number;
     if (scan_number(text, number) && std::fabs(number.value - x) <= 1e-12 * std::fabs(x) &&

@@ -10,15 +10,16 @@ let count = 0;
 for (const part of fs.readFileSync(patch, 'utf8').split(/^diff --git .*\n/m).slice(1)) {
 	const lines = part.split('\n'), name = /^\+\+\+ b\/(.*)$/m.exec(part)[1], file = path.join(folder, name), added = /^new file mode/m.test(part);
 	const before = added ? [''] : fs.readFileSync(file, 'utf8').split('\n'), after = []; // a text that ends with a line break ends with ''
-	let at = 0, old = 0, now = 0, last = '', open = { ' ': false, '-': false, '+': false }; // open: this side ends without a line break
+	const open = { ' ': false, '-': false, '+': false }; // this side ends without a line break
+	let at = 0, last = '';
 	const wrong = why => { console.error(`${name}:${at + 1}: ${why}`); process.exit(1); };
 	for (const line of lines.slice(lines.findIndex(line => line.startsWith('@@')))) {
 		const kind = line[0], text = line.slice(1), head = /^@@ -(\d+)(?:,\d+)? \+\d+(?:,\d+)? @@/.exec(line);
 		if (head) { const to = Math.max(0, head[1] - 1); if (to < at) wrong('the parts of the patch are not in order'); after.push(...before.slice(at, to)); at = to; continue; }
 		if (kind === '\\') { open[last] = true; continue; }
 		if (kind === undefined) continue;
-		if (kind !== '+') { if (before[at] !== text) wrong(`the patch expects "${text}", there is "${before[at]}"`); at++; old++; }
-		if (kind !== '-') { after.push(text); now++; }
+		if (kind !== '+') { if (before[at] !== text) wrong(`the patch expects "${text}", there is "${before[at]}"`); at++; }
+		if (kind !== '-') after.push(text);
 		last = kind;
 	}
 	after.push(...before.slice(at));

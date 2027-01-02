@@ -74,7 +74,7 @@ string loop_text(const query::LoopRow& loop, const Written& line) {
         loop.rows.size() * loop.changes.size() <= kMostNumbers) {
         return data_text(loop);
     }
-    const string points = loop.points == 0 ? "" : count(loop.points, "point");
+    string points = loop.points == 0 ? "" : count(loop.points, "point");
     const bool are_known =
         loop.first.size() >= loop.changes.size() && loop.last.size() >= loop.changes.size();
     if (!are_known) return points;

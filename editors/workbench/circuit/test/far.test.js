@@ -309,7 +309,7 @@ test("another machine: ssh ends by itself, and is ended when it hangs, also when
   well.close();
   assert.equal(await end, 0);
   ssh.change({ hangs: true });
-  const far = farOf(), looking = faultOf(far.find(true)), isThere = (pid) => { try { return Boolean(fs.readFileSync(`/proc/${pid}/cmdline`, "utf8")); } catch (_) { return false; } };
+  const far = farOf(), looking = faultOf(far.find(true)), isThere = (pid) => { try { return Boolean(fs.readFileSync(`/proc/${pid}/cmdline`, "utf8")); } catch { return false; } };
   await until(() => far.tunnel, "that ssh is started");
   const last = endOf(far.tunnel.child), begin = Date.now();
   far.close();

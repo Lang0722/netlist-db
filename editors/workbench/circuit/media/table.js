@@ -255,8 +255,10 @@ function Table(tell) {
   }
   function fieldKey(e) {
     if (e.key === "Escape" && field.value) clear();
-    else if (e.key === "ArrowDown" || e.key === "Enter") body.focus(), go(0);
-    else return;
+    else if (e.key === "ArrowDown" || e.key === "Enter") {
+      body.focus();
+      go(0);
+    } else return;
     e.preventDefault();
     e.stopPropagation();
   }

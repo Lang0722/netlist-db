@@ -109,7 +109,7 @@ bool read_file(const std::string& path, std::string& bytes, std::string& error) 
     std::error_code size_error;
     std::uintmax_t size = fs::file_size(path, size_error);
     bytes.clear();
-    constexpr std::size_t kReadChunk = 64 * 1024;
+    constexpr std::size_t kReadChunk = std::size_t{64} * 1024;
     std::size_t chunk = size_error ? kReadChunk : static_cast<std::size_t>(size) + 1;
     for (;;) {
         std::size_t old_size = bytes.size();

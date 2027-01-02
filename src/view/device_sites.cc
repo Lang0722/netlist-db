@@ -110,7 +110,7 @@ void DeviceSites::read_nets(query::SignalQuestion& question, signal::Place scope
     if (asked.empty()) return;
     all.on = on(std::move(asked));
     walks_.insert(walks_.begin(), std::move(all));
-}
+} // NOLINT(clang-analyzer-cplusplus*): `walks_` owns what `on` has made
 
 // A full name from the top is what it says, and else the level is looked at first, as in all tools
 bool DeviceSites::find_net(query::SignalQuestion& question, signal::Place scope,

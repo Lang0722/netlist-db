@@ -1,0 +1,28 @@
+# What clang-tidy looks for in the C++ code: mistakes, not style. GitHub runs it
+# on the files that a pull request changes (.github/scripts/tidy.sh), and every
+# warning fails there. A false alarm gets a NOLINT with the reason.
+#
+# Left out, since they name many places here and no mistake: parameters of one
+# type side by side, conversions that the code means, exceptions in destructors
+# and `main`, `++k >= argc || read(argv[k])`, an optional that was looked at one
+# function above, the size of an enum, and a `reserve` or `append` for the few
+# parts of a short text.
+Checks: >
+  -*,
+  bugprone-*,
+  performance-*,
+  misc-redundant-expression,
+  misc-unused-*,
+  cppcoreguidelines-pro-type-member-init,
+  clang-analyzer-core*,
+  clang-analyzer-cplusplus*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-exception-escape,
+  -bugprone-inc-dec-in-conditions,
+  -bugprone-narrowing-conversions,
+  -bugprone-unchecked-optional-access,
+  -performance-enum-size,
+  -performance-inefficient-string-concatenation,
+  -performance-inefficient-vector-operation
+WarningsAsErrors: '*'
+HeaderFilterRegex: '/(include|src|tools|tests|engine)/'

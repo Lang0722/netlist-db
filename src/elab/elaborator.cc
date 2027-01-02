@@ -184,6 +184,7 @@ void Elaborator::enter() {
         for (string_view port : port_names(frame.cell.def)) (void)node(port);
         return;
     }
+    // NOLINTNEXTLINE(clang-analyzer-core*): only the root can have no definition
     const std::vector<Span>& ports = frame.cell.def->def->ports;
     frame.cell.ports = static_cast<std::uint32_t>(ports.size());
     frame.nodes.reserve(2 * ports.size());

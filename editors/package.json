@@ -1,0 +1,14 @@
+{
+  "name": "netlist-db-editors",
+  "description": "The tools that check the JavaScript of the plugins (eslint.config.js). Nothing of this is in a package",
+  "private": true,
+  "scripts": {
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "espree": "11.2.0",
+    "globals": "17.15.1"
+  }
+}

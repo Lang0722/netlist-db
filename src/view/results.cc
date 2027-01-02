@@ -1041,7 +1041,7 @@ template <class F>
 void Results::for_each_voltage(F f) const {
     struct Pair {
         string_view label;
-        size_t a, b;
+        size_t a = 0, b = 0;
     };
     static constexpr Pair kMos[] = {
         {"vgs", kGate, kSource}, {"vds", kDrain, kSource}, {"vbs", kBulk, kSource}};

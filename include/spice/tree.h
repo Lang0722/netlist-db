@@ -464,7 +464,7 @@ enum class RecordKind : std::uint8_t {
 
 // One record of a Scope: `index` in the list of its `kind`
 struct Record {
-    RecordKind kind;
+    RecordKind kind = RecordKind::Resistor;
     // An element line with an error, which is in the diagnostics of the scope.
     // Its nodes are read. Of its words and parameters, those after the error can
     // be missing.

@@ -12,14 +12,14 @@ const YOUNG = 120000; // milliseconds: Virtuoso takes away what nobody has read 
 
 const read = (file) => fs.promises.readFile(file, "utf8").catch(() => "");
 function wishIn(text) {
-  try { return Object.fromEntries(valueOf(text)); } catch (_) { return undefined; } // (half of it: the rest is there at the next look)
+  try { return Object.fromEntries(valueOf(text)); } catch { return undefined; } // (half of it: the rest is there at the next look)
 }
 
 class Post {
   // `find(wish, isInFront)`: what this window can do for it, `{ turn, act }`, or undefined. The window with the lowest `turn` acts
   constructor(file, find) {
     Object.assign(this, { file, find, first: path.join(path.dirname(file), "first"), own: crypto.randomUUID() });
-    try { fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 }); } catch (_) {} // (the disk is full: then Virtuoso cannot write either, and says so)
+    try { fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 }); } catch {} // (the disk is full: then Virtuoso cannot write either, and says so)
     this.look = this.look.bind(this);
     fs.watchFile(file, { interval: LOOK, persistent: false }, this.look); // (this tells of what comes from now on)
   }
@@ -40,7 +40,7 @@ class Post {
     if (found.turn) await new Promise((done) => setTimeout(done, found.turn * WAIT));
     if ((await read(this.file)) !== text) return; // (somebody has it, or something else is wanted by now)
     const taken = `${this.file}-${this.own}`;
-    try { await fs.promises.rename(this.file, taken); } catch (_) { return; } // (this works in one window only)
+    try { await fs.promises.rename(this.file, taken); } catch { return; } // (this works in one window only)
     await fs.promises.rm(taken).catch(() => {});
     await found.act();
   }

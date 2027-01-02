@@ -299,6 +299,7 @@ std::uint8_t trait_at(const Line& line, size_t place, size_t shared) {
     case Does::Feed: return kHasSource;
     case Does::Follow: return is_end ? kHasSource : kHasGate;
     case Does::Unknown: return kHasOther;
+    // NOLINTNEXTLINE(clang-analyzer-core*): a call has the wires of its cell
     case Does::Cell: return line.below->traits[shared + place];
     default: return 0;
     }
