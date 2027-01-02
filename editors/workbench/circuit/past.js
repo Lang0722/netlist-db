@@ -5,15 +5,15 @@ const vscode = require("vscode");
 const path = require("path");
 const { fail, warn } = require("./boxes");
 const { homeOf } = require("./drawing");
-const { stepsOf } = require("./history");
+const { nameOf, stepsOf } = require("./history");
 const Words = require("./media/words");
 
 const SCHEME = "circuit-version"; // of the texts: the address has the file, and behind it which version of which netlist
 const LARGE = 50 * 2 ** 20; // bytes: VS Code does not compare larger texts
 const whenOf = ({ name, time }) => (name ? `“${name}”` : Words.moment(time));
 
-function pastOf({ context, now, view, cursor, editors, history, comparison, proposals }) {
-  let reading; // the version that is on its way: `{ id, was, engine: what reads it }`. What was asked for last counts
+function pastOf({ context, now, view, cursor, editors, history, comparison, proposals, tellChanges }) {
+  let reading; // the version that is on its way: `{ id, was, isAgainst: as in `compare`, engine: what reads it }`. What was asked for last counts
   // A version, its place in all of them, and the one before it that can be read
   async function find(id, was) {
     const of = history.open, all = of ? await history.list() : [], k = all.findIndex((one) => one.id === id), from = Math.max(k, was ? all.findIndex((one) => one.id === was) - 1 : k);
@@ -21,17 +21,25 @@ function pastOf({ context, now, view, cursor, editors, history, comparison, prop
   }
 
   // Draws it in place of the netlist. The newest one is what the netlist is now: so it only marks what is different in that
-  async function show(id, was) {
-    if (reading && reading.id === id && reading.was === was) return; // (somebody has clicked twice)
-    if (reading && reading.engine) reading.engine.dispose(); // (nobody wants to see that one any more, and a large netlist takes some seconds, and much memory)
-    const own = (reading = { id, was });
-    await draw(own, () => own === reading).finally(() => { if (own === reading) reading = undefined; });
+  const show = (id, was) => begin({ id, was, isAgainst: false }, draw);
+  // What has changed since then
+  const compare = (id, was) => begin({ id, was, isAgainst: true }, drawAgainst);
+  async function begin(own, act) {
+    if (reading && ["id", "was", "isAgainst"].every((key) => reading[key] === own[key])) return; // (somebody has clicked twice)
+    forget();
+    reading = own;
+    await act(own, () => own === reading).finally(() => { if (own === reading) reading = undefined; });
+  }
+  // Nobody wants to see that one any more, and a large netlist takes some seconds, and much memory
+  function forget() {
+    if (reading && reading.engine) reading.engine.dispose();
+    reading = undefined;
   }
   async function draw(own, isStill) {
     const { id, was } = own, { of, k, one, steps, before } = await find(id, was);
     if (!one || !isStill()) return undefined;
     if (one.isBroken) return showText({ id, was });
-    if (!k) return before ? comparison.withVersion(before.id) : now.draft ? proposals.end(now.draft.id) : view.tell({ type: "say", text: "The netlist is like that now, and there is no earlier version to compare it with" });
+    if (!k) return before ? showNewest(before.id, { id, was }, isStill) : now.draft ? proposals.end(now.draft.id) : view.tell({ type: "say", text: "The netlist is like that now, and there is no earlier version to compare it with" });
     view.open();
     view.tell({ type: "say", text: `Reading the version of ${Words.moment(one.time)} …` });
     const engine = await view.working("Reading an earlier version", () => history.engineOf(id, of, (next) => (isStill() ? (own.engine = next) : next.dispose()))).catch(({ message }) => void (isStill() && fail(`The version of ${Words.moment(one.time)} was not drawn: ${message}`)));
@@ -44,6 +52,16 @@ function pastOf({ context, now, view, cursor, editors, history, comparison, prop
     const isThere = await proposals.put(by, { past: { id, was, time: one.time, name: one.name, steps }, engine, ask, changes: changes.cells && { ...changes, name: whenOf(before) }, checks, cells, deck: of.deck, home: homeOf(top) }, changed, () => isStill() && now.deck === of.deck);
     return isThere && view.look.isText ? showText({ id, was }) : undefined;
   }
+
+  async function showNewest(base, of, isStill) {
+    await comparison.withVersion(base, { of });
+    return isStill() && view.look.isText && isCompared(({ of: own }) => own && own.id === of.id) ? showText(of) : undefined;
+  }
+  async function drawAgainst({ id, was }, isStill) {
+    await comparison.withVersion(id, { was });
+    return isStill() && view.look.isText && isCompared((since) => since.id === id) ? showText({ id, isNow: true }) : undefined;
+  }
+  const isCompared = (is) => Boolean(now.since && now.since.isAsked && is(now.since));
 
   // ------------------------------------------------------------------------------- texts
 
@@ -80,12 +98,17 @@ function pastOf({ context, now, view, cursor, editors, history, comparison, prop
     const words = await vscode.window.showInputBox({ title: `A Name for the Version of ${Words.moment(one.time)}`, value: one.name, prompt: "Such as: before the new bias. It is easy to find then, and Git has a tag for it. Without a text it has no name any more." });
     if (words === undefined) return;
     if ((await of.repository.name(id, words)) === false) return void warn(`Another version is called “${words.trim()}” already.`, "Choose Another Name").then((isWanted) => isWanted && name(id));
+    if (now.since && now.since.id === id && now.since.isAsked) {
+      now.since = { ...now.since, name: words.trim() || undefined };
+      if (now.changes) now.changes = { ...now.changes, name: nameOf(now.since) };
+      tellChanges();
+    }
     if (now.draft && now.draft.past && now.draft.past.id === id) { now.draft.past.name = words.trim() || undefined; view.tell({ type: "draft", draft: { id: now.draft.id, past: now.draft.past } }); }
     await history.send();
   }
 
   context.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider(SCHEME, { provideTextDocumentContent: textAt }));
-  return { show, showText, name };
+  return { show, compare, forget, showText, hideText, name };
 }
 
 module.exports = { pastOf, whenOf };

@@ -59,11 +59,11 @@ function nextPlace(places, k, by, on) {
 
 // `about`: what is open in the page, `{ deck: its name, on: the definition of the level, since, draft, changes: if they are of what is drawn }`. The answer is
 // `{ is, picture, title, sum, why, tip, sides, acts }`; undefined: there is nothing to say. `sides`: [words for what it is now, and what each of the two
-// is], if the open cell is different. `acts`: `{ words, tip, isMain, say }`, and `say` is what the plugin is told then
+// is], if the open cell is different. `against`: for an earlier version, `[what shows its own changes, what shows all since then, is it the second one that is shown]`. `acts`: `{ words, tip, isMain, say }`, and `say` is what the plugin is told then
 function of({ deck, on, since, draft, changes }, now = Date.now()) {
   const act = (words, say, tip, isMain = false) => ({ words, tip, isMain, say }), step = (words, what, more, tip, isMain) => act(words, { type: "history", do: what, ...more }, tip, isMain);
   const isHere = changes && changes.cells.some((one) => one.definition === on), sum = changes && sumOf(changes, on), name = changes && changes.name;
-  const all = (rest) => ({ ...(sum && { sum }), ...rest });
+  const all = (rest) => ({ ...(sum && { sum }), ...rest }), isListed = changes && placesOf(changes).length > 0; // (of a version the list on the left tells it, and how many there are stands between the arrows)
   if (draft && draft.past) return ofPast(draft.past);
   if (draft) return ofDraft(draft);
   if (since) return ofSince(since);
@@ -71,10 +71,10 @@ function of({ deck, on, since, draft, changes }, now = Date.now()) {
 
   function ofPast({ id, was, time, name: own, steps }) {
     const who = makersOf(steps);
-    return all({ is: "past", picture: "history", title: `${own ? `“${own}”: ` : ""}${deck} as it was ${when(time, now)}`, why: [who.length && `${sum ? "changed then " : ""}${Words.names(who, 5)}`, reasonsOf(steps)].filter(Boolean).join(": "), tip: tipOf(steps, now),
-      sides: isHere && ["After", `As it was before that: ${name}`, "As it was then"], acts: [step("Text", "text", { id, was }, "What is different in the text, side by side"), step("Compare with now", "compare", { id }, "Mark what has been changed since then"),
-        step("Go back to it", "back", { id }, "Write this version into the netlist. What came after it stays in the history"), step("Close", "close", {}, "Show the netlist as it is now", true)] });
+    return { ...(sum && !isListed && { sum }), is: "past", picture: "history", title: own ? `“${own}”` : Words.start(Words.moment(time, now)), why: [Words.names(who, 5), reasonsOf(steps)].filter(Boolean).join(": "), tip: tipOf(steps, now), against: againstOf(id, was),
+      sides: isHere && ["After", `As it was before that: ${name}`, "As it was then"], acts: [step("Go back to it", "back", { id }, "Write this version into the netlist. What came after it stays in the history"), step("", "close", {}, "Show the netlist as it is now")] };
   }
+  function againstOf(id, was, isNow = false) { return [{ type: "history", do: "show", id, was }, { type: "history", do: "compare", id, was }, isNow]; }
   function ofDraft({ id, isNew, isDone, isSaved, reason = "" }) {
     if (isSaved) return { is: "done", picture: "ok", title: `${deck} is saved` };
     if (isDone) return { is: "done", picture: "wheel", title: isNew ? "Saving …" : "Applying …" };
@@ -87,8 +87,9 @@ function of({ deck, on, since, draft, changes }, now = Date.now()) {
     const [newest] = steps, who = makersOf(steps), why = reasonsOf(steps), tip = tipOf(steps, now), isMany = steps.length > 1;
     if (isWork) return { is: "work", picture: "wheel", title: `The agent is at work on ${deck}`, sum: `${Words.some(steps.length, "change")} until now`, why: "What is different is shown when it is done", tip };
     const text = step("Text", "text", { id, isNow: true }, "The text of the netlist, before and now, side by side"), back = (words) => step(words, "back", { id }, `Make the netlist again what it was ${when(base.time, now)}. This stays in the history, so it can be undone`);
-    if (isAsked) return all({ is: "compare", picture: "compare", title: `Compared with ${versionOf(base, now)}`, why: steps.length ? `${Words.some(steps.length, "change")} since then, ${Words.names(who, 5)}${why && `: ${why}`}` : "", tip, sides: isHere && ["Now", `As it is in ${versionOf(base, now)}`, "As it is in this netlist"],
-      acts: [text, ...(steps.length ? [back("Go back to it")] : []), act("Stop comparing", { type: "noCompare" }, "Show the netlist without the other one", true)] });
+    if (base.of) return { ...(sum && !isListed && { sum }), is: "compare", picture: "history", title: "The netlist as it is now", why: [Words.names(who, 5), why].filter(Boolean).join(": "), tip, sides: isHere && ["After", `As it was before: ${versionOf(base, now)}`, "As it is now"], acts: [step("", "close", {}, "Show the netlist without these marks")] };
+    if (isAsked) return { ...(sum && !isListed && { sum }), is: "compare", picture: "history", title: `Since ${versionOf(base, now)}`, against: againstOf(id, base.was, true), why: steps.length ? `${Words.some(steps.length, "change")} since then, ${Words.names(who, 5)}${why && `: ${why}`}` : "", tip, sides: isHere && ["Now", `As it is in ${versionOf(base, now)}`, "As it is in this netlist"],
+      acts: [...(steps.length ? [back("Go back to it")] : []), step("", "close", {}, "Show the netlist as it is now")] };
     const title = who.length > 1 ? `Changed ${Words.names(who, 5)} since ${Words.moment(base.time, now)}` : newest.by === "virtuoso" ? `New netlist from Virtuoso, ${Words.moment(newest.time, now)}` : `Changed ${who[0]} ${when(newest.time, now)}`;
     const line = { picture: who.length > 1 ? "history" : PICTURES[newest.by], title, why, tip }, undo = back(isMany ? "Take all back" : "Take it back");
     if (fault) return { ...line, is: "fault", picture: "error", title: `${deck} cannot be read now`, sum: title, why: fault, acts: [text, undo] };
@@ -99,12 +100,13 @@ function of({ deck, on, since, draft, changes }, now = Date.now()) {
 
 // The same as nodes of the page. `places`: all that is different, and `k` the one where the person is. `isBefore`: the version before is in front. The page
 // gives the functions of `tell`: say(message), to the plugin; list(), all of it in the panel; step(by), to another place; turn(isBefore)
-function nodesOf({ picture, title, sum, why, tip, sides, acts = [] }, { places = [], k = -1, isBefore }, tell) {
+function nodesOf({ picture, title, sum, why, tip, sides, against, acts = [] }, { places = [], k = -1, isBefore }, tell) {
   const arrow = (by, words, key) => h("button.plain", { title: `${words} (${key})`, "aria-label": words, onclick: () => tell.step(by) }, icon(by > 0 ? "right" : "left")), side = (is, words, title) => h("button.choice", { "aria-pressed": String(isBefore === is), title, onclick: () => tell.turn(is) }, words);
   const isListed = places.length > 0, isAway = isListed && !sides;
   return [h("div.said", {}, picture === "wheel" ? h("span.wheel") : icon(picture, `is-${picture}`), h("b", { title: tip }, title), sum && (isListed ? h("button.link.sum", { title: `${sum}\nClick: all of them in a list`, onclick: () => tell.list() }, sum) : h("span.sum", { title: sum }, sum)), why && h("span.why", { title: tip }, why)),
     h("div.does", {}, isListed && h("span.steps", {}, arrow(-1, "The change before", "P"), h("span", { title: "All that is different, one after the other" }, k < 0 ? Words.whole(places.length) : `${Words.whole(k + 1)} of ${Words.whole(places.length)}`), arrow(1, "The next change", "N")),
       isAway && h("button.answer.second", { title: "Go to the first of them (N)", onclick: () => tell.step(1) }, "Show it"), sides && h("span.sides", {}, side(true, "Before", `${sides[1]} (X)`), side(false, sides[0], `${sides[2]} (X)`)),
+      against && h("span.sides", {}, [["Its changes", "What this version has changed"], ["Against now", "What has changed since then"]].map(([words, title], k) => h("button.choice", { "aria-pressed": String(against[2] === (k > 0)), title, onclick: () => against[2] !== (k > 0) && tell.say(against[k]) }, words))),
       acts.map(({ words, tip: title, isMain, say }) => (words ? h(`button.answer${isMain ? "" : ".second"}`, { title, onclick: () => tell.say(say) }, words) : h("button.plain", { title, "aria-label": title, onclick: () => tell.say(say) }, icon("close")))))];
 }
 

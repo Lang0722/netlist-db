@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {{source}} 'unsafe-inline'; script-src {{source}} 'nonce-{{nonce}}';">
+<script nonce="{{nonce}}">
+const api = acquireVsCodeApi();
+window.addEventListener("error", (e) => (e.target.src || e.target.href) && api.postMessage({ type: "broken" }), true); // one of the files below has not come
+</script>
+<link rel="stylesheet" href="{{media}}/history.css">
+</head>
+<body data-vscode-context='{"preventDefaultContextMenuItems": true}'>
+<div id="choices" hidden></div>
+<div id="versions" role="listbox" aria-label="Versions of the netlist"></div>
+<section id="about" aria-label="What this version has changed"></section>
+<script src="{{media}}/words.js"></script>
+<script src="{{media}}/dom.js"></script>
+<script src="{{media}}/changed.js"></script>
+<script src="{{media}}/changes.js"></script>
+<script src="{{media}}/versions.js"></script>
+<script src="{{media}}/history.js"></script>
+</body>
+</html>

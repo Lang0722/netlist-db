@@ -14,9 +14,10 @@
     "onWebviewPanel:circuit.schematic"
   ],
   "contributes": {
-    "viewsContainers": { "activitybar": [{"id": "circuit", "title": "Circuit", "icon": "$(circuit-board)"}] },
+    "viewsContainers": { "activitybar": [{"id": "circuit", "title": "Hierarchy", "icon": "$(circuit-board)"}, {"id": "circuit-history", "title": "History", "icon": "$(history)"}] },
     "views": {
-      "circuit": [{"id": "circuit.hierarchy", "name": "Hierarchy", "initialSize": 3}, {"id": "circuit.cells", "name": "Cells", "initialSize": 1, "visibility": "collapsed", "when": "circuit.isOpen"}]
+      "circuit": [{"id": "circuit.hierarchy", "name": "Blocks", "initialSize": 3}, {"id": "circuit.cells", "name": "Cells", "initialSize": 1, "visibility": "collapsed", "when": "circuit.isOpen"}],
+      "circuit-history": [{"id": "circuit.history", "name": "History", "type": "webview"}]
     },
     "viewsWelcome": [
       {
@@ -37,7 +38,7 @@
       { "command": "circuit.compare", "title": "Compare with Another Version...", "category": "Circuit", "icon": "$(git-compare)", "enablement": "circuit.isOpen" },
       { "command": "circuit.compareWith", "title": "Compare with the Open Netlist, by Circuit", "category": "Circuit" },
       { "command": "circuit.noCompare", "title": "Stop Comparing", "category": "Circuit", "enablement": "circuit.isCompared" },
-      { "command": "circuit.history", "title": "History of the Netlist", "category": "Circuit", "icon": "$(history)", "enablement": "circuit.isOpen" },
+      { "command": "circuit.history", "title": "History of the Netlist", "category": "Circuit", "icon": "$(history)" },
       { "command": "circuit.nameVersion", "title": "Name This Version...", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.nextChange", "title": "Go to the Next Change", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.previousChange", "title": "Go to the Previous Change", "category": "Circuit", "enablement": "circuit.isOpen" },
@@ -80,7 +81,8 @@
       "menuBar/file": [{ "command": "circuit.openNetlist", "group": "2_open@0" }],
       "menuBar/edit": [{ "command": "circuit.find", "when": "activeWebviewPanelId == 'circuit.schematic'", "group": "3_find@1" }],
       "menuBar/view": [
-        { "command": "circuit.lists", "group": "3_views@-1" }
+        { "command": "circuit.lists", "group": "3_views@-2" },
+        { "command": "circuit.history", "group": "3_views@-1" }
       ],
       "menuBar/help": [
         { "command": "circuit.help", "group": "1_circuit@1" },

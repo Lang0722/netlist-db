@@ -74,7 +74,7 @@ function comparisonOf({ now, view, drawing, proposals, history, kept, openFirst,
   // ------------------------------------------------------- with an earlier state of its own
 
   // `now.since`, for the page: the version that the netlist is compared with, and what has happened since then (`sinceOf` of history.js). `isAsked`: the
-  // person wants to compare with it; `isWork`: the agent has not done yet; `isNotice`: nothing was compared; `fault`: why nobody can read the netlist now
+  // person wants to compare with it, with `was` and `of` as in `withVersion`; `isWork`: the agent has not done yet; `isNotice`: nothing was compared; `fault`: why nobody can read the netlist now
 
   // The versions, the newest first, and the place `of(all)` in them; -1: there is none. `of` answers with the number of all when that place is behind them: then
   // more are listed. (An agent that works for hours can make hundreds of versions for one question)
@@ -114,7 +114,7 @@ function comparisonOf({ now, view, drawing, proposals, history, kept, openFirst,
     if (version && (isNew || isBack)) {
       const isOwn = IS_OWN.test(version.by), goesOn = since && (since.isAsked || since.isWork || isOwn);
       const [all, k] = goesOn || isBack || !isOwn ? await find((all) => (goesOn ? placeIn(all, ({ id }) => id === since.id) : baseOf(all))) : [[], -1];
-      if (k > 0) since = sinceOf(all, k, goesOn && { isAsked: since.isAsked });
+      if (k > 0) since = sinceOf(all, k, goesOn && { isAsked: since.isAsked, was: since.was });
     }
     return own === turn && since ? renew(since, { isLater: isFirst && !isBack }) : undefined;
   }
@@ -142,14 +142,15 @@ function comparisonOf({ now, view, drawing, proposals, history, kept, openFirst,
     }
     return answer.error;
   }
-  // The person wants to see what is different from this version. (The line that only says that something has changed asks for the same)
-  async function withVersion(id) {
-    const all = history.open ? await history.list() : [], k = all.findIndex((one) => one.id === id), isOld = now.since && now.since.isNotice && now.since.id === id;
+  // The person wants to see what is different from this version. (The line that only says that something has changed asks for the same). `was`: as in past.js, for
+  // the way back. `of`: what they want to see is the newest version, `{ id, was }`, and `id` is the one before it
+  async function withVersion(id, { was, of } = {}) {
+    const all = history.open ? await history.list() : [], k = all.findIndex((one) => one.id === id), isOld = !of && !now.draft && now.since && now.since.isNotice && now.since.id === id; // (else it is asked for in the history)
     if (k < 0) return;
     if (now.draft) await proposals.end(now.draft.id);
     view.open();
     view.tell({ type: "say", text: `Comparing with ${nameOf(all[k])} …` });
-    const had = [now.since, now.changes], why = await view.working("Comparing", () => renew(sinceOf(all, k, isOld ? {} : { isAsked: true }), { isWanted: true }));
+    const had = [now.since, now.changes], why = await view.working("Comparing", () => renew(sinceOf(all, k, isOld ? {} : { isAsked: true, was, of }), { isWanted: true }));
     if (!why) {
       now.other = undefined;
       watch();

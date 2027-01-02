@@ -21,6 +21,7 @@ const NEAR = 1500; // ms: a file that was written so short before or after a com
 const PATIENCE = 120000; // ms that the agent has for a file that it wants to write. (It can have been stopped)
 const MANY = 60; // entries in the list, until the person wants to see more. All that the agent has done for one question is one of them
 const LOTS = 16; // versions for each of these entries: with more of them in all, the list ends at the next entry
+const SOME = 40; // elements of a cell that the list knows of a version
 const ROOM = 2 ** 19; // letters: so much is kept of a comparison
 const PACE = 500; // ms between two lists for the page, while versions are being compared
 const FAST = 300; // ms that a netlist takes to be read: of such a one three versions are compared at the same time
@@ -32,6 +33,16 @@ const NAMES = { agent: "The agent", hand: user, back: user, virtuoso: "Virtuoso"
 const nameOf = ({ name, time }) => (name ? `“${name}”` : `the version of ${Words.moment(time)}`);
 const sinceOf = (all, k, more) => ({ ...Object.fromEntries(["id", "time", "by", "title", "name"].map((key) => [key, all[k][key]])), steps: stepsOf(all.slice(0, k)), ...more });
 const stepsOf = (all) => all.map(({ id, time, by, title, text, asked, turn }) => ({ id, time, by, title, text, asked, turn }));
+// Where a version has changed something, for the list: `[{ cell, rows: [[element, is]], count }]`. `cell` is undefined for what is of no cell: parameters,
+// commands. `count`: of so many places, also those that are not in `rows`
+function touchedIn({ cells = [], new: added = [], gone = [], params = [], lines = [] }) {
+  const ofCell = ({ cell, rows, count, ports, defaults = [] }) => {
+    const real = rows.filter((row) => !Words.isSmall(row)), own = ports || defaults.length ? [["", "changed"]] : [];
+    return { cell, rows: [...own, ...real.slice(0, SOME).map(({ element, is }) => [element, is])], count: own.length + count - (rows.length - real.length) };
+  };
+  const all = [...cells.map(ofCell).filter(({ count }) => count > 0), ...[[added, "new"], [gone, "gone"]].flatMap(([list, is]) => list.slice(0, SOME).map(({ cell }) => ({ cell, rows: [["", is]], count: 1 })))], commands = params.length + lines.length;
+  return commands ? [...all, { rows: [], count: commands }] : all;
+}
 const isOneAnswer = (one, next) => one.by === "agent" && next.by === "agent" && one.turn !== undefined && one.turn === next.turn;
 const isBroken = ({ words }) => Boolean(words && words[0].startsWith(BROKEN)), isIn = (folder, file) => !path.relative(folder, file).startsWith("..");
 
@@ -189,9 +200,15 @@ function historyOf({ context, now, tool, kept, view, elsewhere }) {
   async function listed() {
     for (let many = 2 * most; ; many *= 4) {
       const all = await list(many), end = endOf(all);
-      if (end >= 0) return { versions: all.slice(0, end), isMore: true, before: all[end].id };
-      if (all.length < many) return { versions: all, isMore: false };
+      if (end >= 0) return { versions: await withPlaces(all.slice(0, end)), isMore: true, before: all[end].id };
+      if (all.length < many) return { versions: await withPlaces(all), isMore: false };
     }
+  }
+  const places = new Map(); // the id of a version => `touchedIn`
+  async function withPlaces(all) {
+    const of = open, wanted = new Set(all.filter(({ id, words }) => words && !places.has(id)).map(({ id }) => id));
+    if (wanted.size && of) await of.repository.eachChange(wanted, (id, changes) => changes.cells && places.set(id, touchedIn(changes))).catch(() => {}); // (then the list has only the words)
+    return all.map((one) => ({ ...one, touched: places.get(one.id) }));
   }
   async function send() {
     const turn = ++sending, all = await listed(), { place } = (all.versions.length && open && open.repository) || {};

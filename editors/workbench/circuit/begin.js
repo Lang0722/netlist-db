@@ -41,7 +41,7 @@ function beginOf({ context, settings, now, view, lists, recent, netlist, showLin
     const hadKeys = restored.active;
     view.open(restored);
     if (!lists.isSeen && context.workspaceState.get("isInFront", true)) { // an unmodified VS Code starts with the Explorer
-      await vscode.commands.executeCommand("workbench.view.extension.circuit"); // (it takes the keyboard)
+      await vscode.commands.executeCommand(`workbench.view.extension.circuit${context.workspaceState.get("isInFront") === "history" ? "-history" : ""}`); // (it takes the keyboard)
       view.giveBack(hadKeys);
       makeRoom(); // (the agent can be there already)
     }

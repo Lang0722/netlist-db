@@ -329,8 +329,8 @@ const panel = Panel({
   text: (line, file) => { setLook({ isText: true }); api.postMessage({ type: "text", line, file }); }, uses: (definition) => askHere("uses", definition, 60), close: () => setLook({ isPanel: false }),
   signOf: (net) => (huesOf(net).length ? Hues.signOf(huesOf(net), "bottom") : undefined), isFollowed: (net) => followedAs([net]) !== undefined, table: (more) => openTable(more), addFile: () => api.postMessage({ type: "addFile" }), leaveFile: (path) => api.postMessage({ type: "leaveFile", path }), into: (name) => goIn(name),
   changeHere: () => changeHere(), before: (change, what) => showBefore(change, what), compare: () => api.postMessage({ type: "compare" }), noCompare: () => api.postMessage({ type: "noCompare" }), undo: (change, row) => takeBack(change, row),
-  history: (step, more) => toHistory(step, more), past: (element) => pastOf(element), menu: (items, node) => openMenu(items, ...below(node)),
-  ahead: (step, more) => api.postMessage({ type: "ahead", do: step, ...more }), shown: () => { showBar(); showAhead(); tellLook(); },
+  version: (id) => toHistory("show", { id }), past: (element) => pastOf(element), menu: (items, node) => openMenu(items, ...below(node)),
+  ahead: (step, more) => api.postMessage({ type: "ahead", do: step, ...more }), shown: () => { showBar(); showAhead(); },
 });
 const table = Table({
   ask, go: (path, what) => go(path, what, true), more: (what) => toggleSoon(what), say: (text) => say(text), copy: (text, words) => copy(text, words), save: (name, text) => api.postMessage({ type: "save", name, text }),
@@ -762,7 +762,10 @@ const placeNow = () => (place && !place.row && !at.selection && place.change.def
 // To the next thing that is different, or to the one before, also in other levels. What is gone is shown in the version before
 function toChange(by) {
   if (!places.length) return say("Nothing is compared, or nothing is different.");
-  place = places[Changed.nextPlace(places, placeNow(), by, openLevel().definition)];
+  return toPlace(places[Changed.nextPlace(places, placeNow(), by, openLevel().definition)]);
+}
+function toPlace(to) {
+  place = to;
   const { change, row } = place, what = row && { part: row.element };
   if (row && row.is === "gone") return showBefore(change, what);
   if (!row && isSame(change.path, openLevel().path)) pick();
@@ -782,13 +785,6 @@ function pastOf(element) {
   const { cell = "" } = at.level, key = `${cell} ${element}`;
   if (!pasts.has(key)) pasts.set(key, ask("history", cell, element).then((answer) => (answer.found ? answer : { found: [], unknown: 0 })));
   return pasts.get(key);
-}
-// The plugin looks at what each version has changed while the person sees the list
-let isLooked = false;
-function tellLook() {
-  const is = isShown("history");
-  if (is !== isLooked) toHistory("look", { is });
-  isLooked = is;
 }
 
 // What was changed in the netlist and is not in Virtuoso yet, in the same corner. It is not needed while the tab says it; and while something is
@@ -900,7 +896,7 @@ const COMMANDS = {
   devices: () => (look.isTable ? setLook({ isTable: false }) : openTable()), point: () => api.postMessage({ type: at.result ? "noListing" : "showListing" }),
   text: () => { setLook(look.isText ? { isText: false, isTextClosed: true } : { isText: true }); api.postMessage(look.isText ? inText() : { type: "noText" }); }, only: () => toggleOnly(), leaveOut: () => leaveOut(),
   clear: () => { if (!at.selection || Picked.netsOf(at.selection).length) follow(); pick(); }, // (first the selection, then the nets that are followed)
-  virtuoso: () => toVirtuoso(), copied: () => turnCopied(), update: () => toUpdate(), history: () => (isShown("history") ? setLook({ isPanel: false }) : openSide("history")), nextChange: () => toChange(1), previousChange: () => toChange(-1), turnVersion: () => turnVersion(), picture: () => savePicture("png"), pictureSvg: () => savePicture("svg"), copyPicture: () => copyPicture(), help: () => showHelp(),
+  virtuoso: () => toVirtuoso(), copied: () => turnCopied(), update: () => toUpdate(), nextChange: () => toChange(1), previousChange: () => toChange(-1), turnVersion: () => turnVersion(), picture: () => savePicture("png"), pictureSvg: () => savePicture("svg"), copyPicture: () => copyPicture(), help: () => showHelp(),
 };
 // The schematic in Virtuoso, with all that is selected here, or that of another level
 function toVirtuoso(path) {
@@ -938,7 +934,6 @@ function showLook() {
   showBar();
   showAhead();
   showBrief();
-  tellLook();
 }
 
 // The tip of a button begins with its name: in a narrow window the button has only the picture
@@ -1230,10 +1225,10 @@ function openFiles(button) {
   const list = (title, all) => (all.length ? ["-", title, ...all.slice(0, 9).map((f) => [[f.name, h("small", {}, f.place)], () => api.postMessage({ type: "open", path: f.path })])] : []);
   const other = recent.filter((f) => f.path !== at.file);
   if (!at.level && !other.length && !here.length) return browse();
-  openMenu([["Open a netlist …", browse], at.level && ["Compare with another file …", () => api.postMessage({ type: "compare" })], at.level && ["History of this netlist", () => openSide("history")], at.level && ["Show the operating point of a simulation …", () => api.postMessage({ type: "listing" })], ...list("Opened before", other), ...list(`In the folder ${folder}`, here.filter((f) => f.path !== at.file))], ...below(button));
+  openMenu([["Open a netlist …", browse], at.level && ["Compare with another file …", () => api.postMessage({ type: "compare" })], at.level && ["History of this netlist", () => toHistory("open")], at.level && ["Show the operating point of a simulation …", () => api.postMessage({ type: "listing" })], ...list("Opened before", other), ...list(`In the folder ${folder}`, here.filter((f) => f.path !== at.file))], ...below(button));
 }
 // What is not needed every minute
-const showMore = (button) => openMenu([["Open a netlist …", () => openFiles(button)], ["History of this netlist", () => openSide("history")], ["Compare with another file …", at.level && (() => api.postMessage({ type: "compare" }))], ["Picture of the drawing …", at.drawing && (() => showPictures(button))], "-", ["Go up one level", !isTop() && COMMANDS.up, "B"], "-", ["Help: what the symbols and the keys mean", COMMANDS.help, "?"]], ...below(button));
+const showMore = (button) => openMenu([["Open a netlist …", () => openFiles(button)], ["History of this netlist", () => toHistory("open")], ["Compare with another file …", at.level && (() => api.postMessage({ type: "compare" }))], ["Picture of the drawing …", at.drawing && (() => showPictures(button))], "-", ["Go up one level", !isTop() && COMMANDS.up, "B"], "-", ["Help: what the symbols and the keys mean", COMMANDS.help, "?"]], ...below(button));
 const showPictures = (button) => openMenu([["Copy the picture", COMMANDS.copyPicture], ["Save as PNG …", COMMANDS.picture], ["Save as SVG, for documents …", COMMANDS.pictureSvg], "-", ["All schematics in one file, to print or send …", () => api.postMessage({ type: "document" })]], ...below(button));
 
 function copy(text, words) {
@@ -1339,7 +1334,7 @@ function showHelp() {
       h("h3", {}, "Keys"), keys([["E", "Go into the selected block"], ["B / Ctrl+E", "Go up one level"], ["O", "Draw only what is selected, and all again"], ["V", "Show what is selected in Virtuoso"], ["C", "Draw it as it is in Virtuoso, and in this program's own way again"], ["Alt+Left / Alt+Right", "Back, forward"], ["Ctrl+F", "Find by name or path"], ["Ctrl+C", "Copy the paths of what is selected"], ["Arrow keys", "Move the drawing"], ["F", "Fit the drawing into the window"], ["Z", "Zoom into a box: draw it with the left button, or click on two corners"], ["] / [", "Twice as large, half as large"], ["+ / −", "Zoom"], ["Q", "All properties of what is selected, in the panel on the right"], ["N / P", "Go to the next change, or to the one before it"], ["X", "Turn between before and now"], ["Esc", "Clear the selection, then the nets that are lit"]]),
       h("h3", {}, "In the text"), keys([["F9", "Show the schematic: of the cell, or of the block of an X line"], ["Shift+F9", "Show the net under the cursor"]])),
     h("section", {}, h("h3", {}, "Good to know"), h("p", {}, h("b", {}, "A part of a large schematic: "), "select its devices, and press O. They are drawn alone, and a dashed pin leads to the rest: a double-click on it draws that too. The panel on the right says what is between them, and what leads out."), h("p", {}, h("b", {}, "Several nets: "), "Ctrl+click follows one more, or one less, in every level. Each has a colour of its own, in the drawing, in the label above it and in the panel on the right, and keeps it."), h("p", {}, named("Find", "find"), "takes paths as other tools write them: X1.X2.M3, /I1/I2/M3 or v(x1.out)."), h("p", {}, named("Checks", "checks"), "lists what may be a mistake. A red or yellow mark in the drawing is one of them."), h("p", {}, named("Devices", "table"), "lists the sizes, of a level with only blocks those of all levels below. The field above the table takes conditions: ", h("code", {}, "pch l<40n m>=2 net=vout")), h("p", {}, named("Op point", "point"), "shows the operating point that HSPICE has written for .op into its listing (.lis): voltages, currents, and which transistors are in saturation. A listing beside the netlist is found on its own."),
-      h("p", {}, named("Netlist", "text"), "shows the text of the netlist below the drawing, and the button beside it puts it at the side. Click on a line of any cell: the drawing shows that cell, and the device of the line. Change a value and save the file: the drawing has it."), h("p", {}, named("As in Virtuoso", "copied"), "copies the schematic of each level that you open from there: every symbol, wire and text at its place. The connections and the values are still those of the netlist. The corner of the drawing says what is not the same in the two. A copy is kept, so it is there without Virtuoso as well, and is looked at again each time you come back from there."), h("p", {}, named("Virtuoso", "away"), "opens the schematic that the designer drew, with all that is selected here. The other way is a right click on what is selected in Virtuoso, symbols, pins and wires: “Show in Circuit Workbench”. The button “HSPICE Netlist” in the toolbar there writes the netlist of the schematic and opens it here. What you change in the netlist goes into the schematic with “Update Virtuoso …”: you see first what it is, and nothing is saved there before you say so. When Virtuoso writes the netlist anew before that, “Bring it over” puts your changes into the new one. All this needs virtuoso-bridge-lite, version 1.1 or later; without it, “Connect to Virtuoso” in the menu Circuit has a line for Virtuoso that is enough for the way from there."), h("p", {}, h("b", {}, "What was changed "), "is shown in one go when the agent is done, and also when Virtuoso or another program has changed the netlist: each symbol says its old and its new value, green is new, and red is gone. A sign at the edge of the drawing says how much of it is outside of the window, and a click on it goes there. The bar above the drawing says who it was and why. “Take it back” undoes all of it, and a right click on a symbol undoes only what was changed there."), h("p", {}, named("History", "history"), "(behind the three dots) has each version of the netlist, whoever has made it. A click shows the circuit as it was then. Give a name to a version that matters, compare it with the netlist of now, or go back to it: nothing is lost by that. Git keeps them, and nothing is written beside your netlists. “Compare with Another Version” in the menu Circuit takes any other file."), h("p", {}, named("Picture", "picture"), "(there, too) makes a picture for a report, or one file with all schematics to print or to send.")))));
+      h("p", {}, named("Netlist", "text"), "shows the text of the netlist below the drawing, and the button beside it puts it at the side. Click on a line of any cell: the drawing shows that cell, and the device of the line. Change a value and save the file: the drawing has it."), h("p", {}, named("As in Virtuoso", "copied"), "copies the schematic of each level that you open from there: every symbol, wire and text at its place. The connections and the values are still those of the netlist. The corner of the drawing says what is not the same in the two. A copy is kept, so it is there without Virtuoso as well, and is looked at again each time you come back from there."), h("p", {}, named("Virtuoso", "away"), "opens the schematic that the designer drew, with all that is selected here. The other way is a right click on what is selected in Virtuoso, symbols, pins and wires: “Show in Circuit Workbench”. The button “HSPICE Netlist” in the toolbar there writes the netlist of the schematic and opens it here. What you change in the netlist goes into the schematic with “Update Virtuoso …”: you see first what it is, and nothing is saved there before you say so. When Virtuoso writes the netlist anew before that, “Bring it over” puts your changes into the new one. All this needs virtuoso-bridge-lite, version 1.1 or later; without it, “Connect to Virtuoso” in the menu Circuit has a line for Virtuoso that is enough for the way from there."), h("p", {}, h("b", {}, "What was changed "), "is shown in one go when the agent is done, and also when Virtuoso or another program has changed the netlist: each symbol says its old and its new value, green is new, and red is gone. A sign at the edge of the drawing says how much of it is outside of the window, and a click on it goes there. The bar above the drawing says who it was and why. “Take it back” undoes all of it, and a right click on a symbol undoes only what was changed there."), h("p", {}, named("History", "history"), "(on the left, in place of the hierarchy) has each version of the netlist, whoever has made it. A click shows the circuit as it was then, and below the list stands what was changed. Give a name to a version that matters, look at what has changed since then, or go back to it: nothing is lost by that. Git keeps them, and nothing is written beside your netlists. “Compare with Another Version” in the menu Circuit takes any other file."), h("p", {}, named("Picture", "picture"), "(there, too) makes a picture for a report, or one file with all schematics to print or to send.")))));
   $("help").hidden = false;
   $("help").querySelector("button").focus();
 }
@@ -1424,7 +1419,7 @@ $("grip").addEventListener("mousedown", (e) => {
 });
 
 // What a command shows and hides
-const IS_SHOWN = { copied: () => look.isCopied, checks: () => isShown("checks"), properties: () => isShown("properties"), history: () => isShown("history"), devices: () => look.isTable, text: () => look.isText };
+const IS_SHOWN = { copied: () => look.isCopied, checks: () => isShown("checks"), properties: () => isShown("properties"), devices: () => look.isTable, text: () => look.isText };
 let workTimer, atWork;
 let showing = Promise.resolve(); // it ends when the last level is drawn
 const TAKE = {
@@ -1443,7 +1438,7 @@ const TAKE = {
       canvas.look();
       if (look.isCopied) redraw();
     }
-    if (isNew && changes && look.isPanel) openSide("changes");
+    if (isNew && changes && look.isPanel && !(since && since.isAsked)) openSide("changes"); // (that one is in the list on the left)
     else panel.update(at);
     if (isNew && changes && (!since || since.isAsked)) say(`Compared with ${changes.name}`);
   },
@@ -1451,6 +1446,11 @@ const TAKE = {
     at.history = m;
     pasts.clear();
     if (at.level) panel.update(at);
+  },
+  place({ cell, element, is }) { // a click in the history on the left: on something that is different, or on its cell
+    const isIt = ({ change, row }) => change.cell === cell && (element === undefined ? !row : row && row.element === element && row.is === is), to = places.find(isIt), { change } = places.find((one) => one.change.cell === cell) || {};
+    if (to) toPlace(to);
+    else if (change) go(change.path, element === undefined ? undefined : { part: element }, true);
   },
   from({ from }) {
     at.from = from;

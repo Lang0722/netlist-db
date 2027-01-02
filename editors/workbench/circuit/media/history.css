@@ -1,0 +1,86 @@
+/* The history of the netlist on the left (history.js): a line with a sign for each version, as the graph of Git, and below it what the version in front has changed */
+html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+body {
+  --text: var(--vscode-sideBar-foreground, var(--vscode-foreground)); --ground: var(--vscode-sideBar-background); --line: color-mix(in srgb, var(--text) 18%, transparent); --soft: color-mix(in srgb, var(--text) 7%, transparent); --picked: var(--vscode-list-inactiveSelectionBackground, var(--soft));
+  --accent: var(--vscode-focusBorder); --changed: #e2a400; --new: #2ea043; --gone: #e5484d; display: flex; flex-direction: column; color: var(--text); background: var(--ground); font-family: var(--vscode-font-family); font-size: 13px; line-height: 1.4; user-select: none;
+}
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+:focus { outline: none; }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+h2, h3, p { margin: 0; }
+small, .hint { opacity: 0.78; }
+.icon { width: 12px; height: 12px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.link { color: var(--vscode-textLink-foreground); }
+.link:hover { text-decoration: underline; }
+.plain { padding: 3px; border-radius: 4px; opacity: 0.75; }
+.plain:hover { opacity: 1; background: var(--vscode-toolbar-hoverBackground); }
+.hint { font-size: 12px; padding: 6px 12px; overflow-wrap: anywhere; }
+.big { margin: 6px 12px; padding: 6px 14px; border-radius: 8px; color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+.fault { margin: 8px 12px; padding: 8px 10px; border-radius: 8px; border-left: 3px solid var(--gone); background: var(--soft); overflow-wrap: anywhere; }
+
+#choices { flex: none; display: flex; gap: 6px; padding: 4px 12px 6px; font-size: 12px; }
+.choice { min-width: 0; padding: 2px 9px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.8; }
+.choice[aria-pressed=true] { background: var(--soft); opacity: 1; }
+
+/* the versions */
+#versions { flex: 1 1 0; min-height: 110px; overflow: hidden auto; padding: 0 6px 8px; }
+.day { position: relative; font-size: 11px; font-weight: 600; padding: 9px 8px 3px 36px; }
+.day, .version .by { color: color-mix(in srgb, var(--text) 68%, transparent); }
+.version { position: relative; display: flex; flex-direction: column; align-items: stretch; width: 100%; box-sizing: border-box; padding: 5px 8px 6px 36px; border-radius: 6px; }
+.version:hover { background: var(--vscode-list-hoverBackground); }
+.version.is-shown { background: var(--picked); }
+.rail > *::before { content: ""; position: absolute; left: 15px; top: 0; bottom: 0; width: 2px; background: var(--line); }
+.rail > :first-child::before { display: none; }
+.rail > :nth-child(2)::before { top: 14px; }
+.rail > .version:last-child::before { bottom: calc(100% - 14px); }
+.maker { position: absolute; left: 6px; top: 6px; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; background: var(--ground); border: 1.5px solid color-mix(in srgb, var(--text) 50%, var(--ground)); }
+.version.is-shown .maker { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 45%, var(--ground)); }
+.what { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.version b { font-weight: 500; flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.version.is-shown b { font-weight: 600; }
+.label { flex: 0 1 auto; min-width: 26px; max-width: 45%; box-sizing: border-box; font-size: 10.5px; line-height: 16px; padding: 0 6px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.label.now, .label.virtuoso { flex: none; }
+.label.now { background: color-mix(in srgb, var(--accent) 35%, var(--ground)); border-color: transparent; }
+.label.virtuoso { border-color: var(--vscode-charts-orange); }
+.by { display: flex; gap: 6px; font-size: 11.5px; white-space: nowrap; }
+.by > :first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.count { flex: none; font-variant-numeric: tabular-nums; }
+.count.changed { color: color-mix(in srgb, var(--changed) 85%, var(--text)); }
+.count.new { color: color-mix(in srgb, var(--new) 75%, var(--text)); }
+.count.gone { color: color-mix(in srgb, var(--gone) 75%, var(--text)); }
+.rail > .branch { position: relative; }
+.branch > * { position: relative; display: block; }
+.version.step { padding: 3px 8px 3px 56px; font-size: 12px; }
+.version.step b { display: block; }
+.step::after { content: ""; position: absolute; left: 38px; top: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.branch::after { content: ""; position: absolute; left: 41px; top: 0; bottom: 12px; width: 1.5px; background: var(--accent); opacity: 0.5; }
+.rail > .branch:last-child::before { display: none; }
+.more { color: var(--vscode-textLink-foreground); font-size: 12px; padding: 5px 8px 5px 36px; }
+.branch .more { padding-left: 56px; }
+
+/* the one in front */
+#about { flex: 0 1 auto; max-height: 55%; overflow: hidden auto; padding: 10px 6px 14px; border-top: 1px solid var(--line); background: color-mix(in srgb, #000 9%, var(--ground)); user-select: text; }
+body.vscode-light #about { background: color-mix(in srgb, #000 2%, var(--ground)); }
+#about:empty { display: none; }
+#about > :not(section, .hint) { margin: 0 6px 4px; overflow-wrap: anywhere; }
+#about h2 { font-size: 13px; line-height: 1.35; font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+#about .who, #about .why { font-size: 12px; }
+#about .who { color: color-mix(in srgb, var(--text) 72%, transparent); }
+#about .why { white-space: pre-line; }
+#about .against { margin-top: 8px; font-weight: 600; }
+#about .hint { padding: 3px 6px; }
+#about .path { display: flex; align-items: center; gap: 4px; }
+.path bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#about h3 { font-size: 12.5px; font-weight: 600; padding: 6px 6px 1px; }
+#about h3 button:hover { text-decoration: underline; }
+.row { display: flex; gap: 7px; width: 100%; box-sizing: border-box; padding: 2px 6px 2px 8px; border-radius: 5px; font-size: 12.5px; }
+button.row:hover { background: var(--vscode-list-hoverBackground); }
+.row.is-shown { background: var(--picked); }
+.row b { font-weight: 500; }
+.diffs { min-width: 0; overflow-wrap: anywhere; }
+.diff s { opacity: 0.65; }
+.sign { flex: none; width: 13px; height: 13px; line-height: 13px; margin-top: 2px; border-radius: 3px; text-align: center; font-weight: 700; font-size: 11px; color: #000; background: var(--changed); }
+.sign.new { background: var(--new); color: #fff; }
+.sign.gone { background: var(--gone); color: #fff; }
+.commands .change { display: flex; gap: 7px; padding: 2px 6px 2px 8px; font-size: 12.5px; }

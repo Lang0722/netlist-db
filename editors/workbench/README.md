@@ -89,7 +89,8 @@ opens it here; more on that below. File → Export → CDL in the main window of
 with the simulator hspiceD, write a netlist for this program as well. Netlists for Spectre are
 not read: the program says so when you open one, as it does for other files that it cannot read.
 
-On the left are the blocks of the netlist, one inside the other, and its cells. In the
+On the left are the blocks of the netlist, one inside the other, and its cells ("Hierarchy"), or in
+their place the versions of the netlist ("[History](#use)"). In the
 middle is the drawing of one level. A click on a thing says in one line what it is, on the lower
 edge of the drawing; "All properties" there, or `Q`, opens the panel on the right with all of it, and
 it stays open until you close it. Above the drawing are the way to this level, the search, and the
@@ -99,7 +100,7 @@ with what is shown, and how large. A dot at "Ask" says that the agent waits for 
 thing offers what can be done with it. `?` explains the symbols and the keys. In a narrow window the
 buttons are only pictures: the tip says the name.
 
-The files of the folder, the search in them, and these lists ("Blocks and Cells") are in the menu "View", and so is "Appearance", which
+The files of the folder, the search in them, and these lists ("Blocks and Cells", "History") are in the menu "View", and so is "Appearance", which
 brings back the bar with icons on the left ("Activity Bar Position") and the line at the bottom of the
 window ("Status Bar"). The schematic and its netlist have no tabs while nothing else is open beside them.
 
@@ -417,24 +418,29 @@ is in the history, but nothing points at it.
 
 **The history.** Each state of the netlist that this program sees is a version by itself, whoever
 made it: the agent, you, Virtuoso, or another program. What has changed while it was not open here
-is seen when you open it again. "History of this netlist", behind the three dots, opens the tab
-"History". It lists the versions, the newest first: who it was, when, why, and what that did to the
-circuit. All that the agent has done for one question is one entry there, and unfolds into its
-edits.
+is seen when you open it again. "History", beside "Hierarchy" at the top of the left column, lists
+the versions as Git lists its commits, the newest first: why, who it was, when, in which cells, and
+how many devices are different (`~`), new (`+`) and gone (`−`). "Now" is the netlist as it is, and
+"Virtuoso" the last one that Virtuoso has written. All that the agent has done for one question is
+one entry, and its edits are a branch of it, which is there when you click on it. Below the list
+stands what the version in front has changed, cell by cell, as the files of a commit.
 
 | | |
 |---|---|
-| a click on a version | draws the circuit as it was then, with what was different from the version before |
-| "Compare with now" | shows what has changed since then |
+| a click on a version, or `↑` and `↓` | draws the circuit as it was then, with what was different from the version before. If the netlist is open below the drawing, it shows the two texts side by side |
+| a click on a device below the list | goes to it in the drawing, also in another cell |
+| "Only ldo" | lists only the versions that have changed the cell that is open |
+| "Its changes" and "Against now", above the drawing | what this version has changed, or all that has changed since then |
 | "Go back to it" | the netlist is as it was then. That is a new version, so nothing is lost with it |
 | "Give it a name …" | such as "Tape-out" |
-| "Show the text" | its text beside the one of the version before |
+| `✕` | the netlist as it is now |
 | "What has happened to it" | the history of one device, in its properties: `W 4 → 6 µm`, when, by whom and why |
 
 [Git](https://git-scm.com) keeps the versions. It comes with the program, as CentOS 7 has an old one
 or none. Each version is a commit: its author is who made the change, its message says why, a note
 to it says what is different in the circuit, and a name is a tag. So all that Git can do works with
-it. The path of the repository is at the end of the tab, with a button to copy it:
+it. The path of the repository stands below the list while no version is in front, with a button to
+copy it:
 
 ```
 git --git-dir PATH log -p                         # who has changed what, when and why
@@ -839,7 +845,8 @@ version before that question, and only this is shown.
 | `past.js`, `restore.js` | an earlier version as it was then; the way back to one, one change taken back, and what `carry.js` brings over |
 | `engine/changes.h` | compares two circuits. `media/words.js` says it in words, which are the same at the symbols, in the lists, in the terminal and for the model |
 | `media/chips.js` | what stands at the symbols, such as `W 4 → 6 µm`, where it covers as little as possible |
-| `media/changed.js`, `media/changes.js`, `media/versions.js` | the line above the drawing, the tab "Changes", and the tab "History" |
+| `side.js`, `media/history.html`, `media/history.js` | the page on the left with the list of the versions: which one is in front, and what is asked for there |
+| `media/changed.js`, `media/changes.js`, `media/versions.js` | the line above the drawing, the tab "Changes", and the list of the versions |
 | `media/schematic.js` | draws a level `like` another drawing: what is in both stands on the same side of its neighbours, and is turned the same way. So "Before" looks like "Now", and a netlist that is read again with other values stands as it stood |
 
 | In `agent/` | |
@@ -887,8 +894,8 @@ telemetry, experiments and surveys, the updater, the issue reporter, the
 terminal, the debugger, tasks, the testing view, source control, the merge
 editor, notebooks, comments, remote windows and tunnels, the browser version, the
 timeline, the welcome pages, Emmet, profile export, language detection, and 71
-of the 89 bundled plugins. (The [history](#use) of a netlist has a tab of its own,
-beside the drawing.) The menus "Selection" and "Go" made room for "Circuit",
+of the 89 bundled plugins. (The [history](#use) of a netlist is on the left, in
+place of the hierarchy.) The menus "Selection" and "Go" made room for "Circuit",
 and what only a programmer needs has left the other menus, the right click in a text
 and the status bar; the command palette still has it.
 

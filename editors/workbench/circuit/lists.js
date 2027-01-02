@@ -2,19 +2,21 @@
 const vscode = require("vscode");
 const { Hierarchy, Cells } = require("./trees");
 
-function listsOf({ context, now, view }) {
+// `side`: the history, which can be there in their place
+function listsOf({ context, now, view, side }) {
   const hierarchy = new Hierarchy(), cells = new Cells();
   const tree = vscode.window.createTreeView("circuit.hierarchy", { treeDataProvider: hierarchy, showCollapseAll: true }), list = vscode.window.createTreeView("circuit.cells", { treeDataProvider: cells });
 
+  const isThere = () => tree.visible || side.isSeen;
   // The blocks of the netlist on the left, and the keyboard in the drawing. `isElsewhere`: the person has gone on to another
   // page while a large netlist was read, and types there
   async function arrange(isElsewhere) {
     if (isFolded) return !isElsewhere && view.isOpen && view.focus(); // (the page beside the drawing needs their room)
     if (isElsewhere) {
-      const [node] = tree.visible ? [] : await hierarchy.getChildren();
+      const [node] = isThere() ? [] : await hierarchy.getChildren();
       return node && tree.reveal(node, { select: false, focus: false, expand: false }).then(undefined, () => {});
     }
-    if (tree.visible) return view.isOpen && view.focus();
+    if (isThere()) return view.isOpen && view.focus();
     await vscode.commands.executeCommand("workbench.view.extension.circuit"); // (it takes the keyboard)
     view.reveal();
   }
@@ -43,6 +45,14 @@ function listsOf({ context, now, view }) {
     else if (row) await list.reveal(row, how).then(undefined, () => {});
   }
 
+  // Which of them is there, for the next session. (When one takes the place of the other, both tell it, in any order)
+  let keeping;
+  function keep() {
+    if (side.isSeen) isFolded = false; // (the person has opened it in the place of the blocks)
+    clearTimeout(keeping);
+    keeping = setTimeout(() => !isFolded && context.workspaceState.update("isInFront", side.isSeen ? "history" : tree.visible), 50);
+  }
+
   const showBlocks = () => hierarchy.show(now.draft || now.engine);
   function showLists() {
     showBlocks();
@@ -60,13 +70,13 @@ function listsOf({ context, now, view }) {
   context.subscriptions.push(tree, list,
     tree.onDidChangeVisibility(({ visible }) => {
       if (visible) isFolded = false;
-      if (!isFolded) context.workspaceState.update("isInFront", visible);
+      keep();
       if (visible) showPlace(); // (when both are hidden, the other one is the later one to know)
     }),
     list.onDidChangeVisibility(({ visible }) => visible && showPlace()));
   return {
-    get isSeen() { return tree.visible; },
-    show: showLists, showBlocks, mark: showMarks, place: showPlace, arrange, fold, cellOf: (name) => cells.find(name),
+    get isSeen() { return isThere(); },
+    show: showLists, showBlocks, mark: showMarks, place: showPlace, arrange, fold, keep, cellOf: (name) => cells.find(name),
     // The netlist begins with this level. Without a block in it the tree says so
     begin: (top) => void (tree.message = !top.count ? "This file has no cell and no element." : top.blocks ? undefined : "This netlist has no blocks: all of it is in one level."),
   };

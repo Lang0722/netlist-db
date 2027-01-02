@@ -1,10 +1,13 @@
-// The history of the netlist, for the panel: each state that it has had here is a version (../history.js), with who made it, when and why, and what was
-// different in the circuit then. All that the agent has done for one question of the person is one entry, which unfolds into its versions.
+// The history of the netlist as Git lists its commits: each state that it has had here is a version (../history.js), with who made it, when and why, and what
+// was different in the circuit then. All that the agent has done for one question of the person is one entry, and its versions are a branch of that.
 //
-// `parts` are the small parts of the panel. The page gives the functions of `tell`: history(step, more), what the plugin is asked for; menu(items, node),
-// below this node; copy(text, words); and render().
+// The page (history.js) gives the functions of `tell`: history(step, more), what the plugin is asked for; place(cell, row) in the drawing; only(is): those of
+// the open cell; copy(text); open(), a netlist; and render().
 const Versions = (() => {
-const LINES = 5; // of what was different, in an entry
+const MANY = 40; // versions of one question, until the person wants to see more
+const ROWS = 100; // elements of a cell that are listed
+const CELLS = 60; // cells of which that is listed: a change of a large netlist can be in thousands, and the list is made anew at each step in the drawing
+const MAKERS = { agent: "Agent", hand: "You", back: "You", virtuoso: "Virtuoso", program: "Other program" };
 
 // `versions`: as the plugin tells them, the newest first, and `before`: the id of the one that is older than all of them. The answer is `[{ id: of the newest one
 // in it, was: of the version before all of them, versions, words: what is different, if it is known }]`
@@ -20,63 +23,117 @@ function entriesOf(versions, before) {
     return { id: own[0].id, was: all[k + 1] ? all[k + 1].versions[0].id : before, versions: own, words: isMany && own[0].together ? own[0].together : each.length ? [...new Set(each)] : undefined };
   });
 }
-// An entry in words: `{ title, why, about }`. `isPart`: it is one of several for a question, which stands above them
-function wordsOf({ versions }, now, isPart) {
-  const [{ time, by, title, text, asked }] = versions, isMany = versions.length > 1, question = !isPart && asked && `“${asked}”`, isPlain = Changed.IS_PLAIN.test(title);
-  return { title: question || title, why: [question && !isMany && !isPlain && title, !isMany && text].filter(Boolean).join("\n"), about: [Words.clock(time), !(isPlain && !question) && Changed.WHO[by], isMany && Words.some(versions.length, "change")].filter(Boolean).join(" · ") };
+const low = (text) => String(text).toLowerCase();
+// "ldo: R1 R 100 → 120 kΩ" => ["ldo", "R1 R 100 → 120 kΩ"]
+const split = (text) => { const [, cell, what] = /^([^:→]{1,60}): (.*)$/s.exec(text) || []; return cell === undefined ? [undefined, text] : [cell, what]; };
+// What an entry is about, in one line: the question, or what was said of it, or else what it has changed
+function titleOf({ versions, words }, isPart) {
+  const [{ title, asked }] = versions;
+  if (asked && !isPart) return asked;
+  if (!Changed.IS_PLAIN.test(title) || !words || !words.length) return title;
+  return `${split(words[0])[1]}${words.length > 1 ? `, and ${Words.whole(words.length - 1)} more` : ""}`;
 }
-
-function Tab({ link, card, list }, tell) {
-  const open = new Set(); // the entries that are unfolded, by the `id` of the oldest version in them: the agent can add others to it
-
-  // What was different, a line for each place: "ldo: M1 W 50 → 60 µm"
-  function linesOf(words) {
-    if (!words) return undefined;
-    const line = (text) => { const [, where, what] = /^([^:→]{1,60}): (.*)$/s.exec(text) || []; return h("span.diff", {}, where !== undefined ? [h("span.in-cell", {}, `${where}: `), what] : text); };
-    return h("span.diffs", {}, words.slice(0, words.length > LINES ? LINES - 1 : LINES).map(line), words.length > LINES && h("span.diff", {}, h("small", {}, `and ${Words.whole(words.length - LINES + 1)} more`)));
+// Where it has changed something: `{ cells: their names, counts: { changed, new, gone } }`; undefined: nobody knows. An element that several of its versions have
+// changed counts once
+function placesOf({ versions }) {
+  if (!versions.some(({ touched }) => touched)) return undefined;
+  const cells = new Map(), all = new Map(), counts = { changed: 0, new: 0, gone: 0 };
+  for (const { touched = [] } of [...versions].reverse()) { // (the oldest one first)
+    for (const { cell, rows, count } of touched) {
+      if (cell !== undefined) cells.set(low(cell), cell || "top level");
+      for (const [element, is] of rows) {
+        const key = `${low(cell)}\n${low(element)}`, was = all.get(key);
+        if (was === "new" && is === "gone") all.delete(key); // (it was there only in between)
+        else all.set(key, was === "new" ? "new" : was === "gone" && is === "new" ? "changed" : is);
+      }
+      counts.changed += Math.max(0, count - rows.length);
+    }
   }
-  // `isNow`: the netlist is like that now. `isShown`: it is in front
-  function entry(one, { isNow, isShown, isPart }) {
-    const { id, was, versions } = one, [{ name, by, isBroken }] = versions, isMany = versions.length > 1, { title, why, about } = wordsOf(one, Date.now(), isPart), go = (step, more) => () => tell.history(step, { id, ...more });
-    const whole = isMany && was ? { was } : {}, show = go("show", whole), named = [name ? "Change its name …" : "Give it a name …", go("name")];
-    const acts = [!isNow && !isBroken && ["Compare with now", go("compare")], !isNow && ["Go back to it", go("back")], named, ["Show the text", go("text", whole)]].filter(Boolean);
-    const row = h(`button.change${isShown ? ".is-shown" : ""}`, { onclick: show, title: isBroken ? "Nobody can read this version: show its text" : "Show it in the drawing, with what was different then", data: { id, by }, "aria-current": isShown ? "true" : undefined },
-      h("span.maker", {}, icon(Changed.PICTURES[by] || "history")), h("span.what", {}, h("b", {}, title)), h("span.diffs", {}, h("small", {}, about, isNow && h("span.now", {}, "now"), name && h("span.named", {}, name)), why && h("span.why", {}, why)), linesOf(one.words));
-    const more = h("button.plain.more-acts", { title: "What one can do with it", "aria-label": "What one can do with it", onclick: (e) => tell.menu(acts, e.currentTarget) }, icon("more"));
-    return h(`div.version${isPart ? ".is-part" : ""}`, {}, row, more, (isShown || (isNow && !isPart)) && h("p.foot", {}, acts.flatMap(([words, act], k) => [k ? " · " : "", link([words], act)])));
+  for (const is of all.values()) counts[is]++;
+  return { cells: [...cells.values()], counts };
+}
+// Has it changed this cell? What nobody has compared can have
+const isAbout = ({ versions }, cell) => versions.some(({ touched, by }) => (touched ? touched.some((one) => one.cell !== undefined && low(one.cell) === low(cell)) : by !== "first"));
+
+// Is all of an entry in front, or only one version of a question? (Of the newest one of them only `was` tells that)
+const isWhole = (one, { id, was }) => one.id === id && (one.versions.length < 2 || was !== undefined || one.was === undefined);
+
+function Column(tell) {
+  const more = new Map(); // so many versions of a question are listed: the id of the oldest one => how many
+  const link = (words, onclick, title) => h("button.link", { onclick, title }, words), hint = (...words) => h("p.hint", {}, words);
+
+  const countOf = ({ counts }) => [["changed", "~", "different"], ["new", "+", "new"], ["gone", "−", "gone"]].filter(([is]) => counts[is]).map(([is, sign, words]) => h(`span.count.${is}`, { title: `${Words.whole(counts[is])} ${words}` }, `${sign}${Words.short(counts[is])}`));
+  function entry(one, { isNow, isVirtuoso, isShown }) {
+    const { id, was, versions } = one, [{ time, by, name, isBroken, title }] = versions, places = placesOf(one), what = titleOf(one), isMany = versions.length > 1;
+    const about = [MAKERS[by], Words.clock(time), places && Words.names(places.cells, 3)].filter(Boolean).join(" · ");
+    return h(`button.version${isShown ? ".is-shown" : ""}`, { role: "option", "aria-selected": String(isShown), data: { id, by }, onclick: () => tell.history("show", { id, was: isMany ? was : undefined }),
+      title: [what, what !== title && !isMany && title, name && `“${name}”`, isBroken && "Nobody can read this version: a click shows its text"].filter(Boolean).join("\n") },
+      h("span.maker", {}, icon(Changed.PICTURES[by] || "history")),
+      h("span.what", {}, h("b", {}, what), isNow && h("span.label.now", { title: "The netlist is like this now" }, "Now"), isVirtuoso && h("span.label.virtuoso", { title: "The last netlist that Virtuoso has written" }, "Virtuoso"), name && h("span.label", {}, name)),
+      h("span.by", {}, h("span", {}, about), places && countOf(places)));
   }
-  // (the agent can have made hundreds of them for one question: so they are there only when somebody looks at them)
-  function foldOf(one, about) {
-    const { versions } = one, { id } = versions[versions.length - 1], rows = () => h("div", {}, list(`steps ${id}`, versions, (version) => entry({ id: version.id, versions: [version], words: version.words }, { ...about(version), isPart: true }), 40));
-    let hasRows = open.has(id);
-    const body = h("details", { open: hasRows }, h("summary", {}, `${Words.some(versions.length, "change")}, one by one`), hasRows && rows());
-    body.ontoggle = () => {
-      if (!body.open) return void open.delete(id);
-      open.add(id);
-      if (!hasRows) body.append(rows());
-      hasRows = true;
+  // The versions of a question, as a branch beside the others
+  function branchOf({ versions }, shown) {
+    const { id: key } = versions[versions.length - 1], most = Math.max(more.get(key) || MANY, versions.findIndex(({ id }, k) => k && id === shown) + 1);
+    const step = (one) => { const isShown = one.id === shown; return h(`button.version.step${isShown ? ".is-shown" : ""}`, { role: "option", "aria-selected": String(isShown), data: { id: one.id }, title: [one.title, one.text].filter(Boolean).join("\n"), onclick: () => tell.history("show", { id: one.id }) }, h("b", {}, titleOf({ versions: [one], words: one.words }, true))); };
+    return h("div.branch", {}, versions.slice(0, most).map(step), versions.length > most && h("button.more", { onclick: () => { more.set(key, most * 5); tell.render(); } }, `Show more of ${Words.whole(versions.length)}`));
+  }
+
+  // What is different in the cells, as `changes` of the engine tells it: a click on a row goes to its place
+  function changesOf(changes, { definition, parts }) {
+    const isHere = (change) => change.definition === definition, rowOf = (change, row) => {
+      const isPicked = isHere(change) && parts.includes(row.element);
+      return h(`button.row${isPicked ? ".is-shown" : ""}`, { onclick: () => tell.place(change.cell, row), title: row.is === "gone" ? "Show where it was" : "Show it in the drawing" }, signOf(row.is), h("span.diffs", {}, h("b", {}, row.element), " ",
+        row.is === "changed" ? Words.steps(row).map((one, k) => [k ? ", " : "", fromTo(...one)]) : h("span.diff", {}, Words.about(row))));
     };
-    return body;
+    const cell = (change) => {
+      const rows = change.rows.filter((row) => !Words.isSmall(row)), own = ownRows(change), left = change.count - (change.rows.length - rows.length) - Math.min(rows.length, ROWS);
+      return (rows.length > 0 || own.length > 0 || left > 0) && h("section", {}, h("h3", {}, h("button", { onclick: () => tell.place(change.cell), title: "Open this cell" }, change.cell || "Top level")),
+        own.length > 0 && h("div.row", {}, signOf("changed"), h("span.diffs", {}, own.map((one, k) => [k ? ", " : "", one]))), rows.slice(0, ROWS).map((row) => rowOf(change, row)), left > 0 && hint(`and ${Words.whole(left)} more`));
+    };
+    const names = (title, list, is, isOpen) => list.length > 0 && h("section", {}, h("h3", {}, title), list.slice(0, ROWS).map((one) => (isOpen && one.path ? h("button.row", { onclick: () => tell.place(one.cell), title: "Open this cell" }, signOf(is), one.cell) : h("div.row", {}, signOf(is), one.cell || "Top level"))));
+    const commands = commandRows(changes), real = changes.cells.filter((change) => change.count > change.rows.filter(Words.isSmall).length || ownRows(change).length > 0).sort((a, b) => isHere(b) - isHere(a));
+    const told = [...real.slice(0, CELLS).map(cell).filter(Boolean), real.length > CELLS && hint(`and ${Words.whole(real.length - CELLS)} more cells: the arrows above the drawing lead to each of them`), names("New cells", changes.new, "new", true), names("Cells that are gone", changes.gone, "gone"), commands.length > 0 && h("section.commands", {}, h("h3", {}, "Simulation and parameters"), commands)].filter(Boolean);
+    return told.length ? told : [hint("The circuit is the same: only the text, names or values of the layout are different.")];
   }
 
-  // `history`: what the plugin tells. `shown`: the id of the version that is in front, or that the netlist is compared with
-  function content({ versions = [], before, isMore, isOff, fault, place, shortPlace } = {}, shown) {
-    if (isOff) return [h("p", {}, "The history of netlists is switched off."), h("p.hint", {}, "The setting “circuit.history” keeps it: each change is a version then, whoever makes it.")];
-    const entries = entriesOf(versions, before), days = new Map(), now = Date.now(), about = ({ id }) => ({ isNow: versions.length > 0 && id === versions[0].id, isShown: id === shown });
-    for (const one of entries) { const day = Words.day(one.versions[0].time, now); days.set(day, [...(days.get(day) || []), one]); }
-    return [fault && card({ level: "error", title: "The history is not kept", more: fault }), !versions.length && !fault && h("p.hint", {}, "There is no version of this netlist yet."),
-      ...[...days].map(([day, all]) => h("section.day", {}, h("h3", {}, Words.start(day)), all.map((one) => [entry(one, { ...about(one), isShown: one.versions.length < 2 && one.id === shown }), one.versions.length > 1 && foldOf(one, about)]))),
-      isMore && h("button.more", { onclick: () => tell.history("more") }, "Show older versions"),
-      h("p.hint", {}, "Each change is kept by itself, whoever makes it: the agent, you, Virtuoso, or another program. A click shows how the circuit was then. Nothing is lost when you go back: that is a version, too."),
-      place && h("div.basis", {}, h("p.hint", {}, "Git keeps them, in a repository of its own. ", h("code", {}, "git log"), ", ", h("code", {}, "git diff"), " and ", h("code", {}, "git clone"), " work with it:"), h("p.path", {}, h("bdi", { title: place }, shortPlace), h("button.plain", { title: "Copy the path of the repository", "aria-label": "Copy the path of the repository", onclick: () => tell.copy(place) }, icon("copy"))))];
+  // Below the list: the version that is in front, with its reason and what it has changed
+  function aboutOf(entries, { front, changes, ...here }, { place, shortPlace, versions }) {
+    const one = front && entries.find((entry) => entry.versions.some(({ id }) => id === front.id));
+    if (!one) {
+      return [hint("Click on a version: the schematic shows what it has changed, and the netlist beside it shows the lines. Nothing is lost when you go back to one: that is a version, too."),
+        place && versions.length > 0 && h("p.hint.path", {}, "Git keeps them: ", h("bdi", { title: `${place}\ngit log, git diff and git clone work with it` }, shortPlace), h("button.plain", { title: "Copy the path of the repository", "aria-label": "Copy the path of the repository", onclick: () => tell.copy(place) }, icon("copy")))];
+    }
+    const isAll = isWhole(one, front), own = isAll ? one : { id: front.id, versions: [one.versions.find(({ id }) => id === front.id)] }, [{ id, by, time, title, text, name, asked }] = own.versions, n = own.versions.length;
+    const what = titleOf({ ...own, words: own.words || own.versions[0].words }, !isAll), why = n > 1 ? "" : [asked && isAll && title !== what && !Changed.IS_PLAIN.test(title) && title, text].filter(Boolean).join("\n");
+    return [h("h2", {}, what), h("p.who", {}, [MAKERS[by], Words.start(Words.moment(time)), n > 1 && Words.some(n, "edit")].filter(Boolean).join(" · "), " · ", link(name ? "Change its name …" : "Give it a name …", () => tell.history("name", { id }))), why && h("p.why", {}, why),
+      front.isAgainst && h("p.against", {}, "What has changed since then:"), changes ? changesOf(changes, here) : hint("There is nothing to compare it with.")];
   }
-  // What has happened to one element, `{ found: [{ version, row }], unknown }` (../history.js), for its properties
-  const ofElement = ({ found, unknown }) => [...found.map(stepOf), unknown > 0 ? h("p.hint", {}, `Not known for ${Words.some(unknown, "version")}: the netlist is large, or very much was different then. A click on a version in the tab “History” shows what.`) : !found.length && h("p.hint", {}, "It is as it was in the first version here.")].filter(Boolean);
-  function stepOf({ version, row }) {
-    const { id, time, by } = version, why = Changed.reasonOf(version), lines = row.is === "changed" ? Words.steps(row).map(([what, was, now]) => fromTo(what, was, now)) : [h("span.diff", {}, row.is === "new" ? `New: ${Words.about(row)}` : row.was ? ["was ", h("s", {}, row.was)] : "")];
-    return h("button.change", { onclick: () => tell.history("show", { id }), title: "Show this version in the drawing", data: { id } }, h("span.maker", {}, icon(Changed.PICTURES[by] || "history")), h("span.what", {}, h("span.diffs", {}, lines)), h("span.diffs", {}, h("small", {}, `${Words.start(Words.moment(time))} ${Changed.WHO[by] || ""}`), why && h("small", {}, why)));
+
+  // `history`: the versions as the plugin tells them. `state`: `{ front: { id, was, isAgainst }, changes, cell, definition, parts, isOpen }`. `isHere`: only those that
+  // have changed the open cell
+  function content(history, state, isHere) {
+    const { versions = [], before, isMore, isOff, fault, file } = history, { front, cell, isOpen } = state;
+    if (isOff) return { list: [hint("The history of netlists is switched off."), hint("The setting “circuit.history” keeps it: each change is a version then, whoever makes it.")], about: [] };
+    if (!file && !isOpen) return { list: [hint("The versions of a netlist are listed here."), h("button.big", { onclick: () => tell.open() }, "Open Netlist")], about: [] };
+    const now = Date.now(), all = entriesOf(versions, before), virtuoso = all.find((one) => one.versions[0].by === "virtuoso"), shown = front && front.id, isIn = (one) => one.versions.some(({ id }) => id === shown);
+    const some = isHere && cell !== undefined ? all.filter((one) => isIn(one) || isAbout(one, cell)) : all, days = new Map();
+    for (const one of some) { const day = Words.day(one.versions[0].time, now); days.set(day, [...(days.get(day) || []), one]); }
+    const isStep = (one) => isIn(one) && !isWhole(one, front);
+    const list = [fault && h("div.fault", {}, h("b", {}, "The history is not kept"), h("p", {}, fault)), !versions.length && !fault && hint("There is no version of this netlist yet."),
+      some.length > 0 && h("div.rail", {}, [...days].map(([day, own]) => [h("h3.day", {}, Words.start(day)), own.map((one) => [entry(one, { isNow: one === all[0], isVirtuoso: one === virtuoso, isShown: isIn(one) && !isStep(one) }), one.versions.length > 1 && isIn(one) && branchOf(one, isStep(one) ? shown : undefined)])])),
+      versions.length > 0 && !some.length && hint(`None of these versions has changed ${cell || "the top level"}.`), isMore && h("button.more", { onclick: () => tell.history("more") }, "Show older versions")].filter(Boolean);
+    const choice = (words, is, title) => h("button.choice", { "aria-pressed": String(isHere === is), title, onclick: () => tell.only(is) }, words);
+    return { choices: versions.length > 1 && cell !== undefined ? [choice("Whole netlist", false, "All versions"), choice(`Only ${cell || "the top level"}`, true, "The versions that have changed the cell that is open")] : undefined, list, about: versions.length ? aboutOf(all, state, history) : [] };
   }
-  return { content, ofElement, reset: () => open.clear() };
+  return { content };
 }
-return { entriesOf, wordsOf, Tab };
+
+// What has happened to one element, `{ found: [{ version, row }], unknown }` (../history.js), for its properties. `show(id)`: a version
+const ofElement = ({ found, unknown }, show) => [...found.map((one) => stepOf(one, show)), unknown > 0 ? h("p.hint", {}, `Not known for ${Words.some(unknown, "version")}: the netlist is large, or very much was different then. A click on a version in the list “History” shows what.`) : !found.length && h("p.hint", {}, "It is as it was in the first version here.")].filter(Boolean);
+function stepOf({ version, row }, show) {
+  const { id, time, by } = version, why = Changed.reasonOf(version), lines = row.is === "changed" ? Words.steps(row).map(([what, was, now]) => fromTo(what, was, now)) : [h("span.diff", {}, row.is === "new" ? `New: ${Words.about(row)}` : row.was ? ["was ", h("s", {}, row.was)] : "")];
+  return h("button.change", { onclick: () => show(id), title: "Show this version in the drawing", data: { id } }, h("span.maker", {}, icon(Changed.PICTURES[by] || "history")), h("span.what", {}, h("span.diffs", {}, lines)), h("span.diffs", {}, h("small", {}, `${Words.start(Words.moment(time))} ${Changed.WHO[by] || ""}`), why && h("small", {}, why)));
+}
+return { entriesOf, titleOf, placesOf, ofElement, Column };
 })();

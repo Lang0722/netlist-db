@@ -5302,6 +5302,113 @@ index 94dce01b..4e4b0b69 100644
 +				}
  			}
  
+diff --git a/src/vs/workbench/browser/parts/paneCompositePart.ts b/src/vs/workbench/browser/parts/paneCompositePart.ts
+index e7f574ac..0e20191f 100644
+--- a/src/vs/workbench/browser/parts/paneCompositePart.ts
++++ b/src/vs/workbench/browser/parts/paneCompositePart.ts
+@@ -145,7 +145,7 @@ export abstract class AbstractPaneCompositePart extends CompositePart<PaneCompos
+ 		@IHoverService hoverService: IHoverService,
+ 		@IInstantiationService instantiationService: IInstantiationService,
+ 		@IThemeService themeService: IThemeService,
+-		@IViewDescriptorService private readonly viewDescriptorService: IViewDescriptorService,
++		@IViewDescriptorService protected readonly viewDescriptorService: IViewDescriptorService,
+ 		@IContextKeyService protected readonly contextKeyService: IContextKeyService,
+ 		@IExtensionService private readonly extensionService: IExtensionService,
+ 		@IMenuService protected readonly menuService: IMenuService,
+diff --git a/src/vs/workbench/browser/parts/sidebar/media/sidebarpart.css b/src/vs/workbench/browser/parts/sidebar/media/sidebarpart.css
+index d4be01b7..05384584 100644
+--- a/src/vs/workbench/browser/parts/sidebar/media/sidebarpart.css
++++ b/src/vs/workbench/browser/parts/sidebar/media/sidebarpart.css
+@@ -24,6 +24,44 @@
+ 	text-transform: uppercase;
+ }
+ 
++.monaco-workbench .part.sidebar > .title > .title-tabs,
++.monaco-workbench .part.sidebar > .title.has-tabs > .title-label {
++	display: none;
++}
++
++.monaco-workbench .part.sidebar > .title.has-tabs > .title-tabs {
++	display: flex;
++	align-items: center;
++	gap: 2px;
++	padding-left: 2px;
++}
++
++.monaco-workbench .part.sidebar > .title > .title-tabs > button {
++	border: 0;
++	border-radius: 8px;
++	padding: 4px 10px;
++	background: none;
++	color: var(--vscode-sideBar-foreground);
++	font: inherit;
++	font-size: 12px;
++	opacity: 0.72;
++	cursor: pointer;
++}
++
++.monaco-workbench .part.sidebar > .title > .title-tabs > button:hover {
++	opacity: 1;
++}
++
++.monaco-workbench .part.sidebar > .title > .title-tabs > button[aria-selected=true] {
++	opacity: 1;
++	font-weight: 600;
++	background: color-mix(in srgb, var(--vscode-sideBar-foreground) 9%, transparent);
++}
++
++.monaco-workbench .part.sidebar > .title > .title-tabs > button:focus-visible {
++	outline: 1px solid var(--vscode-focusBorder);
++}
++
+ .monaco-workbench .viewlet .collapsible.header .title {
+ 	overflow: hidden;
+ 	text-overflow: ellipsis;
+diff --git a/src/vs/workbench/browser/parts/sidebar/sidebarPart.ts b/src/vs/workbench/browser/parts/sidebar/sidebarPart.ts
+index 4ce6293e..5958760e 100644
+--- a/src/vs/workbench/browser/parts/sidebar/sidebarPart.ts
++++ b/src/vs/workbench/browser/parts/sidebar/sidebarPart.ts
+@@ -21,6 +21,8 @@ import { IExtensionService } from 'vs/workbench/services/extensions/common/exten
+ import { LayoutPriority } from 'vs/base/browser/ui/grid/grid';
+ import { assertIsDefined } from 'vs/base/common/types';
+ import { IViewDescriptorService } from 'vs/workbench/common/views';
++import { ICompositeTitleLabel } from 'vs/workbench/browser/parts/compositePart';
++import { $, addDisposableListener, append } from 'vs/base/browser/dom';
+ import { AbstractPaneCompositePart, CompositeBarPosition } from 'vs/workbench/browser/parts/paneCompositePart';
+ import { ActivityBarCompositeBar, ActivitybarPart } from 'vs/workbench/browser/parts/activitybar/activitybarPart';
+ import { ActionsOrientation } from 'vs/base/browser/ui/actionbar/actionbar';
+@@ -164,6 +166,31 @@ export class SidebarPart extends AbstractPaneCompositePart {
+ 		return this.layoutService.getSideBarPosition() === SideBarPosition.LEFT ? AnchorAlignment.LEFT : AnchorAlignment.RIGHT;
+ 	}
+ 
++	// The blocks of a netlist and its history are beside each other in the title: one click goes from one to the other
++	protected override createTitleLabel(parent: HTMLElement): ICompositeTitleLabel {
++		const ids = ['workbench.view.extension.circuit', 'workbench.view.extension.circuit-history'];
++		const label = super.createTitleLabel(parent), tabs = append(parent, $('.title-tabs', { role: 'tablist' }));
++		const buttons = ids.map(id => {
++			const button = append(tabs, $('button', { role: 'tab' }));
++			this._register(addDisposableListener(button, 'click', () => this.openPaneComposite(id)));
++			return button;
++		});
++		return {
++			updateTitle: (id, title, keybinding) => {
++				label.updateTitle(id, title, keybinding);
++				const active = this.getActivePaneComposite()?.getId() ?? id;
++				parent.classList.toggle('has-tabs', ids.includes(active));
++				buttons.forEach((button, k) => {
++					const container = this.viewDescriptorService.getViewContainerById(ids[k]);
++					button.textContent = container ? this.viewDescriptorService.getViewContainerModel(container).title : '';
++					button.hidden = !container;
++					button.setAttribute('aria-selected', String(ids[k] === active));
++				});
++			},
++			updateStyles: () => label.updateStyles()
++		};
++	}
++
+ 	protected override createCompositeBar(): ActivityBarCompositeBar {
+ 		return this.instantiationService.createInstance(ActivityBarCompositeBar, this.getCompositeBarOptions(), this.partId, this, false);
+ 	}
 diff --git a/src/vs/workbench/browser/parts/statusbar/statusbarModel.ts b/src/vs/workbench/browser/parts/statusbar/statusbarModel.ts
 index 8fd7e353..5588fed2 100644
 --- a/src/vs/workbench/browser/parts/statusbar/statusbarModel.ts
