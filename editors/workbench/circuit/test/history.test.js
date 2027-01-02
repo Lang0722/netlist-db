@@ -782,6 +782,69 @@ it("quick clicks on several versions of a netlist that takes long to be read: on
   assert.deepEqual([draft.past.id, read() - before, w.boxes], [all[2].id, 1, []]);
 });
 
+// ------------------------------------------------------------------ the list on the left
+
+// The page on the left: `front()`, what it was told last of the version that is in front
+async function besides({ w }) {
+  await w.run("circuit.history");
+  const side = w.pages["circuit.history"];
+  side.tells("ready");
+  return { side, front: (is) => until(() => { const one = side.last("front"); return one && is(one) && one; }, "the version in front") };
+}
+const rowsOf = ({ changes }) => changes && changes.cells.flatMap(({ cell, rows }) => rows.map(({ element, is }) => `${cell} ${element} ${is}`));
+
+it("the history takes the place of the blocks on the left: it has the versions, and what the one in front has changed", async (t) => {
+  const own = await desk(t).window(), { w, page, agent, edit, has, shown } = own;
+  await agent("ldo.sp", { title: "A wider pass device", turn: "1", asked: "Less dropout" }, WIDER);
+  await agent("ldo.sp", { title: "A zero", turn: "1", asked: "Less dropout" }, MORE);
+  await edit("ldo.sp", LOWER);
+  const { side, front } = await besides(own);
+  assert.deepEqual([Object.values(w.views).some(({ visible }) => visible), side.view.visible], [false, true]);
+  const all = await has(4);
+  await until(() => side.last("history").versions.every(({ touched }, k) => touched || k === 3), "where each one has changed something");
+  assert.deepEqual(side.last("history").versions.map(({ touched }) => touched && touched.map((one) => ({ ...one, rows: [...one.rows].sort() }))), [[{ cell: "ldo", rows: [["R2", "changed"]], count: 1 }], [{ cell: "ldo", rows: [["CFF", "changed"], ["CZ", "new"], ["RZ", "new"]], count: 3 }], [{ cell: "ldo", rows: [["MPASS", "changed"]], count: 1 }], undefined]);
+  const none = await front(({ isOpen }) => isOpen);
+  assert.deepEqual([none.front, none.changes, none.cell], [undefined, undefined, ""]);
+  // all that was done for the question
+  side.tells("history", { do: "show", id: all[1].id, was: all[3].id });
+  const both = await front((one) => one.front && one.changes);
+  assert.deepEqual([both.front, rowsOf(both).sort()], [{ id: all[1].id, was: all[3].id }, ["ldo CFF changed", "ldo CZ new", "ldo MPASS changed", "ldo RZ new"]]);
+  // what has changed since then, and back to its own changes
+  side.tells("history", { do: "compare", id: all[1].id, was: all[3].id });
+  const against = await front((one) => one.front && one.front.isAgainst && one.changes);
+  assert.deepEqual([against.front, rowsOf(against)], [{ id: all[1].id, was: all[3].id, isAgainst: true }, ["ldo R2 changed"]]);
+  side.tells("history", { do: "show", id: all[1].id, was: all[3].id });
+  await front((one) => one.front && !one.front.isAgainst && rowsOf(one)?.length === 4);
+  // the newest one is the netlist itself, with what it has changed
+  side.tells("history", { do: "show", id: all[0].id });
+  const newest = await front((one) => one.front && one.front.id === all[0].id && one.changes);
+  assert.deepEqual([newest.front, rowsOf(newest), w.circuit.state().draft], [{ id: all[0].id, was: undefined }, ["ldo R2 changed"], undefined]);
+  // a click on a row is a place in the drawing
+  side.tells("place", { cell: "ldo", element: "R2", is: "changed" });
+  assert.deepEqual([page.last("place").cell, page.last("place").element], ["ldo", "R2"]);
+  // and away with it, also when an older one is in front that was compared with now before
+  side.tells("history", { do: "compare", id: all[1].id });
+  await front((one) => one.front && one.front.isAgainst);
+  side.tells("history", { do: "show", id: all[1].id });
+  await front((one) => one.front && one.front.id === all[1].id && !one.front.isAgainst);
+  page.tells("history", { do: "close" });
+  await front((one) => !one.front);
+  assert.deepEqual([(w.circuit.state().since || {}).isAsked, (await shown(({ draft }) => !draft)).draft], [undefined, undefined]); // (what nobody has said OK to yet is marked again)
+});
+
+it("the history is there again in the next session, if it was there in the last one", async (t) => {
+  const own = await desk(t).window(), { w } = own, kept = () => w.circuitContext.workspaceState.values.isInFront;
+  await besides(own);
+  await until(() => kept() === "history", "the history is kept");
+  await w.run("workbench.view.extension.circuit");
+  await until(() => kept() === true, "the blocks are kept");
+  assert.equal(w.pages["circuit.history"].view.visible, false);
+  await w.run("circuit.history");
+  await until(() => kept() === "history", "the history again");
+  w.hideView("circuit.history");
+  await until(() => kept() === false, "nothing is there");
+});
+
 // ------------------------------------------------------------------------ the way back
 
 it("back to an earlier version: that is a version as well, so there is a way back from it", async (t) => {

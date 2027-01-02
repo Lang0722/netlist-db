@@ -5,15 +5,22 @@ const crypto = require("crypto");
 const fs = require("fs");
 const { fail, inform } = require("./boxes");
 
-// `take`: what the page asks the other parts for, `{ type: act }`. `begin`: a page listens from now on, and knows nothing yet. `end`: it
+// The frame of a page, with the addresses of its files
+function htmlOf(context, webview, name) {
+  const media = vscode.Uri.joinPath(context.extensionUri, "media"), frame = fs.readFileSync(vscode.Uri.joinPath(media, name).fsPath, "utf8"), nonce = crypto.randomBytes(16).toString("hex");
+  return frame.replace(/{{media}}/g, String(webview.asWebviewUri(media))).replace(/{{source}}/g, webview.cspSource).replace(/{{nonce}}/g, nonce);
+}
+
+// `hears`: gets all that the page is told, also when there is none. `take`: what the page asks the other parts for, `{ type: act }`. `begin`: a page listens from now on, and knows nothing yet. `end`: it
 // was closed. `title`: that of a new page, if something is open already
-function viewOf({ context, take, begin, end, title }) {
+function viewOf({ context, take, begin, end, title, hears }) {
   let panel, isHere = false, isReady = false; // its page has begun; it listens
   let hasKeys = false, gotKeys = 0, wantsKeys = 0; // it has the keyboard; when it got it; since when it waits for it (it gets it as soon as it listens)
   let elsewhere = 0; // when the person was last in the page of another plugin. Infinity: the keyboard stays where it is
   let wanted, late = []; // until it listens: what to select, `{ what, isAlone, isFromText }` as in drawing.js; and what else it was told
   let look = context.globalState.get("look", {}); // as the user likes the page
   const tell = (message) => {
+    hears(message);
     if (isReady) panel.webview.postMessage(message);
     else if (message.type === "say" || message.type === "changes") late.push(message); // (`ready` sends all the rest)
   };
@@ -81,8 +88,7 @@ function viewOf({ context, take, begin, end, title }) {
       end();
     });
     own.webview.onDidReceiveMessage((m) => Promise.resolve(own === panel && m.type in TAKE && TAKE[m.type](m)).catch((e) => fail(e.message)));
-    const frame = fs.readFileSync(vscode.Uri.joinPath(media, "page.html").fsPath, "utf8"), nonce = crypto.randomBytes(16).toString("hex");
-    own.webview.html = frame.replace(/{{media}}/g, String(own.webview.asWebviewUri(media))).replace(/{{source}}/g, own.webview.cspSource).replace(/{{nonce}}/g, nonce);
+    own.webview.html = htmlOf(context, own.webview, "page.html");
     watchPage(own);
   }
 
@@ -151,4 +157,4 @@ function viewOf({ context, take, begin, end, title }) {
   };
 }
 
-module.exports = { viewOf };
+module.exports = { viewOf, htmlOf };

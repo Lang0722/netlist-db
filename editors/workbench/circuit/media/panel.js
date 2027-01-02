@@ -3,7 +3,7 @@
 // `at` is what is open: { deck, level, drawing, only, selection, group, net, around, checks, content, simulation, extra, result,
 // changes, since, now, draft, history, ahead }. If there is a `now`, `level` is the one of the other version that the netlist is compared with.
 // The page gives the functions of `tell`: go(path, what), pick(what), copy(text, words), text(line, file), uses(definition), past(element),
-// table({ isDeep, filter }), addFile(), leaveFile(path), close(), shown() when another tab is, and those of changes.js, versions.js and ahead.js.
+// table({ isDeep, filter }), addFile(), leaveFile(path), close(), shown() when another tab is, and version(id) shows an earlier one, and those of changes.js and ahead.js.
 // For several things: more(what) selects one more or one less, glance(what) lights it, reveal(what) shows its place, only() draws
 // only what is selected, all() draws all again, virtuoso(), inText(), copyPaths(), and offered(), what other plugins do with it.
 function Panel(tell) {
@@ -43,7 +43,7 @@ function Panel(tell) {
   const row = (props, ...cells) => h("button.row", props, cells), isMore = (event) => event.ctrlKey || event.metaKey || event.shiftKey;
   // The one of a net. Of several that are followed each has its colour, as in the drawing
   const rowOf = (net, props, ...cells) => { const sign = tell.signOf(net); return row({ ...props, style: sign && `--sign: ${sign}`, data: { net, ...(sign && { lit: "" }) } }, cells); };
-  const changesOf = Changes({ section, list, link }, tell), versions = Versions.Tab({ link, card: (c) => card(c), list }, tell), ahead = Ahead({ section, list, link }, { ...tell, render: () => render() });
+  const changesOf = Changes({ section, list, link }, tell), ahead = Ahead({ section, list, link }, { ...tell, render: () => render() });
 
   // ----------------------------------------------------------- properties
 
@@ -108,7 +108,7 @@ function Panel(tell) {
     if (at.now || at.draft || isOff || all.length < 2) return undefined;
     const place = h("div.rows", {}), body = h("details", { open: isPast, id: "past" }, h("summary", {}, "What has happened to it"), place), fill = () => {
       place.replaceChildren(h("p.hint", {}, "…"));
-      tell.past(name).then((answer) => place.replaceChildren(...versions.ofElement(answer)));
+      tell.past(name).then((answer) => place.replaceChildren(...Versions.ofElement(answer, tell.version)));
     };
     if (isPast) fill();
     body.ontoggle = () => { if (isPast !== body.open) { isPast = body.open; if (isPast) fill(); } };
@@ -344,17 +344,17 @@ function Panel(tell) {
     if (body) moved[body.dataset.tab] = body.scrollTop;
     const worst = !at.checks ? "" : at.checks.errors ? "error" : at.checks.warnings ? "warning" : "";
     const tabOf = (id, words, picture, extra) => h("button.tab", { role: "tab", title: words, "aria-selected": String(tab === id), onclick: () => show(id) }, icon(picture), h("span.word", {}, words), extra);
-    const { selection, changes, deck, draft, since, now } = at, shownId = draft && draft.past ? draft.past.id : since && since.isAsked ? since.id : undefined;
-    const content = tab === "checks" ? checks() : tab === "changes" ? changesOf(changes, { open, deck, draft, since, here: (now || at.level).definition, part: selection && selection.part, isBefore: now !== undefined }) : tab === "history" ? versions.content(historyHere(), shownId)
+    const { selection, changes, deck, draft, since, now } = at;
+    const content = tab === "checks" ? checks() : tab === "changes" ? changesOf(changes, { open, deck, draft, since, here: (now || at.level).definition, part: selection && selection.part, isBefore: now !== undefined })
       : tab === "ahead" ? ahead.content(at.ahead) : !selection ? level() : Picked.isGroup(selection) ? group() : selection.part !== undefined ? element(selection.part) : net(selection.net);
     if (!Picked.isGroup(selection)) unfolded.clear();
-    side.replaceChildren(h("div.tabs", { role: "tablist" }, tabOf("properties", "Properties", "note"), tabOf("checks", "Checks", "checks", at.checks && at.checks.errors + at.checks.warnings > 0 && h(`span.count.${worst}`, {}, Words.short(at.checks.errors + at.checks.warnings))), changes && tabOf("changes", "Changes", "compare"), tabOf("history", "History", "history"),
+    side.replaceChildren(h("div.tabs", { role: "tablist" }, tabOf("properties", "Properties", "note"), tabOf("checks", "Checks", "checks", at.checks && at.checks.errors + at.checks.warnings > 0 && h(`span.count.${worst}`, {}, Words.short(at.checks.errors + at.checks.warnings))), changes && tabOf("changes", "Changes", "compare"),
       (tab === "ahead" || (at.ahead && (at.ahead.missing || at.ahead.count + at.ahead.unsaved.length > 0))) && tabOf("ahead", "Virtuoso", "away", at.ahead && at.ahead.count > 0 && h("span.count", {}, Words.whole(at.ahead.count))),
       h("button.plain", { title: "Close the panel", "aria-label": "Close the panel", onclick: () => tell.close() }, icon("close"))), h("div.body", { data: { key: keyOf(), tab } }, content));
     fitTabs();
     side.querySelector(".body").scrollTop = tab === "properties" ? was : moved[tab] || 0;
     // (the one that is in front now has to be seen)
-    const mark = /^(changes|history)$/.test(tab) && side.querySelector(".is-shown"), said = mark && JSON.stringify([tab, (now || at.level).path, mark.dataset.part || mark.dataset.id]);
+    const mark = tab === "changes" && side.querySelector(".is-shown"), said = mark && JSON.stringify([tab, (now || at.level).path, mark.dataset.part]);
     if (mark && said !== seen) mark.scrollIntoView({ block: "nearest" });
     seen = said;
   }
@@ -373,5 +373,5 @@ function Panel(tell) {
     render();
     tell.shown();
   }
-  return { show, tab: () => tab, update(next) { at = next; render(); }, line: ahead.line, reset() { shown.clear(); left.clear(); open = new Map(); current = undefined; isHere = false; moved = {}; ahead.reset(); versions.reset(); if (tab === "ahead") tab = "properties"; } };
+  return { show, tab: () => tab, update(next) { at = next; render(); }, line: ahead.line, reset() { shown.clear(); left.clear(); open = new Map(); current = undefined; isHere = false; moved = {}; ahead.reset(); if (tab === "ahead") tab = "properties"; } };
 }

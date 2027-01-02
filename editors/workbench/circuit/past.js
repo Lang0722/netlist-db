@@ -31,7 +31,7 @@ function pastOf({ context, now, view, cursor, editors, history, comparison, prop
     const { id, was } = own, { of, k, one, steps, before } = await find(id, was);
     if (!one || !isStill()) return undefined;
     if (one.isBroken) return showText({ id, was });
-    if (!k) return before ? comparison.withVersion(before.id) : now.draft ? proposals.end(now.draft.id) : view.tell({ type: "say", text: "The netlist is like that now, and there is no earlier version to compare it with" });
+    if (!k) return before ? showNewest(before.id, { id, was }) : now.draft ? proposals.end(now.draft.id) : view.tell({ type: "say", text: "The netlist is like that now, and there is no earlier version to compare it with" });
     view.open();
     view.tell({ type: "say", text: `Reading the version of ${Words.moment(one.time)} …` });
     const engine = await view.working("Reading an earlier version", () => history.engineOf(id, of, (next) => (isStill() ? (own.engine = next) : next.dispose()))).catch(({ message }) => void (isStill() && fail(`The version of ${Words.moment(one.time)} was not drawn: ${message}`)));
@@ -44,6 +44,17 @@ function pastOf({ context, now, view, cursor, editors, history, comparison, prop
     const isThere = await proposals.put(by, { past: { id, was, time: one.time, name: one.name, steps }, engine, ask, changes: changes.cells && { ...changes, name: whenOf(before) }, checks, cells, deck: of.deck, home: homeOf(top) }, changed, () => isStill() && now.deck === of.deck);
     return isThere && view.look.isText ? showText({ id, was }) : undefined;
   }
+
+  async function showNewest(base, of) {
+    await comparison.withVersion(base, { of });
+    return view.look.isText && isCompared(({ of: own }) => own && own.id === of.id) ? showText(of) : undefined;
+  }
+  // What has changed since then
+  async function compare(id, was) {
+    await comparison.withVersion(id, { was });
+    return view.look.isText && isCompared((since) => since.id === id) ? showText({ id, isNow: true }) : undefined;
+  }
+  const isCompared = (is) => Boolean(now.since && now.since.isAsked && is(now.since));
 
   // ------------------------------------------------------------------------------- texts
 
@@ -85,7 +96,7 @@ function pastOf({ context, now, view, cursor, editors, history, comparison, prop
   }
 
   context.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider(SCHEME, { provideTextDocumentContent: textAt }));
-  return { show, showText, name };
+  return { show, compare, showText, hideText, name };
 }
 
 module.exports = { pastOf, whenOf };

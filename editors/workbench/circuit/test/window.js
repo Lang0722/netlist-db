@@ -340,17 +340,20 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
       telling(() => show(group, { input: new CLASSES.TabInputTextDiff(original, modified), group, isDirty: false }));
       if (options.selection) moveTo(editorOf(group), new Selection(options.selection.start, options.selection.end));
     },
-    "workbench.view.extension.circuit": () => { for (const view of Object.values(w.views)) view.show(); },
+    "workbench.view.extension.circuit": () => { w.hideView("circuit.history"); for (const view of Object.values(w.views)) view.show(); },
+    "workbench.view.extension.circuit-history": () => { for (const view of Object.values(w.views)) view.show(false); w.showView("circuit.history"); }, // (one of the two is there at a time)
     "workbench.action.revertAndCloseActiveEditor": () => { const group = w.groups.find((one) => one.isActive); return group && group.activeTab && window.tabGroups.close(group.activeTab); },
     "agent.page.focus": () => w.showView("agent.page"),
   };
-  // A page in the panel below, which begins when it is seen first
+  // A page in the panel below, or on the left, which begins when it is seen first
   w.showView = (id, first) => {
-    if (w.pages[id]) return void (w.pages[id].shows = (w.pages[id].shows || 0) + 1);
-    const page = (w.pages[id] = Object.assign(new Page(w.isLost), { first })), view = { webview: page.webview, visible: true, badge: undefined, show: () => (page.shows = (page.shows || 0) + 1), onDidDispose: page.gone.event, onDidChangeVisibility: new EventEmitter().event };
+    if (w.pages[id]) { turn(w.pages[id], true); return void (w.pages[id].shows = (w.pages[id].shows || 0) + 1); }
+    const page = (w.pages[id] = Object.assign(new Page(w.isLost), { first })), view = { webview: page.webview, visible: true, badge: undefined, show: () => (page.shows = (page.shows || 0) + 1), onDidDispose: page.gone.event, onDidChangeVisibility: (page.turned = new EventEmitter()).event };
     page.view = view;
     w.providers[id].resolveWebviewView(view);
   };
+  const turn = ({ view, turned }, is) => { if (view.visible !== is) { view.visible = is; turned.fire(); } };
+  w.hideView = (id) => w.pages[id] && turn(w.pages[id], false);
   const commands = {
     registerCommand(name, act) { assert.ok(!w.commands.has(name), `the command ${name} is there already`); w.commands.set(name, act); return new Disposable(() => w.commands.delete(name)); },
     async executeCommand(name, ...given) {

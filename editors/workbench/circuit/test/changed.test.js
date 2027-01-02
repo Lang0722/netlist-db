@@ -15,7 +15,8 @@ const h = (tag, props = {}, ...inside) => ({ tag, props, inside: inside.flat(Inf
 const textOf = (node) => (Array.isArray(node) ? node.map(textOf).join("") : node && node.inside ? node.inside.map(textOf).join("") : String(node ?? "")), nodesIn = (node) => [node, ...((node && node.inside) || []).flatMap(nodesIn)];
 const find = (nodes, tag) => [nodes].flat(Infinity).flatMap(nodesIn).filter((node) => node && node.tag && (node.tag === tag || node.tag.startsWith(`${tag}.`)));
 const Chips = load("chips.js", "Chips", { Words, Symbols, make }), Changed = load("changed.js", "Changed", { Words, h, icon });
-const fromTo = (words, was, now) => h("span.diff", {}, `${words} ${was} → ${now}`), Versions = load("versions.js", "Versions", { Words, Changed, h, icon, fromTo }), Changes = load("changes.js", "Changes", { Words, Changed, h, icon });
+const fromTo = (words, was, now) => h("span.diff", {}, `${words} ${was} → ${now}`), Changes = load("changes.js", "Changes", { Words, Changed, h, icon });
+const Versions = load("versions.js", "Versions", { Words, Changed, h, icon, fromTo, ...load("changes.js", "{ signOf, ownRows, commandRows }", { Words, Changed, h, icon }) });
 
 const { measure } = Schematic.style, LDO = fs.readFileSync(path.join(__dirname, "../example/ldo.sp"), "utf8");
 const row = (is, element, more) => ({ is, element, kind: "nmos", about: "nch w=1u l=100n", ...more }), none = { cells: [], new: [], gone: [], params: [], lines: [], same: 3, inside: {} };
@@ -169,14 +170,20 @@ test("the line above the drawing: at work, not compared, asked for, not readable
   const notice = line({ since: since([step("program", "Changed by another program")], { isNotice: true }), changes: undefined });
   assert.deepEqual([notice.is, notice.sum, saysOf(notice)], ["notice", undefined, ["Show what is different history compare", " agree"]]);
   const named = line({ since: since([step("hand", "Changed by hand")], { isAsked: true, name: "before layout" }) });
-  assert.deepEqual([named.title, named.why, saysOf(named), named.sides[1]], ["Compared with “before layout”", "1 change since then, by hand", ["Text history text", "Go back to it history back", "Stop comparing noCompare"], "As it is in “before layout”"]);
+  assert.deepEqual([named.title, named.why, saysOf(named), named.sides[1], named.against], ["Since “before layout”", "1 change since then, by hand", ["Go back to it history back", " history close"], "As it is in “before layout”", [{ type: "history", do: "show", id: "v0", was: undefined }, { type: "history", do: "compare", id: "v0", was: undefined }, true]]);
+  // the newest version is the netlist itself, compared with the one before
+  const newest = line({ since: since([step("agent", "A zero")], { isAsked: true, of: { id: "v9" } }) });
+  assert.deepEqual([newest.title, newest.why, newest.against, saysOf(newest)], ["The netlist as it is now", "by the agent: A zero", undefined, [" history close"]]);
   const fault = line({ since: since([step("agent", "A zero")], { fault: "it is not a text" }), changes: undefined });
   assert.deepEqual([fault.is, fault.title, fault.sum, fault.why, saysOf(fault)], ["fault", "ldo.sp cannot be read now", "Changed by the agent at 14:32", "it is not a text", ["Text history text", "Take it back history back"]]);
   const draft = { id: "p1", reason: "A wider pass device\nIt was too narrow." }, proposed = line({ draft }), done = line({ draft: { ...draft, isDone: true } });
   assert.deepEqual([proposed.title, proposed.why, saysOf(proposed), proposed.sides[0]], ["The agent wants to change ldo.sp", "A wider pass device", ["Apply decide true", "Don't apply decide false"], "After"]);
   assert.deepEqual([done.title, done.acts, line({ draft: { id: "p2", isNew: true }, changes: undefined }).title], ["Applying …", undefined, "ldo.sp is not saved yet"]);
-  const past = line({ draft: { id: "v1", past: { id: "v1", time: at(13, 20), steps: [step("agent", "A zero", { time: at(13, 20) })] } } });
-  assert.deepEqual([past.title, past.why, saysOf(past)], ["ldo.sp as it was at 13:20", "changed then by the agent: A zero", ["Text history text", "Compare with now history compare", "Go back to it history back", "Close history close"]]);
+  const past = line({ draft: { id: "v1", past: { id: "v1", was: "v0", time: at(13, 20), steps: [step("agent", "A zero", { time: at(13, 20) })] } } });
+  assert.deepEqual([past.title, past.why, past.sum, saysOf(past)], ["13:20", "by the agent: A zero", "4 changes here and 2 in error_amp", ["Go back to it history back", " history close"]]);
+  assert.deepEqual(past.against, [{ type: "history", do: "show", id: "v1", was: "v0" }, { type: "history", do: "compare", id: "v1", was: "v0" }, false]);
+  // the list on the left tells what is different: how much it is stands between the arrows
+  assert.equal(line({ draft: { id: "v1", past: { id: "v1", time: at(13, 20), steps: [] } }, changes: { ...ALL, cells: [{ cell: "ldo", definition: 3, real: 1, count: 1, rows: [row("changed", "M1")] }] } }).sum, undefined);
   // another file, and nothing at all
   assert.deepEqual([line({ changes: { ...ALL, name: "old.sp", place: "in old" } }).title, line({ changes: undefined })], ["Compared with old.sp", undefined]);
 });
@@ -222,6 +229,9 @@ test("the line as nodes of the page: its buttons say to the plugin what they sta
   assert.deepEqual([press(here, "4 changes here and 2 in error_amp"), press(here, "Before"), press(here, "Now"), press(here, "The next change (N)"), press(here, "Take it back"), press(here, "OK")], [["list"], ["before"], ["now"], [1], [{ type: "history", do: "back", id: "v0" }], [{ type: "agree" }]]);
   // in a cell where nothing is different there is no other side: a button goes to the first change
   const away = Changed.nodesOf(line({ on: 77, since: since([step("agent", "A zero")]) }), { places, k: -1 }, tell);
+  // an earlier version: what it has changed itself, or all that has changed since then
+  const past = Changed.nodesOf(line({ draft: { id: "v1", past: { id: "v1", time: at(13, 20), steps: [] } } }), { places, k: 0 }, tell);
+  assert.deepEqual([press(past, "Its changes"), press(past, "Against now"), press(past, "Show the netlist as it is now")], [[], [{ type: "history", do: "compare", id: "v1", was: undefined }], [{ type: "history", do: "close" }]]);
   assert.deepEqual([press(away, "Show it"), find(away, "span.sides").length, textOf(find(away, "span.steps"))], [[1], 0, "3"]);
 });
 
@@ -241,48 +251,94 @@ test("what the agent has done for one question is one entry in the history", () 
   assert.deepEqual([entries[1].words, entries[2].words, entries[4].words], [["ldo: MPASS W 50 → 60 µm", "ldo: new CZ (1 pF)"], ["bias: RS R 4 → 8 kΩ"], undefined]); // (what all of them have changed together, if that is known)
   assert.deepEqual(Versions.entriesOf(VERSIONS.map(({ together, ...one }) => one))[1].words, ["ldo: MPASS W 50 → 60 µm", "ldo: new CZ (2 pF)"]);
   assert.deepEqual(Versions.entriesOf(VERSIONS.slice(0, 3), "v3").map(({ id, was }) => [id, was]), [["v6", "v5"], ["v5", "v3"]]); // (there are older ones, which the page does not have)
-  assert.deepEqual(entries.map((one) => Versions.wordsOf(one, NOW)), [{ title: "Changed by another program", why: "", about: "14:50" }, { title: "“Make it stable”", why: "", about: "14:32 · by the agent · 2 changes" }, { title: "“Save power”", why: "Less current", about: "14:20 · by the agent" }, { title: "Changed by hand", why: "", about: "14:15" }, { title: "First version here", why: "", about: "14:10" }]);
-  assert.deepEqual(Versions.wordsOf({ versions: [VERSIONS[1]] }, NOW, true), { title: "A wider pass device", why: "The dropout was 180 mV.", about: "14:32 · by the agent" });
+  assert.deepEqual(entries.map((one) => Versions.titleOf(one)), ["CLOAD C 50 → 80 fF", "Make it stable", "Save power", "RS R 3 → 4 kΩ", "First version here"]); // (who it was stands below it)
+  assert.deepEqual([Versions.titleOf({ versions: [VERSIONS[1]] }, true), Versions.titleOf({ versions: [VERSIONS[0]], words: ["a: R1 is gone", "b: new C1", "b: new C2"] }), Versions.titleOf({ versions: [VERSIONS[0]] })], ["A wider pass device", "R1 is gone, and 2 more", "Changed by another program"]);
 });
 
-test("the history in the panel: a click shows a version, and each entry says what one can do with it", () => {
-  const told = [], tell = { history: (step, more) => told.push([step, more]), menu: (acts) => told.push(acts.map(([words]) => words)), copy: (text) => told.push(text) }, link = (words, onclick) => h("button.link", { onclick }, words), card = (one) => h("div.card", {}, one.title, one.more), list = (key, rows, make, most) => rows.slice(0, most).map(make);
-  const tab = Versions.Tab({ link, card, list }, tell), content = (more) => tab.content({ versions: VERSIONS, isMore: true, place: "/home/me/history/ldo.git", shortPlace: "ldo.git", ...more }, "v2"), press = (node) => { node.props.onclick({}); return told.splice(0); }, idsOf = (nodes) => find(nodes, "button.change").map(({ props: { data } }) => data.id);
-  // the entry of a question has its versions below it when somebody unfolds it, and still has them after there is another one
-  const first = content(), [fold] = find(first, "details"), unfold = (isOpen) => { fold.open = isOpen; fold.ontoggle(); };
-  fold.append = (...more) => fold.inside.push(...more);
-  assert.deepEqual([idsOf(first), textOf(fold)], [["v6", "v5", "v3", "v2", "v1"], "2 changes, one by one"]);
-  unfold(true);
-  unfold(false);
-  assert.deepEqual([idsOf(first), idsOf(content())], [["v6", "v5", "v5", "v4", "v3", "v2", "v1"], ["v6", "v5", "v3", "v2", "v1"]]);
-  unfold(true);
-  assert.equal(idsOf(first).length, 7); // (they are not there twice)
-  const added = { ...VERSIONS[1], id: "v7" }, hundreds = [...Array.from({ length: 500 }, (_, k) => ({ ...added, id: `x${k}` })), ...VERSIONS.slice(1)];
-  assert.deepEqual([idsOf(content({ versions: [added, ...VERSIONS.slice(1)] })), idsOf(content({ versions: hundreds })).length], [["v7", "v7", "v5", "v4", "v3", "v2", "v1"], 1 + 40 + 3]);
-  const nodes = content(), rows = find(nodes, "button.change");
-  assert.deepEqual(idsOf(nodes), ["v6", "v5", "v5", "v4", "v3", "v2", "v1"]);
-  assert.deepEqual([press(rows[1]), press(rows[2]), press(rows[4])], [[["show", { id: "v5", was: "v3" }]], [["show", { id: "v5" }]], [["show", { id: "v3" }]]]);
-  assert.deepEqual(find(nodes, "button.change.is-shown").map(({ props: { data } }) => data.id), ["v2"]);
-  assert.match(textOf(rows[1]), /^“Make it stable”14:32 · by the agent · 2 changesldo: MPASS W 50 → 60 µmldo: new CZ \(1 pF\)$/);
-  assert.match(textOf(rows[5]), /^Changed by hand14:15before layoutbias: RS R 3 → 4 kΩ$/);
-  const acts = find(nodes, "button.plain.more-acts").map((node) => press(node)[0]);
-  assert.deepEqual([acts[0], acts[1], acts[5]], [["Give it a name …", "Show the text"], ["Compare with now", "Go back to it", "Give it a name …", "Show the text"], ["Compare with now", "Go back to it", "Change its name …", "Show the text"]]);
-  assert.deepEqual([press(find(nodes, "button.more")[0]), press(find(nodes, "button.plain").at(-1))], [[["more", undefined]], ["/home/me/history/ldo.git"]]);
-  assert.match(textOf(nodes), /Show older versions.*git log/);
-  // nothing is there yet, it is switched off, or Git cannot keep it
-  assert.match(textOf(tab.content({})), /^There is no version of this netlist yet/);
-  assert.match(textOf(tab.content({ isOff: true })), /switched off/);
-  assert.match(textOf(tab.content({ fault: "No space left" })), /^The history is not keptNo space left/);
+test("where a version has changed something: an element that several edits of a question have changed counts once", () => {
+  const places = (...all) => Versions.placesOf({ versions: all.map((touched) => ({ touched })) }); // (the newest one first)
+  assert.deepEqual(places([{ cell: "ldo", rows: [["R1", "changed"], ["CZ", "changed"]], count: 2 }], [{ cell: "LDO", rows: [["r1", "changed"], ["CZ", "new"]], count: 2 }, { cell: "", rows: [["C1", "gone"]], count: 1 }]), { cells: ["ldo", "top level"], counts: { changed: 1, new: 1, gone: 1 } });
+  // what was there only in between, and what was away only in between
+  assert.deepEqual(places([{ cell: "a", rows: [["R1", "gone"], ["R2", "new"]], count: 2 }], [{ cell: "a", rows: [["R1", "new"], ["R2", "gone"]], count: 2 }]).counts, { changed: 1, new: 0, gone: 0 });
+  assert.deepEqual(places([{ cell: "a", rows: [["R1", "changed"]], count: 500 }]).counts.changed, 500);
+  assert.equal(places(undefined, undefined), undefined);
+});
+
+const touched = (cell, ...rows) => [{ cell, rows, count: rows.length }];
+const TOUCHED = VERSIONS.map((one, k) => ({ ...one, touched: [touched("", ["CLOAD", "changed"]), touched("ldo", ["MPASS", "changed"]), touched("ldo", ["CZ", "new"]), touched("bias", ["RS", "changed"]), undefined, undefined][k] }));
+const HISTORY = { file: "/home/me/ldo.sp", versions: TOUCHED, isMore: true, place: "/home/me/history/ldo.git", shortPlace: "ldo.git" };
+function column() {
+  const told = [], tell = Object.fromEntries(["history", "place", "only", "copy", "open", "render"].map((name) => [name, (...all) => told.push([name, ...all])])), { content } = Versions.Column(tell);
+  return { content: (state, more, isHere = false) => content({ ...HISTORY, ...more }, { isOpen: true, cell: "ldo", definition: 3, parts: [], ...state }, isHere), press: (node) => { node.props.onclick({}); return told.splice(0); } };
+}
+const idsOf = (nodes) => find(nodes, "button.version").map(({ props: { data } }) => data.id), shownIn = (nodes) => find(nodes, "button.version").filter(({ tag }) => tag.includes(".is-shown")).map(({ props: { data } }) => data.id);
+
+test("the history on the left: one entry for each version, as Git lists its commits, and a click shows it", () => {
+  const { content, press } = column(), { list, about, choices } = content(), rows = find(list, "button.version");
+  assert.deepEqual([idsOf(list), shownIn(list)], [["v6", "v5", "v3", "v2", "v1"], []]);
+  assert.deepEqual(rows.map(textOf), ["CLOAD C 50 → 80 fFNowOther program · 14:50 · top level~1", "Make it stableAgent · 14:32 · ldo~1+1", "Save powerAgent · 14:20 · bias~1", "RS R 3 → 4 kΩbefore layoutYou · 14:15", "First version here14:10"]);
+  assert.deepEqual([press(rows[1]), press(rows[2])], [[["history", "show", { id: "v5", was: "v3" }]], [["history", "show", { id: "v3", was: undefined }]]]);
+  assert.deepEqual([press(find(list, "button.more")[0]), press(find(about, "button.plain")[0]), find(choices, "button").map(textOf)], [[["history", "more"]], [["copy", "/home/me/history/ldo.git"]], ["Whole netlist", "Only ldo"]]);
+  // the last netlist that Virtuoso has written is marked
+  assert.match(textOf(content({}, { versions: [TOUCHED[0], { ...TOUCHED[4], by: "virtuoso" }] }).list), /CLOAD.*Now.*Virtuoso.*before layout/);
+});
+
+test("the edits of one question are a branch of it, which is there while it is in front", () => {
+  const { content, press } = column(), all = content({ front: { id: "v5", was: "v3" } }).list;
+  assert.deepEqual([idsOf(all), shownIn(all)], [["v6", "v5", "v5", "v4", "v3", "v2", "v1"], ["v5"]]);
+  assert.match(find(all, "button.version").find(({ tag }) => tag.includes(".is-shown")).tag, /^button\.version\.is-shown$/); // (all of it, not its last edit)
+  const steps = find(all, "button.version.step");
+  assert.deepEqual([steps.map(textOf), press(steps[1])], [["A wider pass device", "A zero"], [["history", "show", { id: "v4" }]]]);
+  // one of them is in front, also the newest one
+  for (const id of ["v4", "v5"]) {
+    const { list, about } = content({ front: { id } });
+    assert.deepEqual([shownIn(list), find(list, "button.version.step.is-shown").length, textOf(find(about, "h2"))], [[id], 1, id === "v4" ? "A zero" : "A wider pass device"]);
+  }
+  // hundreds of them: some, and more at a click
+  const many = [...Array.from({ length: 500 }, (_, k) => ({ ...TOUCHED[1], id: `x${k}` })), ...TOUCHED.slice(2)], count = (front) => find(content({ front }, { versions: many }).list, "button.version.step").length;
+  assert.deepEqual([count({ id: "x0", was: "v3" }), count({ id: "x99" })], [40, 100]);
+  assert.deepEqual(press(find(content({ front: { id: "x0", was: "v3" } }, { versions: many }).list, "button.more")[0]), [["render"]]);
+  assert.equal(count({ id: "x0", was: "v3" }), 200);
+});
+
+test("only the versions that have changed the open cell, and the one that is in front", () => {
+  const { content, press } = column(), ids = (state) => idsOf(content(state, {}, true).list);
+  assert.deepEqual([ids(), ids({ front: { id: "v3" } }), ids({ cell: "BIAS" }), ids({ cell: "" })], [["v5", "v2"], ["v5", "v3", "v2"], ["v3", "v2"], ["v6", "v2"]]); // (nobody knows yet what v2 has changed)
+  const { choices } = content({}, {}, true);
+  assert.deepEqual([find(choices, "button").map(({ props }) => props["aria-pressed"]), press(find(choices, "button")[0])], [["false", "true"], [["only", false]]]);
+  assert.match(textOf(content({ cell: "buf" }, { versions: TOUCHED.slice(0, 4) }, true).list), /None of these versions has changed buf/);
+});
+
+test("below the list: the version in front, why it was made, and what it has changed, with a click to each place", () => {
+  const { content, press } = column(), changes = { ...none, cells: [{ cell: "bias", definition: 5, count: 1, rows: [row("changed", "RS", { kind: "res", values: [["r", "4k", "8k"]] })] }, { cell: "ldo", definition: 3, count: 151, rows: [row("gone", "RZ"), ...Array.from({ length: 150 }, (_, k) => row("new", `M${k}`))] }], new: [{ cell: "buf", path: "xb" }], gone: [{ cell: "old" }], params: [["vdd", "1", "2"]] };
+  const { about } = content({ front: { id: "v5", was: "v3" }, changes, parts: ["RZ"] }), rows = find(about, "button.row");
+  assert.match(textOf(about), /^Make it stableAgent · .*14:32 · 2 edits · Give it a name …ldo.*RZ.*and 51 more.*bias.*RS.*New cells.*buf.*Cells that are gone.*old.*Simulation and parameters.*vdd/); // (the open cell is the first one)
+  assert.deepEqual([rows[0].tag, press(rows[0]), press(find(about, "h3").flatMap((one) => find(one, "button"))[1]), press(rows.at(-1))], ["button.row.is-shown", [["place", "ldo", changes.cells[1].rows[0]]], [["place", "bias"]], [["place", "buf"]]]);
+  assert.deepEqual(press(find(about, "button.link")[0]), [["history", "name", { id: "v5" }]]);
+  // a single edit has its own reason, and against now it says so
+  assert.match(textOf(content({ front: { id: "v5", isAgainst: true }, changes }).about), /^A wider pass device.*The dropout was 180 mV\.What has changed since then:/);
+  assert.match(textOf(content({ front: { id: "v3" }, changes: none }).about), /^Save power.*Less current.*The circuit is the same/);
+  assert.match(textOf(content({ front: { id: "v1" } }).about), /There is nothing to compare it with/);
+});
+
+test("the history when there is nothing to list", () => {
+  const { content, press } = column(), said = (more, state) => content(state, { versions: undefined, isMore: false, ...more }).list;
+  assert.match(textOf(said({})), /^There is no version of this netlist yet/);
+  assert.match(textOf(said({ isOff: true })), /switched off/);
+  assert.match(textOf(said({ fault: "No space left" })), /^The history is not keptNo space left$/);
+  assert.deepEqual(press(find(said({ file: undefined }, { isOpen: false }), "button.big")[0]), [["open"]]);
 });
 
 test("what has happened to one device", () => {
-  const tab = Versions.Tab({ link: h, card: h }, { history: () => {} }), nodes = tab.ofElement({ unknown: 0, found: [
+  const told = [], ofElement = (answer) => Versions.ofElement(answer, (id) => told.push(id)), nodes = ofElement({ unknown: 0, found: [
     { version: VERSIONS[1], row: row("changed", "MPASS", { kind: "pmos", values: [["w", "50u", "60u"]] }) }, { version: VERSIONS[4], row: row("renamed", "MPASS", { was: "M1" }) }, { version: VERSIONS[5], row: row("new", "M1", { about: "pch w=50u l=200n" }) }] });
   const when = (k) => Words.start(Words.moment(VERSIONS[k].time));
   assert.deepEqual(nodes.map(textOf), [`W 50 → 60 µm${when(1)} by the agent“Make it stable”`, `was M1${when(4)} by hand`, `New: pch 50 µm / 200 nm${when(5)} `]);
+  nodes[1].props.onclick({});
+  assert.deepEqual(told, ["v2"]);
   // nothing, or nobody knows it
-  assert.deepEqual(tab.ofElement({ found: [], unknown: 0 }).map(textOf), ["It is as it was in the first version here."]);
-  const [step, left] = tab.ofElement({ found: [{ version: VERSIONS[5], row: row("new", "M1", { about: "with its cell" }) }], unknown: 2 }).map(textOf);
+  assert.deepEqual(ofElement({ found: [], unknown: 0 }).map(textOf), ["It is as it was in the first version here."]);
+  const [step, left] = ofElement({ found: [{ version: VERSIONS[5], row: row("new", "M1", { about: "with its cell" }) }], unknown: 2 }).map(textOf);
   assert.match(step, /^New: with its cell/);
   assert.match(left, /^Not known for 2 versions: /);
 });

@@ -219,14 +219,20 @@ class Repository {
   together(id, count, words) { return this.inTurn(() => this.git(["notes", "--ref=together", "add", "-f", "-F", "-", id], { input: `Together with the ${count > 2 ? `${count - 1} versions` : "version"} before it:\n${words.join("\n")}`, env: whoOf("workbench") })); }
   // What the engine has told of all versions: their id => its answer
   async allChanges() {
-    const rows = linesOf(await this.git(["notes", "--ref=changes", "list"])).map((line) => line.split(" ")), open = rows.filter(([note, id]) => (this.told.get(id) || {}).note !== note);
-    const said = open.length ? await this.git(["cat-file", "--batch"], { input: `${open.map(([note]) => note).join("\n")}\n` }) : "";
-    for (let k = 0, at = 0; k < open.length; k++) {
+    const rows = await this.changeNotes(), open = rows.filter(([note, id]) => (this.told.get(id) || {}).note !== note);
+    await this.readNotes(open, (id, note, changes) => this.told.set(id, { note, changes }));
+    return new Map(rows.map(([, id]) => [id, this.told.get(id).changes]));
+  }
+  // The same of some of them, one after the other: `take(id, changes)`. Nothing of it is kept here
+  async eachChange(ids, take) { await this.readNotes((await this.changeNotes()).filter(([, id]) => ids.has(id)), (id, _, changes) => take(id, changes)); }
+  async changeNotes() { return linesOf(await this.git(["notes", "--ref=changes", "list"])).map((line) => line.split(" ")); }
+  async readNotes(rows, take) {
+    const said = rows.length ? await this.git(["cat-file", "--batch"], { input: `${rows.map(([note]) => note).join("\n")}\n` }) : "";
+    for (let k = 0, at = 0; k < rows.length; k++) {
       const start = said.indexOf("\n", at) + 1, size = Number(said.toString("latin1", at, start).split(" ")[2]);
-      this.told.set(open[k][1], { note: open[k][0], changes: JSON.parse(said.toString("utf8", start, start + size)) });
+      take(rows[k][1], rows[k][0], JSON.parse(said.toString("utf8", start, start + size)));
       at = start + size + 1;
     }
-    return new Map(rows.map(([, id]) => [id, this.told.get(id).changes]));
   }
 
   // ------------------------------------------------------------------------------- names

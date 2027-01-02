@@ -8,6 +8,7 @@
 //                     lens.js: what is shown in it
 //     simulation.js   the operating point. results.js: what else simulations have left beside the netlist
 //     history.js      what has happened to the netlist: each state of it is a version by itself (versions.js: Git keeps them)
+//     side.js         the list of these versions, on the left in place of the blocks
 //     comparison.js   what is different from another version
 //     proposals.js    what somebody proposes to change
 //     past.js         an earlier version, as it was then. restore.js: back to one, or one change taken back
@@ -56,6 +57,7 @@ const { recentOf } = require("./recent");
 const { restoreOf } = require("./restore");
 const { resultsOf } = require("./results");
 const { savingOf } = require("./saving");
+const { sideOf } = require("./side");
 const { simulationOf } = require("./simulation");
 const { viewOf } = require("./view");
 
@@ -135,7 +137,7 @@ function activate(context) {
     addFile: () => netlist.addFile(),
     leaveFile: (m) => netlist.leaveFile(m.path),
     compare: () => comparison.compare(),
-    noCompare: () => comparison.end(),
+    noCompare: () => endCompare(),
     agree: () => comparison.agree(),
     history: ({ do: step, ...more }) => STEPS[step] && STEPS[step](more),
     listing: () => simulation.open(),
@@ -154,16 +156,26 @@ function activate(context) {
     ahead: ({ do: step, ...more }) => ahead.step(step, more),
   };
   const STEPS = { // with the versions of the netlist, each one by its `id`
+    open: () => side.show(),
     look: ({ is }) => history.look(is),
     more: () => history.more(),
     show: ({ id, was }) => past.show(id, was),
-    close: () => now.draft && now.draft.past && proposals.end(now.draft.id),
+    async close() { // (the netlist as it is now, and nothing beside it)
+      if (now.since && now.since.isAsked) await endCompare(); // (first, or it is seen for a moment when the version goes)
+      if (now.draft && now.draft.past) await proposals.end(now.draft.id);
+    },
     text: (m) => past.showText(m),
     name: ({ id }) => past.name(id),
-    compare: ({ id }) => comparison.withVersion(id),
+    compare: ({ id, was }) => past.compare(id, was),
     back: ({ id }) => restore.back(id),
     undo: (m) => restore.undo(m),
   };
+
+  async function endCompare() {
+    const isVersion = now.since && now.since.isAsked;
+    await comparison.end();
+    if (isVersion) past.hideText();
+  }
 
   // ------------------------------------------------------------------------- the parts
 
@@ -171,7 +183,7 @@ function activate(context) {
   const kept = keptOf(context.globalState), openNetlist = (...given) => netlist.open(...given);
   const openFirst = (text) => inform(text, "Open a Netlist").then((isWanted) => isWanted && openNetlist()); // (what is asked for needs one)
   const view = viewOf({
-    context, take, title: () => now.shown.level && titleOf(now.shown),
+    context, take, hears: (message) => side.hears(message), title: () => now.shown.level && titleOf(now.shown),
     begin() {
       connection.begin();
       recent.send();
@@ -187,7 +199,7 @@ function activate(context) {
       lens.renew();
     },
   });
-  const lists = listsOf({ context, now, view }), recent = recentOf({ context, now, view }), cursor = cursorOf({ context, now, view }), editors = editorsOf({ context, now, view, cursor });
+  const side = sideOf({ context, now, view, moved, step: (what, more) => STEPS[what] && STEPS[what](more), seen: () => lists.keep() }), lists = listsOf({ context, now, view, side }), recent = recentOf({ context, now, view }), cursor = cursorOf({ context, now, view }), editors = editorsOf({ context, now, view, cursor });
   const drawing = drawingOf({ now, view, lists, moved, renewed: () => places.renewed() });
   const places = placesOf({ context, now, view, cursor, drawing, editors }), lens = lensOf({ context, now, view, lists, places });
   const history = historyOf({ context, now, tool, kept, view, elsewhere: (deck) => comparison.wait(deck) }), proposals = proposalsOf({ context, now, tool, view, lists, drawing, recent, openNetlist });
@@ -200,7 +212,7 @@ function activate(context) {
   const back = backOf({ context, now, view, drawing, editors, origins, connection, button, read: (...given) => netlist.read(...given), readNow: () => netlist.readNow() });
   const ahead = aheadOf({ context, now, tool, view, connection, jump, base, origins, restore });
   const netlist = netlistOf({ context, now, tool, kept, view, lists, drawing, editors, recent, proposals, simulation, history, comparison, ahead, lens });
-  const saving = savingOf({ now, view, copying }), commands = commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, past, saving, connection, jump, back });
+  const saving = savingOf({ now, view, copying }), commands = commandsOf({ context, now, view, drawing, editors, places, netlist, side, simulation, comparison, endCompare, past, saving, connection, jump, back });
 
   context.subscriptions.push(...Object.entries(commands.all).map(([name, act]) => vscode.commands.registerCommand(`circuit.${name}`, act)));
   context.subscriptions.push(vscode.workspace.onDidChangeTextDocument(sendUnsaved), vscode.workspace.onDidSaveTextDocument(sendUnsaved), vscode.workspace.onDidCloseTextDocument(sendUnsaved), moved.event(sendUnsaved));
