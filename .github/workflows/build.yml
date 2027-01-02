@@ -1,13 +1,12 @@
 name: build
 
-# Runs on a push to `main` and on every pull request
+# Runs on a push to `main` and on every pull request, also on one that builds
+# on the branch of another
 on:
   push:
     branches: ["main"]
   pull_request:
     types: [opened, synchronize, reopened]
-    branches:
-      - '*'
 
 jobs:
   # The C++ engine: its build and its tests (the outputs of its tools on
@@ -20,8 +19,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # (a warning of the compiler fails)
       - name: Build
-        run: cmake -S . -B build && cmake --build build -j4
+        run: |
+          cmake -S . -B build -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+          cmake --build build -j4
       - name: Run Tests
         run: ctest --test-dir build --output-on-failure
       - name: Try the language server
@@ -42,6 +44,79 @@ jobs:
         run: pip install ./pybind pytest
       - name: Run Tests
         run: pytest pybind/tests
+  # Circuit Workbench: the programs of its agent, its window and its agent,
+  # with the engine as it is here
+  workbench:
+    name: Circuit Workbench
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: editors/workbench/agent/harness/go.mod
+          cache: false # (everything is in vendor/)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build
+        run: editors/workbench/test.sh build parser
+      - name: Test the programs of the agent
+        run: editors/workbench/test.sh programs
+      - name: Test the window
+        run: editors/workbench/test.sh window
+      - name: Test the agent
+        run: editors/workbench/test.sh agent
+  # The engine built with sanitizers: no test may read memory that is not its
+  # own, use a value that does not fit its type, or read in one thread what
+  # another one writes. The window asks such an engine too.
+  sanitizers:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Memory checks
+            sanitize: address,undefined
+          - name: Thread checks
+            sanitize: thread
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build
+        run: |
+          cmake -S . -B build -DSPICE_SANITIZE=${{ matrix.sanitize }}
+          cmake --build build -j4
+      - name: Run Tests
+        run: ctest --test-dir build -j4 --output-on-failure
+      - name: Test the window
+        run: editors/workbench/test.sh window
+  # Mistakes that no compiler names: clang-tidy for the lines of C++ that a
+  # pull request changes (.clang-tidy), and ESLint for the JavaScript of the
+  # editors (editors/eslint.config.js)
+  linters:
+    name: Linters
+    runs-on: ubuntu-24.04 # (it has clang-tidy 18)
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # (with the commit before, which the lines are compared with)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: JavaScript
+        working-directory: editors
+        run: npm ci && npm run lint
+      - name: C++
+        run: |
+          cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          git diff -U0 HEAD^ -- '*.cc' '*.h' ':!third_party' |
+            clang-tidy-diff-18.py -p1 -path build -j4 -quiet
   # The share of the lines of the engine, its tools and its servers that the
   # tests run
   codecov:

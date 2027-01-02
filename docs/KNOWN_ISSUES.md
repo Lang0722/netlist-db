@@ -150,5 +150,4 @@ parasitic line. The first four items come from this.
 
 - **`.github/workflows/publish.yml` uploads wheels named `netlist_db` to PyPI**
   on a `v*.*.*` tag: the name of the upstream project.
-- **No `.clang-format`, no `clang-tidy` and no sanitizer job in CI.** The
-  commands of the sanitizer builds are in `docs/ARCHITECTURE.md`, "Tests".
+- **No `.clang-format`.** The code follows one style by hand.
