@@ -1,0 +1,5 @@
+# Commits that only changed how the code looks. `git blame` looks through them after
+# `git config blame.ignoreRevsFile .git-blame-ignore-revs`; GitHub does it by itself.
+
+# clang-format and prettier on all files
+e9445c515358a3ac410ba7d9b5bf0fa18df671d1
