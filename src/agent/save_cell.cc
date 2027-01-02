@@ -150,6 +150,9 @@ bool save_cell(Bench& bench, const Given& given, string& text) {
         for (const string& cell : *cells) {
             if (!take(&cell)) return false;
         }
+    } else if (bench.level().empty()) {
+        text = "No cell is open: name the one to save in cells.";
+        return false;
     } else if (!take(nullptr)) {
         return false;
     }

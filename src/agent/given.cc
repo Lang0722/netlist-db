@@ -26,6 +26,9 @@ bool read_text(const Value& value, string& text) {
     return true;
 }
 
+// (some models write an argument that they do not use as an empty text)
+bool is_blank(const string& text) { return trim(text).empty(); }
+
 bool read_number(const Value& value, std::uint64_t& number) {
     std::optional<std::uint64_t> found = value.natural();
     if (const string* written = value.string()) { // (and a number as a text)
@@ -71,6 +74,7 @@ bool Given::read(const std::vector<Argument>& all, const Value& arguments, strin
                 fault = name + " has to be a text.";
                 return false;
             }
+            if (argument->is_needed && is_blank(text)) continue;
             one.texts.push_back(std::move(text));
             break;
         case Kind::Texts:
@@ -88,6 +92,8 @@ bool Given::read(const std::vector<Argument>& all, const Value& arguments, strin
                 fault = name + " has to be a list of texts.";
                 return false;
             }
+            one.texts.erase(std::remove_if(one.texts.begin(), one.texts.end(), is_blank),
+                            one.texts.end());
             if (one.texts.empty()) continue;
             break;
         case Kind::Number:

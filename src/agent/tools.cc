@@ -18,10 +18,20 @@ constexpr const char* kLevel =
     "Path of an instance (X1.X2) or name of a cell; \"\" is the top level. Without it: the level "
     "that is open in the workbench, or else the top level";
 
+// What each of them takes, too
+constexpr Argument kNetlist = {"netlist", Kind::Text,
+                               "The file of another netlist than the open one, such as a testbench",
+                               false, File::Read};
+
+std::vector<Tool> with_netlist(std::vector<Tool> tools) {
+    for (Tool& tool : tools) tool.arguments.push_back(kNetlist);
+    return tools;
+}
+
 } // namespace
 
 const std::vector<Tool>& tools() {
-    static const std::vector<Tool> all = {
+    static const std::vector<Tool> all = with_netlist({
         {"circuit_overview",
          "What the netlist is: its files, the top level, the cells with their sizes, what is "
          "simulated (analyses, measurements, corner, temperature, options, parameters), the "
@@ -153,7 +163,7 @@ const std::vector<Tool>& tools() {
            "this tool has written it and nobody has changed it since",
            true, File::Written}},
          save_cell},
-    };
+    });
     return all;
 }
 
@@ -167,6 +177,11 @@ const Tool* tool_named(string_view name) {
         if (tool.name == name) return &tool;
     }
     return nullptr;
+}
+
+string netlist_of(const Value& arguments, const string& folder) {
+    const string* file = arguments[kNetlist.name].string();
+    return file == nullptr || trim(*file).empty() ? "" : whole_path(folder, trim(*file));
 }
 
 void write_schema(query::JsonWriter& out, const std::vector<Argument>& arguments) {

@@ -36,13 +36,13 @@ async function open(t, deck, listing) {
 test("each tool says which of its arguments are files, and whether it writes one", { skip }, async () => {
   const { about, tools: list } = await toolsOf({ state: () => undefined, tools }, () => "/").list(), read = (...files) => ({ files, writes: [], readOnly: true });
   assert.deepEqual(Object.fromEntries(list.map(({ name, files, writes, readOnly }) => [name.replace("circuit_", ""), { files, writes, readOnly }])), {
-    overview: read(), level: read(), net: read(), trace: read(), find: read(), devices: read(), values: read(), checks: read(), compare: read("file"), text: read(), save_cell: { files: [], writes: ["file"], readOnly: false }, show: read(), history: read(), open: read("file"),
+    ...Object.fromEntries(["overview", "level", "net", "trace", "find", "devices", "values", "checks", "text"].map((name) => [name, read("netlist")])), compare: read("file", "netlist"), save_cell: { files: ["netlist"], writes: ["file"], readOnly: false }, show: read(), history: read(), open: read("file"),
   });
-  for (const { name, schema, files, writes } of list) for (const [key, { description }] of Object.entries(schema.properties)) assert.equal(/\bfile\b/i.test(key), [...files, ...writes].includes(key), `${name}: ${key} (${description})`);
+  for (const { name, schema, files, writes } of list) for (const [key, { description }] of Object.entries(schema.properties)) assert.equal(/^(file|netlist)$/.test(key), [...files, ...writes].includes(key), `${name}: ${key} (${description})`);
   // what the window adds to the tools of the library
   const { circuit_level: level, circuit_compare: compare } = Object.fromEntries(list.map((one) => [one.name, one]));
-  assert.deepEqual([Object.keys(level.schema.properties), level.schema.required], [["path", "only", "first", "selected"], []]);
-  assert.deepEqual([Object.keys(compare.schema.properties), compare.schema.required, /With `version` it is an earlier state/.test(compare.description)], [["file", "cell", "first", "version"], [], true]);
+  assert.deepEqual([Object.keys(level.schema.properties), level.schema.required], [["path", "only", "first", "netlist", "selected"], []]);
+  assert.deepEqual([Object.keys(compare.schema.properties), compare.schema.required, /With `version` it is an earlier state/.test(compare.description)], [["file", "cell", "first", "netlist", "version"], [], true]);
   // (an agent that reads only the beginning of it knows what the tools are for, and how things are named)
   assert.match(about, /^The person designs circuits\. [^]*The tools circuit_… know a netlist[^]*A path names an instance[^]*They can select several/);
   assert.ok(about.indexOf("They can select several") < 2000, String(about.indexOf("They can select several")));
@@ -59,6 +59,25 @@ test("a question about the netlist goes to the library, with the level that is o
   assert.match(await refuse("nix"), /no tool/);
   const closed = await toolsOf({ state: () => undefined, tools }, () => "/").call("circuit_overview");
   assert.deepEqual([closed.isError, /^No netlist is open in the workbench\. Open one with circuit_open/.test(closed.text)], [true, true]);
+});
+
+test("another netlist, by its file: the person goes on with the open one", { skip }, async (t) => {
+  const { say, refuse, circuit } = await open(t, EXAMPLE), netlist = "../../agent/test/virtuoso.sp", asked = [];
+  await circuit.show("XLDO.XAMP");
+  await circuit.compare(EXAMPLE);
+  assert.match(await say("net", { net: "/I0/net3", netlist }), /^xi0\.net3, all that is on it in all levels:\n/);
+  assert.match(await say("level", { netlist }), /^The top level of [^\n]*virtuoso\.sp/); // (and not the level that is open in the window)
+  assert.ok(!(await say("overview", { netlist })).includes("It is compared with"));
+  assert.match(await say("compare", { file: netlist, netlist }), /\nThe circuit is the same\./);
+  assert.equal(circuit.state().changes.name, "ldo.sp"); // (what the person compares stays)
+  assert.match(await refuse("net", { net: "a", netlist: "none.sp" }), /none\.sp/);
+  assert.match(await refuse("level", { selected: true, netlist }), /leave out netlist, or selected/);
+  assert.match(await refuse("compare", { version: "tape-out", netlist }), /The versions in circuit_history are those of the open one/);
+  assert.match(await say("compare", { file: netlist, netlist, version: "" }), /\nThe circuit is the same\./); // (what a model leaves out so)
+  // the open one by its file is the open one
+  for (const own of [EXAMPLE, "ldo.sp", "", " ", null]) assert.match(await say("text", { netlist: own }), /\.subckt error_amp/);
+  const closed = toolsOf({ state: () => undefined, tools, askOther: async (...question) => { asked.push(question); return { text: "said" }; } }, () => "/there");
+  assert.deepEqual([await closed.call("circuit_net", { net: "a", netlist: "tb.sp" }), asked], [{ text: "said" }, [["tool", "circuit_net", '{"net":"a","netlist":"tb.sp"}', "/there", ""]]]); // (also when none is open)
 });
 
 test("a device, a block, a net or a cell, shown to the person", { skip }, async (t) => {

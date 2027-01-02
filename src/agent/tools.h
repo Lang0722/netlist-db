@@ -63,8 +63,11 @@ class Given {
     std::vector<One> all_;
 };
 
+// Each can be asked about another netlist than the open one: the argument `netlist` names its file
 const std::vector<Tool>& tools();
 const Tool* tool_named(std::string_view name); // null: there is none
+// That file, with its whole path; empty: the call is about the open one
+std::string netlist_of(const Value& arguments, const std::string& folder);
 
 // What an agent is told before it asks: how a netlist is read by its connections, and how things
 // are named
@@ -73,7 +76,7 @@ std::string_view about_the_tools();
 // The JSON Schema of an object with these arguments
 void write_schema(query::JsonWriter& out, const std::vector<Argument>& arguments);
 
-// The answer of a tool
+// The answer of a tool about the netlist on the bench
 struct Answer {
     std::string text;
     bool is_error = false;

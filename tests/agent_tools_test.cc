@@ -28,9 +28,12 @@ TEST(AgentTools, EachSaysWhichOfItsArgumentsAreFilesAndWhetherItWritesOne) {
     Texts names, files;
     for (const Tool& tool : spice::agent::tools()) {
         names.emplace_back(tool.name);
+        // each can be asked about another netlist than the open one
+        EXPECT_EQ(string(tool.arguments.back().name), "netlist");
+        EXPECT_EQ(tool.arguments.back().file, Argument::File::Read);
         for (const Argument& one : tool.arguments) {
             EXPECT_FALSE(string(one.about).empty()) << tool.name << " " << one.name;
-            if (one.file == Argument::File::None) continue;
+            if (one.file == Argument::File::None || &one == &tool.arguments.back()) continue;
             files.push_back(string(tool.name) + " " + one.name +
                             (one.file == Argument::File::Written ? " written" : " read"));
         }
@@ -46,7 +49,9 @@ TEST(AgentTools, EachSaysWhichOfItsArgumentsAreFilesAndWhetherItWritesOne) {
 
 TEST(AgentTools, TheSchemaOfTheArguments) {
     EXPECT_EQ(schema_of(*spice::agent::tool_named("circuit_overview")),
-              R"({"type":"object","properties":{},"required":[],"additionalProperties":false})");
+              R"({"type":"object","properties":{"netlist":{"type":"string","description":"The )"
+              R"(file of another netlist than the open one, such as a testbench"}},"required":[],)"
+              R"("additionalProperties":false})");
     const Json trace = json_of(schema_of(*spice::agent::tool_named("circuit_trace")));
     std::map<string, string> types;
     for (const auto& [name, one] : trace["properties"].members())
@@ -57,7 +62,8 @@ TEST(AgentTools, TheSchemaOfTheArguments) {
                                                {"to", "string"},
                                                {"depth", "integer"},
                                                {"through_registers", "boolean"},
-                                               {"first", "integer"}}));
+                                               {"first", "integer"},
+                                               {"netlist", "string"}}));
     EXPECT_EQ(to_json(trace["required"]), R"(["net"])");
     const Json save = json_of(schema_of(*spice::agent::tool_named("circuit_save_cell")));
     EXPECT_EQ(string_of(save["properties"]["cells"]["type"]), "array");
@@ -68,6 +74,7 @@ TEST(AgentTools, ArgumentsThatDoNotFit) {
     Desk desk(example());
     const std::vector<std::pair<Texts, string>> wrong = {
         {{"net", "{}"}, "net is missing."},
+        {{"net", R"({"net": ""})"}, "net is missing."},
         {{"net", R"({"net": {}})"}, "net has to be a text."},
         {{"level", R"({"name": "XLDO"})"}, "There is no argument name here"},
         {{"overview", R"({"path": ""})"}, "There is no argument path here"},
@@ -81,11 +88,25 @@ TEST(AgentTools, ArgumentsThatDoNotFit) {
         EXPECT_TRUE(starts_with(desk.refuse(call[0], call[1]), fault))
             << call[1] << ": " << desk.refuse(call[0], call[1]);
     }
-    // A name can be a number. null is as if it was not given, and one text stands for a list of one
+    // A name can be a number. null is as if it was not given, and so are the empty texts of a
+    // list. One text stands for a list of one
     EXPECT_TRUE(starts_with(desk.say("net", R"({"net": 0})"), "0 (ground)"));
     EXPECT_EQ(desk.say("level", R"({"path": null})"), desk.say("level"));
+    EXPECT_EQ(desk.say("level", R"({"only": ["", " "]})"), desk.say("level"));
     EXPECT_EQ(desk.say("values", R"({"path": "XOSC.XBUF", "names": "wn"})"),
               desk.say("values", R"({"path": "XOSC.XBUF", "names": ["wn"]})"));
+}
+
+TEST(AgentTools, TheNetlistThatACallNames) {
+    using spice::agent::netlist_of;
+    EXPECT_EQ(netlist_of(json_of("{}"), "/work"), "");
+    EXPECT_EQ(netlist_of(json_of(R"({"netlist":" "})"), "/work"), "");
+    EXPECT_EQ(netlist_of(json_of(R"({"netlist":"tb/../ldo.sp"})"), "/work"), "/work/ldo.sp");
+    EXPECT_EQ(netlist_of(json_of(R"({"netlist":"/a/./tb.sp"})"), "/work"), "/a/tb.sp");
+    if (const char* home = std::getenv("HOME")) {
+        EXPECT_EQ(netlist_of(json_of(R"({"netlist":"~/tb.sp"})"), "/work"),
+                  (std::filesystem::path(home) / "tb.sp").lexically_normal().string());
+    }
 }
 
 // Some programs give a model only the first 2,000 letters of it

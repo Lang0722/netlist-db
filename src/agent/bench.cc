@@ -1,6 +1,7 @@
 #include "agent/bench.h"
 
 #include <cmath>
+#include <cstdlib>
 #include <filesystem>
 #include <utility>
 
@@ -39,8 +40,11 @@ std::unique_ptr<Netlist> Netlist::other(const string& file, string& fault) const
 
 // -------------------------------------------------------------------------- files
 
-string Bench::whole_path(string_view file) const {
-    return (fs::path(folder_) / fs::path(file)).lexically_normal().string();
+string whole_path(const string& folder, string_view file) {
+    const char* home = file.substr(0, 2) == "~/" ? std::getenv("HOME") : nullptr;
+    const fs::path path =
+        home != nullptr ? fs::path(home) / file.substr(2) : fs::path(folder) / file;
+    return path.lexically_normal().string();
 }
 
 string Bench::file_name(const string& file) const {

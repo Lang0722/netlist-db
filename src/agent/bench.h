@@ -39,6 +39,9 @@ class Netlist {
     std::unique_ptr<view::Navigator> navigator_;
 };
 
+// A file that the agent names from the folder where it works; `~/` is the home of the person
+std::string whole_path(const std::string& folder, std::string_view file);
+
 class Bench {
   public:
     // `folder`: where the agent works; files in it are named from there. `level`: the path of the
@@ -53,7 +56,9 @@ class Bench {
     const std::string& folder() const { return folder_; }
 
     // ---- files
-    std::string whole_path(std::string_view file) const;  // of one that the agent names
+    std::string whole_path(std::string_view file) const { // of one that the agent names
+        return agent::whole_path(folder_, file);
+    }
     std::string file_name(const std::string& file) const; // as the agent is told it
     // `ldo.sp:60`, of an answer with `file` and `line`; without a file it is the netlist itself
     std::string place_of(const Value& one) const;

@@ -31,7 +31,7 @@ const { Base } = require("./base");
 const { beginOf } = require("./begin");
 const { inform } = require("./boxes");
 const { buttonOf } = require("./button");
-const { toolsIn } = require("./client");
+const { othersOf, toolsIn } = require("./client");
 const { commandsOf } = require("./commands");
 const { comparisonOf } = require("./comparison");
 const { connectOf } = require("./connect");
@@ -89,7 +89,7 @@ function activate(context) {
     picked: undefined, // what is selected in the drawing: `{ at, parts: [names], nets: [{ net, full: its name in all levels }] }`, `at` is the path of the level
     get shown() { return now.draft || now; }, // what the page has in front: the netlist, or what is proposed
   };
-  const offers = [], moved = new vscode.EventEmitter(); // for other plugins: what they do with it, `{ title, key, run, isButton }`; the user goes elsewhere
+  const offers = [], others = othersOf(tool), moved = new vscode.EventEmitter(); // for other plugins: what they do with it, `{ title, key, run, isButton }`; the user goes elsewhere
   const sendOffers = () => view.tell({ type: "offers", offers: offers.map(({ title, key, isButton }) => [title, key, isButton]) });
   let waiting = 0; // so many questions of the agent wait for an answer
   const sendWaiting = () => view.tell({ type: "waiting", count: waiting });
@@ -114,7 +114,7 @@ function activate(context) {
     isAsked = false;
     if (width < NARROW) await lists.fold(true);
   }
-  context.subscriptions.push(moved);
+  context.subscriptions.push(moved, others);
 
   const take = { // what the page asks for
     ask: async ({ id, question: [what, ...more] }) => view.tell({ type: "answer", id, answer: what === "history" ? await history.ofElement(...more) : now.draft || now.engine ? await (now.draft || now.engine).ask(what, ...more) : { error: "no netlist is open" } }),
@@ -225,6 +225,7 @@ function activate(context) {
     onDidMove: moved.event, // another netlist, level or selection, or the same one with new values
     ask: async (...question) => (now.engine ? now.engine.ask(...question) : { error: "no netlist is open" }), // (engine/main.cc has the questions)
     tools: () => toolsIn(tool), // what an agent can ask, `{ about, tools }`, each with the question `tool` (the table is in src/agent)
+    askOther: others.ask, // the question `tool` about another netlist, which its arguments name: the person goes on with the open one meanwhile
     library: toolsOf, // `{ Words, … }`: how the page names things and writes values
     // What has happened to the netlist (history.js). Whoever writes a file says so: `begin(file, { by, title, text, turn, asked })`, and `end(file)` when
     // it is written. `command({ title, text, turn, asked })`: one is at work that can write, until the answer is called (with true: all that it has

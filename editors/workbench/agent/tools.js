@@ -47,7 +47,13 @@ function toolsOf(circuit, folder) {
     return answer;
   }
   const versions = changesOf({ circuit, ask, find, folder, fileName, cut });
-  const library = async (name, given) => (await ask("tool", name, JSON.stringify(given), folder(), circuit.state().level.path)).text;
+  // Does a call name another netlist than the open one? Nothing of this window is about that
+  const isOther = ({ netlist }) => typeof netlist === "string" && path.resolve(folder(), netlist.trim()) !== (circuit.state() || {}).deck;
+  async function library(name, given) {
+    const question = ["tool", name, JSON.stringify(given), folder()], { text, isError, error } = isOther(given) ? await circuit.askOther(...question, "") : await circuit.ask(...question, circuit.state().level.path);
+    if (error || isError) throw new Error(error || text);
+    return text;
+  }
 
   // What the agent is told when it begins
   async function list() {
@@ -88,27 +94,33 @@ function toolsOf(circuit, folder) {
   }
 
   const ANSWERS = {
-    circuit_overview: async (given) => [await library("circuit_overview", given), versions.shown() && `It is compared with ${versions.shown()} (circuit_compare)`].filter(Boolean).join("\n"),
+    circuit_overview: async (given) => [await library("circuit_overview", given), !isOther(given) && versions.shown() && `It is compared with ${versions.shown()} (circuit_compare)`].filter(Boolean).join("\n"),
     async circuit_level({ selected: isPart, ...given }) {
+      if (isPart && isOther(given)) throw new Error("The person can only select something in the open netlist: leave out netlist, or selected.");
       const text = isPart ? await selected(given.first || 1) : await library("circuit_level", given);
       if (text === undefined) throw new Error("The person has selected nothing in the schematic.");
       return text;
     },
     async circuit_compare({ version, ...given }) {
+      if (given.file === undefined && isOther(given)) throw new Error("Give the file of an older version of this netlist. The versions in circuit_history are those of the open one.");
       if (given.file === undefined) return versions.since({ version, ...given });
       if (version !== undefined) throw new Error("Give a file or a version, not both.");
       const text = await library("circuit_compare", given);
-      circuit.compare(path.resolve(folder(), given.file)); // the person sees it, too
+      if (!isOther(given)) circuit.compare(path.resolve(folder(), given.file)); // the person sees it, too
       return text;
     },
     circuit_history: versions.history, circuit_show: show, circuit_open: open,
   };
 
+  // (some models write null or an empty text for what they leave out. An empty `path` is the top level)
+  const isLeftOut = ([key, value]) => value === null || (["file", "netlist", "version", "name"].includes(key) && String(value).trim() === "");
+
   // The answer of a tool, `{ text, isError }`
-  async function call(name, given) {
-    if (name !== "circuit_open" && !circuit.state()) return { text: "No netlist is open in the workbench. Open one with circuit_open if you know which, or ask the person to open one.", isError: true };
+  async function call(name, input) {
+    const given = Object.fromEntries(Object.entries(input || {}).filter((one) => !isLeftOut(one)));
+    if (name !== "circuit_open" && !circuit.state() && !isOther(given)) return { text: "No netlist is open in the workbench. Open one with circuit_open if you know which, name its file in the argument netlist, or ask the person to open one.", isError: true };
     try {
-      return { text: await (ANSWERS[name] ? ANSWERS[name](given || {}) : library(name, given || {})) };
+      return { text: await (ANSWERS[name] ? ANSWERS[name](given) : library(name, given)) };
     } catch (e) {
       return { text: e.message, isError: true };
     }

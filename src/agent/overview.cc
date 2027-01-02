@@ -19,6 +19,7 @@ using std::string;
 namespace {
 
 constexpr size_t kMostLines = 60; // of the top level, of the cells
+constexpr size_t kMostPoints = 20;
 
 // `.tran 10p 40n (ldo.sp:92)`
 Texts commands_of(const Value& simulation, const Bench& bench) {
@@ -83,6 +84,11 @@ string point_text(Bench& bench) {
     }
     if (open < names.size()) text += names[open];
     if (result.has("power")) text += ", power " + si(real_of(result["power"]), 4) + " W";
+    Texts others;
+    for (size_t k = 0; k < names.size(); ++k) {
+        if (k != open) others.push_back("point " + std::to_string(k + 1) + ": " + names[k]);
+    }
+    if (!others.empty()) text += " (the others are " + few_of(others, kMostPoints) + ")";
     if (is_yes(result["isOld"])) {
         text +=
             " The netlist was changed after this simulation: the values can be those of other "

@@ -138,6 +138,16 @@ TEST(AgentCompare, ManyDifferencesInParts) {
               "The list has only 150 entries.");
 }
 
+// What only the operating point of one of them tells is no difference
+TEST(AgentCompare, WithAnOperatingPoint) {
+    Desk desk(example(), example_listing());
+    EXPECT_PARTS(desk.say("checks"), "is not in saturation");
+    EXPECT_EQ(desk.say("compare", file_is("ldo.sp")),
+              "ldo.sp, compared with the older ldo.sp (was → now):\n"
+              "The circuit is the same.\n"
+              "The checks find nothing new.");
+}
+
 // The workbench compares with a version of its history: its texts take the place of the files
 TEST(AgentCompare, WithTextsInPlaceOfTheFiles) {
     TempFolder folder;
@@ -205,7 +215,11 @@ TEST(AgentSaveCell, WhatCannotBeSaved) {
     TempFolder folder;
     folder.write("notes.txt", "mine");
     Desk desk(example());
-    EXPECT_PARTS(desk.refuse("save_cell", file_is(folder.file("top.sp"), R"(,"cells":[""])")),
+    for (const char* none : {"", R"(,"cells":[""])"}) {
+        EXPECT_EQ(desk.refuse("save_cell", file_is(folder.file("top.sp"), none)),
+                  "No cell is open: name the one to save in cells.");
+    }
+    EXPECT_PARTS(desk.refuse("save_cell", file_is(folder.file("top.sp"), R"(,"cells":["top"])")),
                  "The top level is no cell");
     EXPECT_EQ(desk.refuse("save_cell", file_is(folder.file("nix.sp"), R"(,"cells":["inv","nix"])")),
               "Nothing in the netlist is called nix.");

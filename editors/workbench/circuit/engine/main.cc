@@ -1,8 +1,10 @@
 // circuit-engine [--text PATH TEXT]... NETLIST [FILE...] < QUESTIONS
+// circuit-engine --others < QUESTIONS
 // circuit-engine --tools
 //
 // The files have cells or models that the netlist uses and does not hold (load.h). `--text`: the file PATH is read as if it had
-// the text of the file TEXT. `--tools`: prints the tools that an agent can call (src/agent/tools.h), and what it is told about them.
+// the text of the file TEXT. `--others`: answers only `tool`, about the netlists that the calls name themselves. `--tools`: prints
+// the tools that an agent can call (src/agent/tools.h), and what it is told about them.
 //
 // Answers the circuit view: one question a line, its fields between tabs, and one JSON answer a line
 // (navigator.h says what each one tells):
@@ -57,6 +59,7 @@
 
 #include "agent/bench.h"
 #include "agent/difference.h"
+#include "agent/netlists.h"
 #include "agent/part.h"
 #include "agent/tools.h"
 #include "view/cell_file.h"
@@ -154,13 +157,29 @@ std::string as_json(const agent::Answer& answer) {
     return out.take();
 }
 
-std::string call_tool(agent::Netlist& of, const std::vector<std::string>& field) {
-    agent::Bench bench(of, field[3], field[4]);
+// `call(tool, arguments)`: asks it about a netlist
+template <class Call>
+std::string call_tool(const std::vector<std::string>& field, const Call& call) {
     const agent::Tool* tool = agent::tool_named(field[1]);
-    spice::query::Value arguments;
+    agent::Value arguments;
     if (tool == nullptr) return as_json({"There is no tool " + field[1] + ".", true});
     if (!spice::query::parse_json(field[2], arguments)) return as_json({"The arguments are no JSON.", true});
-    return as_json(agent::call(*tool, bench, arguments));
+    return as_json(call(*tool, arguments));
+}
+std::string call_tool(agent::Netlist& of, const std::vector<std::string>& field) {
+    return call_tool(field, [&](const agent::Tool& tool, const agent::Value& arguments) {
+        agent::Bench bench(of, field[3], field[4]);
+        return agent::call(tool, bench, arguments);
+    });
+}
+void answer_others() {
+    agent::Netlists netlists;
+    for (std::string line; std::getline(std::cin, line);) {
+        const std::vector<std::string> field = fields_of(line);
+        std::cout << (field[0] != "tool" ? view::error_text("no netlist is open") : call_tool(field, [&](const agent::Tool& tool, const agent::Value& arguments) {
+            return netlists.call(tool, agent::netlist_of(arguments, field[3]), field[3], arguments);
+        })) << "\n" << std::flush;
+    }
 }
 
 std::string selected(agent::Netlist& of, const std::vector<std::string>& field) {
@@ -250,6 +269,7 @@ std::string answer(agent::Netlist& netlist, const std::vector<std::string>& fiel
 int main(int argc, char** argv) {
     std::vector<std::string> files{argv + 1, argv + argc};
     if (files.size() == 1 && files[0] == "--tools") return print_tools(), 0;
+    if (files.size() == 1 && files[0] == "--others") return answer_others(), 0;
     view::Texts texts;
     for (; files.size() > 3 && files[0] == "--text"; files.erase(files.begin(), files.begin() + 3)) texts.push_back({files[1], files[2]});
     if (files.empty()) return 2;

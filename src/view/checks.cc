@@ -79,6 +79,7 @@ class Checker {
         JsonWriter out;
         out.begin_object();
         for (size_t k = 0; k < 3; ++k) out.number(string(kLevels[k]) + "s", rows.counts[k]);
+        if (in_.results_ != nullptr) out.boolean("hasPoint", true);
         write(out, "rows", rows.list, block, here);
         if (above != nullptr) {
             Found there(level_of(*above));

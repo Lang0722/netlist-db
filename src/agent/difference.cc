@@ -264,6 +264,11 @@ bool difference_text(Bench& bench, const Earlier& was, const Part& part, string&
 
 string news_of_checks(const Value& was, const Value& now, const Bench& bench) {
     constexpr size_t kMost = 12;
+    // What only an operating point tells says nothing when one of the two has none
+    const bool are_alike = is_yes(was["hasPoint"]) == is_yes(now["hasPoint"]);
+    const auto counts = [&](const Value& check) {
+        return are_alike || !is_one_of(text_of(check["kind"]), {"saturation", "bulk_current"});
+    };
     // (not by its line: a line above it can be new)
     const auto key_of = [](const Value& check) {
         string key;
@@ -277,7 +282,9 @@ string news_of_checks(const Value& was, const Value& now, const Bench& bench) {
         for (const Value& check : other["rows"].elements()) known.insert(key_of(check));
         Texts lines;
         for (const Value& check : one["rows"].elements()) {
-            if (known.count(key_of(check)) == 0) lines.push_back("- " + check_line(check, bench));
+            if (counts(check) && known.count(key_of(check)) == 0) {
+                lines.push_back("- " + check_line(check, bench));
+            }
         }
         return lines;
     };
