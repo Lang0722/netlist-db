@@ -31,9 +31,7 @@ constexpr std::size_t kMaxIncludedFiles = 50;
 // so many bytes of it (the parse of them takes less, also on a busy computer)
 constexpr std::size_t kBytesOfASecond = 8 * 1024 * 1024;
 
-// The error codes of the protocol
-constexpr std::int64_t kMethodNotFound = -32601;
-constexpr std::int64_t kInternalError = -32603;
+// The error code that the protocol adds to those of JSON-RPC
 constexpr std::int64_t kRequestCancelled = -32800;
 
 // The file beside `path` that includes the parts of its split, when `path` is
@@ -154,7 +152,7 @@ bool Session::answer(const Value& id, const std::string& method, const Value& pa
         outcome = request(method, params, patience, json, wait);
     } catch (const std::exception& error) {
         report_failure(method, error);
-        reply = error_response(id, kInternalError, method + " failed");
+        reply = error_response(id, query::kInternalError, method + " failed");
         return true;
     }
     switch (outcome) {
@@ -163,7 +161,7 @@ bool Session::answer(const Value& id, const std::string& method, const Value& pa
         reply = json.take();
         return true;
     case Outcome::NoMethod:
-        reply = error_response(id, kMethodNotFound, "no method " + method);
+        reply = error_response(id, query::kMethodNotFound, "no method " + method);
         return true;
     case Outcome::Waits:
         if (wait.what == Wait::For::Evaluation) start_evaluation(wait.key);
