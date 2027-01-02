@@ -101,6 +101,8 @@ enum class RootKind {
     None,     // a deck of definitions alone
 };
 
+class Signals; // signals.h
+
 class Session {
   public:
     // Null with `error` when the top file cannot be read, or `top` names no
@@ -164,6 +166,14 @@ class Session {
         return use(*readers_);
     }
 
+    // `use(signals)`: one thread at a time. They are made at the first call. (`use` can call
+    // `with_readers`, and nothing in there can call this.)
+    template <class Use>
+    auto with_signals(Use use) const {
+        std::lock_guard<std::mutex> hold(signals_lock_);
+        return use(signals());
+    }
+
     // The words of the element lines of `level` as written (written.h) that
     // can be nodes and hold a `.`, read on first use: a full node name can
     // name them
@@ -175,6 +185,7 @@ class Session {
 
   private:
     Session() = default;
+    Signals& signals() const;
 
     LoadOptions options_;
     std::shared_ptr<const Parsed> parsed_;
@@ -188,6 +199,8 @@ class Session {
     std::unique_ptr<Readers> readers_;
     // For `dspf_` and `readers_`
     mutable std::mutex lock_;
+    mutable std::mutex signals_lock_;
+    mutable std::unique_ptr<Signals> signals_;
     mutable std::mutex names_lock_;
     mutable std::unordered_map<const Level*, NameSet> dotted_nodes_;
     // The files the parser read without their parasitic lines

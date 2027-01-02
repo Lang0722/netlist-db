@@ -13,9 +13,7 @@ namespace {
 auto node_names(const Cell& cell) {
     return [&cell](size_t k) -> string_view {
         if (k >= cell.ports) return cell.nodes[k - cell.ports];
-        const string_view port = cell.port_names.empty()
-                                     ? text_of(cell.def->file->text, cell.def->def->ports[k])
-                                     : cell.port_names[k];
+        const string_view port = port_name_at(cell, k);
         return is_ground_name(port) ? "0" : port;
     };
 }
@@ -34,15 +32,36 @@ size_t device_count(const Cell& cell) {
 
 const Device& device_at(const Cell& cell, size_t number) {
     const Device* found = nullptr;
-    for_each_list(cell, [&](const auto& list) {
-        if (found != nullptr) return;
-        if (number < list.size()) {
-            found = &list[number];
-        } else {
-            number -= list.size();
-        }
-    });
+    with_device(cell, number, [&](const Device& device) { found = &device; });
     return *found;
+}
+
+string_view port_name_at(const Cell& cell, size_t port) {
+    return cell.port_names.empty() ? text_of(cell.def->file->text, cell.def->def->ports[port])
+                                   : cell.port_names[port];
+}
+
+string_view node_name(const Circuit& circuit, const Cell& cell, NodeId node) {
+    const size_t shared = circuit.shared_nodes.size();
+    if (node < shared) return circuit.shared_nodes[node];
+    const size_t place = node - shared;
+    return place < cell.ports ? port_name_at(cell, place) : cell.nodes[place - cell.ports];
+}
+
+std::vector<PortNode> ports_of(const Circuit& circuit, CellId id) {
+    const Cell& cell = circuit.cells[id];
+    std::vector<PortNode> ports;
+    for (size_t k = 0; k < cell.ports; ++k) {
+        const auto node = static_cast<NodeId>(circuit.shared_nodes.size() + k);
+        ports.push_back({port_name_at(cell, k), node});
+    }
+    if (id != circuit.root_cell || cell.def == nullptr) return ports;
+    CircuitNames names(circuit);
+    for (const Span port : cell.def->def->ports) {
+        const string_view name = text_of(cell.def->file->text, port);
+        ports.push_back({name, names.node_in(id, name)});
+    }
+    return ports;
 }
 
 // ------------------------------------------------------------ in one cell

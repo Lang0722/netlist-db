@@ -7,9 +7,14 @@ library. Only `load` raises: `OSError` when the top file cannot be read,
 `ValueError` for a bad option, `RuntimeError` for a bug.
 
 The lists that can have very many items (subckt rows, element lines,
-instances, devices, the pins on a net, diagnostics) come in pages: `limit` (any
-number; a page holds as many items as asked) and `cursor` (the
-`next_cursor` of the page before). Every other list of an answer is whole.
+instances, devices, the pins on a net, the steps of a signal, diagnostics) come
+in pages: `limit` (any number; a page holds as many items as asked) and `cursor`
+(the `next_cursor` of the page before). Every other list of an answer is whole.
+
+`level_info`, `net_summary`, `trace_signal` and `devices` with `nets` go through
+the connections of the circuit, whatever the names are. They are the ones for a
+netlist that is too large to read. What differs only in the numbers of its names
+is one row: `x{i}.y` for `i=0..31`.
 """
 
 from __future__ import annotations
@@ -84,6 +89,7 @@ class Netlist:
         kind: Optional[str] = None,
         limit: int = 50,
         cursor: Optional[str] = None,
+        nets: Optional[Iterable[str]] = None,
     ) -> dict:
         """The devices of the flat circuit, one by one: those in the instance
         `path` and below it (`""`: all), of one `kind` (`mosfet`, `resistor`,
@@ -97,8 +103,18 @@ class Netlist:
         example.
 
             all = netlist.devices(limit=10**9)["devices"]["items"]
+
+        `nets`: only the devices with a pin on each of these nets, wherever a
+        net goes through the ports. `clk` and `xa.n1` are names in the instance
+        `path`, or from the root; `g=clk` is for the pin too. Each device then
+        has its `pins` on them.
+
+            netlist.devices(nets=["d=out", "s=vdd"])
         """
-        return json.loads(self._n.devices(path, kind, _i64(limit), cursor))
+        if isinstance(nets, str):
+            nets = [nets]
+        listed = [str(net) for net in nets or ()]
+        return json.loads(self._n.devices(path, kind, _i64(limit), cursor, listed))
 
     def element_info(self, path: str) -> dict:
         return json.loads(self._n.element_info(path))
@@ -143,11 +159,55 @@ class Netlist:
         limit: int = 50,
         cursor: Optional[str] = None,
     ) -> dict:
+        """Where the net itself goes through the ports of the hierarchy. Through
+        gates and transistors: `trace_signal`."""
         return json.loads(
             self._n.trace_net(
                 scope_path, net, direction, _i64(depth), _i64(limit), cursor
             )
         )
+
+    def trace_signal(
+        self,
+        scope_path: str,
+        net: str,
+        direction: str = "back",
+        to: Optional[str] = None,
+        depth: Optional[int] = None,
+        registers: str = "stop",
+        limit: int = 50,
+        cursor: Optional[str] = None,
+    ) -> dict:
+        """The way of a signal through gates, transistors and blocks. `back`: what
+        decides the net `net` of the instance `scope_path`. `forward`: what
+        follows it. `to`: the shortest way between the two nets instead,
+        whichever way the signal goes. `steps` are nearest first, and `ends` say
+        where the trace stops: at registers, sources, ports. `depth`: how many
+        steps far (20, and with `to` as far as it takes). `registers`:
+        `through` goes on behind them."""
+        return json.loads(
+            self._n.trace_signal(
+                scope_path, net, direction, to, _i64(depth), registers, _i64(limit), cursor
+            )
+        )
+
+    def net_summary(
+        self, scope_path: str, net: str, limit: int = 50, cursor: Optional[str] = None
+    ) -> dict:
+        """What is on a net in an instance and in all those below it: how many
+        pins of devices by kind and model, which small cells, and how many pins
+        each part of the level has. For a supply or a clock with millions of
+        pins too; `net_info` lists the pins of one level."""
+        return json.loads(self._n.net_summary(scope_path, net, _i64(limit), cursor))
+
+    def level_info(
+        self, path: str = "", limit: int = 50, cursor: Optional[str] = None
+    ) -> dict:
+        """What is in the instance `path`, one level deep: its ports with the nets
+        outside, and its `lines` with their nets, where buses and arrays are one
+        row each. The pins are sorted by what they do, which is read from the
+        transistors: `in`, `out`, `inout`, `supply`, `unused`."""
+        return json.loads(self._n.level_info(path, _i64(limit), cursor))
 
 
 def load(

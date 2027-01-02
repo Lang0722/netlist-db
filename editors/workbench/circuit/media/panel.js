@@ -40,14 +40,16 @@ function Panel(tell) {
     const n = shown.get(key) || most;
     return [rowsOf(rows.slice(0, n).map(make)), rows.length > n && h("button.more", { onclick: () => { shown.set(key, n * 5); render(); } }, `Show more of ${Words.whole(rows.length)}`)];
   }
-  const row = (props, ...cells) => h("button.row", props, cells);
+  const row = (props, ...cells) => h("button.row", props, cells), isMore = (event) => event.ctrlKey || event.metaKey || event.shiftKey;
+  // The one of a net. Of several that are followed each has its colour, as in the drawing
+  const rowOf = (net, props, ...cells) => { const sign = tell.signOf(net); return row({ ...props, style: sign && `--sign: ${sign}`, data: { net, ...(sign && { lit: "" }) } }, cells); };
   const changesOf = Changes({ section, list, link }, tell), versions = Versions.Tab({ link, card: (c) => card(c), list }, tell), ahead = Ahead({ section, list, link }, { ...tell, render: () => render() });
 
   // ----------------------------------------------------------- properties
 
   const WAYS = { in: ["forward", "input"], out: ["back", "output"], inout: ["net", "input and output"], supply: ["supply", "supply"] };
   // `current`: what flows into the pin
-  const netRow = (words, net, way, title, shown = net, current) => row({ onclick: () => tell.pick({ net }), title: title || `Show the net ${net}`, data: { net } },
+  const netRow = (words, net, way, title, shown = net, current) => rowOf(net, { onclick: (event) => (isMore(event) ? tell.more : tell.pick)({ net }), title: `${title || `Show the net ${net}`}\nCtrl+click: ${tell.isFollowed(net) ? "stop following it" : "follow it too"}` },
     h("span.what", {}, words), way !== undefined && h("span.way", { title: (WAYS[way] || [])[1] }, WAYS[way] ? icon(WAYS[way][0]) : ""), h("span.net", {}, shown), voltOf(net) !== undefined && h("span.volt", { title: `Voltage: ${Words.volts(voltOf(net))}` }, Words.volts(voltOf(net), 3)),
     current !== undefined && h("span.volt", { title: current === null ? "The simulator prints no current of something in it" : `Current into this pin: ${Words.amperes(current)}` }, current === null ? "?" : Words.amperes(current, 3)));
 
@@ -154,7 +156,7 @@ function Panel(tell) {
     const { level: open } = at, isTop = open.path === open.top, name = open.path ? open.path.split(".").pop() : at.deck;
     const values = Words.parameters(open), isUsed = open.path && !isTop;
     const kinds = open.elements.map((e) => [Schematic.kindOf(e), e]), blocks = kinds.filter(([kind]) => kind === "block"), devices = kinds.filter(([kind]) => kind !== "block");
-    const rows = (key, all) => list(`${key} ${open.path}`, all, ([kind, e]) => row({ onclick: (event) => (event.ctrlKey || event.metaKey || event.shiftKey ? tell.more : tell.pick)({ part: e.name }), ondblclick: () => tell.into(e.name), title: `${tipOf(kind, e)}\nCtrl+click: select it too`, data: { part: e.name } }, cellsOf(kind, e)));
+    const rows = (key, all) => list(`${key} ${open.path}`, all, ([kind, e]) => row({ onclick: (event) => (isMore(event) ? tell.more : tell.pick)({ part: e.name }), ondblclick: () => tell.into(e.name), title: `${tipOf(kind, e)}\nCtrl+click: select it too`, data: { part: e.name } }, cellsOf(kind, e)));
     const copies = open.copies;
     return [head(Symbols.sample("block"), isTop ? open.cell : name, open.path ? [!isTop ? `Cell ${open.cell}` : copies ? "Top cell" : "Cell that nothing uses"] : "Top level", open.path && !isTop && open.path),
       facts([["Transistors", Words.whole(open.mosfets)], isUsed && [`Used in the ${open.top ? "file" : "chip"}`, copies === 0 ? "nowhere" : copies === 1 ? "once" : `${Words.whole(copies)} times`]]),
@@ -164,7 +166,7 @@ function Panel(tell) {
       open.count > open.elements.length ? h("p.hint", {}, `${Words.whole(open.count)} elements: too many to list. Find one by its name.`) : [
         blocks.length > 0 && section("Blocks", blocks.length, rows("blocks", blocks)),
         devices.length > 0 && section("Devices", devices.length, rows("devices", devices))],
-      h("p.foot", {}, link([icon("table"), "All sizes in a table"], () => tell.table({ isDeep: open.blocks === open.count, filter: "" }))),
+      h("p.foot", {}, link([icon("table"), "All sizes in a table"], () => tell.table({ isDeep: undefined, filter: "" }))),
       open.line && textLink(open.line, open.file)];
   }
 
@@ -237,10 +239,10 @@ function Panel(tell) {
     };
     return node;
   }
-  // A net on them. A click selects it as well, and the next one takes it out again. `where`: what it leads to
+  // A net on them. A click selects it as well, and the next one takes it out again, as it does with one that is lit already. `where`: what it leads to
   function endOf(net, way, where, words = net, title = where) {
-    const isChosen = Picked.netsOf(at.selection).includes(net);
-    return row({ onclick: () => tell.more({ net }), onmouseenter: () => tell.glance({ net }), onmouseleave: () => tell.glance(), "aria-pressed": String(isChosen), title: [title, isChosen ? "Click: take it out of the selection" : "Click: select this net too"].filter(Boolean).join("\n"), data: { net } },
+    const isChosen = Picked.netsOf(at.selection).includes(net) || tell.isFollowed(net);
+    return rowOf(net, { onclick: () => tell.more({ net }), onmouseenter: () => tell.glance({ net }), onmouseleave: () => tell.glance(), "aria-pressed": String(isChosen), title: [title, isChosen ? "Click: take it out of the selection" : "Click: select this net too"].filter(Boolean).join("\n") },
       h("span.what", {}, words), way !== undefined && h("span.way", { title: (WAYS[way] || [])[1] }, WAYS[way] ? icon(WAYS[way][0]) : ""), h("span.net", {}, where), voltOf(net) !== undefined && h("span.volt", { title: `Voltage: ${Words.volts(voltOf(net))}` }, Words.volts(voltOf(net), 3)));
   }
   // How the elements are connected with each other, and with the rest of the level. `all`: the nets on them, as the engine tells

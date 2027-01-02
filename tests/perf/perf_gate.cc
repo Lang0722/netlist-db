@@ -3,8 +3,9 @@
 //
 //     build/spice_perf
 //
-// The decks come from tests/perf/gen_big.py and, for the DSPF gate,
-// tests/perf/gen_dspf.py (python3), written once under build/perf. Peak
+// The decks come from tests/perf/gen_big.py, for the DSPF gate from
+// tests/perf/gen_dspf.py, and for the questions about signals from
+// tests/perf/gen_extraction.py (python3), written once under build/perf. Peak
 // memory is measured in a child process for each deck (`PerfGate.Child`),
 // so that the decks do not share one peak.
 #include <gtest/gtest.h>
@@ -307,6 +308,87 @@ TEST(PerfGate, Answers) {
     // is the memory of the lines
     EXPECT_LT(static_cast<double>(deep_rss), 1.1 * static_cast<double>(control_rss))
         << "memory scales with the expanded count: " << control_rss << " -> " << deep_rss;
+}
+
+// The questions about signals. Each answers in < 1 s on 80,000 transistors in one level: a row of
+// 5,000 registers, where what a latch drives depends on all the latches before it. A search that
+// starts again at each latch goes back to the first one each time. The same on a netlist after the
+// layout: 20,000 transistors with 112,000 resistors, and X lines with thousands of pins on one net.
+TEST(PerfGate, Signals) {
+    if (!release_build()) return;
+    constexpr int kRegisters = 5000;
+    string text = "* row\n.global vdd\n.model nch nmos level=1\n.model pch pmos level=1\n"
+                  "vdd vdd 0 1\nvck ck 0 0\nvcn cn 0 1\nvd d 0 1\n";
+    // Two transistors with their drains on `out`
+    const auto add = [&text](const string& name, const string& out, const string& n_gate,
+                             const string& p_gate, const string& n_source,
+                             const string& p_source) {
+        text += "mn" + name + " " + out + " " + n_gate + " " + n_source + " 0 nch\n" + "mp" +
+                name + " " + out + " " + p_gate + " " + p_source + " vdd pch\n";
+    };
+    for (int k = 0; k < kRegisters; ++k) {
+        string in = k == 0 ? "d" : "q" + std::to_string(k - 1);
+        for (const string latch : {"m", "q"}) { // (its switches, and two inverters)
+            const string n = std::to_string(k), state = latch + "i" + n;
+            const string on = latch == "m" ? "cn" : "ck", off = latch == "m" ? "ck" : "cn";
+            add(latch + "a" + n, state, on, off, in, in);
+            add(latch + "b" + n, latch + n, state, state, "0", "vdd");
+            add(latch + "c" + n, latch + "f" + n, latch + n, latch + n, "0", "vdd");
+            add(latch + "d" + n, state, off, on, latch + "f" + n, latch + "f" + n);
+            in = latch + n;
+        }
+    }
+    TempFolder folder;
+    const Net net = load(write_deck(folder, "row", {{"row.sp", text}}));
+    std::vector<string> times;
+    const auto timed = [&](const string& what, const std::function<void()>& ask) {
+        const Clock::time_point start = Clock::now();
+        ask();
+        const double took = seconds_since(start);
+        times.push_back(what + " " + fixed(took, 3) + " s");
+        EXPECT_LT(took, 1.0) << what;
+    };
+    const Page page;
+    SignalTraceOptions forward;
+    forward.direction = SignalDir::Forward;
+    timed("the first question (net_summary)", [&] {
+        EXPECT_EQ(net.net_summary("", "vdd", page).get().pins, 12u * kRegisters + 1);
+    });
+    timed("trace_signal of the clock", [&] {
+        const SignalTraceInfo trace = net.trace_signal("", "ck", forward, page).get();
+        EXPECT_EQ(trace.all_steps, 2u * kRegisters);
+        EXPECT_FALSE(trace.truncated);
+    });
+    timed("trace_signal back through all registers", [&] {
+        SignalTraceOptions through;
+        through.has_depth = through.through_registers = true;
+        through.depth = 3 * kRegisters;
+        const string last = "q" + std::to_string(kRegisters - 1);
+        EXPECT_EQ(net.trace_signal("", last, through, page).get().all_steps, 2u * kRegisters);
+    });
+    timed("level_info", [&] {
+        EXPECT_EQ(net.level_info("", page).get().all_lines, 16u * kRegisters + 4);
+    });
+    timed("devices on a net", [&] {
+        const Devices found = net.devices("", "", page, {"g=ck"}).get();
+        EXPECT_EQ(found.devices.total, 4u * kRegisters);
+    });
+    const string script = repo("tests/perf/gen_extraction.py");
+    const string path = generated(script, "extraction_1000", ".sp", [&](const string& part) {
+        return "python3 " + quoted(script) + " 1000 " + quoted(part);
+    });
+    ASSERT_FALSE(path.empty());
+    const Net extracted = load(path);
+    timed("after the layout: the first question", [&] {
+        EXPECT_EQ(extracted.net_summary("", "vdd", page).get().pins, 24002u);
+    });
+    timed("trace_signal of the clock there", [&] {
+        EXPECT_EQ(extracted.trace_signal("", "clk", forward, page).get().all_steps, 4000u);
+    });
+    timed("level_info there", [&] {
+        EXPECT_EQ(extracted.level_info("x1", page).get().all_lines, 20000u);
+    });
+    std::printf("PERF signals: %s\n", joined(times).c_str());
 }
 
 // The 1,000-cell x 102-device x 10-instance deck: one `resolve_element`

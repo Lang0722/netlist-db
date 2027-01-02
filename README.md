@@ -168,6 +168,12 @@ in JSON:
   definitions that gave it: `resolve_param`, `resolve_element`, `resolve_model`;
 - the pins on a net, where it goes through the ports, and its DSPF parasitics:
   `net_info`, `trace_net`;
+- where a signal comes from, what follows it, and the way between two nets,
+  through transistors, gates and registers: `trace_signal`;
+- what is on a net of any size, by device, by cell and by block:
+  `net_summary`; and which devices are on it: `devices` with `nets`;
+- what is in a block, with its inputs and outputs, and each bus or array as one
+  row: `level_info`;
 - what the deck simulates, prints and measures: `analyses`;
 - what is wrong in it: `diagnostics`.
 
@@ -202,6 +208,26 @@ card = netlist_db.load("top.sp").resolve_model("xamp.x1.m0", names=["vth0", "tox
 card["card"]["name"], card["card"]["scope"]    # ('nch.1', 'xamp.x1')
 card["params"]["items"][0]["value"]            # vth0, with this instance's L and the corner's shift
 ```
+
+A netlist that you do not know is read from the top down, by its connections:
+
+```python
+chip = netlist_db.load("tests/decks/signals.sp")
+for row in chip.level_info("")["lines"]["items"]:    # the blocks of the top level
+    print(row["name"], row.get("cell"), row.get("in"), row.get("out"))
+chip.net_summary("", "vdd")["parts"]["items"][0]     # {'name': 'xram', 'cell': 'ram', 'pin': 'vdd', 'pins': 88}
+
+trace = chip.trace_signal("", "wl[2]")               # what drives it, back to registers and sources
+step = trace["steps"]["items"][0]
+step["by"], step["cell"], step["from"]               # ('xl1.xf2', 'ff', {'d': 'xl1.n[2]', 'ck': 'xl1.cki'})
+trace["ends"][0]                                     # {'end': 'register', 'count': 1, 'at': ['xl0.xf2.q']}
+chip.trace_signal("", "ck", direction="forward")     # what the clock reaches
+chip.trace_signal("", "in[1]", to="out[0]")          # the way from one to the other
+chip.devices(nets=["g=wl[2]"])["devices"]["total"]   # 10: the transistors with their gate on it
+```
+
+The direction of a signal is not in a netlist: it is found from the transistors
+(`docs/QUERIES.md`, "Following a signal").
 
 A query that fails gives a `dict` with the key `error`, so use
 `answer.get("value")` when a name can be missing.

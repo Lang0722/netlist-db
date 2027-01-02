@@ -11,6 +11,7 @@
 #include "hier/roots.h"
 #include "netlist/level_nets.h"
 #include "query/diagnostics.h"
+#include "query/signals.h"
 #include "query/written.h"
 
 namespace spice::query {
@@ -175,6 +176,11 @@ const Circuit& Session::circuit() const {
         elaborate_from(netlist(), root_, options, circuit_);
     });
     return circuit_;
+}
+
+Signals& Session::signals() const {
+    if (signals_ == nullptr) signals_ = std::make_unique<Signals>(*this);
+    return *signals_;
 }
 
 const HierFacts& Session::facts() const {

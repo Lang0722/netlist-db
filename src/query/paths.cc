@@ -208,6 +208,33 @@ bool is_scope(const FoundPath& found, string_view asked, QueryError& error) {
     return bad_argument(error, instance_problem(found) + ": it has no scope");
 }
 
+bool find_way(const Session& session, string_view path, Way& way, QueryError& error) {
+    way.clear();
+    if (trim(path).empty()) return true;
+    return session.with_readers([&](Readers& readers) {
+        FoundPath found;
+        if (!find_path(session, readers, path, PathWant::Instance, found, error) ||
+            !is_scope(found, path, error)) {
+            return false;
+        }
+        const Circuit& circuit = session.circuit();
+        const Cell* cell = &circuit.cells[circuit.root_cell];
+        for (std::size_t k = found.root_levels; k < found.steps.size(); ++k) {
+            const std::vector<Call>& calls = cell->calls;
+            const auto call = std::find_if(calls.begin(), calls.end(), [&](const Call& c) {
+                return c.line == found.steps[k].line;
+            });
+            if (call == calls.end()) {
+                return bad_argument(error, ticked(scope_name(found, k)) +
+                                               " is not in the circuit (query `diagnostics`)");
+            }
+            way.push_back(&*call);
+            cell = &circuit.cells[call->cell];
+        }
+        return true;
+    });
+}
+
 string scope_name(const FoundPath& found, std::size_t level) {
     if (level == 0) return string();
     const PathStep& step = found.steps[level];

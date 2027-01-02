@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "dspf/files.h"
+#include "elab/circuit_names.h"
 #include "hier/path.h"
 #include "query/answers.h"
 #include "query/session.h"
@@ -31,6 +32,10 @@ std::string device_named(const FoundPath& found, std::string_view asked, const c
 // Whether `found`, read from `asked`, is an instance with a scope of its own. False with `error`
 // for a device, an X line that makes no instance, and the names that an included DSPF flattens.
 bool is_scope(const FoundPath& found, std::string_view asked, QueryError& error);
+
+// The calls that lead from the root of the circuit to the instance `path` (none for an empty path).
+// False with `error` as `find_path` and `is_scope`. (Not inside Session::with_readers: this is.)
+bool find_way(const Session& session, std::string_view path, Way& way, QueryError& error);
 
 // Why PathFinder::find did not follow `asked`, in words. False.
 bool path_error(dspf::DspfFiles& files, const PathError& e, std::string_view asked,

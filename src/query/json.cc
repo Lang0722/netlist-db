@@ -2,6 +2,8 @@
 #include "query/json.h"
 
 #include <cmath>
+#include <string_view>
+#include <unordered_map>
 
 #include "text/number_text.h"
 
@@ -666,17 +668,127 @@ static void write(JsonWriter& out, const Analyses& answer) {
     out.end_object();
 }
 
-static void write(JsonWriter& out, const DeviceRow& row) {
+// The answers about signals are for a reader who pays for each letter: a field that is empty, or
+// false, is left out.
+static void field_of_text(JsonWriter& out, const char* name, const std::string& text) {
+    if (!text.empty()) out.string(name, text);
+}
+
+static void field_of_range(JsonWriter& out, const std::string& range, std::size_t count) {
+    if (range.empty()) return;
+    out.string("for", range);
+    out.number("count", count);
+}
+
+// Pins with their nets, as one object. A cell can have two ports of one name (`.subckt dup p p q`):
+// the name is there once, with the nets of both
+static void field_of_pins(JsonWriter& out, const char* name,
+                          const std::vector<std::pair<std::string, std::string>>& pins) {
+    out.key(name);
     out.begin_object();
-    out.string("path", row.path);
-    out.string("kind", row.kind);
-    field(out, "nodes", row.nodes);
-    note(out, "model", row.model);
-    note(out, "model_type", row.model_type);
-    out.real("m", row.m);
-    out.key("params");
+    std::unordered_map<std::string_view, std::string> nets;
+    for (const auto& [pin, net] : pins) {
+        std::string& all = nets[pin];
+        all += (all.empty() ? "" : ", ") + net;
+    }
+    for (const auto& [pin, net] : pins) {
+        const auto all = nets.find(pin);
+        if (all == nets.end()) continue; // (it is there)
+        out.string(pin, all->second);
+        nets.erase(all);
+    }
+    out.end_object();
+}
+
+static void write(JsonWriter& out, const SignalRow& row) {
     out.begin_object();
-    for (const DeviceValue& value : row.params) {
+    out.number("step", row.step);
+    out.string("net", row.net);
+    field_of_text(out, "by", row.by);
+    field_of_text(out, "cell", row.cell);
+    field_of_text(out, "pin", row.pin);
+    field_of_text(out, "through", row.through);
+    if (row.is_register) out.boolean("register", true);
+    if (!row.holds.empty()) field(out, "holds", row.holds);
+    if (row.inverts) out.boolean("inverts", true);
+    field_of_pins(out, "from", row.from);
+    field_of_range(out, row.range, row.count);
+    out.end_object();
+}
+
+static void write(JsonWriter& out, const SignalEnds& ends) {
+    out.begin_object();
+    out.string("end", ends.end);
+    out.number("count", ends.count);
+    field(out, "at", ends.at);
+    out.end_object();
+}
+
+static void write(JsonWriter& out, const SignalTraceInfo& answer) {
+    const bool is_path = answer.direction == "path";
+    out.begin_object();
+    out.string("net", answer.net);
+    out.string("direction", answer.direction);
+    if (is_path) {
+        out.string("to", answer.to);
+        out.boolean("found", answer.is_found);
+        if (answer.has_sense) out.boolean("inverts", answer.inverts);
+    }
+    field(out, "steps", answer.steps);
+    out.number("all_steps", answer.all_steps);
+    if (!is_path) {
+        field(out, "ends", answer.ends);
+        field(out, "supplies", answer.supplies);
+    }
+    out.boolean("truncated", answer.truncated);
+    field(out, "caveats", answer.caveats);
+    out.end_object();
+}
+
+static void write(JsonWriter& out, const NetPins& pins) {
+    out.begin_object();
+    field_of_text(out, "kind", pins.kind);
+    field_of_text(out, pins.kind.empty() ? "cell" : "model", pins.model);
+    out.string("pin", pins.pin);
+    out.number("count", pins.count);
+    if (pins.drives) out.boolean("drives", true);
+    out.string("first", pins.first);
+    out.end_object();
+}
+
+static void write(JsonWriter& out, const NetPart& part) {
+    out.begin_object();
+    out.string("name", part.name);
+    field_of_text(out, "kind", part.kind);
+    field_of_text(out, part.kind.empty() ? "cell" : "model", part.model);
+    field_of_text(out, "pin", part.pin);
+    out.number("pins", part.pins);
+    field_of_text(out, "for", part.range);
+    if (part.count > 1) out.number("count", part.count);
+    out.end_object();
+}
+
+static void write(JsonWriter& out, const NetSummary& answer) {
+    out.begin_object();
+    out.string("net", answer.net);
+    field_of_text(out, "supply", answer.supply);
+    if (!answer.names.empty()) field(out, "names", answer.names);
+    out.number("pins", answer.pins);
+    if (answer.wires > 0) out.number("wires", answer.wires);
+    if (answer.has_outside) out.number("outside", answer.outside);
+    field(out, "devices", answer.devices);
+    field(out, "cells", answer.cells);
+    out.string("level", answer.level);
+    field(out, "parts", answer.parts);
+    field(out, "caveats", answer.caveats);
+    out.end_object();
+}
+
+static void field_of_values(JsonWriter& out, const char* name,
+                            const std::vector<DeviceValue>& values) {
+    out.key(name);
+    out.begin_object();
+    for (const DeviceValue& value : values) {
         if (!value.list.empty()) {
             field(out, value.name.c_str(), value.list);
         } else if (value.is_number) {
@@ -686,6 +798,59 @@ static void write(JsonWriter& out, const DeviceRow& row) {
         }
     }
     out.end_object();
+}
+
+static void write(JsonWriter& out, const LevelKind& kind) {
+    out.begin_object();
+    field_of_text(out, "kind", kind.kind);
+    field_of_text(out, kind.kind.empty() ? "cell" : "model", kind.model);
+    out.number("count", kind.count);
+    if (kind.transistors > 0) out.number("transistors", kind.transistors);
+    out.end_object();
+}
+
+static void write(JsonWriter& out, const LevelLine& line) {
+    out.begin_object();
+    out.string("name", line.name);
+    field_of_text(out, "kind", line.kind);
+    field_of_text(out, line.kind.empty() ? "cell" : "model", line.model);
+    for (const PinGroup& group : line.pins) field_of_pins(out, group.role.c_str(), group.pins);
+    if (!line.params.empty()) field_of_values(out, "params", line.params);
+    field_of_range(out, line.range, line.count);
+    out.end_object();
+}
+
+static void write(JsonWriter& out, const LevelInfo& answer) {
+    out.begin_object();
+    out.string("path", answer.path);
+    out.string("cell", answer.cell);
+    out.number("transistors", answer.transistors);
+    out.number("nets", answer.nets);
+    out.key("ports");
+    out.begin_object();
+    for (const PinGroup& group : answer.ports) field_of_pins(out, group.role.c_str(), group.pins);
+    out.end_object();
+    field(out, "kinds", answer.kinds);
+    if (answer.wire_resistors + answer.wire_capacitors > 0) {
+        out.number("wire_resistors", answer.wire_resistors);
+        out.number("wire_capacitors", answer.wire_capacitors);
+    }
+    field(out, "lines", answer.lines);
+    out.number("all_lines", answer.all_lines);
+    field(out, "caveats", answer.caveats);
+    out.end_object();
+}
+
+static void write(JsonWriter& out, const DeviceRow& row) {
+    out.begin_object();
+    out.string("path", row.path);
+    out.string("kind", row.kind);
+    field(out, "nodes", row.nodes);
+    if (!row.pins.empty()) field(out, "pins", row.pins);
+    note(out, "model", row.model);
+    note(out, "model_type", row.model_type);
+    out.real("m", row.m);
+    field_of_values(out, "params", row.params);
     if (!row.function.empty()) out.string("function", row.function);
     if (!row.form.empty()) out.string("form", row.form);
     if (!row.values.empty()) field(out, "values", row.values);
@@ -707,6 +872,7 @@ static void write(JsonWriter& out, const DeviceRow& row) {
 
 static void write(JsonWriter& out, const Devices& answer) {
     out.begin_object();
+    if (!answer.nets.empty()) field(out, "nets", answer.nets);
     field(out, "devices", answer.devices);
     field(out, "caveats", answer.caveats);
     out.end_object();
@@ -730,6 +896,9 @@ std::string to_json(const ElementParams& answer) { return written(answer); }
 std::string to_json(const ModelParams& answer) { return written(answer); }
 std::string to_json(const NetInfo& answer) { return written(answer); }
 std::string to_json(const NetTrace& answer) { return written(answer); }
+std::string to_json(const SignalTraceInfo& answer) { return written(answer); }
+std::string to_json(const NetSummary& answer) { return written(answer); }
+std::string to_json(const LevelInfo& answer) { return written(answer); }
 std::string to_json(const Analyses& answer) { return written(answer); }
 std::string to_json(const Devices& answer) { return written(answer); }
 std::string to_json(const Resolved& answer) { return written(answer); }

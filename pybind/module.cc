@@ -33,7 +33,9 @@
 #include "query/element_info.h"
 #include "query/instances_of.h"
 #include "query/json.h"
+#include "query/level_info.h"
 #include "query/net_info.h"
+#include "query/net_summary.h"
 #include "query/resolve_element.h"
 #include "query/resolve_model.h"
 #include "query/resolve_param.h"
@@ -41,6 +43,7 @@
 #include "query/subckts.h"
 #include "query/summary.h"
 #include "query/trace_net.h"
+#include "query/trace_signal.h"
 
 using namespace spice::query;
 using spice::LibOverride;
@@ -73,6 +76,37 @@ int to_text(PyObject* value, void* text) {
 
 int to_text_or_none(PyObject* value, void* text) {
     return value == Py_None ? 1 : to_text(value, text);
+}
+
+// The converter of an int or None to the Number at `number`
+struct Number {
+    bool is_given = false;
+    long long value = 0;
+};
+
+int to_number_or_none(PyObject* value, void* number) {
+    if (value == Py_None) return 1;
+    auto* out = static_cast<Number*>(number);
+    out->is_given = true;
+    out->value = PyLong_AsLongLong(value);
+    return PyErr_Occurred() == nullptr ? 1 : 0;
+}
+
+// Adds the strs of a list to `texts`; false with a Python exception for an item of another type
+bool read_texts(PyObject* list, std::vector<std::string>& texts) {
+    for (Py_ssize_t k = 0; k < PyList_Size(list); ++k) {
+        Text text;
+        if (to_text(PyList_GetItem(list, k), &text) == 0) return false;
+        texts.emplace_back(text.view());
+    }
+    return true;
+}
+
+// A number of steps; one past the range of the engine has no bound
+bool read_depth(long long asked, std::uint32_t& depth, QueryError& error) {
+    if (asked < 0) return bad_argument(error, "depth " + std::to_string(asked) + " is negative");
+    depth = static_cast<std::uint32_t>(std::min<long long>(asked, UINT32_MAX));
+    return true;
 }
 
 // The page of `limit` items after `cursor` (None: the first page); false with
@@ -196,7 +230,7 @@ PyObject* netlist_list_subckts(PyObject* self, PyObject* args) {
     });
 }
 
-// (name, limit, cursor): a query about the subckt `name`
+// (name, limit, cursor): a query about the subckt `name`, or about the instance of that path
 template <class Answer, bool (*query)(const Session&, std::string_view, const Page&, Answer&,
                                       QueryError&)>
 PyObject* netlist_by_name(PyObject* self, PyObject* args) {
@@ -218,21 +252,24 @@ PyObject* netlist_by_name(PyObject* self, PyObject* args) {
     });
 }
 
-// (path, kind or None, limit, cursor)
+// (path, kind or None, limit, cursor, nets): `nets` is a list of strs, empty for every device
 PyObject* netlist_devices(PyObject* self, PyObject* args) {
     Text path;
     Text kind;
     long long limit = 0;
     Text cursor;
-    if (!PyArg_ParseTuple(args, "O&O&LO&", to_text, &path, to_text_or_none, &kind, &limit,
-                          to_text_or_none, &cursor)) {
+    PyObject* nets = nullptr;
+    if (!PyArg_ParseTuple(args, "O&O&LO&O!", to_text, &path, to_text_or_none, &kind, &limit,
+                          to_text_or_none, &cursor, &PyList_Type, &nets)) {
         return nullptr;
     }
+    std::vector<std::string> on;
+    if (!read_texts(nets, on)) return nullptr;
     return reply([&](QueryError& error, std::string& json) {
         Page page;
         Devices rows;
         if (!read_page(limit, cursor, page, error) ||
-            !devices(session_of(self), path.view(), kind.view(), page, rows, error)) {
+            !devices(session_of(self), path.view(), kind.view(), on, page, rows, error)) {
             return false;
         }
         json = to_json(rows);
@@ -279,11 +316,7 @@ PyObject* netlist_resolve_model(PyObject* self, PyObject* args) {
         return nullptr;
     }
     std::vector<std::string> wanted;
-    for (Py_ssize_t k = 0; k < PyList_Size(names); ++k) {
-        Text name;
-        if (to_text(PyList_GetItem(names, k), &name) == 0) return nullptr;
-        wanted.emplace_back(name.view());
-    }
+    if (!read_texts(names, wanted)) return nullptr;
     return reply([&](QueryError& error, std::string& json) {
         Page page;
         ModelParams params;
@@ -335,21 +368,73 @@ PyObject* netlist_trace_net(PyObject* self, PyObject* args) {
         return nullptr;
     }
     return reply([&](QueryError& error, std::string& json) {
-        if (depth < 0) {
-            return bad_argument(error, "depth " + std::to_string(depth) + " is negative");
-        }
-        // a depth past the range of the engine has no bound
-        const auto steps = static_cast<std::uint32_t>(std::min<long long>(depth, UINT32_MAX));
         Page page;
+        std::uint32_t steps = 0;
         TraceDir way;
         NetTrace trace;
-        if (!read_page(limit, cursor, page, error) ||
+        if (!read_depth(depth, steps, error) || !read_page(limit, cursor, page, error) ||
             !read_trace_dir(direction.view(), way, error) ||
             !trace_net(session_of(self), scope_path.view(), net.view(), way, steps, page, trace,
                        error)) {
             return false;
         }
         json = to_json(trace);
+        return true;
+    });
+}
+
+// (scope_path, net, direction, to or None, depth or None, registers, limit, cursor)
+PyObject* netlist_trace_signal(PyObject* self, PyObject* args) {
+    Text scope_path;
+    Text net;
+    Text direction;
+    Text to;
+    Number depth;
+    Text registers;
+    long long limit = 0;
+    Text cursor;
+    if (!PyArg_ParseTuple(args, "O&O&O&O&O&O&LO&", to_text, &scope_path, to_text, &net, to_text,
+                          &direction, to_text_or_none, &to, to_number_or_none, &depth, to_text,
+                          &registers, &limit, to_text_or_none, &cursor)) {
+        return nullptr;
+    }
+    return reply([&](QueryError& error, std::string& json) {
+        Page page;
+        SignalTraceOptions options;
+        SignalTraceInfo trace;
+        options.to = to.view();
+        options.has_depth = depth.is_given;
+        if (!read_depth(depth.value, options.depth, error) ||
+            !read_page(limit, cursor, page, error) ||
+            !read_signal_dir(direction.view(), options.direction, error) ||
+            !read_register_rule(registers.view(), options.through_registers, error) ||
+            !trace_signal(session_of(self), scope_path.view(), net.view(), options, page, trace,
+                          error)) {
+            return false;
+        }
+        json = to_json(trace);
+        return true;
+    });
+}
+
+// (scope_path, net, limit, cursor)
+PyObject* netlist_net_summary(PyObject* self, PyObject* args) {
+    Text scope_path;
+    Text net;
+    long long limit = 0;
+    Text cursor;
+    if (!PyArg_ParseTuple(args, "O&O&LO&", to_text, &scope_path, to_text, &net, &limit,
+                          to_text_or_none, &cursor)) {
+        return nullptr;
+    }
+    return reply([&](QueryError& error, std::string& json) {
+        Page page;
+        NetSummary found;
+        if (!read_page(limit, cursor, page, error) ||
+            !net_summary(session_of(self), scope_path.view(), net.view(), page, found, error)) {
+            return false;
+        }
+        json = to_json(found);
         return true;
     });
 }
@@ -369,6 +454,9 @@ PyMethodDef netlist_methods[] = {
     {"resolve_model", netlist_resolve_model, METH_VARARGS, nullptr},
     {"net_info", netlist_net_info, METH_VARARGS, nullptr},
     {"trace_net", netlist_trace_net, METH_VARARGS, nullptr},
+    {"trace_signal", netlist_trace_signal, METH_VARARGS, nullptr},
+    {"net_summary", netlist_net_summary, METH_VARARGS, nullptr},
+    {"level_info", netlist_by_name<LevelInfo, level_info>, METH_VARARGS, nullptr},
     {nullptr, nullptr, 0, nullptr},
 };
 

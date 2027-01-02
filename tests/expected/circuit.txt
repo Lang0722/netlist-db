@@ -1052,6 +1052,362 @@ nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
+=== tests/decks/signals.sp
+cells	9
+instances	125
+nodes	144
+resistors	3
+capacitors	1
+voltage sources	10
+mosfets	318
+models	2
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+kind	path	nodes	model	values	m	parameters
+R	rload	vreg 0	-	1e3	m=1e0	
+C	cload	vreg 0	-	1e-6	m=1e0	
+V	vdd	vdd 0	-	dc=1.8e0	m=1e0	
+V	vref	vref 0	-	dc=6e-1	m=1e0	
+V	vb	vb 0	-	dc=7e-1	m=1e0	
+V	ven	en 0	-	dc=1.8e0	m=1e0	
+V	vpc	pc 0	-	dc=0e0	m=1e0	
+V	vck	ck 0	-	dc(t=0)=0e0 pulse(0e0 1.8e0 1e-9 5e-11 5e-11 5e-9 1e-8)	m=1e0	
+V	vin0	in[0] 0	-	dc=0e0	m=1e0	
+V	vin1	in[1] 0	-	dc=1.8e0	m=1e0	
+V	vin2	in[2] 0	-	dc=0e0	m=1e0	
+V	vin3	in[3] 0	-	dc=1.8e0	m=1e0	
+M	xl0.xb1.mn	xl0.ckb ck 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xb1.mp	xl0.ckb ck vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xb2.mn	xl0.cki xl0.ckb 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xb2.mp	xl0.cki xl0.ckb vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xn0.mn1	xl0.n[0] in[0] xl0.xn0.n1 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xn0.mn2	xl0.xn0.n1 en 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xn0.mp1	xl0.n[0] in[0] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xn0.mp2	xl0.n[0] en vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf0.xc1.mn	xl0.xf0.cn xl0.cki 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf0.xc1.mp	xl0.xf0.cn xl0.cki vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf0.xc2.mn	xl0.xf0.cp xl0.xf0.cn 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf0.xc2.mp	xl0.xf0.cp xl0.xf0.cn vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf0.xt1.mn	xl0.xf0.m xl0.xf0.cn xl0.n[0] 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf0.xt1.mp	xl0.xf0.m xl0.xf0.cp xl0.n[0] vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf0.xm1.mn	xl0.xf0.mb xl0.xf0.m 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf0.xm1.mp	xl0.xf0.mb xl0.xf0.m vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf0.xm2.mn	xl0.xf0.mf xl0.xf0.mb 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf0.xm2.mp	xl0.xf0.mf xl0.xf0.mb vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf0.xt2.mn	xl0.xf0.m xl0.xf0.cp xl0.xf0.mf 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf0.xt2.mp	xl0.xf0.m xl0.xf0.cn xl0.xf0.mf vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf0.xt3.mn	xl0.xf0.s xl0.xf0.cp xl0.xf0.mb 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf0.xt3.mp	xl0.xf0.s xl0.xf0.cn xl0.xf0.mb vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf0.xs1.mn	w[0] xl0.xf0.s 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf0.xs1.mp	w[0] xl0.xf0.s vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf0.xs2.mn	xl0.xf0.sf w[0] 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf0.xs2.mp	xl0.xf0.sf w[0] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf0.xt4.mn	xl0.xf0.s xl0.xf0.cn xl0.xf0.sf 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf0.xt4.mp	xl0.xf0.s xl0.xf0.cp xl0.xf0.sf vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xn1.mn1	xl0.n[1] in[1] xl0.xn1.n1 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xn1.mn2	xl0.xn1.n1 en 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xn1.mp1	xl0.n[1] in[1] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xn1.mp2	xl0.n[1] en vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf1.xc1.mn	xl0.xf1.cn xl0.cki 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf1.xc1.mp	xl0.xf1.cn xl0.cki vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf1.xc2.mn	xl0.xf1.cp xl0.xf1.cn 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf1.xc2.mp	xl0.xf1.cp xl0.xf1.cn vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf1.xt1.mn	xl0.xf1.m xl0.xf1.cn xl0.n[1] 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf1.xt1.mp	xl0.xf1.m xl0.xf1.cp xl0.n[1] vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf1.xm1.mn	xl0.xf1.mb xl0.xf1.m 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf1.xm1.mp	xl0.xf1.mb xl0.xf1.m vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf1.xm2.mn	xl0.xf1.mf xl0.xf1.mb 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf1.xm2.mp	xl0.xf1.mf xl0.xf1.mb vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf1.xt2.mn	xl0.xf1.m xl0.xf1.cp xl0.xf1.mf 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf1.xt2.mp	xl0.xf1.m xl0.xf1.cn xl0.xf1.mf vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf1.xt3.mn	xl0.xf1.s xl0.xf1.cp xl0.xf1.mb 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf1.xt3.mp	xl0.xf1.s xl0.xf1.cn xl0.xf1.mb vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf1.xs1.mn	w[1] xl0.xf1.s 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf1.xs1.mp	w[1] xl0.xf1.s vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf1.xs2.mn	xl0.xf1.sf w[1] 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf1.xs2.mp	xl0.xf1.sf w[1] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf1.xt4.mn	xl0.xf1.s xl0.xf1.cn xl0.xf1.sf 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf1.xt4.mp	xl0.xf1.s xl0.xf1.cp xl0.xf1.sf vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xn2.mn1	xl0.n[2] in[2] xl0.xn2.n1 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xn2.mn2	xl0.xn2.n1 en 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xn2.mp1	xl0.n[2] in[2] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xn2.mp2	xl0.n[2] en vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf2.xc1.mn	xl0.xf2.cn xl0.cki 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf2.xc1.mp	xl0.xf2.cn xl0.cki vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf2.xc2.mn	xl0.xf2.cp xl0.xf2.cn 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf2.xc2.mp	xl0.xf2.cp xl0.xf2.cn vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf2.xt1.mn	xl0.xf2.m xl0.xf2.cn xl0.n[2] 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf2.xt1.mp	xl0.xf2.m xl0.xf2.cp xl0.n[2] vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf2.xm1.mn	xl0.xf2.mb xl0.xf2.m 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf2.xm1.mp	xl0.xf2.mb xl0.xf2.m vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf2.xm2.mn	xl0.xf2.mf xl0.xf2.mb 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf2.xm2.mp	xl0.xf2.mf xl0.xf2.mb vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf2.xt2.mn	xl0.xf2.m xl0.xf2.cp xl0.xf2.mf 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf2.xt2.mp	xl0.xf2.m xl0.xf2.cn xl0.xf2.mf vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf2.xt3.mn	xl0.xf2.s xl0.xf2.cp xl0.xf2.mb 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf2.xt3.mp	xl0.xf2.s xl0.xf2.cn xl0.xf2.mb vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf2.xs1.mn	w[2] xl0.xf2.s 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf2.xs1.mp	w[2] xl0.xf2.s vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf2.xs2.mn	xl0.xf2.sf w[2] 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf2.xs2.mp	xl0.xf2.sf w[2] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf2.xt4.mn	xl0.xf2.s xl0.xf2.cn xl0.xf2.sf 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf2.xt4.mp	xl0.xf2.s xl0.xf2.cp xl0.xf2.sf vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xn3.mn1	xl0.n[3] in[3] xl0.xn3.n1 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xn3.mn2	xl0.xn3.n1 en 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xn3.mp1	xl0.n[3] in[3] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xn3.mp2	xl0.n[3] en vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf3.xc1.mn	xl0.xf3.cn xl0.cki 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf3.xc1.mp	xl0.xf3.cn xl0.cki vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf3.xc2.mn	xl0.xf3.cp xl0.xf3.cn 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf3.xc2.mp	xl0.xf3.cp xl0.xf3.cn vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf3.xt1.mn	xl0.xf3.m xl0.xf3.cn xl0.n[3] 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf3.xt1.mp	xl0.xf3.m xl0.xf3.cp xl0.n[3] vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf3.xm1.mn	xl0.xf3.mb xl0.xf3.m 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf3.xm1.mp	xl0.xf3.mb xl0.xf3.m vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf3.xm2.mn	xl0.xf3.mf xl0.xf3.mb 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf3.xm2.mp	xl0.xf3.mf xl0.xf3.mb vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf3.xt2.mn	xl0.xf3.m xl0.xf3.cp xl0.xf3.mf 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf3.xt2.mp	xl0.xf3.m xl0.xf3.cn xl0.xf3.mf vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf3.xt3.mn	xl0.xf3.s xl0.xf3.cp xl0.xf3.mb 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf3.xt3.mp	xl0.xf3.s xl0.xf3.cn xl0.xf3.mb vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf3.xs1.mn	w[3] xl0.xf3.s 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf3.xs1.mp	w[3] xl0.xf3.s vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf3.xs2.mn	xl0.xf3.sf w[3] 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf3.xs2.mp	xl0.xf3.sf w[3] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl0.xf3.xt4.mn	xl0.xf3.s xl0.xf3.cn xl0.xf3.sf 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl0.xf3.xt4.mp	xl0.xf3.s xl0.xf3.cp xl0.xf3.sf vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xb1.mn	xl1.ckb ck 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xb1.mp	xl1.ckb ck vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xb2.mn	xl1.cki xl1.ckb 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xb2.mp	xl1.cki xl1.ckb vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xn0.mn1	xl1.n[0] w[0] xl1.xn0.n1 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xn0.mn2	xl1.xn0.n1 en 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xn0.mp1	xl1.n[0] w[0] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xn0.mp2	xl1.n[0] en vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf0.xc1.mn	xl1.xf0.cn xl1.cki 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf0.xc1.mp	xl1.xf0.cn xl1.cki vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf0.xc2.mn	xl1.xf0.cp xl1.xf0.cn 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf0.xc2.mp	xl1.xf0.cp xl1.xf0.cn vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf0.xt1.mn	xl1.xf0.m xl1.xf0.cn xl1.n[0] 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf0.xt1.mp	xl1.xf0.m xl1.xf0.cp xl1.n[0] vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf0.xm1.mn	xl1.xf0.mb xl1.xf0.m 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf0.xm1.mp	xl1.xf0.mb xl1.xf0.m vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf0.xm2.mn	xl1.xf0.mf xl1.xf0.mb 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf0.xm2.mp	xl1.xf0.mf xl1.xf0.mb vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf0.xt2.mn	xl1.xf0.m xl1.xf0.cp xl1.xf0.mf 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf0.xt2.mp	xl1.xf0.m xl1.xf0.cn xl1.xf0.mf vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf0.xt3.mn	xl1.xf0.s xl1.xf0.cp xl1.xf0.mb 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf0.xt3.mp	xl1.xf0.s xl1.xf0.cn xl1.xf0.mb vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf0.xs1.mn	wl[0] xl1.xf0.s 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf0.xs1.mp	wl[0] xl1.xf0.s vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf0.xs2.mn	xl1.xf0.sf wl[0] 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf0.xs2.mp	xl1.xf0.sf wl[0] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf0.xt4.mn	xl1.xf0.s xl1.xf0.cn xl1.xf0.sf 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf0.xt4.mp	xl1.xf0.s xl1.xf0.cp xl1.xf0.sf vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xn1.mn1	xl1.n[1] w[1] xl1.xn1.n1 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xn1.mn2	xl1.xn1.n1 en 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xn1.mp1	xl1.n[1] w[1] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xn1.mp2	xl1.n[1] en vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf1.xc1.mn	xl1.xf1.cn xl1.cki 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf1.xc1.mp	xl1.xf1.cn xl1.cki vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf1.xc2.mn	xl1.xf1.cp xl1.xf1.cn 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf1.xc2.mp	xl1.xf1.cp xl1.xf1.cn vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf1.xt1.mn	xl1.xf1.m xl1.xf1.cn xl1.n[1] 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf1.xt1.mp	xl1.xf1.m xl1.xf1.cp xl1.n[1] vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf1.xm1.mn	xl1.xf1.mb xl1.xf1.m 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf1.xm1.mp	xl1.xf1.mb xl1.xf1.m vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf1.xm2.mn	xl1.xf1.mf xl1.xf1.mb 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf1.xm2.mp	xl1.xf1.mf xl1.xf1.mb vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf1.xt2.mn	xl1.xf1.m xl1.xf1.cp xl1.xf1.mf 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf1.xt2.mp	xl1.xf1.m xl1.xf1.cn xl1.xf1.mf vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf1.xt3.mn	xl1.xf1.s xl1.xf1.cp xl1.xf1.mb 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf1.xt3.mp	xl1.xf1.s xl1.xf1.cn xl1.xf1.mb vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf1.xs1.mn	wl[1] xl1.xf1.s 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf1.xs1.mp	wl[1] xl1.xf1.s vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf1.xs2.mn	xl1.xf1.sf wl[1] 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf1.xs2.mp	xl1.xf1.sf wl[1] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf1.xt4.mn	xl1.xf1.s xl1.xf1.cn xl1.xf1.sf 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf1.xt4.mp	xl1.xf1.s xl1.xf1.cp xl1.xf1.sf vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xn2.mn1	xl1.n[2] w[2] xl1.xn2.n1 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xn2.mn2	xl1.xn2.n1 en 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xn2.mp1	xl1.n[2] w[2] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xn2.mp2	xl1.n[2] en vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf2.xc1.mn	xl1.xf2.cn xl1.cki 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf2.xc1.mp	xl1.xf2.cn xl1.cki vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf2.xc2.mn	xl1.xf2.cp xl1.xf2.cn 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf2.xc2.mp	xl1.xf2.cp xl1.xf2.cn vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf2.xt1.mn	xl1.xf2.m xl1.xf2.cn xl1.n[2] 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf2.xt1.mp	xl1.xf2.m xl1.xf2.cp xl1.n[2] vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf2.xm1.mn	xl1.xf2.mb xl1.xf2.m 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf2.xm1.mp	xl1.xf2.mb xl1.xf2.m vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf2.xm2.mn	xl1.xf2.mf xl1.xf2.mb 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf2.xm2.mp	xl1.xf2.mf xl1.xf2.mb vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf2.xt2.mn	xl1.xf2.m xl1.xf2.cp xl1.xf2.mf 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf2.xt2.mp	xl1.xf2.m xl1.xf2.cn xl1.xf2.mf vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf2.xt3.mn	xl1.xf2.s xl1.xf2.cp xl1.xf2.mb 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf2.xt3.mp	xl1.xf2.s xl1.xf2.cn xl1.xf2.mb vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf2.xs1.mn	wl[2] xl1.xf2.s 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf2.xs1.mp	wl[2] xl1.xf2.s vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf2.xs2.mn	xl1.xf2.sf wl[2] 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf2.xs2.mp	xl1.xf2.sf wl[2] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf2.xt4.mn	xl1.xf2.s xl1.xf2.cn xl1.xf2.sf 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf2.xt4.mp	xl1.xf2.s xl1.xf2.cp xl1.xf2.sf vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xn3.mn1	xl1.n[3] w[3] xl1.xn3.n1 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xn3.mn2	xl1.xn3.n1 en 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xn3.mp1	xl1.n[3] w[3] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xn3.mp2	xl1.n[3] en vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf3.xc1.mn	xl1.xf3.cn xl1.cki 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf3.xc1.mp	xl1.xf3.cn xl1.cki vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf3.xc2.mn	xl1.xf3.cp xl1.xf3.cn 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf3.xc2.mp	xl1.xf3.cp xl1.xf3.cn vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf3.xt1.mn	xl1.xf3.m xl1.xf3.cn xl1.n[3] 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf3.xt1.mp	xl1.xf3.m xl1.xf3.cp xl1.n[3] vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf3.xm1.mn	xl1.xf3.mb xl1.xf3.m 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf3.xm1.mp	xl1.xf3.mb xl1.xf3.m vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf3.xm2.mn	xl1.xf3.mf xl1.xf3.mb 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf3.xm2.mp	xl1.xf3.mf xl1.xf3.mb vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf3.xt2.mn	xl1.xf3.m xl1.xf3.cp xl1.xf3.mf 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf3.xt2.mp	xl1.xf3.m xl1.xf3.cn xl1.xf3.mf vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf3.xt3.mn	xl1.xf3.s xl1.xf3.cp xl1.xf3.mb 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf3.xt3.mp	xl1.xf3.s xl1.xf3.cn xl1.xf3.mb vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf3.xs1.mn	wl[3] xl1.xf3.s 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf3.xs1.mp	wl[3] xl1.xf3.s vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf3.xs2.mn	xl1.xf3.sf wl[3] 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf3.xs2.mp	xl1.xf3.sf wl[3] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xl1.xf3.xt4.mn	xl1.xf3.s xl1.xf3.cn xl1.xf3.sf 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xl1.xf3.xt4.mp	xl1.xf3.s xl1.xf3.cp xl1.xf3.sf vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.mp0	xram.bl[0] pc vdd vdd	pch#1	l=1e-7 w=4e-6 nf=1e0	m=1e0	 w=4e-6 l=1e-7
+M	xram.mq0	xram.blb[0] pc vdd vdd	pch#1	l=1e-7 w=4e-6 nf=1e0	m=1e0	 w=4e-6 l=1e-7
+M	xram.mp1	xram.bl[1] pc vdd vdd	pch#1	l=1e-7 w=4e-6 nf=1e0	m=1e0	 w=4e-6 l=1e-7
+M	xram.mq1	xram.blb[1] pc vdd vdd	pch#1	l=1e-7 w=4e-6 nf=1e0	m=1e0	 w=4e-6 l=1e-7
+M	xram.mp2	xram.bl[2] pc vdd vdd	pch#1	l=1e-7 w=4e-6 nf=1e0	m=1e0	 w=4e-6 l=1e-7
+M	xram.mq2	xram.blb[2] pc vdd vdd	pch#1	l=1e-7 w=4e-6 nf=1e0	m=1e0	 w=4e-6 l=1e-7
+M	xram.mp3	xram.bl[3] pc vdd vdd	pch#1	l=1e-7 w=4e-6 nf=1e0	m=1e0	 w=4e-6 l=1e-7
+M	xram.mq3	xram.blb[3] pc vdd vdd	pch#1	l=1e-7 w=4e-6 nf=1e0	m=1e0	 w=4e-6 l=1e-7
+M	xram.xc0_0.mn1	xram.xc0_0.t xram.xc0_0.c 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc0_0.mp1	xram.xc0_0.t xram.xc0_0.c vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc0_0.mn2	xram.xc0_0.c xram.xc0_0.t 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc0_0.mp2	xram.xc0_0.c xram.xc0_0.t vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc0_0.ma1	xram.bl[0] wl[0] xram.xc0_0.t 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc0_0.ma2	xram.blb[0] wl[0] xram.xc0_0.c 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc0_1.mn1	xram.xc0_1.t xram.xc0_1.c 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc0_1.mp1	xram.xc0_1.t xram.xc0_1.c vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc0_1.mn2	xram.xc0_1.c xram.xc0_1.t 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc0_1.mp2	xram.xc0_1.c xram.xc0_1.t vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc0_1.ma1	xram.bl[1] wl[0] xram.xc0_1.t 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc0_1.ma2	xram.blb[1] wl[0] xram.xc0_1.c 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc0_2.mn1	xram.xc0_2.t xram.xc0_2.c 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc0_2.mp1	xram.xc0_2.t xram.xc0_2.c vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc0_2.mn2	xram.xc0_2.c xram.xc0_2.t 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc0_2.mp2	xram.xc0_2.c xram.xc0_2.t vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc0_2.ma1	xram.bl[2] wl[0] xram.xc0_2.t 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc0_2.ma2	xram.blb[2] wl[0] xram.xc0_2.c 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc0_3.mn1	xram.xc0_3.t xram.xc0_3.c 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc0_3.mp1	xram.xc0_3.t xram.xc0_3.c vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc0_3.mn2	xram.xc0_3.c xram.xc0_3.t 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc0_3.mp2	xram.xc0_3.c xram.xc0_3.t vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc0_3.ma1	xram.bl[3] wl[0] xram.xc0_3.t 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc0_3.ma2	xram.blb[3] wl[0] xram.xc0_3.c 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc1_0.mn1	xram.xc1_0.t xram.xc1_0.c 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc1_0.mp1	xram.xc1_0.t xram.xc1_0.c vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc1_0.mn2	xram.xc1_0.c xram.xc1_0.t 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc1_0.mp2	xram.xc1_0.c xram.xc1_0.t vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc1_0.ma1	xram.bl[0] wl[1] xram.xc1_0.t 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc1_0.ma2	xram.blb[0] wl[1] xram.xc1_0.c 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc1_1.mn1	xram.xc1_1.t xram.xc1_1.c 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc1_1.mp1	xram.xc1_1.t xram.xc1_1.c vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc1_1.mn2	xram.xc1_1.c xram.xc1_1.t 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc1_1.mp2	xram.xc1_1.c xram.xc1_1.t vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc1_1.ma1	xram.bl[1] wl[1] xram.xc1_1.t 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc1_1.ma2	xram.blb[1] wl[1] xram.xc1_1.c 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc1_2.mn1	xram.xc1_2.t xram.xc1_2.c 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc1_2.mp1	xram.xc1_2.t xram.xc1_2.c vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc1_2.mn2	xram.xc1_2.c xram.xc1_2.t 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc1_2.mp2	xram.xc1_2.c xram.xc1_2.t vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc1_2.ma1	xram.bl[2] wl[1] xram.xc1_2.t 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc1_2.ma2	xram.blb[2] wl[1] xram.xc1_2.c 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc1_3.mn1	xram.xc1_3.t xram.xc1_3.c 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc1_3.mp1	xram.xc1_3.t xram.xc1_3.c vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc1_3.mn2	xram.xc1_3.c xram.xc1_3.t 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc1_3.mp2	xram.xc1_3.c xram.xc1_3.t vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc1_3.ma1	xram.bl[3] wl[1] xram.xc1_3.t 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc1_3.ma2	xram.blb[3] wl[1] xram.xc1_3.c 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc2_0.mn1	xram.xc2_0.t xram.xc2_0.c 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc2_0.mp1	xram.xc2_0.t xram.xc2_0.c vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc2_0.mn2	xram.xc2_0.c xram.xc2_0.t 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc2_0.mp2	xram.xc2_0.c xram.xc2_0.t vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc2_0.ma1	xram.bl[0] wl[2] xram.xc2_0.t 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc2_0.ma2	xram.blb[0] wl[2] xram.xc2_0.c 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc2_1.mn1	xram.xc2_1.t xram.xc2_1.c 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc2_1.mp1	xram.xc2_1.t xram.xc2_1.c vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc2_1.mn2	xram.xc2_1.c xram.xc2_1.t 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc2_1.mp2	xram.xc2_1.c xram.xc2_1.t vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc2_1.ma1	xram.bl[1] wl[2] xram.xc2_1.t 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc2_1.ma2	xram.blb[1] wl[2] xram.xc2_1.c 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc2_2.mn1	xram.xc2_2.t xram.xc2_2.c 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc2_2.mp1	xram.xc2_2.t xram.xc2_2.c vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc2_2.mn2	xram.xc2_2.c xram.xc2_2.t 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc2_2.mp2	xram.xc2_2.c xram.xc2_2.t vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc2_2.ma1	xram.bl[2] wl[2] xram.xc2_2.t 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc2_2.ma2	xram.blb[2] wl[2] xram.xc2_2.c 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc2_3.mn1	xram.xc2_3.t xram.xc2_3.c 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc2_3.mp1	xram.xc2_3.t xram.xc2_3.c vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc2_3.mn2	xram.xc2_3.c xram.xc2_3.t 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc2_3.mp2	xram.xc2_3.c xram.xc2_3.t vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc2_3.ma1	xram.bl[3] wl[2] xram.xc2_3.t 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc2_3.ma2	xram.blb[3] wl[2] xram.xc2_3.c 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc3_0.mn1	xram.xc3_0.t xram.xc3_0.c 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc3_0.mp1	xram.xc3_0.t xram.xc3_0.c vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc3_0.mn2	xram.xc3_0.c xram.xc3_0.t 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc3_0.mp2	xram.xc3_0.c xram.xc3_0.t vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc3_0.ma1	xram.bl[0] wl[3] xram.xc3_0.t 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc3_0.ma2	xram.blb[0] wl[3] xram.xc3_0.c 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc3_1.mn1	xram.xc3_1.t xram.xc3_1.c 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc3_1.mp1	xram.xc3_1.t xram.xc3_1.c vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc3_1.mn2	xram.xc3_1.c xram.xc3_1.t 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc3_1.mp2	xram.xc3_1.c xram.xc3_1.t vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc3_1.ma1	xram.bl[1] wl[3] xram.xc3_1.t 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc3_1.ma2	xram.blb[1] wl[3] xram.xc3_1.c 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc3_2.mn1	xram.xc3_2.t xram.xc3_2.c 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc3_2.mp1	xram.xc3_2.t xram.xc3_2.c vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc3_2.mn2	xram.xc3_2.c xram.xc3_2.t 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc3_2.mp2	xram.xc3_2.c xram.xc3_2.t vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc3_2.ma1	xram.bl[2] wl[3] xram.xc3_2.t 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc3_2.ma2	xram.blb[2] wl[3] xram.xc3_2.c 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc3_3.mn1	xram.xc3_3.t xram.xc3_3.c 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc3_3.mp1	xram.xc3_3.t xram.xc3_3.c vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc3_3.mn2	xram.xc3_3.c xram.xc3_3.t 0 0	nch#0	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xc3_3.mp2	xram.xc3_3.c xram.xc3_3.t vdd vdd	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc3_3.ma1	xram.bl[3] wl[3] xram.xc3_3.t 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xc3_3.ma2	xram.blb[3] wl[3] xram.xc3_3.c 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xs0.mn	out[0] xram.blb[0] 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xs0.mp	out[0] xram.blb[0] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xs1.mn	out[1] xram.blb[1] 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xs1.mp	out[1] xram.blb[1] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xs2.mn	out[2] xram.blb[2] 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xs2.mp	out[2] xram.blb[2] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+M	xram.xs3.mn	out[3] xram.blb[3] 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-7
+M	xram.xs3.mp	out[3] xram.blb[3] vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-7
+R	xldo.r1	vreg xldo.fb	-	2e4	m=1e0	
+R	xldo.r2	xldo.fb 0	-	2e4	m=1e0	
+M	xldo.mt	xldo.tail vb 0 0	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-6
+M	xldo.m1	xldo.g vref xldo.tail 0	nch#0	l=5e-7 w=1e-5 nf=1e0	m=1e0	 w=1e-5 l=5e-7
+M	xldo.m2	xldo.x xldo.fb xldo.tail 0	nch#0	l=5e-7 w=1e-5 nf=1e0	m=1e0	 w=1e-5 l=5e-7
+M	xldo.m3	xldo.g xldo.x vdd vdd	pch#1	l=5e-7 w=5e-6 nf=1e0	m=1e0	 w=5e-6 l=5e-7
+M	xldo.m4	xldo.x xldo.x vdd vdd	pch#1	l=5e-7 w=5e-6 nf=1e0	m=1e0	 w=5e-6 l=5e-7
+M	xldo.mpass	vreg xldo.g vdd vdd	pch#1	l=1e-7 w=1e-3 nf=1e0	m=1e0	 w=1e-3 l=1e-7
+model	nch#0	nmos	 level=1e0 vto=4e-1
+model	pch#1	pmos	 level=1e0 vto=-4e-1
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-11..1e-7
+errors	0
+warnings	0
+<exit code 0>
 === tests/decks/top.sp
 cells	1
 instances	1

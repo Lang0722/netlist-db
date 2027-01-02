@@ -3,9 +3,10 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
 body {
   --text: var(--vscode-editor-foreground); --wire: var(--vscode-charts-blue); --device: var(--vscode-charts-green); --supply: var(--vscode-charts-orange); --pin: var(--vscode-charts-red);
   --box: var(--vscode-sideBar-background); --picked: var(--vscode-editor-selectionBackground); --lit: #ffc423; --error: var(--vscode-charts-red); --warning: #e2a400; --line: var(--vscode-panel-border, #8884); --soft: color-mix(in srgb, var(--text) 8%, transparent);
+  --lit-1: var(--lit); --lit-2: #05d5ff; --lit-3: #ff4da6; --lit-4: #ffffff; /* (of several nets that are followed: hues.js) */
   --volt: #be95ff; --agent: var(--vscode-textLink-foreground); --sheet: var(--vscode-editor-background); --changed: #e2a400; --new: #2ea043; --gone: #e5484d; display: flex; flex-direction: column; color: var(--text); background: var(--vscode-editor-background); font-family: var(--vscode-font-family); font-size: 13px; user-select: none;
 }
-body.vscode-light, body.vscode-high-contrast-light { --lit: #d97400; --warning: #b47d00; --volt: #8238e0; }
+body.vscode-light, body.vscode-high-contrast-light { --lit: #d97400; --lit-2: #00838f; --lit-3: #b0005f; --lit-4: #000000; --warning: #b47d00; --volt: #8238e0; }
 body.vscode-high-contrast { --picked: color-mix(in srgb, var(--vscode-textLink-foreground) 32%, transparent); } /* (theirs would cover the text) */
 [hidden] { display: none !important; }
 button, input { font: inherit; color: inherit; }
@@ -48,10 +49,16 @@ kbd { font: inherit; font-size: 11px; padding: 0 5px; border: 1px solid var(--li
 .field input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--vscode-input-foreground); }
 .field input::placeholder { color: var(--vscode-input-placeholderForeground); }
 .field input::-webkit-search-cancel-button { display: none; }
+#bar.low .is-named { position: relative; flex-direction: column; justify-content: center; gap: 1px; height: 36px; padding: 0 5px; } /* each name is below its picture */
+#bar.low .word { font-size: 11px; line-height: 13px; }
+#bar.low .count { position: absolute; left: calc(50% + 4px); top: 1px; min-width: 7px; padding: 0 3px; font-size: 10px; line-height: 13px; box-shadow: 0 0 0 1.5px var(--sheet); }
+#bar.low #do-virtuoso::after { position: absolute; left: calc(50% + 10px); top: 4px; }
 #bar.tight .field { min-width: 130px; }
 #bar.tight :is(#zoom, .gap) { display: none; }
 #bar.tight .tool { padding: 0 5px; }
-#bar.folded { flex-wrap: wrap; }
+.fold { display: none; }
+#bar.folded { flex-wrap: wrap; row-gap: 3px; }
+#bar.folded .fold { display: block; flex: 0 0 100%; height: 0; } /* (what is behind it is in the second row) */
 
 /* the path */
 #crumbs { display: flex; align-items: center; gap: 2px; padding: 3px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; }
@@ -103,6 +110,7 @@ main { flex: 1; min-height: 0; display: flex; }
 #sheet.is-near { cursor: pointer; }
 #sheet.is-old { pointer-events: none; opacity: 0.35; transition: opacity 0.2s 0.2s; } /* another level is being drawn */
 #sheet.is-moving { cursor: grabbing; }
+#sheet.is-aiming, #sheet.is-aiming * { cursor: crosshair; }
 .part { cursor: pointer; }
 .sketch { pointer-events: none; }
 .sketch .near.wire, .sketch .near .wire, .sketch .near.port path { stroke-width: calc(2px * var(--thick, 1)); } /* (it lies over the line of the wire, and hides it) */
@@ -120,10 +128,28 @@ main { flex: 1; min-height: 0; display: flex; }
 .badge.error path { fill: var(--error); }
 .badge path.sign { fill: none; stroke: #000; stroke-width: 1.8; stroke-linecap: round; }
 .badge.error path.sign { stroke: #fff; }
-#followed { position: absolute; left: 10px; top: 10px; display: flex; align-items: center; gap: 7px; padding: 3px 5px 3px 9px; border-radius: 14px; background: var(--vscode-editorWidget-background); border: 1px solid var(--lit); box-shadow: 0 2px 8px var(--vscode-widget-shadow, #0004); }
+#edges { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.edge { --is: var(--changed); position: absolute; left: 0; top: 0; height: 24px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 7px; border: 1px solid var(--is); border-radius: 12px; font-size: 12px; white-space: nowrap; pointer-events: auto; background: color-mix(in srgb, var(--is) 22%, var(--vscode-editorWidget-background)); box-shadow: 0 2px 8px var(--vscode-widget-shadow, #0004); }
+.edge:hover { background: color-mix(in srgb, var(--is) 45%, var(--vscode-editorWidget-background)); }
+.edge.new { --is: var(--new); }
+.edge.gone { --is: var(--gone); }
+.edge span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.edge .icon { width: 14px; height: 14px; stroke-width: 1.8; }
+.edge.left .icon { transform: rotate(-90deg); }
+.edge.right .icon { transform: rotate(90deg); }
+.edge.bottom .icon { transform: rotate(180deg); }
+#top { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 10px; pointer-events: none; } /* (where the two have no room beside each other, the corner is below) */
+#followed { pointer-events: auto; display: flex; align-items: center; gap: 7px; padding: 3px 5px 3px 9px; border-radius: 14px; background: var(--vscode-editorWidget-background); border: 1px solid var(--lit); box-shadow: 0 2px 8px var(--vscode-widget-shadow, #0004); }
 #followed > .icon { color: var(--lit); }
 #followed .away { opacity: 0.75; }
-#corner { position: absolute; right: 10px; top: 10px; max-width: calc(100% - 20px); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+#followed.is-several { flex-wrap: wrap; gap: 2px 5px; max-width: calc(100% - 16px); border-color: var(--line); }
+#followed.is-several > .icon { color: inherit; opacity: 0.8; }
+#followed .net { display: flex; align-items: center; gap: 6px; max-width: 200px; padding: 1px 6px; border-radius: 4px; font-size: 13px; }
+#followed .net:hover { background: var(--vscode-toolbar-hoverBackground); }
+#followed .net b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#followed .net.is-away { opacity: 0.55; }
+.sign-of { flex: none; width: 18px; height: 4px; border-radius: 1px; }
+#corner { margin-left: auto; max-width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
 #only, #copied, #ahead { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; min-height: 22px; border-radius: 14px; background: var(--vscode-editorWidget-background); border: 1px solid var(--line); box-shadow: 0 2px 8px var(--vscode-widget-shadow, #0004); }
 #only { border-color: var(--vscode-focusBorder); }
 #only > .icon { color: var(--vscode-focusBorder); }
@@ -169,6 +195,7 @@ body:is([data-version=before], [data-version=past]) #view::after { border: 2px d
 .table-head button:hover { opacity: 1; background: var(--vscode-list-hoverBackground); }
 .table-head .is-number, .table-row .is-number { text-align: right; font-variant-numeric: tabular-nums; }
 .table-body { flex: 1; min-height: 0; min-width: min-content; overflow: hidden auto; outline: none; }
+.table-none { position: absolute; left: 50%; top: calc(50% + 18px); transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 40px); display: flex; flex-direction: column; align-items: center; gap: 9px; text-align: center; }
 .table-lines { position: relative; }
 .table-row { position: absolute; left: 0; right: 0; height: 24px; line-height: 24px; padding: 0 12px; cursor: pointer; }
 .table-row span { padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -217,6 +244,7 @@ dd { overflow-wrap: anywhere; }
 .row.branch .net { flex: 1 0 100%; font-size: 12px; white-space: normal; }
 .row[aria-current=true] .what { font-weight: 600; }
 .row[aria-pressed=true] { background: var(--soft); box-shadow: inset 2px 0 var(--lit); }
+#side .row[data-lit] { background-image: var(--sign); background-size: 3px 100%; background-repeat: no-repeat; box-shadow: none; }
 summary.row { list-style: none; }
 summary.row .plain { flex: none; align-self: center; margin: 0 -4px 0 0; }
 .member { margin: 2px 0 8px 2px; padding-left: 10px; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
