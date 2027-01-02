@@ -3,8 +3,10 @@
 #pragma once
 
 #include <functional>
+#include <mutex>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 namespace spice {
@@ -47,11 +49,6 @@ bool find_include(const std::vector<std::string>& roots, const std::string& fold
 bool find_in_folder(const std::string& folder, const std::string& file_name, IncludePath& where,
                     const HasFile& has_file = file_exists);
 
-// A name that does not depend on how the folder is spelled (`..` and links
-// resolved): `sub/../a.sp` and `a.sp` give the same. "" when the folder is
-// not found.
-std::string canonical_path(const std::string& path);
-
 // `path` with its links followed, which names a file once; `path` itself for a
 // file that is not on the disk
 std::string real_path(const std::string& path);
@@ -59,6 +56,21 @@ std::string real_path(const std::string& path);
 // One spelling of a path (`..` and links resolved), also of one that is not on
 // the disk, or whose folder is not
 std::string one_spelling(const std::string& path);
+
+// The names of the files of a deck. A name does not depend on how the folder is
+// spelled: `sub/../a.sp` and `a.sp` give the same. A file that is a link itself
+// keeps its own name, as the files that it includes are looked for beside it.
+// Any thread can ask.
+class FileNames {
+  public:
+    std::string of(const std::string& path);
+
+  private:
+    std::mutex mutex_;
+    // `one_spelling` of each folder, looked up once: a file can have thousands
+    // of include lines
+    std::unordered_map<std::string, std::string> folders_;
+};
 
 // An include line must name a regular file: a device or a FIFO can give text
 // with no end, or none

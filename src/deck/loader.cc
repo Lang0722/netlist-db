@@ -51,13 +51,6 @@ struct Library {
     std::string error;
 };
 
-// One name for a file, however its path is spelled (`sub/../main.sp`, a link
-// to its folder)
-std::string file_key(const std::string& path) {
-    std::string canonical = canonical_path(path);
-    return canonical.empty() ? path : canonical;
-}
-
 unsigned thread_count(const ParseOptions& options) {
     if (options.threads != 0) return options.threads;
     unsigned processors = std::thread::hardware_concurrency();
@@ -162,10 +155,11 @@ class Loader {
     // Where a relative include is looked for after the including file's
     // folder: the folders of the top files, then the working folder
     std::vector<std::string> roots_;
+    FileNames names_;
 
     std::mutex mutex_; // guards every member below
     std::vector<std::unique_ptr<SourceFile>> files_;
-    std::vector<std::string> keys_;                              // of `files_`: file_key
+    std::vector<std::string> keys_;                              // of `files_`: FileNames::of
     std::unordered_map<std::string, std::uint32_t> file_by_key_; // with its section
     std::unordered_map<std::uint32_t, ReadFailure> failed_;
     std::vector<std::uint32_t> top_files_;
@@ -274,7 +268,7 @@ std::uint32_t Loader::request_include(const std::string& folder, string_view fil
 // --------------------------------------------------------------- one file
 
 std::uint32_t Loader::claim(const std::string& path, const std::string& section, bool& is_new) {
-    std::string key = file_key(path);
+    std::string key = names_.of(path);
     std::lock_guard<std::mutex> lock(mutex_);
     const auto index = static_cast<std::uint32_t>(files_.size());
     const auto claimed = file_by_key_.emplace(key + '\0' + section, index); // no path has a NUL
