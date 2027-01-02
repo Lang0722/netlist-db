@@ -4,6 +4,7 @@
 #include <cmath>
 #include <utility>
 
+#include "deck/paths.h"
 #include "scan/number.h"
 #include "text/chars.h"
 #include "view/kinds.h"
@@ -200,7 +201,7 @@ bool Elements::write(Lines& lines, size_t first, const string& words, string& fa
         Value result;
         if (!read_answer(bench_.navigator().open_results(), result, fault)) return false;
         const string file = text_of(result["file"]);
-        point = ", and behind | the operating point of " + file.substr(file.rfind('/') + 1);
+        point = ", and behind | the operating point of " + string(spice::file_name(file));
     }
     lines.add(words + part_text(first, some.size(), size()) + ", with their lines" + point + ":");
     lines.add(some).add(left_out(from, from + some.size()));

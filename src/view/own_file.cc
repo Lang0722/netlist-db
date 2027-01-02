@@ -1,8 +1,7 @@
 #include "view/own_file.h"
 
-#include <unistd.h>
-
 #include <cerrno>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -55,8 +54,10 @@ string write_own_file(const string& path, const string& about, const string& tex
                                                  : path; // (a link stays one)
     // (where that fails, the file cannot be written either)
     fs::create_directories(fs::path(file).parent_path(), failed);
+    // (a name of its own, for two programs that write the same file)
+    const auto now = std::chrono::steady_clock::now().time_since_epoch().count();
     const string all = ": " + about + "\n\n" + text,
-                 part = file + "." + std::to_string(::getpid()) + ".part";
+                 part = file + "." + std::to_string(now) + ".part";
     std::ofstream to(part, std::ios::binary);
     to << kHeader << digest_of(all) << ')' << all;
     to.close();

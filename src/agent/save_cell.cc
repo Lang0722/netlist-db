@@ -8,6 +8,7 @@
 
 #include "agent/answers.h"
 #include "agent/lines.h"
+#include "deck/paths.h"
 #include "scan/number.h"
 #include "text/chars.h"
 #include "view/cell_file.h"
@@ -177,7 +178,7 @@ bool save_cell(Bench& bench, const Given& given, string& text) {
     };
     Lines lines;
     lines.add(first_line(saved, bench.file_name(file), cells));
-    lines.add(".include '" + file.substr(file.rfind('/') + 1) + "'");
+    lines.add(".include '" + string(spice::file_name(file)) + "'");
     for (size_t k = 0; k < saved.levels.size(); ++k) lines.add(instance_line(saved, k));
     if (const string warm = names_of(saved, "warm"); !warm.empty()) {
         lines.add("With another temperature the netlist gives " + warm +

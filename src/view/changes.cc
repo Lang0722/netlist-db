@@ -1195,7 +1195,7 @@ void Changes::write_lines(JsonWriter& out) const {
                 const SourceFile* file = to.ok() ? session.deck().files[to.file].get() : nullptr;
                 const string path = file != nullptr ? file->path : to.path,
                              section = file != nullptr ? file->section : to.section;
-                add((section.empty() ? ".include " : ".lib ") + path.substr(path.rfind('/') + 1) +
+                add((section.empty() ? ".include " : ".lib ") + string(spice::file_name(path)) +
                     (section.empty() ? "" : " " + section));
                 if (file != nullptr &&
                     (section.empty() || written_.count(one_spelling(file->path)) != 0) &&

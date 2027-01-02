@@ -12,6 +12,7 @@
 #include <set>
 #include <unordered_set>
 
+#include "deck/paths.h"
 #include "query/element.h"
 #include "query/show.h"
 #include "spice/netlist.h"
@@ -378,8 +379,8 @@ class Checker {
             const string &element = check.element, at = " in line " + std::to_string(d.loc.line);
             if (d.code == "encrypted_block") { // (a PDK can have hundreds)
                 if (!encrypted.insert(d.loc.file).second) continue;
-                check.title = "The file " + d.loc.file.substr(d.loc.file.rfind('/') + 1) +
-                              " has encrypted text";
+                check.title =
+                    "The file " + string(spice::file_name(d.loc.file)) + " has encrypted text";
                 check.more =
                     "Only the simulator can read it. A cell or a model that is missing here can be "
                     "in it.";
@@ -391,7 +392,7 @@ class Checker {
                 check.kind = NoFile;
                 check.title = path.empty()
                                   ? "A file cannot be read"
-                                  : "The file " + path.substr(path.rfind('/') + 1) + " is missing";
+                                  : "The file " + string(spice::file_name(path)) + " is missing";
                 check.more = "The netlist includes " + (path.empty() ? "it" : path) +
                              ", but it cannot be read. What it defines is missing here.";
             } else if (const size_t start = d.message.find('['), end = d.message.find(']', start);
