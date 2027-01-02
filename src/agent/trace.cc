@@ -87,18 +87,14 @@ string title_of(const query::SignalTraceInfo& found) {
            steps;
 }
 
-// The name of a net from the root of the session of `path`, as the level `near` knows it
-bool name_from_root(Bench& bench, const string& name, const string& near, const string& path,
-                    string& whole_name, string& fault) {
+// The full name of a net in the session of `path`, as the level `near` knows it
+bool full_name(Bench& bench, const string& name, const string& near, const string& path,
+               string& whole_name, string& fault) {
     view::Named found;
     if (!bench.find_net(name, near, found, fault)) return false;
-    string level;
-    if (!bench.navigator().have_one_root(path, found.at, level)) {
-        fault = name + " is in another top cell than " + path + ".";
-        return false;
-    }
-    whole_name = path_of(level, found.name);
-    return true;
+    if (view::name_from_root(bench.navigator(), path, found, whole_name)) return true;
+    fault = name + " is in another top cell than " + path + ".";
+    return false;
 }
 
 } // namespace
@@ -118,14 +114,17 @@ bool trace(Bench& bench, const Given& given, string& text) {
     // A full name is one of the whole circuit: there the level that is open does not count
     view::Named net;
     if (!bench.find_net(name, near, net, text)) return false;
-    const bool is_here = path != nullptr || name.find_first_of("./") == string::npos;
+    const bool is_list = near.empty() && // (of top cells, with no nets of its own)
+                         bench.netlist().session().root_kind() == query::RootKind::None;
+    const bool is_here = !is_list && (path != nullptr || name.find_first_of("./") == string::npos);
     const string level = is_here ? near : net.at;
     string scope, from, until;
     const query::Session& session = bench.navigator().signals_at(level, scope);
-    if (!name_from_root(bench, name, near, level, from, text)) return false;
-    if (to != nullptr && !to->empty() && !name_from_root(bench, *to, near, level, until, text)) {
+    if (!full_name(bench, name, near, level, from, text)) return false;
+    if (to != nullptr && !to->empty() && !full_name(bench, *to, near, level, until, text)) {
         return false;
     }
+    options.are_full_names = true;
     options.to = until;
     options.has_depth = given.has("depth");
     options.depth =
@@ -170,14 +169,7 @@ bool trace(Bench& bench, const Given& given, string& text) {
             "It was not followed to its end: there are too many steps. Ask with a smaller "
             "depth, or from a net that is further on.");
     }
-    // (the title has the full name)
-    std::vector<string> caveats;
-    for (string& one : found.caveats) {
-        if (one.find("read as a full name from the root") == string::npos) {
-            caveats.push_back(std::move(one));
-        }
-    }
-    text = lines.add(notes_of(caveats)).text();
+    text = lines.add(notes_of(found.caveats)).text();
     return true;
 }
 

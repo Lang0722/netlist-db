@@ -2,6 +2,7 @@
 // circuit_text.
 #include <gtest/gtest.h>
 
+#include <set>
 #include <string>
 
 #include "agent/part.h"
@@ -11,14 +12,6 @@ using namespace agent_kit;
 using std::string;
 
 namespace {
-
-// `make(k)` for each k below `n`, a line each
-template <class F>
-string many(int n, const F& make) {
-    string text;
-    for (int k = 0; k < n; ++k) text += make(std::to_string(k), std::to_string(k + 1)) + "\n";
-    return text;
-}
 
 // The devices of a PDK are cells, with values of the layout on each line
 const string kLayout = " ad=36e-15 as=36e-15 pd=980e-9 ps=980e-9 nrd=0.1 nrs=0.1 sa=90e-9 sb=90e-9";
@@ -117,6 +110,12 @@ TEST(AgentOverview, ManyRowsOfDataAndManyLines) {
                  "\n.dc data=long (deck.sp:5): x from 0 to 39k in 40 points\n.meas dc m0 max v(a) ",
                  "\n.meas dc m58 max v(a) (deck.sp:106)\n… and 11 more\n.print dc v(a) ",
                  "\n… and 3 more lines that write results\nTemperature: ");
+    // (when there is nothing but them, too)
+    const Written measures("r1 a 0 1k\nv1 a 0 1\n" + many(61, [](const string& k, const string&) {
+                               return ".meas tran m" + k + " max v(a)";
+                           }));
+    EXPECT_PARTS(Desk(measures.path).say("overview"),
+                 "\n.meas tran m59 max v(a) (deck.sp:63)\n… and 1 more\n");
 }
 
 TEST(AgentOverview, TheWiresOfAnExtraction) {
@@ -155,6 +154,14 @@ TEST(AgentOverview, AFileThatOnlyDefinesCells) {
     EXPECT_PARTS(Desk(library.path).say("overview"),
                  "\nThe file only defines cells, and none of them uses another one.\n\nCells, by "
                  "size:\none: 1 transistor, a top cell\n");
+    // one that is a device of a PDK is no cell of the list, and the others do use each other
+    const Written wrapper(
+        ".subckt nch_mac d g s b w=1u l=100n\nm0 d g s b nch w=w l=l\n.ends\n"
+        ".subckt inv a y\nm1 y a 0 0 nch w=1u l=1u\nm2 y a vdd vdd pch w=1u l=1u\n.ends\n"
+        ".subckt top a y\nx1 a n inv\nx2 n y inv\n.ends\n");
+    EXPECT_PARTS(Desk(wrapper.path).say("overview"), " transistors, 2 cells. ",
+                 "Its top cells, the largest first:\ntop (4 transistors)\nnch_mac (1 transistor)\n",
+                 "\nCells, by size:\ntop: 4 transistors, a top cell\ninv: 2 transistors, used ");
 }
 
 TEST(AgentOverview, ManyCellsInParts) {
@@ -353,11 +360,27 @@ TEST(AgentLevel, TheBusesOfABlockWithManyPins) {
         " x2 vdd=vdd vss=0 en=on d<{19..0}>=a<{19..0}> q<19>=b<7> q<18>=b<6> "
         "q<{17..0}>=c<{2..19}> reg\n");
     EXPECT_PARTS(desk.say("level", R"({"path": "top.x1"})"),
-                 ": vdd (supply), vss = 0 (supply), en = on, d<{19..0}> = in<{0..19}> (in), "
-                 "q<{19..0}> = a<{19..0}> (out)\n");
+                 ": vdd (supply), vss = 0 (supply), en = top.on, d<{19..0}> = top.in<{0..19}> "
+                 "(in), q<{19..0}> = top.a<{19..0}> (out)\n");
     EXPECT_PARTS(desk.say("level", R"({"path": "top", "only": ["x2"]})"),
                  "\nNets only between them: b<7>; b<6>; c<{2..19}>\n"
                  "Nets to the rest of the circuit: on (a port of the cell, x1); a<{19..0}> (x1)\n");
+}
+
+// The nets on the ports have their full names, those of all levels none of a top cell
+TEST(AgentLevel, TheNetsOnThePortsOfABlock) {
+    const string cells = "*.GLOBAL vdd!\n"
+                         ".subckt inv a y vdd vss\nm1 y a vss vss nch w=1u l=1u\n"
+                         "m2 y a vdd vdd pch w=1u l=1u\n.ends\n"
+                         ".subckt buf a y vss\nx1 a n vdd! vss inv\nx2 n y vdd! 0 inv\n.ends\n"
+                         ".subckt top in out\nx3 in out 0 buf\n.ends\n";
+    Desk desk(Written(cells).path);
+    EXPECT_PARTS(desk.say("level", R"({"path": "top.x3.x1"})"),
+                 "\nPorts in their order: a = top.in (in), y = top.x3.n (out), vdd = vdd! (supply), "
+                 "vss = 0 (supply)\n");
+    Desk whole(Written(cells + "xt din dout top\nv1 din 0 1\nv2 vdd! 0 1\n").path);
+    EXPECT_PARTS(whole.say("level", R"({"path": "xt.x3.x1"})"),
+                 "\nPorts in their order: a = din (in), y = xt.x3.n (out), ", " vss = 0 (supply)\n");
 }
 
 // ---- a part of a level
@@ -481,6 +504,32 @@ TEST(AgentFind, LongListsInParts) {
         EXPECT_EQ(desk.refuse("find", string(R"({"text": ")") + text + R"(", "first": 251})"),
                   "The list has only 250 entries.");
     }
+}
+
+// What fits best is first, and each name is there once, however many stand before it in the netlist
+TEST(AgentFind, TheBestOfManyNames) {
+    const Written deck(
+        ".subckt c1 q\n" +
+        many(600,
+             [](const string& k, const string&) { return "rzab" + k + " xab" + k + " q 1k"; }) +
+        ".ends\n.subckt c2 q\n" +
+        many(30, [](const string& k, const string&) { return "r" + k + " abq" + k + " q 1k"; }) +
+        ".ends\nx1 a c1\nx2 a c2\nv1 a 0 1\n");
+    Desk desk(deck.path);
+    size_t rows = 0;
+    std::set<string> names;
+    for (int first = 1; first <= 1230; first += 100) {
+        const Texts lines = lines_of(
+            desk.say("find", R"({"text": "ab", "first": )" + std::to_string(first) + "}"));
+        for (size_t k = 1; k < lines.size(); ++k) { // (behind the head)
+            if (starts_with(lines[k], "…")) continue;
+            names.insert(lines[k]);
+            ++rows;
+            EXPECT_TRUE(rows > 30 || starts_with(lines[k], "x2.abq")) << lines[k];
+        }
+    }
+    EXPECT_EQ(rows, 1230u);
+    EXPECT_EQ(names.size(), 1230u);
 }
 
 TEST(AgentFind, ACellThatTheNetlistDoesNotHave) {

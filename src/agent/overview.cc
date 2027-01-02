@@ -152,12 +152,17 @@ Texts wires_text(Bench& bench) {
     return lines;
 }
 
-// What is at the top. `cells`: how many the netlist has
-bool top_level(Bench& bench, const Value& top, size_t cells, Lines& lines, string& fault) {
+// Of a cell in the list of all: whether no other cell uses it, in a file that only defines cells
+bool is_top_cell(const Value& cell) { return text_of(cell["first"]) == text_of(cell["cell"]); }
+
+// What is at the top. `cells`: those that the netlist has, without the devices
+bool top_level(Bench& bench, const Value& top, const std::vector<const Value*>& cells,
+               Lines& lines, string& fault) {
     const std::uint64_t all = number_of(top["count"]);
     const std::vector<Value>& elements = top["elements"].elements();
     if (is_yes(top["definitions"])) {
-        if (elements.size() == cells) {
+        if (std::all_of(cells.begin(), cells.end(),
+                        [](const Value* cell) { return is_top_cell(*cell); })) {
             lines.add("The file only defines cells, and none of them uses another one.");
             return true;
         }
@@ -203,12 +208,12 @@ bool top_level(Bench& bench, const Value& top, size_t cells, Lines& lines, strin
 
 // `inv: 2 transistors, used 4 times, first at XB0.XI0`
 string cell_line(const Value& cell) {
-    const string name = text_of(cell["cell"]), first = text_of(cell["first"]);
     const std::uint64_t copies = number_of(cell["copies"]);
-    return name + ": " + count(number_of(cell["mosfets"]), "transistor") + ", " +
-           (copies == 0     ? "nothing uses it"
-            : first == name ? "a top cell"
-                            : "used " + count(copies, "time") + ", first at " + first);
+    return text_of(cell["cell"]) + ": " + count(number_of(cell["mosfets"]), "transistor") + ", " +
+           (copies == 0         ? "nothing uses it"
+            : is_top_cell(cell) ? "a top cell"
+                                : "used " + count(copies, "time") + ", first at " +
+                                      text_of(cell["first"]));
 }
 
 // The cells by their size, `most` of them from the one `first` on
@@ -257,7 +262,7 @@ bool overview(Bench& bench, const Given& given, string& text) {
     head.add(count(number_of(top["mosfets"]), "transistor") + ", " + count(own.size(), "cell") +
              (models.empty() ? "" : ". Devices: " + first_of(models, 30)));
     head.add(wires_text(bench));
-    if (!top_level(bench, top, own.size(), level, text)) return false;
+    if (!top_level(bench, top, own, level, text)) return false;
     rest.add(simulated(bench)).add(point_text(bench)).add(results(bench, files));
     rest.add("Checks: " + found_text(found));
     Texts parts = {head.text(), level.text()};

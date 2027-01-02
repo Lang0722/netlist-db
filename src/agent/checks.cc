@@ -1,12 +1,14 @@
 // `circuit_checks`: what looks like a mistake.
 #include <algorithm>
-#include <map>
+#include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "agent/answers.h"
 #include "agent/lines.h"
 #include "agent/rows.h"
+#include "text/chars.h"
 
 namespace spice::agent {
 
@@ -15,30 +17,28 @@ using std::string;
 
 constexpr size_t kMost = 80; // in one answer
 
-// `open_gate` as words
-static string words_of(string kind) {
-    std::replace(kind.begin(), kind.end(), '_', ' ');
-    return kind;
-}
-
 // `1,000 one end, 12 open gate`: the most frequent first
-static string kinds_of(const std::vector<Value>& checks) {
-    std::vector<std::pair<string, size_t>> kinds;
-    for (const Value& check : checks) {
-        const string kind = text_of(check["kind"]);
-        const auto known = std::find_if(kinds.begin(), kinds.end(),
-                                        [&](const auto& one) { return one.first == kind; });
-        if (known == kinds.end()) {
-            kinds.emplace_back(kind, 1);
-        } else {
-            ++known->second;
-        }
+static string kinds_of(const Value& checks) {
+    std::vector<std::pair<std::uint64_t, string>> kinds;
+    for (const auto& [kind, n] : checks["kinds"].members()) {
+        kinds.emplace_back(number_of(n), check_kind(kind));
     }
     std::stable_sort(kinds.begin(), kinds.end(),
-                     [](const auto& a, const auto& b) { return a.second > b.second; });
+                     [](const auto& a, const auto& b) { return a.first > b.first; });
     Texts texts;
-    for (const auto& [kind, n] : kinds) texts.push_back(whole(n) + " " + words_of(kind));
+    for (const auto& [n, kind] : kinds) texts.push_back(whole(n) + " " + kind);
     return joined(texts);
+}
+
+// How many are of a kind, `open gate`, or of a level, `error` or `errors`
+static std::uint64_t count_of(const Value& checks, const string& wanted) {
+    for (const auto& [kind, n] : checks["kinds"].members()) {
+        if (check_kind(kind) == wanted) return number_of(n);
+    }
+    for (const string level : {"errors", "warnings", "notes"}) {
+        if (wanted == level || wanted + "s" == level) return number_of(checks[level]);
+    }
+    return 0;
 }
 
 bool checks(Bench& bench, const Given& given, string& text) {
@@ -56,23 +56,26 @@ bool checks(Bench& bench, const Given& given, string& text) {
                 " and all below it";
     }
     Value all;
-    if (!read_answer(bench.navigator().checks(path), all, text)) return false;
+    if (!read_answer(bench.navigator().checks(path, true), all, text)) return false;
     std::vector<Value> rows = all["rows"].elements();
-    const size_t known = rows.size();
-    const bool is_part = found_count(all) > known; // (of very many only the first ones are told)
-    if (kind != nullptr && !kind->empty()) {
-        const string there = kinds_of(rows), wanted = words_of(*kind);
+    std::uint64_t found = found_count(all);
+    string kinds = kinds_of(all);
+    const bool has_kind = kind != nullptr && !kind->empty();
+    if (has_kind) {
+        const string wanted = check_kind(ascii_lower(trim(*kind)));
+        found = count_of(all, wanted);
+        if (found == 0) {
+            text = "No check here is of the kind " + wanted + "." +
+                   (kinds.empty() ? "" : " There are: " + kinds + ".");
+            return false;
+        }
+        kinds = whole(found) + " " + wanted;
         const auto is_other = [&](const Value& one) {
             const string level = text_of(one["level"]);
-            return words_of(text_of(one["kind"])) != wanted && level != wanted &&
+            return check_kind(text_of(one["kind"])) != wanted && level != wanted &&
                    level + "s" != wanted;
         };
         rows.erase(std::remove_if(rows.begin(), rows.end(), is_other), rows.end());
-        if (rows.empty()) {
-            text = "No check here is of the kind " + wanted + "." +
-                   (there.empty() ? "" : " There are: " + there + ".");
-            return false;
-        }
     }
     Texts some;
     for (const Value& check : rows) some.push_back(check_line(check, bench));
@@ -86,9 +89,12 @@ bool checks(Bench& bench, const Given& given, string& text) {
     if (name != nullptr) lines.add(checks_of_line(all, path, bench));
     lines.add(found_count(all) == 0 ? "The checks find nothing" + where + "."
                                     : found_text(all) + where + ":");
-    if (is_part) lines.add("(Only the first " + whole(known) + " are known here.)");
+    if (found > rows.size()) { // (of very many of one kind)
+        lines.add("(Only the first " + whole(rows.size()) + " of " + whole(found) +
+                  (has_kind ? " of this kind" : "") + " are known here.)");
+    }
     if (is_cut || is_folded) {
-        lines.add("(" + kinds_of(rows) + (kind == nullptr ? "; kind picks one of these." : ".") +
+        lines.add("(" + kinds + (has_kind ? "." : "; kind picks one of these.") +
                   (is_folded ? " Those that are alike are in one row." : "") +
                   (is_cut
                        ? " Here are " + string(is_folded ? "the rows " : "") + whole(first) +

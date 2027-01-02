@@ -206,10 +206,7 @@ class ValuesOf {
   public:
     ValuesOf(Bench& bench, const string& level, const Texts* names)
         : bench_(bench), level_(level), session_(bench.navigator().signals_at(level, scope_)),
-          top_(level.substr(0, level.size() - scope_.size())),
-          teller_(bench,
-                  top_.empty() || top_.back() != '.' ? top_ : top_.substr(0, top_.size() - 1)),
-          wanted_(names) {}
+          top_(top_of(level, scope_)), teller_(bench, top_), wanted_(names) {}
 
     // The parameters of the level
     void add_parameters();
@@ -223,6 +220,11 @@ class ValuesOf {
     bool tell(const string& title, const string& nothing, string& text) const;
 
   private:
+    // `TOP` of the level `TOP.X1`, which is `X1` in the session
+    static string top_of(const string& level, const string& scope) {
+        const string top = level.substr(0, level.size() - scope.size());
+        return top.substr(0, scope.empty() || top.empty() ? top.size() : top.size() - 1);
+    }
     size_t steps_of_each(size_t values) const { return values == 1 ? 1000 : kMostSteps; }
     Texts missing() const;
 
@@ -230,7 +232,7 @@ class ValuesOf {
     const string level_;
     string scope_; // its path from the root of the session
     const query::Session& session_;
-    const string top_;
+    const string top_; // the cell that the path starts with, in a file of cells alone
     Teller teller_;
     const Wanted wanted_;
     Texts found_, others_; // the names that were told, and those that were not asked for
@@ -294,7 +296,8 @@ void ValuesOf::add_card_of(const string& path) {
     query::QueryError error;
     query::Page page;
     page.limit = wanted_.is_all() ? 1 : 1000000;
-    if (!query::resolve_model(session_, path.substr(top_.size()), {}, page, model, error)) return;
+    const string from_root = path.substr(top_.empty() ? 0 : top_.size() + 1);
+    if (!query::resolve_model(session_, from_root, {}, page, model, error)) return;
     if (!model.has_card) {
         teller_.add_line("It has no model card. " + tool_text(model.unresolved) + ".");
         return;

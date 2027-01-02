@@ -131,7 +131,7 @@ TEST(AgentCompare, AllThatCanBeDifferent) {
               "  changed X2 (line 9): wp 3u → 4u; m 1 → 2\n"
               "  new X4 (line 11): a=n2 y=n9 vdd=vdd vss=0 inv\n"
               "  renamed R5 → RR5 (line 10)\n"
-              "Cell inv (X1, 3 copies): 1 difference\n"
+              "Cell inv (X1, 3 copies): 2 differences\n"
               "  parameter wp '2*wn' → '3*wn'\n"
               "  changed MN (line 5): values of the layout\n"
               "parameter vdd 1.8 → 1.6\n"
@@ -191,6 +191,44 @@ TEST(AgentCompare, DifferencesThatAreAlike) {
               "The checks find 64 new:\n"
               "- warning: The gate of mn{i} is open. Its net open{i} has no other connection. "
               "[mn{i}, new.sp:{i+2}] for i=0..63 (64 of them)");
+}
+
+// Where the checks have very many of one kind, those are compared that are there, and no others
+TEST(AgentCompare, VeryManyChecks) {
+    // `ends` resistors with an open end; the first ten have none when `is_short`
+    const auto deck_of = [](int ends, bool is_short, const string& more) {
+        string text = "* deck\n.model nch nmos\nv1 a 0 1\n";
+        for (int k = 0; k < ends; ++k) {
+            text += "r" + word(k) + " a " + (is_short && k < 10 ? "0" : "n" + word(k)) + " 1k\n";
+        }
+        return text + more + ".end\n";
+    };
+    TempFolder folder;
+    folder.write("old.sp", deck_of(1500, false, ""));
+    folder.write("new.sp", deck_of(1500, true, ""));
+    const string news = Desk(folder.file("new.sp")).say("compare", file_is("old.sp"));
+    EXPECT_PARTS(news, "\nGone from the checks: 10\n- note: One end of ra is open. ");
+    EXPECT_FALSE(contains(news, "The checks find")) << news;
+    // (only the first 10,000 of a kind are known)
+    folder.write("old.sp", deck_of(10100, false, ""));
+    folder.write("new.sp", deck_of(10101, false, "m1 a open 0 0 nch w=1u l=1u\n"));
+    EXPECT_PARTS(Desk(folder.file("new.sp")).say("compare", file_is("old.sp")),
+                 "\nThe checks find 1 new:\n- warning: The gate of m1 is open. ",
+                 "\nNot compared, as there are too many of them: one end (10,100 before, 10,101 "
+                 "now)");
+}
+
+// Of a cell with other pins and the same elements
+TEST(AgentCompare, OnlyThePins) {
+    const auto deck_of = [](const string& pins, const string& nets) {
+        return "* deck\n.subckt load a b " + pins + "\nr1 a b 1k\nr2 b 0 1k\n.ends\nx1 n1 n2 " +
+               nets + " load\nv1 n1 0 1\n.end\n";
+    };
+    TempFolder folder;
+    folder.write("old.sp", deck_of("c", "0"));
+    folder.write("new.sp", deck_of("c d", "0 n1"));
+    EXPECT_PARTS(Desk(folder.file("new.sp")).say("compare", file_is("old.sp")),
+                 "\nCell load (x1): 1 difference\n  ports: new d\n");
 }
 
 // What only the operating point of one of them tells is no difference

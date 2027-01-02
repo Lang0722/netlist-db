@@ -172,7 +172,7 @@ class PieceWalk {
 string Navigator::whole_net(string_view path, string_view name, size_t most) {
     string rest;
     const query::Session& session = signals_at(path, rest);
-    return session.with_signals([&](query::Signals& signals) -> string {
+    return session.with_nets([&](query::Signals& signals) -> string {
         if (!has_extraction(signals.tables())) return "{}";
         SignalQuestion question(signals);
         signal::Place scope = 0;
@@ -210,7 +210,7 @@ string Navigator::whole_net(string_view path, string_view name, size_t most) {
 bool Navigator::find_cut_net(string_view path, string_view name, string& at, string& own) {
     string rest;
     const query::Session& session = signals_at(path, rest);
-    return session.with_signals([&](query::Signals& signals) {
+    return session.with_nets([&](query::Signals& signals) {
         if (!has_extraction(signals.tables())) return false;
         SignalQuestion question(signals);
         signal::Place scope = 0;

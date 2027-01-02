@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <utility>
 
 #include "query/json_value.h"
 #include "query/show.h"
@@ -39,6 +40,13 @@ string text_of(const Value& value) { return value.string() == nullptr ? "" : *va
 } // namespace
 
 string Named::level() const { return has_level ? below(at, name) : at; }
+
+bool name_from_root(Navigator& in, string_view path, const Named& net, string& name) {
+    string level;
+    if (!in.have_one_root(path, net.at, level)) return false;
+    name = net.is_global ? net.name : below(level, net.name);
+    return true;
+}
 
 // ---------------------------------------------------------------------- levels
 
@@ -92,6 +100,14 @@ void NameReader::set_device(const Level& level, const Device& device, Named& fou
     }
 }
 
+void NameReader::set_net(string path, const Cell& cell, NodeId node, Named& found) const {
+    found = Named();
+    found.what = Named::What::Net;
+    found.at = std::move(path);
+    found.name = in_.net_name(cell, node);
+    found.is_global = in_.global_of(cell, node) != Navigator::kNoGlobal;
+}
+
 bool NameReader::element_in(const Level& level, string_view name, Named& found) {
     if (level.is_list) {
         for (const CellId id : in_.tops_) {
@@ -136,11 +152,31 @@ bool NameReader::net_in(const Level& level, string_view name, Named& found) {
         node = in_.names_.shared_node(name);
         if (node == kNoId || !is_on_net(cell, node)) return false;
     }
-    found = Named();
-    found.what = Named::What::Net;
-    found.at = level.place.path;
-    found.name = in_.net_name(cell, node);
+    set_net(level.place.path, cell, node, found);
     return true;
+}
+
+// A net by its path from a level on, or one of all levels that only the blocks there have
+bool NameReader::net_below(const Level& level, string_view name, Named& found) {
+    const auto set = [&](CellId start, string path, const Net& net) {
+        for (const Call* call : net.way) path = below(path, call->name());
+        set_net(std::move(path), in_.cell_at(start, net.way), net.node, found);
+        return true;
+    };
+    const Place& at = level.place;
+    Net net;
+    if (!level.is_list && in_.find_net(at, name, net) && net.node != kNoId) {
+        return set(at.start, at.top, net);
+    }
+    const size_t global = in_.global_named(name);
+    if (global == Navigator::kNoGlobal) return false;
+    if (!level.is_list && in_.find_global(at.start, global, net)) return set(at.start, at.top, net);
+    for (const CellId top : in_.tops_) { // (each of them is a circuit of its own)
+        if (in_.find_global(top, global, net)) {
+            return set(top, in_.name_of(in_.circuit_.cells[top]), net);
+        }
+    }
+    return false;
 }
 
 // (a source is often called as its net, `VREF vref 0`: then the one that is spelled so is meant)
@@ -237,19 +273,7 @@ bool NameReader::as_written(string_view name, const Levels& here, Named& found) 
         found.cell = in_.name_of(in_.circuit_.cells[cell->cell]);
         return true;
     }
-    Net net;
-    if (here.empty() || here.front().is_list || !in_.find_net(here.front().place, name, net) ||
-        net.node == kNoId) {
-        return false;
-    }
-    const Place& start = here.front().place;
-    const Cell& home = in_.cell_at(start.start, net.way);
-    found = Named();
-    found.what = Named::What::Net;
-    found.at = start.top;
-    for (const Call* call : net.way) found.at = below(found.at, call->name());
-    found.name = in_.net_name(home, net.node);
-    return true;
+    return !here.empty() && net_below(here.front(), name, found);
 }
 
 // A name of the schematic: a path is one from the top, unless there is none. What is left can come
@@ -322,6 +346,9 @@ std::vector<string> NameReader::close_to(string_view name, const string& here, s
         if (has_top && !top.is_list) add_level(top, wants_net_, choices);
         for (const string_view net : in_.circuit_.shared_nodes) {
             choices.names.push_back({net, string(net)});
+        }
+        for (const string& net : in_.comment_globals_) {
+            if (!is_ground_name(net)) choices.names.push_back({net, net});
         }
         if (!wants_net_) {
             for (const Definition& one : in_.definitions_) add_cell(one.cell, "cell ", choices);

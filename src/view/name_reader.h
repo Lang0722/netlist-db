@@ -25,11 +25,16 @@ struct Named {
     std::string_view kind;
     std::string model;
     bool has_level = false; // its cell is there, and so a level (of a device of a PDK too)
+    bool is_global = false; // a net of all levels, with no path before its name; the ground too
 
     bool is_device() const { return what == What::Element && !is_block(kind); }
     // The level that the name leads to: of an instance the one in it
     std::string level() const;
 };
+
+// What the session that answers about the signals of the level `path` calls the net, from its root
+// (Navigator::signals_at). False: the net is below another root
+bool name_from_root(Navigator& in, std::string_view path, const Named& net, std::string& name);
 
 class NameReader {
   public:
@@ -68,9 +73,11 @@ class NameReader {
 
     void set_call(const Level& level, const Call& call, Named& found) const;
     void set_device(const Level& level, const Device& device, Named& found) const;
+    void set_net(std::string path, const Cell& cell, NodeId node, Named& found) const;
     bool element_in(const Level& level, std::string_view name, Named& found);
     bool net_in(const Level& level, std::string_view name, Named& found);
     bool is_on_net(const Cell& cell, NodeId node) const;
+    bool net_below(const Level& level, std::string_view name, Named& found);
     bool in_level(const Level& level, std::string_view name, Named& found);
     bool without_letter(const Level& level, std::string_view name, Named& found) const;
     bool in_schematic(const Level& level, std::string_view name, Named& found);

@@ -27,7 +27,8 @@ struct Part {
 bool difference_text(Bench& bench, const Earlier& was, const Part& part, std::string& text);
 
 // What a change did to the checks: those that are new, and those that are gone. `was` and `now` are
-// answers of Navigator::checks
+// answers of Navigator::checks with all rows. A kind of which there are too many even for that is
+// not compared, and the text says so
 std::string news_of_checks(const Value& was, const Value& now, const Bench& bench);
 
 } // namespace spice::agent

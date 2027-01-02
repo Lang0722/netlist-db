@@ -65,6 +65,8 @@ Texts top_cells(const Value& top);
 // when there are none. `is_wanted`: whether an element is in the part that is asked for
 std::string to_match(const Value& matches,
                      const std::function<bool(const std::string& element)>& is_wanted = {});
+// The kind of a check in words: `open gate`
+std::string check_kind(std::string kind);
 // A check, with its place
 std::string check_line(const Value& check, const Bench& bench);
 // `Voltages: out=900m tail=144u`, of the nets in an answer to `children` or `around`

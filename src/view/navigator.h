@@ -149,8 +149,10 @@ class Navigator {
     std::string point(std::size_t number); // opens another one of them
     std::string open_results() const;      // the same answer again; `{}`: none is open
     // What looks like a mistake. `path`: only what is in this level and in those below it, with
-    // their instances there; empty: all
-    std::string checks(std::string_view path);
+    // their instances there; empty: all. The answer has how many there are of each level (error,
+    // warning, note) and of each kind, and of each level the first 1,000 rows. `are_all`: all rows,
+    // but of one kind the first 10,000
+    std::string checks(std::string_view path, bool are_all = false);
 
   private:
     friend class Changes;
@@ -158,6 +160,7 @@ class Navigator {
     friend class Results;
     friend class Checker;
     friend class DeviceSearch;
+    friend class DeviceSites;
     friend class NetWalk;
     friend class PieceWalk;
     friend class CellFile;
@@ -203,6 +206,9 @@ class Navigator {
     // `callee`: the cell of an X line, if the netlist has it
     static std::string pin_name(const ElementLine& line, std::string_view kind, std::size_t pin,
                                 std::size_t pins, const SubcktDef* callee);
+    // Whether the pin has this name, or is usually called so
+    static bool is_pin(const ElementLine& line, std::string_view kind, std::size_t pin,
+                       std::size_t pins, const SubcktDef* callee, std::string_view name);
 
     // ---- transistors that have to match, see match.h
     std::vector<Match> matches_in(const Cell& cell) const;
@@ -243,6 +249,10 @@ class Navigator {
     static constexpr std::size_t kNoGlobal = ~std::size_t{0};
     std::size_t global_of(const Cell& cell, NodeId node) const;
     NodeId node_of_global(CellId cell, std::size_t global); // kNoId: the cell does not have it
+    std::size_t global_named(std::string_view name);
+    // The first instance, from the start of a path on, in which the net of all levels is. False:
+    // nothing below the start is on it
+    bool find_global(CellId start, std::size_t global, Net& net);
 
     void write_params(JsonWriter& out, const ElementLine& line) const;
     static void write_calculated(JsonWriter& out, const std::vector<Parameters::Value>& all);
@@ -285,8 +295,9 @@ class Navigator {
     mutable std::unordered_map<std::string, std::string> usual_paths_;
     std::unique_ptr<Results> results_;       // null: no listing is open
     std::shared_ptr<const Checker> checker_; // null: nobody has asked for the checks yet
-    // all of them, with this listing and its point; empty: nobody has asked yet
-    std::string checks_;
+    // those of the whole netlist, with this listing and its point, by `are_all`; empty: nobody has
+    // asked yet
+    std::array<std::string, 2> checks_;
 };
 
 std::string error_text(std::string_view what);

@@ -10,20 +10,16 @@
 #include <utility>
 
 #include "elab/circuit_names.h"
-#include "query/devices_on.h"
-#include "query/signals.h"
 #include "scan/number.h"
 #include "text/chars.h"
 #include "view/device_filter.h"
+#include "view/device_sites.h"
 #include "view/device_values.h"
-#include "view/name_reader.h"
 #include "view/parameters.h"
-#include "view/pattern.h"
 #include "view/results.h"
 
 namespace spice::view {
 
-using query::DevicesOn;
 using std::size_t;
 using std::string;
 using std::string_view;
@@ -152,10 +148,14 @@ string region_word(string_view text) {
     return ascii_lower(text);
 }
 
-// Whether a word of the filter can be one of these
+// Whether a word of the filter is one of these, or its beginning: `sat`, and not `linreg`, which is
+// a part of a name
 bool is_region(string_view word) {
-    return word.size() > 2 &&
-           is_one_of(region_word(word), {"saturation", "linear", "off", "subthreshold"});
+    static constexpr std::array<string_view, 6> kWords = {"saturation", "saturated", "linear",
+                                                          "cutoff",     "off",       "subthreshold"};
+    return word.size() > 2 && std::any_of(kWords.begin(), kWords.end(), [&](string_view one) {
+               return starts_with_ignore_case(one, word);
+           });
 }
 
 // The numbers without their sign, as a PMOS has negative ones
@@ -210,18 +210,11 @@ class DeviceSearch {
   public:
     DeviceSearch(Navigator& in, std::vector<Condition> conditions, FoundDevices& found)
         : in_(in), conditions_(std::move(conditions)), found_(found),
-          is_followed_(conditions_.size(), false), is_pin_(conditions_.size(), false) {}
+          is_pin_(conditions_.size(), 0) {}
 
     bool run(string_view path, size_t first, size_t most, string& fault);
 
   private:
-    // An instance, or several that are alike
-    struct Site {
-        string path; // of the first one
-        Count copies = 1;
-        bool has_parts = false; // only these of its cell can fit, in order
-        std::vector<std::uint32_t> parts;
-    };
     // A device in the cell of a site
     struct Seen {
         const ElementLine& line;
@@ -236,17 +229,6 @@ class DeviceSearch {
     };
     using Nets = std::vector<char>; // by node: whether it has the name that a condition asks for
 
-    // ---- where to look
-    bool can_be_followed(size_t k) const;
-    void follow_nets(const string& path, std::vector<Site>& sites);
-    void add_alike(DevicesOn& on, const signal::CellTables& tables, const Place& at,
-                   std::vector<Site>& sites) const;
-    void add_instances(Place& at, DevicesOn* on, const DevicesOn::Spot* spot,
-                       const signal::CellTables* tables, std::vector<Site>& sites) const;
-    std::vector<std::uint32_t> parts_on(DevicesOn& on, const DevicesOn::Spot& spot,
-                                        const signal::CellTables& tables, const Cell& cell) const;
-    static void enter(Place& at, const Call& call, const Circuit& circuit);
-
     // ---- what fits
     void look(const Site& site, size_t first, size_t most);
     bool fits(Seen& one);
@@ -255,6 +237,7 @@ class DeviceSearch {
     bool holds_size(const Condition& c, Seen& one) const;
     bool holds_other(size_t k, Seen& one);
     bool is_on(size_t k, const Seen& one);
+    static bool has_pin_of(const Condition& c, const Seen& one);
     const Sizes& sizes_of_(Seen& one) const;
     const Point& point_of_(Seen& one) const;
     void count_size(Seen& one);
@@ -264,16 +247,17 @@ class DeviceSearch {
     void for_each_device(const Cell& cell, F f) const; // f(line, nodes, kind, callee)
     bool has_pin(const string& name) const;
     bool has_value(const string& name) const;
-    bool is_known(size_t k, string& fault) const;
+    bool is_known(size_t k, const DeviceSites& sites, string& fault) const;
+    bool is_about_net(size_t k) const;
 
     bool has_points() const { return in_.results_ != nullptr; }
 
     Navigator& in_;
     const std::vector<Condition> conditions_;
     FoundDevices& found_;
-    std::vector<char> is_followed_;       // by condition: the sites have only what is on its net
     std::vector<char> is_pin_;            // by condition: some device has a pin of this name
     std::vector<size_t> order_;           // of the conditions: first those that cost least
+    std::vector<size_t> not_on_;          // the conditions that a pin is not on a net
     std::vector<Navigator::Below> cells_; // those below the level
 
     // Of the site
@@ -287,7 +271,7 @@ class DeviceSearch {
     std::vector<SizeCount> all_sizes_;
 };
 
-// -------------------------------------------------------------- where to look
+// ------------------------------------------------- what the netlist has at all
 
 template <class F>
 void DeviceSearch::for_each_device(const Cell& cell, F f) const {
@@ -316,9 +300,7 @@ bool DeviceSearch::has_pin(const string& name) const {
                     return;
                 }
                 for (size_t k = 0; k < nodes.size(); ++k) {
-                    has = has || usual_pin(kind, k) == name ||
-                          equals_ignore_case(
-                              Navigator::pin_name(line, kind, k, nodes.size(), callee), name);
+                    has = has || Navigator::is_pin(line, kind, k, nodes.size(), callee, name);
                 }
             });
         if (has) break;
@@ -350,168 +332,22 @@ bool DeviceSearch::has_value(const string& name) const {
     return false;
 }
 
-bool DeviceSearch::is_known(size_t k, string& fault) const {
+bool DeviceSearch::is_about_net(size_t k) const {
+    const Condition& c = conditions_[k];
+    return c.about == About::Net ||
+           (c.about == About::Other && is_pin_[k] != 0 && !c.is_of_numbers());
+}
+
+bool DeviceSearch::is_known(size_t k, const DeviceSites& sites, string& fault) const {
     const Condition& c = conditions_[k];
     const bool is_at_point = c.about == About::AtPoint || c.about == About::Region;
-    if (is_followed_[k] || (c.about != About::Other && !is_at_point)) return true;
+    if (sites.holds(k) || (c.about != About::Other && !is_at_point)) return true;
     if (c.about == About::Other && is_pin_[k] && !c.is_of_numbers()) return true;
     if (is_at_point && has_points()) return true;
     if (c.about != About::Region && has_value(c.name)) return true;
     fault = is_at_point ? c.name + " needs the operating point of a simulation"
                         : "No device here has a value " + c.name;
     return false;
-}
-
-// A net that the level has is followed; any other name is looked for in each cell
-bool DeviceSearch::can_be_followed(size_t k) const {
-    const Condition& c = conditions_[k];
-    return c.is == Condition::Is::Equal && !is_pattern(c.value) &&
-           (c.about == About::Net || (c.about == About::Other && is_pin_[k]));
-}
-
-void DeviceSearch::follow_nets(const string& path, std::vector<Site>& sites) {
-    Place at;
-    if (!in_.find_place(path, at)) return; // (a list of cells has no nets)
-    string rest;
-    const query::Session& session = in_.signals_at(path, rest);
-    const bool is_by_instance = found_.is_by_instance;
-    session.with_signals([&](query::Signals& signals) {
-        query::SignalQuestion question(signals);
-        signal::Place scope = 0;
-        query::QueryError error;
-        std::vector<string> notes;
-        if (!question.find_instance(rest, scope, error)) return;
-        std::vector<query::AskedPin> asked;
-        for (size_t k = 0; k < conditions_.size(); ++k) {
-            if (!can_be_followed(k)) continue;
-            const Condition& c = conditions_[k];
-            signal::Net net = 0;
-            bool is_there = question.find_net(rest, scope, c.value, net, notes, error);
-            if (Named named; !is_there && NameReader(in_).read(c.value, {path}, named) &&
-                             named.what == Named::What::Net) { // (`/I0/net3` of Virtuoso)
-                string level;
-                is_there =
-                    in_.have_one_root(path, named.at, level) &&
-                    question.find_net("", 0, level.empty() ? named.name : level + "." + named.name,
-                                      net, notes, error);
-            }
-            if (!is_there) {
-                found_.names.push_back(c.value);
-                continue;
-            }
-            asked.push_back({net, c.about == About::Net ? string() : c.name});
-            found_.nets.push_back(question.name_of(net));
-            is_followed_[k] = true;
-        }
-        if (asked.empty()) return;
-        DevicesOn on(question, scope, std::move(asked), "");
-        if (is_by_instance) {
-            add_instances(at, &on, &on.start(), &signals.tables(), sites);
-        } else {
-            add_alike(on, signals.tables(), at, sites);
-        }
-    });
-}
-
-// The devices of a cell that are on the nets. `cell`: the one that the Navigator has for it; its
-// lines have the same numbers
-std::vector<std::uint32_t> DeviceSearch::parts_on(DevicesOn& on, const DevicesOn::Spot& spot,
-                                                  const signal::CellTables& tables,
-                                                  const Cell& cell) const {
-    std::vector<std::uint32_t> parts;
-    const size_t devices = device_count(cell);
-    for (const std::uint32_t line : on.lines_near(spot)) {
-        const bool is_device = line < devices
-                                   ? !tables.is_wire(spot.cell, line)
-                                   : !is_block(in_.devices_.kind_of(cell.calls[line - devices]));
-        if (is_device && on.is_on(spot, line, nullptr)) parts.push_back(line);
-    }
-    return parts;
-}
-
-// The sites with devices on the nets; of instances that are alike one
-void DeviceSearch::add_alike(DevicesOn& on, const signal::CellTables& tables, const Place& at,
-                             std::vector<Site>& sites) const {
-    struct Group {
-        DevicesOn::Spot spot;
-        const Cell* cell; // that of the Navigator
-        string path;
-        std::vector<std::uint32_t> way; // the numbers of the calls that lead to it
-        Count copies = 1;
-    };
-    const auto is_before = [](const std::vector<std::uint32_t>& a,
-                              const std::vector<std::uint32_t>& b) {
-        return a.size() != b.size() ? a.size() < b.size() : a < b;
-    };
-    // A cell has a greater number than those that it calls: so the callers come first
-    std::map<std::vector<std::uint32_t>, Group, std::greater<>> open;
-    open.emplace(on.key_of(on.start()), Group{on.start(), at.cell, at.path, {}, 1});
-    std::vector<std::pair<std::vector<std::uint32_t>, Site>> all;
-    while (!open.empty()) {
-        const Group group = std::move(open.begin()->second);
-        open.erase(open.begin());
-        const size_t devices = device_count(*group.cell);
-        for (const std::uint32_t line : on.lines_near(group.spot)) {
-            if (line < devices) continue;
-            const std::uint32_t number = line - static_cast<std::uint32_t>(devices);
-            const Call& call = group.cell->calls[number];
-            DevicesOn::Spot below;
-            if (!is_block(in_.devices_.kind_of(call)) ||
-                !on.enter(group.spot, line, nullptr, below)) {
-                continue;
-            }
-            std::vector<std::uint32_t> way = group.way;
-            way.push_back(number);
-            const string path = group.path + (group.path.empty() ? "" : ".") + string(call.name());
-            const std::vector<std::uint32_t> key = on.key_of(below);
-            const auto known = open.find(key);
-            if (known == open.end()) {
-                open.emplace(key, Group{std::move(below), &in_.circuit_.cells[call.cell], path,
-                                        std::move(way), group.copies});
-                continue;
-            }
-            Group& same = known->second;
-            same.copies = add_counts(same.copies, group.copies);
-            if (is_before(way, same.way)) same.way = std::move(way), same.path = path;
-        }
-        Site site{group.path, group.copies, true, {}};
-        site.parts = parts_on(on, group.spot, tables, *group.cell);
-        if (!site.parts.empty()) all.emplace_back(group.way, std::move(site));
-    }
-    std::sort(all.begin(), all.end(),
-              [&](const auto& a, const auto& b) { return is_before(a.first, b.first); });
-    for (auto& [way, site] : all) sites.push_back(std::move(site));
-}
-
-void DeviceSearch::enter(Place& at, const Call& call, const Circuit& circuit) {
-    at.way.push_back(&call);
-    at.cell = &circuit.cells[call.cell];
-    at.path += (at.path.empty() ? "" : ".") + string(call.name());
-}
-
-// Each instance that the listing has, from `at` on. `on`: only what is on these nets; else null
-void DeviceSearch::add_instances(Place& at, DevicesOn* on, const DevicesOn::Spot* spot,
-                                 const signal::CellTables* tables, std::vector<Site>& sites) const {
-    if (in_.results_->number_of(at) == Results::kNone) return;
-    Site site{at.path, 1, on != nullptr, {}};
-    if (on != nullptr) site.parts = parts_on(*on, *spot, *tables, *at.cell);
-    if (on == nullptr || !site.parts.empty()) sites.push_back(std::move(site));
-    const Cell& cell = *at.cell;
-    const size_t devices = device_count(cell), length = at.path.size();
-    for (size_t k = 0; k < cell.calls.size(); ++k) {
-        const Call& call = cell.calls[k];
-        DevicesOn::Spot below;
-        if (!is_block(in_.devices_.kind_of(call)) ||
-            (on != nullptr &&
-             !on->enter(*spot, static_cast<std::uint32_t>(devices + k), nullptr, below))) {
-            continue;
-        }
-        enter(at, call, in_.circuit_);
-        add_instances(at, on, &below, tables, sites);
-        at.way.pop_back();
-        at.cell = &cell;
-        at.path.resize(length);
-    }
 }
 
 // ------------------------------------------------------------------ what fits
@@ -574,10 +410,18 @@ bool DeviceSearch::is_on(size_t k, const Seen& one) {
     for (size_t pin = 0; pin < one.nodes.size(); ++pin) {
         const NodeId node = one.nodes[pin];
         if (node >= nets.size() || nets[node] == 0) continue; // (kNoId is greater)
-        if (c.about == About::Net || usual_pin(one.kind, pin) == c.name ||
-            equals_ignore_case(
-                Navigator::pin_name(one.line, one.kind, pin, one.nodes.size(), one.callee),
-                c.name)) {
+        if (c.about == About::Net ||
+            Navigator::is_pin(one.line, one.kind, pin, one.nodes.size(), one.callee, c.name)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Whether the device has the pin that the condition is about
+bool DeviceSearch::has_pin_of(const Condition& c, const Seen& one) {
+    for (size_t pin = 0; pin < one.nodes.size(); ++pin) {
+        if (Navigator::is_pin(one.line, one.kind, pin, one.nodes.size(), one.callee, c.name)) {
             return true;
         }
     }
@@ -588,7 +432,7 @@ bool DeviceSearch::is_on(size_t k, const Seen& one) {
 bool DeviceSearch::holds_other(size_t k, Seen& one) {
     const Condition& c = conditions_[k];
     const bool is_equal = c.is == Condition::Is::Equal;
-    if (!c.is_of_numbers() && is_pin_[k]) return is_on(k, one) == is_equal;
+    if (is_about_net(k)) return is_on(k, one) == is_equal;
     const Written value = one.values.find(c.name);
     if (!value.is_there) return false;
     if (c.has_number() && !std::isnan(value.number)) return c.holds(value.number);
@@ -605,7 +449,7 @@ bool DeviceSearch::holds(size_t k, Seen& one) {
     case About::Model: return is(c.is_same(one.model));
     case About::Cell: return is(c.is_same(cell_name_));
     case About::Type: return is(c.is_same(one.kind) || c.is_same(words_for(one.kind)));
-    case About::Path: return is(c.is_same(site_->path));
+    case About::Path: return true; // (the sites are those with such a path)
     case About::Net: return is(is_on(k, one));
     case About::Size: return holds_size(c, one);
     case About::Region: {
@@ -623,7 +467,10 @@ bool DeviceSearch::holds(size_t k, Seen& one) {
 }
 
 bool DeviceSearch::fits(Seen& one) {
-    return std::all_of(order_.begin(), order_.end(), [&](size_t k) { return holds(k, one); });
+    // (`b!=0` is about the devices that have a bulk, as `w!=1u` is about those with a width)
+    return std::all_of(not_on_.begin(), not_on_.end(),
+                       [&](size_t k) { return has_pin_of(conditions_[k], one); }) &&
+           std::all_of(order_.begin(), order_.end(), [&](size_t k) { return holds(k, one); });
 }
 
 void DeviceSearch::count_size(Seen& one) {
@@ -666,10 +513,11 @@ void DeviceSearch::look(const Site& site, size_t first, size_t most) {
     std::unordered_set<const ElementLine*> shown;
 
     const auto add = [&](Seen one) {
-        if (site.has_parts && !std::binary_search(site.parts.begin(), site.parts.end(),
-                                                  static_cast<std::uint32_t>(one.part))) {
-            return;
-        }
+        const auto has = [&](const std::vector<std::uint32_t>& parts) {
+            return std::binary_search(parts.begin(), parts.end(),
+                                      static_cast<std::uint32_t>(one.part));
+        };
+        if ((site.has_parts && !has(site.parts)) || has(site.others)) return;
         if (!fits(one)) return;
         ++found_.fit;
         found_.fit_copies = add_counts(found_.fit_copies, site.copies);
@@ -747,45 +595,34 @@ bool DeviceSearch::run(string_view path, size_t first, size_t most, string& faul
             (has_points() && (c.about == About::AtPoint || c.about == About::Region ||
                               (c.about == About::Word && is_region(c.value))));
     }
-    std::vector<Site> sites;
-    const auto can_follow = [&] {
-        for (size_t k = 0; k < conditions_.size(); ++k) {
-            if (can_be_followed(k)) return true;
-        }
-        return false;
-    };
-    if (can_follow()) follow_nets(string(path), sites);
-    const bool is_followed =
-        std::find(is_followed_.begin(), is_followed_.end(), true) != is_followed_.end();
-    if (!is_followed) {
-        for (const Navigator::Below& start : starts) {
-            Place at;
-            if (found_.is_by_instance && in_.find_place(start.path, at)) {
-                add_instances(at, nullptr, nullptr, nullptr, sites);
-            }
-        }
-        for (const Navigator::Below& one : cells_) {
-            if (!found_.is_by_instance) sites.push_back({one.path, one.copies, false, {}});
+    std::vector<char> are_nets(conditions_.size(), 0);
+    for (size_t k = 0; k < conditions_.size(); ++k) {
+        are_nets[k] = is_about_net(k) ? 1 : 0;
+        if (is_about_net(k) && conditions_[k].about == About::Other &&
+            conditions_[k].is != Condition::Is::Equal) {
+            not_on_.push_back(k);
         }
     }
+    DeviceSites sites(in_, conditions_, are_nets, found_.is_by_instance);
+    const std::vector<Site> all = sites.find(string(path), starts, cells_, found_.nets);
     for (size_t k = 0; k < conditions_.size(); ++k) {
-        if (!is_followed_[k]) order_.push_back(k);
+        if (!sites.holds(k)) order_.push_back(k);
     }
     const auto cost = [&](size_t k) {
         const About about = conditions_[k].about;
         if (about == About::Word) return found_.is_by_instance ? 1 : 0;
-        return about <= About::Type || about == About::Path ? 0
-               : about == About::Net                        ? 2
-               : about == About::Size                       ? 3
-               : about == About::Other                      ? 4
-                                                            : 5;
+        return about <= About::Type    ? 0
+               : about == About::Net   ? 2
+               : about == About::Size  ? 3
+               : about == About::Other ? 4
+                                       : 5;
     };
     std::stable_sort(order_.begin(), order_.end(),
                      [&](size_t a, size_t b) { return cost(a) < cost(b); });
-    for (const Site& site : sites) look(site, first, most);
+    for (const Site& site : all) look(site, first, most);
     if (found_.fit == 0) {
         for (size_t k = 0; k < conditions_.size(); ++k) {
-            if (!is_known(k, fault)) return false;
+            if (!is_known(k, sites, fault)) return false;
         }
     }
     constexpr size_t kMostSizes = 100;

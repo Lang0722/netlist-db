@@ -143,11 +143,10 @@ Texts commands(const Bench& bench, const query::Analyses& all) {
     for (const query::MeasureRow& row : all.measures.items) {
         lines.push_back(line_of(row.text, row.loc, numbers_text(row)));
     }
-    if (lines.size() > kMostLines) {
-        lines.resize(kMostLines);
-        lines.push_back("… and " + whole(all.analyses.total + all.measures.total - kMostLines) +
-                        " more");
-    }
+    // (there can be more than the answer has)
+    const size_t total = all.analyses.total + all.measures.total;
+    lines.resize(std::min(lines.size(), kMostLines));
+    if (total > lines.size()) lines.push_back("… and " + whole(total - lines.size()) + " more");
     for (size_t k = 0; k < all.outputs.items.size() && k < kMostOutputs; ++k) {
         const query::OutputRow& row = all.outputs.items[k];
         lines.push_back(line_of("." + row.command + " " + row.analysis + " " +

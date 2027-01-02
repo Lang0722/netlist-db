@@ -71,6 +71,33 @@ NodeId Navigator::node_of_global(CellId id, size_t global) {
     return node != kNoId && node - shared >= circuit_.cells[id].ports ? node : kNoId;
 }
 
+size_t Navigator::global_named(string_view name) {
+    const NodeId node = names_.shared_node(is_ground_name(name) ? "0" : name);
+    if (node != kNoId) return node;
+    for (size_t g = 0; g < comment_globals_.size(); ++g) {
+        if (same_name(name, comment_globals_[g])) return circuit_.shared_nodes.size() + g;
+    }
+    return kNoGlobal;
+}
+
+bool Navigator::find_global(CellId start, size_t global, Net& net) {
+    if (ends_.empty()) make_ends();
+    const auto has = [&](CellId id) { return ends_[id].globals.count(global) != 0; };
+    net = Net();
+    for (CellId id = start; has(id);) {
+        net.node = node_of_global(id, global);
+        if (net.node != kNoId) return true;
+        const std::vector<Call>& calls = circuit_.cells[id].calls;
+        const auto call = std::find_if(calls.begin(), calls.end(), [&](const Call& one) {
+            return devices_.kind_of(one).empty() && has(one.cell);
+        });
+        if (call == calls.end()) return false;
+        net.way.push_back(&*call);
+        id = call->cell;
+    }
+    return false;
+}
+
 // (the cells that a cell calls come before it)
 void Navigator::make_ends() {
     const size_t shared = circuit_.shared_nodes.size();

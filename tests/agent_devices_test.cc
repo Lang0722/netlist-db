@@ -15,6 +15,7 @@ string where(const string& filter, const string& path = "") {
     return R"({"where":")" + filter + (path.empty() ? "" : R"(","path":")" + path) + "\"}";
 }
 string at(const string& path) { return R"({"path":")" + path + "\"}"; }
+string of_kind(const string& kind) { return R"({"kind":")" + kind + "\"}"; }
 
 // The devices in an answer: a line of one begins with the number of its line, `  66 MPD d=out`
 size_t devices_in(const string& text) {
@@ -36,8 +37,8 @@ TEST(AgentDevices, ByModelSizeAndNet) {
               "34 devices (60 in the circuit) in the top level and all below. 1 (1 in the "
               "circuit) fits pch l<150n net=out. Those of a cell that is used often are listed "
               "once.\n"
-              "(The top level has no net out: these are the devices whose cell calls one of its "
-              "nets so.)\n"
+              "(The top level has no net out: each cell was asked for its own net with this "
+              "name.)\n"
               "XLDO.XAMP (cell error_amp):\n"
               "  66 MPD d=out g=pdb s=vdd b=vdd pch w=2u l=100n");
     // (words between the conditions change nothing)
@@ -71,9 +72,69 @@ TEST(AgentDevices, ByTheOperatingPointOfEachCopy) {
                  " 2 in the circuit fit cell=latch region=saturation. Each copy of a cell was "
                  "looked at with its own operating point.\n",
                  "\nXDIV.XM (cell latch):\n  29 MNK ", "\nXDIV.XS (cell latch):\n  26 MPS ");
+    // also with a path, which each copy has for itself
+    EXPECT_PARTS(desk.say("devices", where("sat path=XDIV.*")), " 2 in the circuit fit ",
+                 "\nXDIV.XM (cell latch):\n  29 MNK ", "\nXDIV.XS (cell latch):\n  26 MPS ");
+    EXPECT_PARTS(desk.say("devices", where("sat path!=*.XM")), " 6 in the circuit fit ");
+    // (`linreg` is a part of a name, and `linear` does not begin so)
+    EXPECT_PARTS(desk.say("devices", where("linreg")), " all below. 0 fit linreg.");
     Desk quiet(example());
     EXPECT_PARTS(quiet.refuse("devices", where("region=linear")),
                  "region needs the operating point of a simulation");
+}
+
+// Two of the five inverters are on `vdd!`, and two are in `x2`: the copies of a cell are not alike
+TEST(AgentDevices, NotOnANetAndByThePathOfACopy) {
+    const Written deck(
+        ".global vdd!\n"
+        ".subckt inv a y vdd\nmp y a vdd vdd pch w=2u l=100n\nmn y a 0 0 nch w=1u l=100n\n.ends\n"
+        ".subckt pair a b y\nx1 a n vdd! inv\nx2 b y vreg inv\n.ends\n"
+        "x1 in n1 out pair\nx2 in n2 out2 pair\nx3 n1 n2 vio inv\nv1 vdd! 0 1\nv2 in 0 1\n");
+    Desk desk(deck.path);
+    EXPECT_PARTS(desk.say("devices", where("mp b=vdd!")), ". 1 (2 in the circuit) fits ",
+                 "\n(On the net vdd!, followed through the pins of the blocks into all levels.)\n"
+                 "x1.x1 (cell inv, 2 copies):\n  4 mp ");
+    EXPECT_PARTS(desk.say("devices", where("mp b!=vdd!")), ". 1 (3 in the circuit) fits ",
+                 "\n(Not on the net vdd!, followed through the pins of the blocks into all "
+                 "levels.)\nx3 (cell inv, 3 copies):\n  4 mp ");
+    // (only what has a bulk: no source)
+    EXPECT_PARTS(desk.say("devices", where("b!=vdd!")), ". 3 (8 in the circuit) fit b!=vdd!.");
+    EXPECT_PARTS(desk.say("devices", where("vsource b!=vdd!")), ". 0 fit ");
+    EXPECT_PARTS(desk.say("devices", where("mp net=n1")), ". 1 (2 in the circuit) fits ");
+    EXPECT_PARTS(desk.say("devices", where("mp net=n1 d!=n2 d!=out2")),
+                 ". 1 (1 in the circuit) fits ",
+                 "\n(On the net n1 and on none of the nets n2 and out2, followed through ",
+                 "\nx1.x2 (cell inv):\n  4 mp ");
+    EXPECT_PARTS(desk.say("devices", where("mn path=x2*")), ". 1 (2 in the circuit) fits ",
+                 "\nx2.x1 (cell inv, 2 copies):\n  5 mn ");
+    EXPECT_PARTS(desk.say("devices", where("mn path!=x*.x1")), ". 1 (3 in the circuit) fits ",
+                 "\nx3 (cell inv, 3 copies):\n  5 mn ");
+    // where nothing can be followed, each cell is asked
+    EXPECT_PARTS(desk.say("devices", where("mp b!=vreg")), ". 1 (5 in the circuit) fits ",
+                 "\n(The top level has no net vreg: each cell was asked for its own net with this "
+                 "name.)\n");
+    EXPECT_PARTS(desk.say("devices", where("mp b=vd*")), ". 1 (5 in the circuit) fits ",
+                 "\n(Each cell was asked for its own nets with names like vd*: a net of a level "
+                 "above has the name of the pin there.)\n");
+}
+
+// On a net is what has a pin on it, however small its cell is, and also what has both ends there. A
+// source of 0 V is a device between two nets
+TEST(AgentDevices, OnTheNetsOfSmallCellsAndOfASourceOfZeroVolts) {
+    const Written deck(
+        ".subckt blk in out vss\nm1 out in vss vss nch w=1u l=100n\nrdummy vss vss 100\n.ends\n"
+        ".subckt rcf in out\nr1 in mid 1k\nr2 mid out 1k\nc1 mid 0 1p\n.ends\n"
+        "x1 a b vss blk\nxf vin a rcf\nv1 vin 0 1\nv2 vss 0 0\nr9 b 0 1k\n");
+    Desk desk(deck.path);
+    EXPECT_PARTS(desk.say("devices", where("net=a")), ". 2 fit net=a.\n",
+                 "\nx1 (cell blk):\n  3 m1 ", "\nxf (cell rcf):\n  8 r2 mid out r=1k");
+    EXPECT_PARTS(desk.say("devices", where("net=vss")), ". 3 fit net=vss.\n(On the net vss, ",
+                 "\nthe top level:\n  14 v2 vss 0 dc=0\n",
+                 "\nx1 (cell blk):\n  4 rdummy vss vss r=100\n  3 m1 ");
+    EXPECT_PARTS(desk.say("devices", where("resistor net!=vss")), ". 3 fit ");
+    // (on the ground in a cell without a port for it)
+    EXPECT_PARTS(desk.say("devices", where("net=0")), ". 4 fit net=0.\n",
+                 "\nxf (cell rcf):\n  9 c1 mid 0 c=1p");
 }
 
 TEST(AgentDevices, WhatAFilterCannotBe) {
@@ -213,6 +274,20 @@ TEST(AgentValues, ADeviceOfAPdkIsACell) {
               "(names tells values of the card: vth0, or vth* for all that begin so.)");
 }
 
+// A file that only defines cells: also of a device that is right in a top cell
+TEST(AgentValues, TheModelCardOfADeviceInATopCell) {
+    const Written deck(
+        ".model nch nmos level=1 vto=0.5\n"
+        ".subckt inv a y\nm1 y a 0 0 nch w=1u l=1u\n.ends\n"
+        ".subckt top a y\nm1 y a 0 0 nch w=2u l=1u\nx1 a y inv\n.ends\n");
+    Desk desk(deck.path);
+    for (const string path : {"top.m1", "top.x1.m1"}) {
+        EXPECT_PARTS(desk.say("values", R"({"path":")" + path + R"(","names":["vto"]})"),
+                     "\nIts model card: nch, nmos, 2 values (deck.sp:2)\n"
+                     "vto = 500m, in the model card (deck.sp:2)");
+    }
+}
+
 // -------------------------------------------------------------- circuit_checks
 
 TEST(AgentChecks, OfAllOrOfALevel) {
@@ -272,19 +347,42 @@ TEST(AgentChecks, OfThePinsOfABlock) {
 }
 
 TEST(AgentChecks, VeryManyOfThem) {
-    string text = ".subckt load a\n";
-    for (int k = 0; k < 1500; ++k) text += "r" + word(k) + " a n" + word(k) + " 1k\n";
-    const Written deck(text +
-                       ".ends\n"
-                       ".subckt gate a y\nm1 y a 0 0 nch w=1u l=1u\n"
-                       "m2 y open 0 0 nch w=1u l=1u\n.ends\n"
-                       "x1 b load\nx2 b c gate\nv1 b 0 1\n");
+    // (`ends` resistors with an open one in x1, and an open gate and a pin without a use in x2)
+    const auto deck_of = [](int ends) {
+        string text = ".subckt load a\n";
+        for (int k = 0; k < ends; ++k) text += "r" + word(k) + " a n" + word(k) + " 1k\n";
+        return text +
+               ".ends\n"
+               ".subckt gate a y\nm1 y a 0 0 nch w=1u l=1u\n"
+               "m2 y open 0 0 nch w=1u l=1u\n.ends\n"
+               "x1 b load\nx2 b c gate\nv1 b 0 1\n";
+    };
+    const Written deck(deck_of(1500));
     Desk desk(deck.path);
-    const string all = desk.say("checks");
-    EXPECT_PARTS(all, "(Only the first ", " one end",
-                 "; kind picks one of these. Here are 1 to 80 of ");
-    EXPECT_EQ(lines_of(all).size(), 83u);
-    // what is about x2 is not among those that are known of the whole netlist
+    const string all = desk.say("checks"), gate = "\nwarning: The gate of m2 is open. ",
+                 pin = "\nnote: The pin y of x2 is not used. ";
+    EXPECT_PARTS(all,
+                 "0 errors, 1 warning, 1,502 notes:\n"
+                 "(1,500 one end, 1 open gate, 1 unused, 1 models; kind picks one of these. Here "
+                 "are 1 to 80 of 1,503.)" +
+                     gate);
+    EXPECT_EQ(lines_of(all).size(), 82u);
+    EXPECT_PARTS(desk.say("checks", R"({"first":1501})"), " Here are 1,501 to 1,503 of 1,503.)\n",
+                 pin);
+    EXPECT_PARTS(desk.say("checks", of_kind("unused")), " notes:" + pin);
+    // Of one kind only the first ones are kept. All are counted, and the other kinds are whole
+    const Written more(deck_of(10100));
+    Desk full(more.path);
+    EXPECT_PARTS(full.say("checks", of_kind("one end")),
+                 "0 errors, 1 warning, 10,102 notes:\n"
+                 "(Only the first 10,000 of 10,100 of this kind are known here.)\n"
+                 "(10,100 one end. Here are 1 to 80 of 10,000.)\nnote: One end of ra is open. ");
+    EXPECT_PARTS(full.say("checks", of_kind("Open_Gate")), " notes:" + gate);
+    EXPECT_PARTS(full.say("checks", of_kind("unused")), " notes:" + pin);
+    EXPECT_EQ(full.refuse("checks", of_kind("matching")),
+              "No check here is of the kind matching. There are: 10,100 one end, 1 open gate, 1 "
+              "unused, 1 models.");
+    // What is in one block
     EXPECT_PARTS(desk.say("checks", at("x2")),
                  "On the line of x2 itself, in the level above:\n"
                  "note: The pin y of x2 is not used.",

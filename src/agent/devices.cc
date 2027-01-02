@@ -64,25 +64,39 @@ Texts size_lines(const view::FoundDevices& found, const string& in_all) {
 
 // How the names of nets in the filter were read
 Texts net_notes(Bench& bench, const view::FoundDevices& found, const string& path) {
+    const view::FilterNets& nets = found.nets;
+    const auto names_of = [](const char* words, const Texts& names) {
+        return string(words) + (names.size() == 1 ? "net " : "nets ") + joined(names, " and ");
+    };
     Lines notes;
-    if (!found.nets.empty()) {
-        notes.add("(On the " + string(found.nets.size() == 1 ? "net " : "nets ") +
-                  joined(found.nets, " and ") +
+    if (!nets.on.empty() || !nets.not_on.empty()) {
+        string text = nets.on.empty() ? "" : names_of("on the ", nets.on);
+        if (!nets.not_on.empty()) {
+            text += (text.empty() ? "" : " and ") +
+                    (nets.not_on.size() == 1 ? names_of("not on the ", nets.not_on)
+                                             : names_of("on none of the ", nets.not_on));
+        }
+        notes.add("(" + sentence(text) +
                   ", followed through the pins of the blocks into all levels.)");
     }
-    if (!found.names.empty()) {
+    if (!nets.open.empty()) {
+        notes.add("(Each cell was asked for its own nets with names like " +
+                  joined(nets.open, " and ") +
+                  ": a net of a level above has the name of the pin there.)");
+    }
+    if (!nets.unknown.empty()) {
         Texts alike;
-        for (size_t k = 0; found.fit == 0 && k < found.names.size(); ++k) {
+        for (size_t k = 0; found.fit == 0 && k < nets.unknown.size(); ++k) {
             string gap;
             view::NameReader reader(bench.navigator(), true);
-            const Texts close = reader.close_to(found.names[k], path, gap);
+            const Texts close = reader.close_to(nets.unknown[k], path, gap);
             alike.insert(alike.end(), close.begin(), close.end());
         }
         notes.add("(" + sentence(level_name(path)) + " has no net " +
-                  joined(found.names, " and no net ") +
+                  joined(nets.unknown, " and no net ") +
                   (found.fit == 0
                        ? ", and nothing fits in the cells that call one of their nets so."
-                       : ": these are the devices whose cell calls one of its nets so.") +
+                       : ": each cell was asked for its own net with this name.") +
                   (alike.empty() ? "" : " Similar names: " + joined(alike)) + ")");
     }
     return notes.lines();

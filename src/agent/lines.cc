@@ -286,6 +286,11 @@ string volts_text(const Value& volts) {
     return "Voltages: " + joined(all, " ");
 }
 
+string check_kind(string kind) {
+    std::replace(kind.begin(), kind.end(), '_', ' ');
+    return kind;
+}
+
 string check_line(const Value& check, const Bench& bench) {
     const string path = text_of(check["path"]), cell = text_of(check["cell"]),
                  element = text_of(check["element"]), more = text_of(check["more"]);

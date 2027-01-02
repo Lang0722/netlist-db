@@ -1,6 +1,7 @@
 #include "agent/difference.h"
 
 #include <algorithm>
+#include <map>
 #include <set>
 #include <string_view>
 #include <vector>
@@ -94,18 +95,7 @@ string name_of_cell(const Value& change) {
     return cell.empty() ? "the top level" : cell;
 }
 
-// The line above the differences of a cell: `Cell inv (X1, 3 copies): 4 differences`
-string title_of(const Value& change) {
-    const string cell = text_of(change["cell"]), path = text_of(change["path"]),
-                 was = text_of(change["was"]);
-    const std::uint64_t copies = number_of(change["copies"]);
-    return (cell.empty() ? "The top level" : "Cell " + cell) +
-           in_brackets({path, copies > 1 ? count(copies, "copy", "copies") : "",
-                        was.empty() ? "" : "it was " + was}) +
-           ": " + count(number_of(change["count"]), "difference");
-}
-
-// Its pins and parameters
+// What is different in the pins and the parameters of a cell
 Texts head_of(const Value& change) {
     Texts lines;
     if (const Value& ports = change["ports"]; !ports.is_null()) {
@@ -127,6 +117,17 @@ Texts head_of(const Value& change) {
                         step(value_of(one[1]), value_of(one[2])));
     }
     return lines;
+}
+
+// The line above the differences of a cell: `Cell inv (X1, 3 copies): 4 differences`
+string title_of(const Value& change) {
+    const string cell = text_of(change["cell"]), path = text_of(change["path"]),
+                 was = text_of(change["was"]);
+    const std::uint64_t copies = number_of(change["copies"]);
+    return (cell.empty() ? "The top level" : "Cell " + cell) +
+           in_brackets({path, copies > 1 ? count(copies, "copy", "copies") : "",
+                        was.empty() ? "" : "it was " + was}) +
+           ": " + count(number_of(change["count"]) + head_of(change).size(), "difference");
 }
 
 // Those of its elements from `first` on in at most `most` rows, those that are alike in one
@@ -278,20 +279,36 @@ bool difference_text(Bench& bench, const Earlier& was, const Part& part, string&
     said.add(names_of_cells(changes["gone"], "Cells that are gone"));
     said.add(commands_of(changes));
     if (said.is_empty()) said.add("The circuit is the same.");
-    if (!read_answer(was.netlist.navigator().checks(""), old_checks, text) ||
-        !read_answer(bench.navigator().checks(""), checks, text)) {
+    if (!read_answer(was.netlist.navigator().checks("", true), old_checks, text) ||
+        !read_answer(bench.navigator().checks("", true), checks, text)) {
         return false;
     }
     text = lines.add(said.lines()).add(news_of_checks(old_checks, checks, bench)).text();
     return true;
 }
 
+// The kinds of checks of which an answer does not have all rows. The first ones of two netlists
+// can be others, and so they tell nothing
+static std::set<string> cut_kinds(const Value& checks) {
+    std::map<string, std::uint64_t> rows;
+    for (const Value& check : checks["rows"].elements()) ++rows[text_of(check["kind"])];
+    std::set<string> cut;
+    for (const auto& [kind, count] : checks["kinds"].members()) {
+        if (rows[kind] < number_of(count)) cut.insert(kind);
+    }
+    return cut;
+}
+
 string news_of_checks(const Value& was, const Value& now, const Bench& bench) {
     constexpr size_t kMost = 12;
     // What only an operating point tells says nothing when one of the two has none
     const bool are_alike = is_yes(was["hasPoint"]) == is_yes(now["hasPoint"]);
+    std::set<string> cut = cut_kinds(was);
+    cut.merge(cut_kinds(now));
     const auto counts = [&](const Value& check) {
-        return are_alike || !is_one_of(text_of(check["kind"]), {"saturation", "bulk_current"});
+        const string kind = text_of(check["kind"]);
+        return cut.count(kind) == 0 &&
+               (are_alike || !is_one_of(kind, {"saturation", "bulk_current"}));
     };
     // (not by its line: a line above it can be new)
     const auto key_of = [](const Value& check) {
@@ -325,7 +342,16 @@ string news_of_checks(const Value& was, const Value& now, const Bench& bench) {
     const Texts added = only_in(now, was), gone = only_in(was, now);
     add("The checks find " + whole(added.size()) + " new:", added);
     add("Gone from the checks: " + whole(gone.size()), gone);
-    return said.is_empty() ? "The checks find nothing new." : said.text();
+    if (said.is_empty()) said.add("The checks find nothing new.");
+    Texts unknown;
+    for (const string& kind : cut) {
+        unknown.push_back(check_kind(kind) + " (" + whole(number_of(was["kinds"][kind])) +
+                          " before, " + whole(number_of(now["kinds"][kind])) + " now)");
+    }
+    if (!unknown.empty()) {
+        said.add("Not compared, as there are too many of them: " + joined(unknown));
+    }
+    return said.text();
 }
 
 } // namespace spice::agent

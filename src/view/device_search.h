@@ -1,6 +1,6 @@
-// The devices in a level and in all below it that fit a filter (device_filter.h). A net in it is
-// followed through the ports of all levels; where a condition is about the operating point, each
-// instance is looked at, as each has its own.
+// The devices in a level and in all below it that fit a filter (device_filter.h). Where they can be
+// is in device_sites.h: a net is followed through the ports of all levels. Where a condition is
+// about the operating point, each instance is looked at, as each has its own.
 #pragma once
 
 #include <array>
@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "spice/count.h"
+#include "view/device_sites.h"
 #include "view/navigator.h"
 
 namespace spice::view {
@@ -33,9 +34,7 @@ struct FoundDevices {
     Count all_copies = 0, fit_copies = 0;
     // `fit` counts those of each instance
     bool is_by_instance = false;
-    // The nets that the filter names: those of the level, which were followed, by their full names;
-    // and the names that the level does not have, which each cell was asked for
-    std::vector<std::string> nets, names;
+    FilterNets nets;
     std::vector<SizeCount> sizes;    // the most frequent ones first, a hundred at most
     std::size_t different_sizes = 0; // how many there are
     // Those that fit from the `first` one on, as Navigator::devices tells them: `{"cells":

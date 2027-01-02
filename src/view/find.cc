@@ -75,7 +75,8 @@ std::vector<string_view> parts_of(string_view text) {
 
 class Finder {
   public:
-    Finder(Navigator& in, size_t most) : in_(in), circuit_(in.circuit_), most_(most) {}
+    Finder(Navigator& in, size_t most)
+        : in_(in), circuit_(in.circuit_), most_(std::max(most, size_t{1})) {}
 
     void find(string text, string_view here) {
         text = ascii_lower(string(trim(text)));
@@ -153,7 +154,8 @@ class Finder {
              bool is_here = false) {
         ++total_;
         Hit hit{fit, is_here, kind, order_, item, cell, ""};
-        if (is_full_ && !(hit < hits_.back())) return;
+        // (the first `most_` ones are in their order, and behind them are new ones)
+        if (is_full_ && !(hit < hits_[most_ - 1])) return;
         hit.path = path;
         hits_.push_back(std::move(hit));
         if (hits_.size() >= 4 * most_ + 64) keep();

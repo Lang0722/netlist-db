@@ -54,13 +54,25 @@ string parameters_of(const Value& level) {
     return joined(all);
 }
 
+// A net above a level by its full name. (Below a top cell the level has it without that cell, as a
+// simulator names it)
+string net_above(const Value& level, const string& net) {
+    const string top = text_of(level["top"]);
+    const std::vector<Value>& globals = level["globals"].elements();
+    const bool is_global = std::any_of(globals.begin(), globals.end(), [&](const Value& one) {
+        return equals_ignore_case(text_of(one), net);
+    });
+    return is_global ? net : path_of(top, net);
+}
+
 // `Ports in their order: in = vin (in), out (out)`
 string ports_of(const Value& level) {
     std::vector<query::NamePair> ports;
     for (const Value& port : level["ports"].elements()) {
         const string name = text_of(port[0]), above = text_of(port[1]);
         const bool is_same = above.empty() || equals_ignore_case(above, name);
-        ports.emplace_back(name, (is_same ? "" : " = " + above) + in_brackets({text_of(port[2])}));
+        ports.emplace_back(name, (is_same ? "" : " = " + net_above(level, above)) +
+                                     in_brackets({text_of(port[2])}));
     }
     if (ports.empty()) return "";
     const Texts all = with_buses(ports);

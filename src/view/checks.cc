@@ -65,8 +65,8 @@ class Checker {
         std::map<size_t, Navigator::Below> definitions;
     };
     // `line`: what is wrong with the line of the block itself. The level `above` has it, so this
-    // block is that cell alone; null: there is no such line
-    string answer(const Block& block, const Block* above, string_view line) const {
+    // block is that cell alone; null: there is no such line. `are_all`: as in Navigator::checks
+    string answer(const Block& block, const Block* above, string_view line, bool are_all) const {
         if (large_.size() == kLarge) large_.clear();
         Found here(level_of(block));
         messages(block, here);
@@ -79,9 +79,18 @@ class Checker {
         const Rows rows = rows_of(block, here);
         JsonWriter out;
         out.begin_object();
-        for (size_t k = 0; k < 3; ++k) out.number(string(kLevels[k]) + "s", rows.counts[k]);
+        std::array<size_t, 3> levels{};
+        std::map<Kind, size_t> kinds;
+        for (const auto& [sort, count] : rows.counts) {
+            levels[sort.first] += count, kinds[sort.second] += count;
+        }
+        for (size_t k = 0; k < 3; ++k) out.number(string(kLevels[k]) + "s", levels[k]);
+        out.key("kinds");
+        out.begin_object();
+        for (const auto& [kind, count] : kinds) out.number(kKinds[kind], count);
+        out.end_object();
         if (in_.results_ != nullptr) out.boolean("hasPoint", true);
-        write(out, "rows", rows.list, block, here);
+        write(out, "rows", rows.list, block, here, are_all);
         if (above != nullptr) {
             Found there(level_of(*above));
             messages(*above, there);
@@ -91,15 +100,17 @@ class Checker {
                                          return !equals_ignore_case(check->element, line);
                                      }),
                       own.end());
-            write(out, "line", own, *above, there);
+            write(out, "line", own, *above, there, are_all);
         }
         out.end_object();
         return out.take();
     }
 
   private:
-    static constexpr size_t kMost = 1000; // rows of a level
-    static constexpr size_t kLarge = 4;   // large cells whose rows are kept for the next question
+    static constexpr size_t kMost = 1000;      // rows of a level (error, warning, note) in an answer
+    static constexpr size_t kMostKept = 10000; // rows of one sort
+    static constexpr size_t kManyParts = 20000; // in one cell
+    static constexpr size_t kLarge = 4; // large cells whose rows are kept for the next question
     static constexpr size_t kNowhere = ~size_t{0};
     static constexpr const char* kLevels[] = {"error", "warning", "note"};
     enum Level : size_t { Error, Warning, Note };
@@ -122,6 +133,12 @@ class Checker {
         Unused,
         Models
     };
+    static constexpr const char* kKinds[] = {
+        "no_file",   "no_cell",   "pin_count",  "no_model",   "size",         "no_driver",
+        "open_gate", "open_bulk", "open_input", "wrong_bulk", "bulk_current", "saturation",
+        "matching",  "text",      "one_end",    "unused",     "models"};
+    using Sort = std::pair<Level, Kind>;
+    using Counts = std::map<Sort, size_t>;
 
     struct Check {
         Level level = Error;
@@ -142,9 +159,9 @@ class Checker {
     struct Found {
         explicit Found(size_t level = kNowhere) : own(level) {}
         size_t own;
-        std::vector<Check> rows;                        // the first errors, warnings and notes
-        std::map<size_t, std::array<size_t, 3>> counts; // of all, by the definition
-        std::array<std::array<size_t, 3>, 2> kept{};
+        std::vector<Check> rows;         // the first ones of each sort
+        std::map<size_t, Counts> counts; // of all, by the definition
+        std::array<Counts, 2> kept;
         std::set<size_t> is_cut; // the definitions with rows that were not kept
 
         // (a line outside of all cells is one of the top level)
@@ -153,8 +170,9 @@ class Checker {
                                                 : check.definition == own;
         }
         void add(Check check) {
-            ++counts[check.definition][check.level];
-            if (kept[is_own(check)][check.level]++ < 20 * kMost) {
+            const Sort sort(check.level, check.kind);
+            ++counts[check.definition][sort];
+            if (kept[is_own(check)][sort]++ < kMostKept) {
                 rows.push_back(std::move(check));
             } else {
                 is_cut.insert(check.definition);
@@ -171,7 +189,7 @@ class Checker {
     // already, and those in `here`
     struct Rows {
         std::vector<const Check*> list;
-        std::array<size_t, 3> counts{};
+        Counts counts;
     };
     Rows rows_of(const Block& block, Found& here) const {
         const auto is_known = [&](size_t d) {
@@ -181,7 +199,8 @@ class Checker {
         Rows rows;
         const auto add = [&rows](const Found& found, const auto& is_wanted) {
             for (const auto& [d, some] : found.counts) {
-                for (size_t k = 0; k < 3 && is_wanted(d); ++k) rows.counts[k] += some[k];
+                if (!is_wanted(d)) continue;
+                for (const auto& [sort, count] : some) rows.counts[sort] += count;
             }
             for (const Check& check : found.rows) {
                 if (is_wanted(check.definition)) rows.list.push_back(&check);
@@ -195,7 +214,7 @@ class Checker {
             // (a million devices take their time, and each question about a block in their level
             // looks at them)
             const Cell& cell = circuit_.cells[at.cell];
-            if (device_count(cell) + cell.calls.size() < 20 * kMost ||
+            if (device_count(cell) + cell.calls.size() < kManyParts ||
                 (large_.size() == kLarge && large_.count(d) == 0)) {
                 look_at(d, here);
                 continue;
@@ -217,12 +236,12 @@ class Checker {
     }
 
     void write(JsonWriter& out, const char* key, const std::vector<const Check*>& rows,
-               const Block& block, const Found& found) const {
+               const Block& block, const Found& found, bool are_all) const {
         std::array<std::array<size_t, 3>, 2> written{};
         out.key(key);
         out.begin_array();
         for (const Check* check : rows) {
-            if (written[found.is_own(*check)][check->level]++ < kMost) {
+            if (are_all || written[found.is_own(*check)][check->level]++ < kMost) {
                 write(out, *check, kLevels[check->level], block);
             }
         }
@@ -231,10 +250,6 @@ class Checker {
     void write(JsonWriter& out, const Check& check, const char* level, const Block& block) const {
         out.begin_object();
         out.string("level", level);
-        static constexpr const char* kKinds[] = {
-            "no_file",   "no_cell",   "pin_count",  "no_model",   "size",         "no_driver",
-            "open_gate", "open_bulk", "open_input", "wrong_bulk", "bulk_current", "saturation",
-            "matching",  "text",      "one_end",    "unused",     "models"};
         out.string("kind", kKinds[check.kind]);
         out.string("title", check.title);
         out.string("more", check.more);
@@ -1060,11 +1075,10 @@ class Checker {
     std::set<std::pair<size_t, NodeId>> from_above_; // by definition
 };
 
-string Navigator::checks(string_view path) {
-    if (path.empty() && !checks_.empty()) {
-        return checks_; // (it takes seconds for a million devices, and the page, the lists and the
-    }
-    // agent all ask)
+string Navigator::checks(string_view path, bool are_all) {
+    // (it takes seconds for a million devices, and the page, the lists and the agent all ask)
+    string& kept = checks_[are_all ? 1 : 0];
+    if (path.empty() && !kept.empty()) return kept;
     std::vector<Below> starts;
     if (!starts_at(path, starts)) return error_text("no instance has this path");
     if (checker_ == nullptr) {
@@ -1079,21 +1093,23 @@ string Navigator::checks(string_view path) {
                 block.definitions.emplace(d, Below{one.cell, one.path, one.copies});
             }
         }
-        return checks_ = checker_->answer(block, nullptr, "");
+        return kept = checker_->answer(block, nullptr, "", are_all);
     }
     for (const Below& one : block.cells) {
         const auto [place, is_new] = block.definitions.try_emplace(definition_of_[one.cell], one);
         if (!is_new) place->second.copies = add_counts(place->second.copies, one.copies);
     }
     Place at;
-    if (!find_place(path, at) || at.way.empty()) return checker_->answer(block, nullptr, "");
+    if (!find_place(path, at) || at.way.empty()) {
+        return checker_->answer(block, nullptr, "", are_all);
+    }
     const string_view name = at.way.back()->name();
     at.way.pop_back();
     const Below one{id_of(cell_at(at.start, at.way)),
                     at.path.substr(0, at.path.size() - std::min(at.path.size(), name.size() + 1)),
                     1};
     const Checker::Block above{false, one.path, {one}, {{definition_of_[one.cell], one}}};
-    return checker_->answer(block, &above, name);
+    return checker_->answer(block, &above, name, are_all);
 }
 
 } // namespace spice::view

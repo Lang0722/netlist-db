@@ -13,6 +13,10 @@ namespace {
 string signals_deck() { return repo("tests/decks/signals.sp"); }
 string calibre_deck() { return repo("tests/decks/asap7_extracted.sp"); }
 
+// An inverter whose supplies are no ports
+const string kInverter =
+    ".subckt inv a y\nm1 y a 0 0 nch w=1u l=100n\nm2 y a vdd! vdd! pch w=1u l=100n\n.ends\n";
+
 // A question about a net, in the level `path` if that is not empty
 string asked(const string& net, const string& path = "") {
     return R"({"net":")" + net + (path.empty() ? "" : R"(","path":")" + path) + "\"}";
@@ -92,6 +96,58 @@ TEST(AgentNet, NetsOfAllLevelsInANetlistOfVirtuoso) {
     EXPECT_PARTS(desk.say("net", asked("vdd!")),
                  "vdd! (global), all that is on it in all levels:\n", ", xi1<1>.mm1 b (pmos)");
     EXPECT_EQ(desk.say("net", asked("/I0/net3")), desk.say("net", asked("xi0.net3")));
+}
+
+// A source of 0 V is a device between two nets, and each of them has only what is drawn on it: an
+// ammeter in a supply, or a ground with a name of its own. A signal goes through it
+TEST(AgentNet, ASourceOfZeroVolts) {
+    const string deck =
+        ".subckt inv a y vdd vss\nmp y a vdd vdd pch w=2u l=100n\nmn y a vss vss nch w=1u l=100n\n"
+        ".ends\nvvss vss 0 0\nvam vdd vddi 0\nvvdd vdd 0 1.8\nvin n0 0 0.5\n";
+    const auto row = [](const string& k, const string& next) {
+        return "x" + k + " n" + k + " n" + next + " vddi vss inv\nc" + k + " n" + k + " 0 1f";
+    };
+    Desk few(Written(deck + many(1, row) + "vprobe n1 n1q 0\nx1 n1q n2 vddi vss inv\n").path);
+    EXPECT_EQ(few.say("net", asked("0")),
+              "0 (ground), all that is on it in all levels:\n"
+              "Drains, sources, supplies (3):\n"
+              "  vvss 2: vss 0 dc=0\n  vvdd 2: vdd 0 dc=1.8\n  vin 2: n0 0 dc=500m\n"
+              "Resistors, capacitors and others (1):\n  c0 2: n0 0 c=1f");
+    EXPECT_EQ(few.say("net", asked("vdd")), "vdd, all that is on it in all levels:\n"
+                                            "Drains, sources, supplies (2):\n"
+                                            "  vam 1: vdd vddi dc=0\n  vvdd 1: vdd 0 dc=1.8");
+    EXPECT_PARTS(few.say("net", asked("vss")), "vss, all that is on it in all levels:\n",
+                 "\n  vvss 1: vss 0 dc=0\n  x0.mn s: ", "\nBulks (2): x0.mn b (nmos), x1.mn b ");
+    EXPECT_PARTS(few.say("trace", asked("n2")),
+                 "What decides n2, 2 steps:\n1 n2 by x1 y (inv), inverted, from a=n1\n"
+                 "2 n1 by x0 y (inv), inverted, from a=n0\n");
+    EXPECT_PARTS(few.say("trace", asked("vddi")), "\n  sources (1): vvdd\n(vddi is one net with ");
+
+    Desk large(Written(deck + many(45, row)).path);
+    EXPECT_PARTS(large.say("net", asked("0")), "0 (ground), 48 pins in all levels:\n",
+                 "\nBy model and pin:\n  45 capacitor 2, as c0\n  3 vsource 2, as vvss\nWhat ");
+    EXPECT_PARTS(large.say("net", asked("vss")), "vss, 91 pins in all levels:\n",
+                 "\n  x{i} inv vss for i=0..44 (45 of them): 2 pins each\n");
+}
+
+// The first lines of a CDL file have the nets of all levels in a comment
+TEST(AgentNet, GlobalNetsOfAFileThatOnlyDefinesCells) {
+    const Written deck("*.GLOBAL vdd! gnd!\n" + kInverter +
+                       ".subckt alone a y\nr1 a y 1k\n.ends\n"
+                       ".subckt top a y\nx1 a n inv\nx2 n y inv\n.ends\n");
+    Desk desk(deck.path);
+    const string supply = desk.say("net", asked("vdd!")), ground = desk.say("net", asked("gnd!"));
+    EXPECT_PARTS(supply, "vdd! (global) of top, all that is on it in all levels:\n",
+                 "\nBulks (2): top.x1.m2 b (pmos), top.x2.m2 b (pmos)");
+    EXPECT_PARTS(ground, "0 (ground) of top, all that is on it in all levels:\n",
+                 "\nBulks (2): top.x1.m1 b (nmos), top.x2.m1 b (nmos)");
+    // from a level that has it, one whose blocks have it, and another top cell
+    for (const string path : {"top.x2", "top", "alone"}) {
+        EXPECT_EQ(desk.say("net", asked("vdd!", path)), supply) << path;
+    }
+    EXPECT_EQ(desk.say("net", asked("0")), ground);
+    EXPECT_EQ(desk.refuse("net", asked("vddd!")),
+              "Nothing in the netlist is called vddd!. Similar names: vdd!");
 }
 
 TEST(AgentNet, WhatIsNoNet) {
@@ -271,6 +327,34 @@ TEST(AgentTrace, FromANetOfALevel) {
     // A full name is one of the whole circuit, whatever is open
     EXPECT_PARTS(desk.say("trace", asked("xl0.n[0]")),
                  "What decides xl0.n[0], 1 step:\n1 xl0.n[0] by xl0.xn0 y (nd2), ");
+}
+
+// In a block xi0 that has an instance xi0 itself, a full name is still the full name
+TEST(AgentTrace, AnInstanceInOneOfTheSameName) {
+    const Written deck(kInverter +
+                       ".subckt buf a y\nxi0 a n inv\nxi1 n y inv\n.ends\n"
+                       ".subckt blk a y\nxi0 a n buf\nxi1 n y buf\n.ends\n"
+                       ".global vdd!\nxi0 in out blk\nv1 vdd! 0 1\nv2 in 0 1\n");
+    Desk desk(deck.path);
+    EXPECT_PARTS(desk.say("trace", R"({"net":"in","to":"n","path":"xi0"})"),
+                 "The way from in to xi0.n, 1 step; xi0.n goes up when in goes up:\n"
+                 "1 xi0.n by xi0.xi0 y (buf), from a=in");
+    EXPECT_PARTS(desk.say("trace", asked("n", "xi0.xi0")),
+                 "What decides xi0.xi0.n, 1 step:\n"
+                 "1 xi0.xi0.n by xi0.xi0.xi0 y (inv), inverted, from a=in\n");
+}
+
+// A net of all levels is the same one in each of them
+TEST(AgentTrace, AGlobalNetAskedFromABlock) {
+    const Written deck(".global clk! vdd!\n" + kInverter +
+                       ".subckt pass d q\nm1 q clk! d 0 nch w=1u l=100n\n.ends\n"
+                       "xck ckin clk! inv\nx1 d q pass\nv1 vdd! 0 1\nv2 ckin 0 1\n");
+    Desk desk(deck.path);
+    const string text = desk.say("trace", asked("clk!"));
+    EXPECT_PARTS(text, "What decides clk!, 1 step:\n1 clk! by xck y (inv), inverted, from a=ckin\n");
+    EXPECT_EQ(desk.say("trace", asked("clk!", "x1")), text);
+    EXPECT_PARTS(desk.say("trace", R"({"net":"clk!","to":"ckin","path":"x1"})"),
+                 "The way from ckin to clk!, 1 step; clk! goes down when ckin goes up:\n");
 }
 
 TEST(AgentTrace, NamesOfVirtuosoAndCellsWithoutATopLevel) {

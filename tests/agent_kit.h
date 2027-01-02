@@ -82,6 +82,14 @@ inline std::string word(int k) {
     return name;
 }
 
+// `make` of each number below `n` and the next one, a line each
+template <class F>
+std::string many(int n, const F& make) {
+    std::string text;
+    for (int k = 0; k < n; ++k) text += make(std::to_string(k), std::to_string(k + 1)) + "\n";
+    return text;
+}
+
 // Those of `parts` that are not in `text`, with the text, so that a failure shows it
 inline Texts missing_in(const std::string& text, const Texts& parts) {
     Texts missing;

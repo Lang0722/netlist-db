@@ -91,7 +91,7 @@ bool read_summary(Bench& bench, const string& home, const string& name, size_t f
     page.limit = kMostParts;
     page.has_cursor = true;
     page.cursor = std::to_string(first - 1);
-    if (!query::net_summary(session, scope, name, page, net, error)) {
+    if (!query::net_summary(session, scope, name, page, net, error, true)) {
         fault = error.message;
         return false;
     }
@@ -245,7 +245,9 @@ bool net(Bench& bench, const Given& given, string& text) {
     Lines lines;
     std::vector<Value> devices;
     lines.add((is_everywhere ? own : path_of(home, own)) +
-              in_brackets({kind == "net" ? "" : kind}) + ", " +
+              in_brackets({kind == "net" ? "" : kind}) +
+              (is_everywhere && !home.empty() ? " of " + home : "") + // (one of some top cells)
+              ", " +
               (is_few ? "all that is on it" : count(all, "pin")) + " in all levels" +
               (!has_wires ? ""
                : is_few   ? ", but for the wires of an extraction"

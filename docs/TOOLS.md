@@ -59,10 +59,15 @@ that somebody else has made or changed.
 - The operating point comes from the listing (`.lis`) that stands beside the
   netlist, or from the one that `circuit_open` names.
 - A file that only defines cells (a CDL export, a library) has no top level.
-  There a path starts with one of its top cells: `TOPCELL.X1`.
+  There a path starts with one of its top cells: `TOPCELL.X1`. Each of them is a
+  circuit of its own, but the nets of all levels keep their names: `vdd!`.
 - A DSPF, or a netlist with the resistors and capacitors of an extraction in
   it, is read as the circuit of the schematic: the pieces of a net count as one
   net.
+- A source of 0 V, as an ammeter in a supply or between `vss` and the ground, is
+  a wire for a signal, so `circuit_trace` goes on behind it. What is on a net
+  ends at it: `circuit_net` and `circuit_devices` keep its two nets apart, as
+  they are written.
 
 ## Names
 
@@ -87,7 +92,8 @@ A name that does not exist is an error, and the error names the closest ones.
   are one row, too. Of a block with more than 16 pins, each bus is one word:
   `a<{7..0}>=n<{0..7}>` connects `a<7>` to `n<0>`.
 - A long answer comes in parts, and says at its end how to get the next one
-  (`first`).
+  (`first`). Of more than 10,000 checks of one kind only the first ones are
+  kept, and the answer says so; all are counted.
 - What stands in parentheses at the end says what makes the answer less certain.
 
 `docs/QUERIES.md` says how the answers are found, and what the limits are:
