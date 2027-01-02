@@ -70,6 +70,11 @@ What makes it fast, and must stay so:
 - Each different cell is read once, however many instances it has
   (`src/hier/cells.h`), and the models of a level are looked up once
   (`src/models/selector.h`).
+- Whether the cards of a cell read its parameters is known from the first value
+  that does (`src/hier/reads.h`). A transistor of a PDK has dozens of cards, and a
+  netlist uses a few of the transistors. The gate has 50 that nobody uses, with
+  256,000 expressions in their cards: the circuit takes 4 ms, and it took 0.3 s
+  when each of them was parsed for that.
 
 Before a change in `src/text/`, `src/scan/`, `src/hier/walk.cc` or
 `src/models/`, measure; after it, measure again.
@@ -91,10 +96,11 @@ below:
 | only the netlist: the disk shows that nobody has written the models since | 5 ms |
 
 With 100 MB of models in five corners, of which the netlist takes one, the
-workbench finds what is different from an older version in 0.18 s. It was 0.73 s
+workbench finds what is different from an older version in 0.02 s. It was 0.73 s
 when each comparison parsed them. A netlist that is saved is drawn anew after
-0.7 s, with what is different in it, and it was 2.2 s. What is left is the circuit
-of the cells in the models that nobody uses.
+0.16 s, with what is different in it, and it was 2.2 s. Only the first save after
+the netlist is opened takes 0.6 s: the second of the two programs that take turns
+reads the models then.
 
 Whether a netlist has to be read again is known in 1 ms. In a flat one of 30 MB,
 with 600,000 transistors, it takes 30 ms when it was written just now, as its text

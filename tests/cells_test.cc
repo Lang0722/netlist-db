@@ -112,6 +112,20 @@ TEST(Cells, ACardAboveReadsItsInstance) {
     EXPECT_EQ(reader.of("outer"), (Cells{{"", 3}}));
 }
 
+// The same when it is behind others that read none
+TEST(Cells, OneOfManyCardsReadsItsInstance) {
+    auto built = build(".subckt outer a k=1\n"
+                       ".model n1 nmos vth0=0.1 tox=1n\n"
+                       ".model n2 nmos vth0='0.1*2' tox='1n'\n"
+                       ".model nloc nmos vth0='0.1*3+k' tox=1n\n"
+                       ".subckt inner d\nM1 d d 0 0 nloc l=30n w=100n\n.ends\n"
+                       "X1 a inner\n"
+                       ".ends\n"
+                       "Xa 1 outer k=1\nXb 2 outer k=2\nXc 3 outer k=1\n");
+    TextReader reader(built->netlist);
+    EXPECT_EQ(reader.of("inner"), (Cells{{"M1=1.300000 ", 2}, {"M1=2.300000 ", 1}}));
+}
+
 // A card in an `.if` branch of a subckt
 TEST(Cells, ACardOfABranch) {
     auto built = build(".subckt cell d k=1 fast=0\n"
