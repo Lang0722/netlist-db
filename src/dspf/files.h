@@ -7,7 +7,6 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
-#include <utility>
 #include <vector>
 
 #include "dspf/back_annotated.h"
@@ -20,11 +19,9 @@ namespace spice::dspf {
 
 class DspfFiles {
   public:
-    // `netlist` and `top` must outlive this. `root`: where instance paths
-    // start (null: the top level). `reads` (IncludedReads::take) must outlive
-    // this too.
-    DspfFiles(const Netlist& netlist, const TopLevel& top, const SubcktDef* root,
-              const std::vector<std::pair<std::string, IncludedRead>>& reads);
+    // `deck`, its `netlist` and `top` must outlive this. `root`: where
+    // instance paths start (null: the top level).
+    DspfFiles(const Deck& deck, const Netlist& netlist, const TopLevel& top, const SubcktDef* root);
 
     // The DSPF files that the first run includes, each once, in netlist order
     const std::vector<IncludedFile>& included_files() const { return files_; }

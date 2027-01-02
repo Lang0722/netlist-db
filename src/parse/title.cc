@@ -36,13 +36,13 @@ std::string library_command(string_view line) {
 
 bool is_library_line(string_view line) { return !library_command(line).empty(); }
 
-void read_title(Cursor& c, TitleLine mode, SourceFile& file) {
+void read_title(Cursor& c, SourceFile& file) {
     const string_view first = first_line(c.rest());
-    if (mode == TitleLine::No || trim_start(first).empty()) return;
+    if (file.title_line == TitleLine::No || trim_start(first).empty()) return;
     file.has_title_info = true;
     TitleLineInfo& info = file.title_info;
     info.line = Span(0, first.size(), 1);
-    if (mode == TitleLine::Yes) {
+    if (file.title_line == TitleLine::Yes) {
         info.message = "line 1 is the title line (title_line = yes), so it is not parsed";
     } else if (const std::string command = library_command(first); !command.empty()) {
         info.message = "line 1 starts with `." + command +

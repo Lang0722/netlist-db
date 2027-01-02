@@ -72,8 +72,8 @@ bool read_lib_line(Cursor& c, LibLine& line, EndlSearch& search) {
         skip_optional_sep(at);
         if (read_section_name(at, section)) {
             line.is_call = true;
-            line.file = text_at(c, file);
-            line.section = ascii_lower(text_at(c, section));
+            line.file = file;
+            line.section = section;
             c = at;
             return true;
         }

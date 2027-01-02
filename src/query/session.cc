@@ -1,5 +1,5 @@
-// The load of a deck for the queries: parse with the DSPF supply, build the
-// Netlist, find the root.
+// The load of a deck for the queries: parse with the DSPF files read in their
+// own way, build the Netlist, find the root.
 #include "query/session.h"
 
 #include <filesystem>
@@ -43,8 +43,8 @@ const Diagnostic* top_io_error(const Deck& deck) {
     return nullptr;
 }
 
-bool parse(const LoadOptions& options, const std::vector<string>& sections,
-           dspf::IncludedReads& reads, Deck& deck, LoadError& error) {
+bool read_deck(const LoadOptions& options, const std::vector<string>& sections, Deck& deck,
+               LoadError& error) {
     const string shown = "\"" + options.path + "\"";
     std::error_code not_found; // the parser reports a missing file
     if (fs::is_directory(options.path, not_found)) {
@@ -53,9 +53,12 @@ bool parse(const LoadOptions& options, const std::vector<string>& sections,
     ParseOptions parse;
     parse.title_line = options.title_line;
     parse.lib_overrides = options.lib_overrides;
-    parse.supply = [&](const string& path, SuppliedText& supplied) {
-        return reads.supply(path, supplied) || (options.texts && options.texts(path, supplied));
-    };
+    parse.reader = dspf::read_for_parser;
+    if (options.texts) {
+        parse.supply = [&](const string& path, SuppliedText& supplied) {
+            return options.texts(path, supplied) && !dspf::is_dspf_file(path);
+        };
+    }
     parse.stand_ins = options.stand_ins;
     std::vector<TopFile> tops = {{options.path, ""}};
     for (const string& section : sections) tops.push_back({options.path, section});
@@ -102,12 +105,8 @@ std::unique_ptr<Session> Session::load(const LoadOptions& options, LoadError& er
 std::shared_ptr<Parsed> Session::parse(const LoadOptions& options,
                                        const std::vector<std::string>& sections, LoadError& error) {
     auto parsed = std::make_shared<Parsed>();
-    dspf::IncludedReads reads;
-    if (!spice::query::parse(options, sections, reads, parsed->deck, error)) {
-        return nullptr;
-    }
+    if (!read_deck(options, sections, parsed->deck, error)) return nullptr;
     parsed->netlist = build_netlist(parsed->deck, 0);
-    parsed->dspf_reads = reads.take();
     return parsed;
 }
 
@@ -141,16 +140,12 @@ std::unique_ptr<Session> Session::made(std::shared_ptr<const Parsed> parsed,
     session->order_ = std::make_unique<InstanceOrder>(netlist, session->top_->scope.parhier());
     if (session->order_->any()) session->top_->scope.set_creation_order(session->order_.get());
 
-    const std::vector<std::pair<string, dspf::IncludedRead>>& reads = session->parsed_->dspf_reads;
-    for (const auto& file : session->deck().files) {
-        for (const auto& read : reads) {
-            if (file->section.empty() && file->path == read.first) {
-                session->dspf_lines_.emplace(file.get(), read.second.lines);
-            }
-        }
+    const Deck& deck = session->deck();
+    for (const dspf::IncludedFile& dspf : dspf::included_files(deck)) {
+        session->dspf_lines_.emplace(dspf.file, dspf.read->lines);
     }
     session->dspf_ =
-        std::make_unique<dspf::DspfFiles>(netlist, *session->top_, session->root(), reads);
+        std::make_unique<dspf::DspfFiles>(deck, netlist, *session->top_, session->root());
     session->readers_ = std::make_unique<Readers>(netlist, *session->top_, *session->dspf_);
     return session;
 }

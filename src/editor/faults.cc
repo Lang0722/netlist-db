@@ -63,7 +63,7 @@ void Faults::collect(const Scope& scope, std::uint32_t file, std::vector<Fault>&
         found.push_back(fault(diagnostic, file));
     }
     for (const Include& include : scope.includes) {
-        const IncludeResult& result = deck_.includes[include.request];
+        const IncludeResult& result = deck_.included(include);
         if (!result.ok()) found.push_back(fault(result.error, file));
     }
     for (const Subckt& subckt : scope.subckts) collect(subckt.body, file, found);

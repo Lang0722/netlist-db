@@ -1,12 +1,17 @@
 // The parse tree: a Deck of SourceFiles, each with a Scope of statements (a
 // `.subckt` body is a Scope of its own). A Scope keeps one list per record
 // kind, and `order` gives the text order across kinds. Nothing is evaluated.
+//
+// A SourceFile holds what its own text says, and nothing else. What depends on
+// the other files belongs to the Deck: where an include line leads. So a file
+// never changes once it is read.
 #pragma once
 
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -454,10 +459,11 @@ struct EncryptedBlock {
     std::uint32_t last_line = 0;
 };
 
-// An `.include` or `.lib 'file' section` line
+// An `.include` or `.lib 'file' section` line. Where it leads: Deck::included
 struct Include {
-    Pos pos;                   // the end of the line
-    std::uint32_t request = 0; // index of its result in Deck::includes
+    Span file;                   // without its quotes
+    Span section = Span::none(); // of a `.lib` line
+    Pos pos;                     // the end of the line
 };
 
 // An `.if`, `.elseif`, `.else` or `.endif` line. A block can open in one file
@@ -593,6 +599,18 @@ struct Subckt {
 
 // ------------------------------------------------------------------ deck
 
+// How line 1 of a top file is read. HSPICE ignores line 1 of the top file
+// (the title line), also when it is a dot command. Included files have no
+// title line.
+enum class TitleLine {
+    // As HSPICE, but for a file that starts with `.subckt`, `.macro`, `.lib`,
+    // `.inc`, `.include`, `.model`, `.prot` or `.protect`: it is a library
+    // loaded directly, and line 1 is parsed.
+    Auto,
+    Yes, // line 1 is the title and is not parsed
+    No,  // line 1 is parsed like the other lines
+};
+
 // What the parser did with line 1 of a top file
 struct TitleLineInfo {
     Span line;            // line 1, without its line end
@@ -607,21 +625,24 @@ struct AfterEnd {
     std::uint32_t lines = 0; // the lines after it that are statements
 };
 
-// One parsed file, or one `.lib` section of a file
-struct SourceFile {
+// One parsed file, or one `.lib` section of a file: its text, how that is read,
+// and what the parser makes of the two.
+//
+// The spans point into `text`. For a section, this is the section alone; the
+// lines that DecodedText names are then still those of the file, but those of
+// `joins` count from 0 in `text`.
+struct SourceFile : DecodedText {
     std::string path;
     std::string section; // empty for a whole file
-    // What the spans point into; for a section, the section alone (with the
-    // file's line numbers)
-    std::string text;
-    bool has_backslash = false; // `text` has a `\`
-    // Where the lines of `text` that a `\` joins are written (lines from 0
-    // in `text`)
-    TextJoins joins;
+
+    // The parse stops at `.end`, and line 1 can be a title
+    bool is_top = false;
+    TitleLine title_line = TitleLine::No;
     // The line of the file where `text` starts: 1 for a whole file
     std::uint32_t first_line = 1;
-    Scope root;
 
+    bool has_backslash = false; // `text` has a `\`
+    Scope root;
     bool has_title_info = false;
     TitleLineInfo title_info;
     bool has_after_end = false;
@@ -642,13 +663,24 @@ struct IncludeResult {
 // The longest chain of includes followed: HSPICE reads a chain of 1000 files
 constexpr std::size_t kMaxIncludeDepth = 1100;
 
+struct FileRead; // src/deck/file_read.h
+
 // The top files and every file they include, each read once
 struct Deck {
-    std::vector<std::unique_ptr<SourceFile>> files;
+    std::vector<std::shared_ptr<const SourceFile>> files;
     std::vector<std::uint32_t> top_files; // indexes in `files`, in the order given
-    std::vector<IncludeResult> includes;  // by Include::request
+    // Of every include line, in the order of `files` and then of their text
+    std::vector<IncludeResult> includes;
+    std::unordered_map<const Include*, std::uint32_t> include_index; // in `includes`
     // For each ParseOptions::lib_overrides entry: whether it changed a call
     std::vector<bool> lib_override_matched;
+    // How each of `files` was read
+    std::vector<std::shared_ptr<const FileRead>> reads;
+
+    // Where an include line of one of the files leads
+    const IncludeResult& included(const Include& line) const {
+        return includes[include_index.find(&line)->second];
+    }
 };
 
 } // namespace spice

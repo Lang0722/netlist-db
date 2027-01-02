@@ -2,7 +2,6 @@
 // of a section, which is skipped to its `.endl`.
 #pragma once
 
-#include <string>
 #include <string_view>
 
 #include "scan/cursor.h"
@@ -13,8 +12,7 @@ struct LibLine {
     // true: `.lib 'file' section`. false: `.lib section`, a definition,
     // whose lines only a call reads.
     bool is_call = false;
-    std::string_view file; // a call: as written
-    std::string section;   // a call: in lower case
+    Span file, section; // of a call
 };
 
 // The name of a section, where a line defines, calls or ends it: a word not in

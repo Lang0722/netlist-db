@@ -1192,7 +1192,7 @@ void Changes::write_lines(JsonWriter& out) const {
         std::unordered_set<const SourceFile*> own{files.front()};
         for (size_t k = 0; k < files.size(); ++k) {
             for (const Include& one : files[k]->root.includes) {
-                const IncludeResult& to = session.deck().includes[one.request];
+                const IncludeResult& to = session.deck().included(one);
                 const SourceFile* file = to.ok() ? session.deck().files[to.file].get() : nullptr;
                 const string path = file != nullptr ? file->path : to.path,
                              section = file != nullptr ? file->section : to.section;

@@ -347,14 +347,14 @@ TEST(Loader, ReadsEachFileOnce) {
         EXPECT_TRUE(root.diagnostics.empty());
         // Deck::includes is in the order of the deck: the lines of the
         // top file, then the line of `a.sp`, then the lines of `b.sp`.
-        EXPECT_EQ(root.includes[0].request, 0u);
-        EXPECT_EQ(root.includes[2].request, 2u);
-        EXPECT_EQ(deck.files[1]->root.includes[0].request, 3u);
+        EXPECT_EQ(&deck.included(root.includes[0]), &deck.includes[0]);
+        EXPECT_EQ(&deck.included(root.includes[2]), &deck.includes[2]);
+        EXPECT_EQ(&deck.included(deck.files[1]->root.includes[0]), &deck.includes[3]);
         // Both lines of `shared.sp` name one file, and the cycle ends at
         // the top file.
         const Scope& b = deck.files[3]->root;
-        EXPECT_EQ(deck.includes[b.includes[0].request].file, 2u);
-        EXPECT_EQ(deck.includes[b.includes[1].request].file, 0u);
+        EXPECT_EQ(deck.included(b.includes[0]).file, 2u);
+        EXPECT_EQ(deck.included(b.includes[1]).file, 0u);
         EXPECT_EQ(deck.files[4]->root.params.size(), 1u);
     }
 }

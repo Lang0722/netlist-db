@@ -7,6 +7,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
+#include "deck/include_lines.h"
 #include "deck/paths.h"
 #include "netlist/level_walk.h"
 #include "spice/netlist.h"
@@ -245,7 +246,7 @@ class CellFile {
             is_top && std::any_of(scope.order.begin(), scope.order.end(),
                                   [&](const Record& one) { return is_for_top(file, scope, one); });
         for (const Include& line : scope.includes) {
-            const IncludeResult& read = deck_.includes[line.request];
+            const IncludeResult& read = deck_.included(line);
             found.has_secrets |= !read.ok(); // (the simulator can find it, where that file is)
             if (!read.ok() || !deck_.files[read.file]->section.empty()) continue;
             const Contents more = contents_of(*deck_.files[read.file]);
@@ -306,12 +307,10 @@ class CellFile {
         std::vector<const SourceFile*> files{&first};
         std::unordered_set<const SourceFile*> seen{&first};
         for (size_t k = 0; k < files.size(); ++k) {
-            for_each_scope(files[k]->root, [&](const Scope& scope) {
-                for (const Include& line : scope.includes) {
-                    const IncludeResult& read = deck_.includes[line.request];
-                    if (read.ok() && seen.insert(deck_.files[read.file].get()).second) {
-                        files.push_back(deck_.files[read.file].get());
-                    }
+            for_each_include(files[k]->root, [&](const Include& line) {
+                const IncludeResult& read = deck_.included(line);
+                if (read.ok() && seen.insert(deck_.files[read.file].get()).second) {
+                    files.push_back(deck_.files[read.file].get());
                 }
             });
         }
@@ -337,17 +336,9 @@ class CellFile {
         return line_for(of_.usual_path(file.path), file.section);
     }
     string line_for(const SourceFile& file, const Include& line) {
-        const IncludeResult& read = deck_.includes[line.request];
-        return read.ok()
-                   ? line_for(*deck_.files[read.file])
-                   : line_for(names_.not_here(written_name(file, line), read.path), read.section);
-    }
-    // The name of the file, as the line has it
-    static string_view written_name(const SourceFile& file, const Include& line) {
-        const Lines lines = statement_at(file, line.pos.start, line.pos.line);
-        const string_view text =
-            trim(string_view(file.text).substr(lines.start, lines.end - lines.start));
-        return name_behind(text.substr(std::min(text.find_first_of(" \t'\""), text.size())));
+        const IncludeResult& read = deck_.included(line);
+        if (read.ok()) return line_for(*deck_.files[read.file]);
+        return line_for(names_.not_here(text_of(file.text, line.file), read.path), read.section);
     }
     // Of a file that stays as it is. (Many lines can take the sections of a library, and each of
     // these the same other files)
@@ -355,11 +346,9 @@ class CellFile {
         if (!looked_at_.insert(&file).second) return;
         const string folder = folder_of(file.path);
         names_.look_at(file.text, folder);
-        for_each_scope(file.root, [&](const Scope& scope) {
-            for (const Include& line : scope.includes) {
-                if (deck_.includes[line.request].ok()) {
-                    names_.look_at_name(written_name(file, line), folder);
-                }
+        for_each_include(file.root, [&](const Include& line) {
+            if (deck_.included(line).ok()) {
+                names_.look_at_name(text_of(file.text, line.file), folder);
             }
         });
     }
@@ -564,7 +553,7 @@ class CellFile {
         }
     }
     void copy_include(const SourceFile& file, const Include& line, bool is_more) {
-        const IncludeResult& read = deck_.includes[line.request];
+        const IncludeResult& read = deck_.included(line);
         if (read.ok()) {
             add_file(*deck_.files[read.file], is_more);
         } else if (!is_more) {
@@ -578,23 +567,16 @@ class CellFile {
         const Lines all = with_comments(
             // (the line break belongs to it)
             file, lines_between(file, cell.text.start, cell.text.line, cell.text.end() - 1));
-        std::vector<std::pair<Lines, const Include*>> includes;
-        for_each_scope(cell.body, [&](const Scope& scope) {
-            for (const Include& line : scope.includes) {
-                includes.emplace_back(statement_at(file, line.pos.start, line.pos.line), &line);
-            }
-        });
-        std::sort(includes.begin(), includes.end(),
-                  [](const auto& a, const auto& b) { return a.first.start < b.first.start; });
         Lines rest = all;
-        for (const auto& [lines, line] : includes) {
+        for_each_include(cell.body, [&](const Include& line) {
+            const Lines lines = statement_at(file, line.pos.start, line.pos.line);
             if (lines.start > rest.start) {
                 copy_lines(file, {rest.start, lines.start - 1, rest.first});
             }
-            out_ += line_for(file, *line) + "\n";
+            out_ += line_for(file, line) + "\n";
             rest = {lines.end + 1, all.end,
                     lines.first + breaks_in(file.text, lines.start, lines.end) + 1};
-        }
+        });
         if (rest.start < rest.end) copy_lines(file, rest);
     }
 

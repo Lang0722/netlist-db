@@ -35,15 +35,17 @@ void names_at(const Level& level, std::vector<std::string_view>& out) {
 
 } // namespace
 
-DspfFiles::DspfFiles(const Netlist& netlist, const TopLevel& top, const SubcktDef* root,
-                     const std::vector<std::pair<std::string, IncludedRead>>& reads)
+DspfFiles::DspfFiles(const Deck& deck, const Netlist& netlist, const TopLevel& top,
+                     const SubcktDef* root)
     : netlist_(netlist), top_(top), root_(root) {
+    const std::vector<IncludedFile> all = dspf::included_files(deck);
+    if (all.empty()) return;
     std::vector<const SourceFile*> files;
     included_at(netlist_.top, files);
     for (const SourceFile* file : files) {
-        const auto read = std::find_if(reads.begin(), reads.end(),
-                                       [&](const auto& r) { return r.first == file->path; });
-        if (file->section.empty() && read != reads.end()) files_.push_back({file, &read->second});
+        const auto read = std::find_if(all.begin(), all.end(),
+                                       [&](const IncludedFile& one) { return one.file == file; });
+        if (read != all.end()) files_.push_back(*read);
     }
 }
 

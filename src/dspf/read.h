@@ -7,16 +7,15 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <mutex>
 #include <string>
 #include <string_view>
 #include <unordered_map>
-#include <utility>
 #include <vector>
 
 #include "dspf/format/source.h"
 #include "spice/parser.h"
 #include "spice/text.h"
+#include "spice/tree.h"
 #include "text/line_map.h"
 #include "text/name_set.h"
 
@@ -54,18 +53,18 @@ bool read_included(const std::string& path, DecodedText& text, IncludedRead& rea
 // letter (the device-letter form: `mxb0/xi0/mn1` for the levels `xb0/xi0/`)
 void add_prefixes(std::string_view name, std::string_view divider, NameSet& out);
 
-// The included DSPF files, given to the parser without their parasitic lines
-// (`ParseOptions::supply`). The parser asks from several threads at once.
-class IncludedReads {
-  public:
-    // False for a file that is not a DSPF
-    bool supply(const std::string& path, SuppliedText& supplied);
-    // The files read, by path, in the order the parser asked for them
-    std::vector<std::pair<std::string, IncludedRead>> take();
+// Gives the parser a DSPF file without its parasitic lines
+// (ParseOptions::reader). The deck keeps the IncludedRead with the file. False
+// for a file that is not a DSPF
+bool read_for_parser(const std::string& path, SuppliedText& supplied);
 
-  private:
-    std::mutex lock_;
-    std::vector<std::pair<std::string, IncludedRead>> reads_;
+// A DSPF file of a deck that `read_for_parser` has read
+struct IncludedFile {
+    const SourceFile* file = nullptr; // of the deck
+    const IncludedRead* read = nullptr;
 };
+
+// In the order of the files of `deck`, which must outlive them
+std::vector<IncludedFile> included_files(const Deck& deck);
 
 } // namespace spice::dspf

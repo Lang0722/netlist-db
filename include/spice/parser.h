@@ -4,6 +4,7 @@
 #pragma once
 
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -11,18 +12,6 @@
 #include "spice/tree.h"
 
 namespace spice {
-
-// How line 1 of a top file is read. HSPICE ignores line 1 of the top file
-// (the title line), also when it is a dot command. Included files have no
-// title line.
-enum class TitleLine {
-    // As HSPICE, but for a file that starts with `.subckt`, `.macro`, `.lib`,
-    // `.inc`, `.include`, `.model`, `.prot` or `.protect`: it is a library
-    // loaded directly, and line 1 is parsed.
-    Auto,
-    Yes, // line 1 is the title and is not parsed
-    No,  // line 1 is parsed like the other lines
-};
 
 // A `.lib '<path>' <section>` call whose file name (the last part of
 // `<path>`) is that of `file` and whose section is `from` loads the section
@@ -40,6 +29,8 @@ struct SuppliedText {
     DecodedText text;
     // Not empty: why the file cannot be read
     std::string error;
+    // What a `ParseOptions::reader` keeps of the file beside its text
+    std::shared_ptr<const void> notes;
 };
 
 // Sets `supplied` for the file `path` and returns true, or returns false to
@@ -68,6 +59,11 @@ struct ParseOptions {
     SupplyText supply;
     // Of several for one file the first is read. `supply` is asked before them
     std::vector<StandIn> stand_ins;
+    // Reads a file of the disk in its own way, when it is one that the parser
+    // does not read as it is: a DSPF, without its parasitic lines. Asked for
+    // the file that `supply` gives no text for, and with the path of its
+    // stand-in
+    SupplyText reader;
 };
 
 // A top file of a parse: a whole file, or one `.lib` section of a library read

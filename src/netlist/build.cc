@@ -382,7 +382,7 @@ class Builder {
     // The file that an include line brings in, now the last of `reading_`; null
     // when it is not read, with the error
     const SourceFile* include(const SourceFile& file, const Include& line, Target& to) {
-        const IncludeResult& result = deck_.includes[line.request];
+        const IncludeResult& result = deck_.included(line);
         if (!result.ok()) {
             report(file, result.error);
             return nullptr;

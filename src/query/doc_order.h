@@ -24,7 +24,6 @@ class DocOrder {
 
   private:
     void read(std::uint32_t file);
-    void scope(const SourceFile* file, const Scope& scope);
 
     const Deck& deck_;
     // By file: (first line, part), the parts of the file between its includes

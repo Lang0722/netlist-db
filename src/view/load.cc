@@ -17,11 +17,8 @@ std::unique_ptr<query::Session> load(query::LoadOptions options,
         return nullptr; // (it says why the netlist cannot be read)
     }
     const auto parsed = std::make_shared<query::Parsed>();
-    dspf::IncludedReads reads;
     ParseOptions how;
-    how.supply = [&](const std::string& path, SuppliedText& text) {
-        return reads.supply(path, text);
-    };
+    how.reader = dspf::read_for_parser;
     how.stand_ins = options.stand_ins;
     how.lib_overrides = options.lib_overrides;
     how.title_line = options.title_line;
@@ -34,7 +31,6 @@ std::unique_ptr<query::Session> load(query::LoadOptions options,
         others.push_back(build_netlist(parsed->deck, k));
     }
     complete(parsed->netlist, std::move(others));
-    parsed->dspf_reads = reads.take();
     return query::Session::of_parse(parsed, options, error);
 }
 

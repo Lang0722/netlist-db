@@ -319,7 +319,7 @@ class Dump {
     }
 
     string include(const Include& include) const {
-        const IncludeResult& result = deck_.includes[include.request];
+        const IncludeResult& result = deck_.included(include);
         string target = result.ok() ? "file " + file_name(*deck_.files[result.file])
                                     : "failed " + diagnostic(result.error);
         return "include pos=" + pos(include.pos) + " -> " + target;

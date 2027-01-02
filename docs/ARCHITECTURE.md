@@ -159,8 +159,8 @@ it in this table (`tests/layers.py` checks this).
 | `src/scan/` | The small readers: numbers, names, values, separators, lines. `cursor.h` is the place to start |
 | `src/*.h` | What the folders below share: every error message (`messages`), why a statement failed (`failure.h`) |
 | `src/element/` | One file for each family of element lines (R/C/L, V/I, M, Q/D, X, E/F/G/H, K) |
-| `src/parse/` | The parse of one file: its statements (`file_parser`), the dot commands that become records (`records`), the analyses with their sweeps (`analysis`), the output lines and the measures (`outputs`), `.subckt` and `.data` blocks (`blocks`), the title line, `.lib` lines (`lib_line`), `.prot`, the blocks it keeps as text (`unread_block`: `.variation`), the forms it keeps that HSPICE rejects or warns about (`kept_forms`, `value_faults`) |
-| `src/deck/` | The files of a deck: the loader, the pool of threads, paths, `.lib` sections, the final order, and whether a file on the disk is still the one that was read (`file_stamp`) |
+| `src/parse/` | The parse of one file: its statements (`file_parser`), the dot commands that become records (`records`), the analyses with their sweeps (`analysis`), the output lines and the measures (`outputs`), `.subckt` and `.data` blocks (`blocks`), the title line, `.lib` lines (`lib_line`), `.prot`, what is said of the text itself (`text_notes`: other bytes than UTF-8, `;` comments, an encrypted file), the blocks it keeps as text (`unread_block`: `.variation`), the forms it keeps that HSPICE rejects or warns about (`kept_forms`, `value_faults`) |
+| `src/deck/` | The files of a deck: the loader, the pool of threads, paths, `.lib` sections, the include lines of a file (`include_lines`), the final order, how each file was read (`file_read`), and whether a file on the disk is still the one that was read (`file_stamp`) |
 | `src/eval/` | Parameters: the expression parser (`expr`), the arithmetic of HSPICE (`math`), the levels of parameters (`scope`, `scope_data`), one evaluation (`evaluation`) and its limits (`limits.h`), and the expression that a simulator takes for a value that reads voltages (`reduce`) |
 | `src/netlist/` | From the parse to one netlist (`build`), what it uses and does not have, taken from further files (`complete`), its parameters level by level (`levels`), the nodes that the `.connect` statements of a level join (`connect`), the nodes of an element line with the one rule for what net a name is (`level_nets`), and the walk over the `.if` branches and the definition bodies of a level as written (`level_walk`) |
 | `src/models/` | Model selection (`selection`): the MOSFET line (`mos_line`), the `.option` values that choose models (`options`), the models of a level and the choice of a bin (`selector`, `bin_rules`), and the lines of an instance with their nodes and their `.connect` joins (`instance_nodes`) |
@@ -192,6 +192,9 @@ it in this table (`tests/layers.py` checks this).
 - **A statement that fails fills a `Failure`** (`src/failure.h`) and
   returns false. The loop in `file_parser.cc` makes it a diagnostic and
   goes on at the next statement.
+- **A `SourceFile` has what its own text says**, and does not change after
+  that. What depends on another file too, such as where an include line leads
+  (`Deck::included`), belongs to the `Deck`.
 - **No exceptions, no globals.** One parse of one file uses one thread
   and touches only its own `SourceFile`. An exception of the standard
   library (out of memory) is caught only where the C++ meets a caller

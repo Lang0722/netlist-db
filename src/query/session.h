@@ -80,12 +80,10 @@ struct Diag {
     Loc loc;
 };
 
-// A parse that sessions share: the deck, the Netlist of its top file, and
-// the DSPF reads of the load
+// A parse that sessions share: the deck, and the Netlist of its top file
 struct Parsed {
     Deck deck;
     Netlist netlist;
-    std::vector<std::pair<std::string, dspf::IncludedRead>> dspf_reads;
 };
 
 // The readers of the engine that keep what they read: the answers about
