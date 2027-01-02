@@ -136,9 +136,10 @@ bool Feeds::can_float(Net net) {
     const Ties& ties = ties_.on(net);
     const Stage& stage = stages_.of(net);
     return (stage.ways.empty() || !stage.up || !stage.down) &&
-           std::all_of(ties.sources.begin(), ties.sources.end(), [&](const PinAt& pin) {
-               return flat().table(pin.place).kinds[pin.line].does == Does::Feed;
-           }) &&
+           std::all_of(ties.sources.begin(), ties.sources.end(),
+                       [&](const PinAt& pin) {
+                           return flat().table(pin.place).kinds[pin.line].does == Does::Feed;
+                       }) &&
            std::all_of(ties.blocks.begin(), ties.blocks.end(), [&](const PinAt& pin) {
                const PinModel& own = ties_.pin_model(pin);
                return own.is_fed || own.is_load;
@@ -153,8 +154,8 @@ bool Feeds::can_float(Net net) {
 bool Feeds::is_driven(const Reached& at, bool in_loop) {
     Stage own;
     const Stage& stage = stage_from(at, own);
-    const bool is_constant = (at.by_load && stage.is_load) ||
-                             (at.by_capacitor && (stage.is_load || stage.ways.empty()));
+    const bool is_constant =
+        (at.by_load && stage.is_load) || (at.by_capacitor && (stage.is_load || stage.ways.empty()));
     if ((stage.up || stage.down) && !is_constant) {
         std::vector<Gate> off;
         for (const Stage::Way& way : stage.ways) {
@@ -337,8 +338,7 @@ bool Feeds::is_read_outside(Net net) {
         if (is_one) return;
         if (model == nullptr) {
             const bool is_end = pin.pin == kind.first || pin.pin == kind.second;
-            const bool is_gate =
-                pin.pin == kind.gate || (kind.does == Does::Join && !is_end);
+            const bool is_gate = pin.pin == kind.gate || (kind.does == Does::Join && !is_end);
             is_one = (kind.does == Does::Follow && !is_end) ||
                      (is_gate && (leads_out(kind.first) || leads_out(kind.second)));
             return;

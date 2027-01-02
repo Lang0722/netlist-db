@@ -245,9 +245,8 @@ bool read_plain_group_value(Cursor& c, Value& value) {
     if (value.is_expr() && !value.quoted() && c.starts_with('(') &&
         is_quoted_arg_function(text_at(c, value.text()))) {
         const std::size_t group = group_len(c.rest(), Group::Quotes);
-        const bool goes_on = group != kNotFound &&
-                             (formula_char_len(c.rest().substr(group)) > 0 ||
-                              starts_with(c.rest().substr(group), '('));
+        const bool goes_on = group != kNotFound && (formula_char_len(c.rest().substr(group)) > 0 ||
+                                                    starts_with(c.rest().substr(group), '('));
         if (group != kNotFound && !goes_on) {
             c.skip_lines(group);
             value = Value::expr(span_between(start, c));
@@ -262,9 +261,7 @@ bool is_statistical(string_view function) {
     return is_one_of(function, {"agauss", "gauss", "aunif", "unif", "limit"});
 }
 
-bool is_optimized(string_view function) {
-    return equals_ignore_case(function.substr(0, 3), "opt");
-}
+bool is_optimized(string_view function) { return equals_ignore_case(function.substr(0, 3), "opt"); }
 
 std::size_t group_len(string_view s, Group holds) {
     if (!starts_with(s, '(')) return kNotFound;

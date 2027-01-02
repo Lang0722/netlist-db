@@ -102,8 +102,7 @@ TEST(HierCounts, BareNetlistNoRoot) {
     const ElementInfo x = info(net, "x_pm_invx1_asap7_75t_r%y");
     EXPECT_EQ(x.binds_to, "PM_INVx1_ASAP7_75t_R%Y");
     Pairs pins;
-    for (const PinNet& p : x.pins)
-        pins.emplace_back(p.role, p.net);
+    for (const PinNet& p : x.pins) pins.emplace_back(p.role, p.net);
     EXPECT_EQ(pins, (Pairs{{"vss", "vss"},
                            {"17", "Y"},
                            {"13", "N_M0_d"},
@@ -158,8 +157,7 @@ TEST(HierCounts, DeepAndWideHierarchiesAreLinear) {
                 "\nr1 p 0 1\n.ends\n";
     }
     text += ".subckt " + last + " p\nr1 p 0 1\n.ends\n.subckt wide p\n";
-    for (int k = 0; k < n; ++k)
-        text += "x" + std::to_string(k) + " p " + last + "\n";
+    for (int k = 0; k < n; ++k) text += "x" + std::to_string(k) + " p " + last + "\n";
     text += ".ends\nx0 1 c0\nxw 1 wide\n";
     TempFolder folder;
     const auto start = std::chrono::steady_clock::now();

@@ -30,7 +30,7 @@ struct CallError {
         TooDeep,   // it is below kMaxHierarchyDepth levels
     };
     Kind kind = Kind::NoSubckt;
-    std::string name; // of the subckt
+    std::string name;      // of the subckt
     std::size_t nodes = 0; // NodeCount: of the line
     std::size_t ports = 0; // NodeCount: of the subckt
 };

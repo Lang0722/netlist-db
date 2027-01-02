@@ -256,8 +256,7 @@ inline Net load_top(const std::string& path, const std::string& top) {
 // the first
 inline std::string write_deck(const TempFolder& folder, const std::string& dir,
                               const Files& files) {
-    for (const auto& file : files)
-        folder.write(dir + "/" + file.first, file.second);
+    for (const auto& file : files) folder.write(dir + "/" + file.first, file.second);
     return folder.file(dir + "/" + files.front().first);
 }
 
@@ -298,8 +297,7 @@ inline std::vector<DiagnosticRow> with_code(const Net& net, std::string_view cod
 // The codes of `diags`, in order
 inline std::vector<std::string> codes_of(const std::vector<DiagnosticRow>& diags) {
     std::vector<std::string> codes;
-    for (const DiagnosticRow& d : diags)
-        codes.push_back(d.code);
+    for (const DiagnosticRow& d : diags) codes.push_back(d.code);
     return codes;
 }
 
@@ -311,8 +309,7 @@ inline std::string shown(const DiagnosticRow& d) {
 
 inline std::string shown(const std::vector<DiagnosticRow>& diags) {
     std::string text;
-    for (const DiagnosticRow& d : diags)
-        text += shown(d) + "\n";
+    for (const DiagnosticRow& d : diags) text += shown(d) + "\n";
     return text;
 }
 
@@ -331,8 +328,7 @@ inline std::vector<std::pair<std::string, std::uint32_t>> levels_and_lines(
     const std::vector<DiagnosticRow>& diags) {
     std::vector<std::pair<std::string, std::uint32_t>> out;
     const std::vector<std::uint32_t> lines = lines_of(diags);
-    for (std::size_t i = 0; i < diags.size(); ++i)
-        out.emplace_back(diags[i].level, lines[i]);
+    for (std::size_t i = 0; i < diags.size(); ++i) out.emplace_back(diags[i].level, lines[i]);
     return out;
 }
 
@@ -354,8 +350,7 @@ inline std::string joined(const std::vector<std::string>& texts, std::string_vie
 }
 
 inline std::string lower(std::string text) {
-    for (char& ch : text)
-        ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    for (char& ch : text) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
     return text;
 }
 
@@ -366,8 +361,7 @@ inline bool same_letters(std::string_view a, std::string_view b) {
 // `text` `count` times
 inline std::string repeated(std::string_view text, std::size_t count) {
     std::string out;
-    for (std::size_t k = 0; k < count; ++k)
-        out += text;
+    for (std::size_t k = 0; k < count; ++k) out += text;
     return out;
 }
 
@@ -412,8 +406,7 @@ bool has_named(const std::vector<T>& items, std::string_view name) {
 template <class T>
 std::vector<std::string> names_of(const std::vector<T>& items) {
     std::vector<std::string> names;
-    for (const T& item : items)
-        names.push_back(item.name);
+    for (const T& item : items) names.push_back(item.name);
     return names;
 }
 

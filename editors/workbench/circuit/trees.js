@@ -4,7 +4,8 @@ const { some, short, used, amperes } = require("./media/words");
 const { currentsOf } = require("./media/schematic");
 
 const join = (above, name) => (above ? `${above}.${name}` : name);
-const isBlock = (e) => e.kind === "instance" && !e.device; // (not a transistor of a PDK, `X1 d g s b nch_mac`)
+// (not a transistor of a PDK, `X1 d g s b nch_mac`)
+const isBlock = (e) => e.kind === "instance" && !e.device;
 const { None, Collapsed } = vscode.TreeItemCollapsibleState;
 
 // Neighbours of one cell whose names differ in the last number: `XPAD<0:199>`
@@ -19,9 +20,19 @@ function grouped(rows, least) {
   return [...groups.values()].flatMap((g) => (g.length < least ? g : [{ group: g }]));
 }
 
-// What is said of a cell, by its name in lower case, when the netlist is compared with another version
-const DIFFERENT = new vscode.ThemeColor("charts.yellow"), NEW = new vscode.ThemeColor("charts.green");
-const marksOf = (changes) => new Map(changes ? [...changes.cells.map((c) => [c.cell.toLowerCase(), ["different", DIFFERENT]]), ...changes.new.map((c) => [c.cell.toLowerCase(), ["new", NEW]])] : []);
+// What is said of a cell, by its name in lower case, when the netlist is compared with another
+// version
+const DIFFERENT = new vscode.ThemeColor("charts.yellow");
+const NEW = new vscode.ThemeColor("charts.green");
+const marksOf = (changes) =>
+  new Map(
+    changes
+      ? [
+          ...changes.cells.map((c) => [c.cell.toLowerCase(), ["different", DIFFERENT]]),
+          ...changes.new.map((c) => [c.cell.toLowerCase(), ["new", NEW]]),
+        ]
+      : [],
+  );
 
 class Hierarchy {
   constructor() {
@@ -50,7 +61,8 @@ class Hierarchy {
       row.path = join(level.path, row.name);
       row.parent = node;
     }
-    const shown = grouped(rows, 12), currents = level.volts ? currentsOf(level) : () => undefined;
+    const shown = grouped(rows, 12);
+    const currents = level.volts ? currentsOf(level) : () => undefined;
     for (const one of shown) {
       one.current = currents(one.group || [one]);
       if (!one.group) continue;
@@ -60,28 +72,46 @@ class Hierarchy {
       for (const row of one.group) row.parent = one;
     }
     for (const row of rows) this.nodes.set(row.path.toLowerCase(), row);
-    return level.blocks > rows.length ? [...shown, { more: level.blocks - rows.length, parent: node }] : shown; // (src/view/navigator.h)
+    return level.blocks > rows.length
+      ? [...shown, { more: level.blocks - rows.length, parent: node }]
+      : shown; // (src/view/navigator.h)
   }
   getParent(node) {
     return node.parent;
   }
   getTreeItem(node) {
-    if (node.more) return Object.assign(new vscode.TreeItem(`… ${some(node.more, "more block")}`, None), { tooltip: "Too many for this list. Find one by its name in the drawing (Ctrl+F)" });
-    const item = new vscode.TreeItem(node.name, node.group || node.inside ? Collapsed : None), times = node.group ? node.group.length : 1;
-    const of = node.group ? node.group[0] : node, isTop = of.path === of.cell; // a top cell has no instance name
+    if (node.more) {
+      return Object.assign(new vscode.TreeItem(`… ${some(node.more, "more block")}`, None), {
+        tooltip: "Too many for this list. Find one by its name in the drawing (Ctrl+F)",
+      });
+    }
+    const item = new vscode.TreeItem(node.name, node.group || node.inside ? Collapsed : None);
+    const times = node.group ? node.group.length : 1;
+    const of = node.group ? node.group[0] : node;
+    const isTop = of.path === of.cell; // a top cell has no instance name
     item.id = (node.group ? "group " : "") + of.path;
     item.contextValue = node.group ? "group" : of.cell ? "cell" : "missing";
     if (!of.cell) {
       item.description = `${of.model || "its cell"} is missing`;
       item.tooltip = `The netlist does not have the cell ${of.model || "of this block"}`;
-      item.iconPath = new vscode.ThemeIcon("warning", new vscode.ThemeColor("list.warningForeground"));
+      item.iconPath = new vscode.ThemeIcon(
+        "warning",
+        new vscode.ThemeColor("list.warningForeground"),
+      );
       return item;
     }
-    const current = node.current === undefined ? "" : amperes(node.current, 3), [words, color] = this.marks.get(of.cell.toLowerCase()) || [];
-    item.description = [isTop ? "" : of.cell + (node.group ? ` ×${times}` : ""), words].filter(Boolean).join(" · "); // (the rest is in the tip: the names are what one looks for)
+    const current = node.current === undefined ? "" : amperes(node.current, 3);
+    const [words, color] = this.marks.get(of.cell.toLowerCase()) || [];
+    item.description = [isTop ? "" : of.cell + (node.group ? ` ×${times}` : ""), words]
+      .filter(Boolean)
+      .join(" · "); // (the rest is in the tip: the names are what one looks for)
     item.tooltip = `${of.path}\n${isTop ? "top cell" : `cell ${of.cell}`}, ${some(of.mosfets, "transistor")}${current ? `\nSupply current at the operating point: ${current}` : ""}`;
-    if (node.group || color) item.iconPath = new vscode.ThemeIcon(node.group ? "layers" : "chip", color);
-    if (!node.group) item.command = { command: "circuit.go", title: "Show", arguments: [node.path] };
+    if (node.group || color) {
+      item.iconPath = new vscode.ThemeIcon(node.group ? "layers" : "chip", color);
+    }
+    if (!node.group) {
+      item.command = { command: "circuit.go", title: "Show", arguments: [node.path] };
+    }
     return item;
   }
   // The tree node of a path, after its levels are read
@@ -99,8 +129,8 @@ class Hierarchy {
   }
 }
 
-// `rows`: the answer to `cells`. A click goes to the first instance of the cell. Those that nothing uses, and those that
-// stand for a device of the PDK, are in a group of their own at the end
+// `rows`: the answer to `cells`. A click goes to the first instance of the cell. Those that nothing
+// uses, and those that stand for a device of the PDK, are in a group of their own at the end
 const names = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 class Cells {
   constructor() {
@@ -116,24 +146,47 @@ class Cells {
   show(rows) {
     this.byName = [new Map(), new Map()]; // not used, used; by the name in lower case
     for (const c of rows) {
-      const all = this.byName[c.copies ? 1 : 0], key = c.cell.toLowerCase();
-      if (all.has(key)) all.get(key).copies += c.copies; // (the same name can stand in several cells)
+      const all = this.byName[c.copies ? 1 : 0];
+      const key = c.cell.toLowerCase();
+      if (all.has(key)) {
+        all.get(key).copies += c.copies;
+      } // (the same name can stand in several cells)
       else all.set(key, { ...c });
     }
-    const [unused, inUse] = this.byName.map((all) => [...all.values()].sort((a, b) => names.compare(a.cell, b.cell)));
+    const [unused, inUse] = this.byName.map((all) =>
+      [...all.values()].sort((a, b) => names.compare(a.cell, b.cell)),
+    );
     const group = (name, icon, tooltip, inside) => {
       const one = { group: name, icon, tooltip, rows: inside };
       for (const row of inside) row.parent = one;
       return inside.length ? [one] : [];
     };
-    this.rows = [...inUse.filter((c) => !c.device), ...group("Devices", "circuit-board", "Cells that stand for one device of the process", inUse.filter((c) => c.device)),
-      ...group("Not used", "circle-slash", "The netlist defines these cells, but no block uses them", unused)];
+    this.rows = [
+      ...inUse.filter((c) => !c.device),
+      ...group(
+        "Devices",
+        "circuit-board",
+        "Cells that stand for one device of the process",
+        inUse.filter((c) => c.device),
+      ),
+      ...group(
+        "Not used",
+        "circle-slash",
+        "The netlist defines these cells, but no block uses them",
+        unused,
+      ),
+    ];
     this.changed.fire();
   }
-  // The row of a cell. `isUsed`: whether the one that is used is meant, if there are two; undefined: any
+  // The row of a cell. `isUsed`: whether the one that is used is meant, if there are two;
+  // undefined: any
   find(name, isUsed) {
-    const [unused, inUse] = this.byName || [], key = name.toLowerCase();
-    return inUse && ((isUsed !== false && inUse.get(key)) || (isUsed !== true && unused.get(key)) || undefined);
+    const [unused, inUse] = this.byName || [];
+    const key = name.toLowerCase();
+    return (
+      inUse &&
+      ((isUsed !== false && inUse.get(key)) || (isUsed !== true && unused.get(key)) || undefined)
+    );
   }
   getChildren(row) {
     return row ? row.rows || [] : this.rows;
@@ -144,10 +197,22 @@ class Cells {
   getTreeItem(row) {
     if (row.group) {
       const item = new vscode.TreeItem(row.group, Collapsed);
-      return Object.assign(item, { id: `group ${row.group}`, description: String(row.rows.length), tooltip: row.tooltip, iconPath: new vscode.ThemeIcon(row.icon) });
+      return Object.assign(item, {
+        id: `group ${row.group}`,
+        description: String(row.rows.length),
+        tooltip: row.tooltip,
+        iconPath: new vscode.ThemeIcon(row.icon),
+      });
     }
-    const item = new vscode.TreeItem(row.cell, None), [words, color] = this.marks.get(row.cell.toLowerCase()) || [];
-    item.description = [row.copies ? `×${short(row.copies)}` : "", row.mosfets ? `${short(row.mosfets)} MOS` : "", words].filter(Boolean).join(" · ");
+    const item = new vscode.TreeItem(row.cell, None);
+    const [words, color] = this.marks.get(row.cell.toLowerCase()) || [];
+    item.description = [
+      row.copies ? `×${short(row.copies)}` : "",
+      row.mosfets ? `${short(row.mosfets)} MOS` : "",
+      words,
+    ]
+      .filter(Boolean)
+      .join(" · ");
     item.tooltip = `${row.cell}: ${used(row.copies)}, ${row.mosfets ? some(row.mosfets, "transistor") : "no transistors"}${row.copies > 1 ? " in each" : ""}\nClick: show its schematic`;
     item.iconPath = new vscode.ThemeIcon("library", color);
     item.contextValue = "cell";

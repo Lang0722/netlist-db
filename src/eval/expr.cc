@@ -82,8 +82,8 @@ class ExprParser {
             if (starts_with(rest(), ')')) return true;
             const string_view text = rest();
             const bool quoted = starts_with(text, '\'') || starts_with(text, '"');
-            const std::size_t end = quoted ? text.find(text.front(), 1)
-                                           : text.find_first_of(" \t\r\n,)");
+            const std::size_t end =
+                quoted ? text.find(text.front(), 1) : text.find_first_of(" \t\r\n,)");
             if (end == string_view::npos) return fail("`(` without `)`");
             const string_view argument = quoted ? text.substr(1, end - 1) : text.substr(0, end);
             if (!parse_expr(argument, out.parts.emplace_back(), error_)) return false;
@@ -314,10 +314,10 @@ namespace {
 // An operand is in parentheses unless it is one word.
 void write(const Expr& expr, bool is_operand, std::string& out) {
     using Kind = Expr::Kind;
-    const bool is_word = expr.kind == Kind::Number ? !std::signbit(expr.number)
-                                                   : expr.kind == Kind::Name ||
-                                                         expr.kind == Kind::Output ||
-                                                         expr.kind == Kind::Call;
+    const bool is_word =
+        expr.kind == Kind::Number
+            ? !std::signbit(expr.number)
+            : expr.kind == Kind::Name || expr.kind == Kind::Output || expr.kind == Kind::Call;
     const bool parentheses = is_operand && !is_word;
     if (parentheses) out.push_back('(');
     switch (expr.kind) {

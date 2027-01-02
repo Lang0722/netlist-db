@@ -54,9 +54,10 @@ bool read_yes(const Value& value, bool& is_yes) {
 bool Given::read(const std::vector<Argument>& all, const Value& arguments, string& fault) {
     all_.clear();
     for (const auto& [name, value] : arguments.members()) {
-        const auto argument = std::find_if(
-            all.begin(), all.end(),
-            [name = string_view(name)](const Argument& one) { return name == one.name; });
+        const auto argument =
+            std::find_if(all.begin(), all.end(), [name = string_view(name)](const Argument& one) {
+                return name == one.name;
+            });
         if (argument == all.end()) {
             Texts names;
             for (const Argument& one : all) names.emplace_back(one.name);

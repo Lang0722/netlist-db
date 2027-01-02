@@ -54,11 +54,10 @@ TEST(AgentDevices, ByModelSizeAndNet) {
     EXPECT_EQ(devices_in(desk.say("devices", where("net=gate", "XLDO"))), 4u);
     EXPECT_EQ(desk.say("devices", where("w>1m")),
               "34 devices (60 in the circuit) in the top level and all below. 0 fit w>1m.");
-    EXPECT_EQ(desk.say("devices", at("inv")),
-              "2 devices in XOSC.XI2 and all below.\n"
-              "XOSC.XI2 (cell inv):\n"
-              "  13 MN d=y g=a s=vss b=vss nch w=1u l=100n\n"
-              "  14 MP d=y g=a s=vdd b=vdd pch w=2u l=100n");
+    EXPECT_EQ(desk.say("devices", at("inv")), "2 devices in XOSC.XI2 and all below.\n"
+                                              "XOSC.XI2 (cell inv):\n"
+                                              "  13 MN d=y g=a s=vss b=vss nch w=1u l=100n\n"
+                                              "  14 MP d=y g=a s=vdd b=vdd pch w=2u l=100n");
 }
 
 TEST(AgentDevices, ByTheOperatingPointOfEachCopy) {
@@ -167,9 +166,8 @@ TEST(AgentDevices, InAVeryLargeLevel) {
               "the top level:\n"
               "  100202 d1 p=n5 n=0 dio area=3");
     const string many = desk.say("devices", where("r=10"));
-    EXPECT_PARTS(many,
-                 ". 50,100 fit r=10.\nBy model and size:\n  50,100: resistor value=10\n"
-                 "Here are 1 to 100:\nthe top level:\n  3 r1 n1 n2 r=10\n");
+    EXPECT_PARTS(many, ". 50,100 fit r=10.\nBy model and size:\n  50,100: resistor value=10\n"
+                       "Here are 1 to 100:\nthe top level:\n  3 r1 n1 n2 r=10\n");
     EXPECT_EQ(devices_in(many), 100u);
     EXPECT_PARTS(desk.say("devices", R"({"where":"resistor","first":100151})"),
                  ". 100,200 fit resistor.\nHere are 100,151 to 100,200:\n");
@@ -193,14 +191,12 @@ TEST(AgentValues, WhereAValueComesFrom) {
               "l = 100n, on its line (ldo.sp:13)\n"
               "Its model card: nch, nmos, 4 values (ldo.sp:90)\n"
               "(names tells values of the card: vth0, or vth* for all that begin so.)");
-    EXPECT_EQ(desk.say("values", at("XOSC.XBUF")),
-              "XOSC.XBUF, cell inv (ldo.sp:12):\n"
-              "wn = 4u, on the line of XOSC.XBUF (ldo.sp:47)\n"
-              "wp = 8u, on the line of XOSC.XBUF (ldo.sp:47)");
-    EXPECT_EQ(desk.say("values"),
-              "The top level:\n"
-              "vsup = 1.8, a .param of the top level (ldo.sp:9)\n"
-              "vref = 600m, a .param of the top level (ldo.sp:9)");
+    EXPECT_EQ(desk.say("values", at("XOSC.XBUF")), "XOSC.XBUF, cell inv (ldo.sp:12):\n"
+                                                   "wn = 4u, on the line of XOSC.XBUF (ldo.sp:47)\n"
+                                                   "wp = 8u, on the line of XOSC.XBUF (ldo.sp:47)");
+    EXPECT_EQ(desk.say("values"), "The top level:\n"
+                                  "vsup = 1.8, a .param of the top level (ldo.sp:9)\n"
+                                  "vref = 600m, a .param of the top level (ldo.sp:9)");
     EXPECT_EQ(desk.say("values", at("XLDO")), "XLDO, cell ldo (ldo.sp:70):\nIt has no parameters.");
     // only some of them, also of the model card
     EXPECT_EQ(desk.say("values", R"({"path":"XOSC.XBUF.MN","names":["vto","nix"]})"),
@@ -215,20 +211,19 @@ TEST(AgentValues, WhereAValueComesFrom) {
 }
 
 TEST(AgentValues, BinsFormulasAndWhatIsMissing) {
-    const Written deck(
-        ".param wn=2u\n"
-        ".model nch.1 nmos level=54 lmin=20n lmax=50n wmin=100n wmax=2u vth0=0.35\n"
-        ".model nch.2 nmos level=54 lmin=50n lmax=200n wmin=100n wmax=2u vth0=0.4\n"
-        ".model rm r rsh=10\n"
-        ".subckt inv a y w1=1u\n"
-        ".param half='w1/2'\n"
-        "mn y a 0 0 nch w=half l=30n\n"
-        "mp y a vdd vdd pch w=w1 l=30n\n"
-        ".ends\n"
-        "x1 a b inv w1=wn\n"
-        "r1 a 0 rm w=1u l=5u\n"
-        "m9 a b 0 0 nch w=20u l=5u\n"
-        "v1 vdd 0 1\n");
+    const Written deck(".param wn=2u\n"
+                       ".model nch.1 nmos level=54 lmin=20n lmax=50n wmin=100n wmax=2u vth0=0.35\n"
+                       ".model nch.2 nmos level=54 lmin=50n lmax=200n wmin=100n wmax=2u vth0=0.4\n"
+                       ".model rm r rsh=10\n"
+                       ".subckt inv a y w1=1u\n"
+                       ".param half='w1/2'\n"
+                       "mn y a 0 0 nch w=half l=30n\n"
+                       "mp y a vdd vdd pch w=w1 l=30n\n"
+                       ".ends\n"
+                       "x1 a b inv w1=wn\n"
+                       "r1 a 0 rm w=1u l=5u\n"
+                       "m9 a b 0 0 nch w=20u l=5u\n"
+                       "v1 vdd 0 1\n");
     Desk desk(deck.path);
     EXPECT_EQ(desk.say("values", R"({"path":"x1.mn","names":["w","vth*"]})"),
               "x1.mn d=y g=a s=0 b=0 nch w=1u l=30n (deck.sp:8)\n"
@@ -252,15 +247,13 @@ TEST(AgentValues, BinsFormulasAndWhatIsMissing) {
 }
 
 TEST(AgentValues, ADeviceOfAPdkIsACell) {
-    const Files pdk = {{"pdk.lib",
-                        "* pdk\n.subckt nch_mac d g s b l=30n w=100n multi=1 sa=0\n"
-                        "m1 d g s b nch l=l w=w\n.ends\n"
-                        ".model nch nmos level=1 vto=0.3\n"}};
-    const Written deck(
-        ".include 'pdk.lib'\n.param wn=400n\n"
-        ".subckt inv a y vss\nxmn y a vss vss nch_mac w='wn*2' sa=90n\n.ends\n"
-        "x1 a b 0 inv\n",
-        pdk);
+    const Files pdk = {{"pdk.lib", "* pdk\n.subckt nch_mac d g s b l=30n w=100n multi=1 sa=0\n"
+                                   "m1 d g s b nch l=l w=w\n.ends\n"
+                                   ".model nch nmos level=1 vto=0.3\n"}};
+    const Written deck(".include 'pdk.lib'\n.param wn=400n\n"
+                       ".subckt inv a y vss\nxmn y a vss vss nch_mac w='wn*2' sa=90n\n.ends\n"
+                       "x1 a b 0 inv\n",
+                       pdk);
     Desk desk(deck.path);
     EXPECT_EQ(desk.say("values", at("x1.xmn")),
               "x1.xmn, cell nch_mac (pdk.lib:2), with the transistor x1.xmn.m1 in it:\n"
@@ -276,10 +269,9 @@ TEST(AgentValues, ADeviceOfAPdkIsACell) {
 
 // A file that only defines cells: also of a device that is right in a top cell
 TEST(AgentValues, TheModelCardOfADeviceInATopCell) {
-    const Written deck(
-        ".model nch nmos level=1 vto=0.5\n"
-        ".subckt inv a y\nm1 y a 0 0 nch w=1u l=1u\n.ends\n"
-        ".subckt top a y\nm1 y a 0 0 nch w=2u l=1u\nx1 a y inv\n.ends\n");
+    const Written deck(".model nch nmos level=1 vto=0.5\n"
+                       ".subckt inv a y\nm1 y a 0 0 nch w=1u l=1u\n.ends\n"
+                       ".subckt top a y\nm1 y a 0 0 nch w=2u l=1u\nx1 a y inv\n.ends\n");
     Desk desk(deck.path);
     for (const string path : {"top.m1", "top.x1.m1"}) {
         EXPECT_PARTS(desk.say("values", R"({"path":")" + path + R"(","names":["vto"]})"),
@@ -310,12 +302,12 @@ TEST(AgentChecks, OfAllOrOfALevel) {
 
 // What has to match is also looked for in a level with very many elements
 TEST(AgentChecks, AMirrorAmongVeryManyElements) {
-    const Written deck("ib vdd b 1u\nm1 b b 0 0 nch w=1u l=1u\n"
-                       "m2 o b 0 0 nch w=1u l=2u\nro vdd o 1\n" +
-                       many(25000, [](const string& k, const string& next) {
-                           return "r" + k + " n" + k + " n" + next + " 1";
-                       }) +
-                       "v1 vdd 0 1\n.model nch nmos\n.end\n");
+    const Written deck(
+        "ib vdd b 1u\nm1 b b 0 0 nch w=1u l=1u\n"
+        "m2 o b 0 0 nch w=1u l=2u\nro vdd o 1\n" +
+        many(25000, [](const string& k,
+                       const string& next) { return "r" + k + " n" + k + " n" + next + " 1"; }) +
+        "v1 vdd 0 1\n.model nch nmos\n.end\n");
     EXPECT_PARTS(Desk(deck.path).say("checks", of_kind("matching")),
                  "\nwarning: The current mirror m1, m2 has two lengths. ");
 }
@@ -331,16 +323,14 @@ TEST(AgentChecks, OfOneKind) {
 
 // What is wrong with the pins of a block is found in the level above, and the block tells it, too
 TEST(AgentChecks, OfThePinsOfABlock) {
-    const string cells =
-                     ".subckt sw d s b\nm1 d g s b pch w=2u l=1u\nr1 g 0 1k\n.ends\n"
-                     ".subckt pair p s b\nx1 p s s sw\nx2 p s b sw\n.ends\n",
+    const string cells = ".subckt sw d s b\nm1 d g s b pch w=2u l=1u\nr1 g 0 1k\n.ends\n"
+                         ".subckt pair p s b\nx1 p s s sw\nx2 p s b sw\n.ends\n",
                  uses = "x3 out vdd vdd pair\nx4 out vdd 0 pair\nr1 out 0 10k\n";
     const Written deck(cells + uses + "v1 vdd 0 1\n");
     Desk desk(deck.path);
-    const string found =
-        "On the line of x4 itself, in the level above:\n"
-        "warning: The PMOS bulks in x4 are on 0. They are on its pin b. "
-        "[x4, deck.sp:11]\n";
+    const string found = "On the line of x4 itself, in the level above:\n"
+                         "warning: The PMOS bulks in x4 are on 0. They are on its pin b. "
+                         "[x4, deck.sp:11]\n";
     EXPECT_EQ(desk.say("checks", at("X4")),
               found + "The checks find nothing in x4 (cell pair) and all below it.");
     EXPECT_TRUE(ends_with(desk.say("level", at("x4")) + "\n", "\n8 x2 d=p s=s b=b sw\n" + found));
@@ -363,11 +353,10 @@ TEST(AgentChecks, VeryManyOfThem) {
     const auto deck_of = [](int ends) {
         string text = ".subckt load a\n";
         for (int k = 0; k < ends; ++k) text += "r" + word(k) + " a n" + word(k) + " 1k\n";
-        return text +
-               ".ends\n"
-               ".subckt gate a y\nm1 y a 0 0 nch w=1u l=1u\n"
-               "m2 y open 0 0 nch w=1u l=1u\n.ends\n"
-               "x1 b load\nx2 b c gate\nv1 b 0 1\n";
+        return text + ".ends\n"
+                      ".subckt gate a y\nm1 y a 0 0 nch w=1u l=1u\n"
+                      "m2 y open 0 0 nch w=1u l=1u\n.ends\n"
+                      "x1 b load\nx2 b c gate\nv1 b 0 1\n";
     };
     const Written deck(deck_of(1500));
     Desk desk(deck.path);

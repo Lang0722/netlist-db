@@ -76,9 +76,8 @@ TEST(QueryDevices, EachDeviceWithItsValues) {
               "\"params\":{\"dc\":1e0,\"ac\":1e0,\"acphase\":9e1},"
               "\"function\":\"pulse\",\"values\":[0e0,1e0,0e0,1e-9,1e-9,5e-9,1e-8]}");
     // a model with no card, and a subckt with no definition
-    EXPECT_EQ(row_of(net, "q1"),
-              "{\"path\":\"q1\",\"kind\":\"bjt\",\"nodes\":[\"a\",\"b\",\"e\"],"
-              "\"model\":\"qm\",\"model_type\":null,\"m\":1e0,\"params\":{}}");
+    EXPECT_EQ(row_of(net, "q1"), "{\"path\":\"q1\",\"kind\":\"bjt\",\"nodes\":[\"a\",\"b\",\"e\"],"
+                                 "\"model\":\"qm\",\"model_type\":null,\"m\":1e0,\"params\":{}}");
     EXPECT_EQ(row_of(net, "xq"),
               "{\"path\":\"xq\",\"kind\":\"instance\",\"nodes\":[\"in\",\"out\",\"b\",\"0\"],"
               "\"model\":\"sky130_fd_pr__nfet_01v8\",\"model_type\":null,\"m\":1e0,"
@@ -124,8 +123,7 @@ TEST(QueryDevices, CoresAndListsOfNumbers) {
         const string row = row_of(net, path);
         return row.substr(std::min(row.size(), row.find("\"params\":")));
     };
-    EXPECT_EQ(end_of("v1"),
-              "\"params\":{\"dc\":1e0,\"hb\":[1e0,0e0,1e0,1e0],\"snac\":[2e0]}}");
+    EXPECT_EQ(end_of("v1"), "\"params\":{\"dc\":1e0,\"hb\":[1e0,0e0,1e0,1e0],\"snac\":[2e0]}}");
     EXPECT_EQ(end_of("c1"), "\"params\":{\"c\":\"infinity\"}}");
     EXPECT_EQ(end_of("l1"), "\"params\":{\"l\":1e-9,\"poly\":[1e-9,2e-9]}}");
     EXPECT_EQ(end_of("l3"), "\"params\":{\"transformer_nt\":[1e0,2e0,3e0]}}");
@@ -194,9 +192,9 @@ TEST(QueryDevices, OfOneInstanceAndOfOneKind) {
 // From a subckt as the root, and a deck of definitions alone
 TEST(QueryDevices, TheRoot) {
     TempFolder folder;
-    const string path = write_deck(
-        folder, "lib", {{"main.sp", "* t\n.subckt a p\nR1 p 0 1\nX1 p b\n.ends\n"
-                                    ".subckt b p\nR2 p q 2\n.ends\n.end\n"}});
+    const string path = write_deck(folder, "lib",
+                                   {{"main.sp", "* t\n.subckt a p\nR1 p 0 1\nX1 p b\n.ends\n"
+                                                ".subckt b p\nR2 p q 2\n.ends\n.end\n"}});
     const Devices a = load_top(path, "a").devices("", "", all_page()).get();
     EXPECT_EQ(paths_of(a.devices.items), (std::vector<string>{"r1", "x1.r2"}));
     EXPECT_EQ(a.devices.items[1].nodes, (std::vector<string>{"p", "x1.q"}));

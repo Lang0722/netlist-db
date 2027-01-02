@@ -226,8 +226,8 @@ void print_outputs(const Circuit& circuit) {
         print(row + "\n");
     }
     for (const spice::MeasurePlan& plan : circuit.measures) {
-        std::string row = "measure\t" + plan.analysis + (plan.is_continuous ? "_cont" : "") +
-                          "\t" + std::string(plan.result);
+        std::string row = "measure\t" + plan.analysis + (plan.is_continuous ? "_cont" : "") + "\t" +
+                          std::string(plan.result);
         for (const spice::MeasurePlan::Part& part : plan.parts) {
             row += std::string("\t") + kind_name(part.kind);
             for (const spice::PlanVariable& v : part.variables) row += " " + v.text();
@@ -250,8 +250,8 @@ void list_devices(const Circuit& circuit) {
         const string_view type =
             model.card == nullptr ? "-" : model.card->text((*model.card)->type_text);
         print("model\t" + model_name(circuit, static_cast<spice::ModelId>(k)) + "\t" +
-              std::string(type) + "\t" + params_text(model.params) +
-              words_text(model.words) + "\n");
+              std::string(type) + "\t" + params_text(model.params) + words_text(model.words) +
+              "\n");
     }
     for (const auto& [node, given] : circuit.start_voltages()) {
         print(std::string(given->is_held ? "ic" : "nodeset") + "\t" + circuit.node_name(node) +
@@ -428,12 +428,13 @@ int main(int argc, char** argv) {
     if (show == Show::Summary || show == Show::List) problems(circuit);
     flush();
     print_far_reads(circuit);
-    std::fprintf(stderr, "%s device(s), %s node(s), %s instance(s) of %zu cell(s); "
-                         "parsed in %.2f s, elaborated in %.2f s\n",
+    std::fprintf(stderr,
+                 "%s device(s), %s node(s), %s instance(s) of %zu cell(s); "
+                 "parsed in %.2f s, elaborated in %.2f s\n",
                  std::to_string(circuit.device_count()).c_str(),
                  std::to_string(circuit.node_count()).c_str(),
-                 std::to_string(circuit.instance_count()).c_str(), circuit.cells.size(),
-                 parsed_in, elaborated_in);
+                 std::to_string(circuit.instance_count()).c_str(), circuit.cells.size(), parsed_in,
+                 elaborated_in);
     if (!found) std::fprintf(stderr, "no node `%s`\n", node.c_str());
     return netlist.has_errors || circuit.errors > 0 || !found ? 1 : 0;
 }

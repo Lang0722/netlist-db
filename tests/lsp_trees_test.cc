@@ -14,18 +14,17 @@ using namespace lsp_test;
 
 namespace {
 
-const char* const kCallsTop =
-    "* a tree of cells\n"
-    ".include 'cells.inc'\n"
-    ".subckt buf a y\n"
-    "xa a n inv\n"
-    "xb n y inv\n"
-    ".ends buf\n"
-    "x1 in mid buf\n"
-    "x2 mid out inv wn=2u\n"
-    "x3 out o2 buf\n"
-    "x9 o2 o3 nosuch\n"
-    ".end\n";
+const char* const kCallsTop = "* a tree of cells\n"
+                              ".include 'cells.inc'\n"
+                              ".subckt buf a y\n"
+                              "xa a n inv\n"
+                              "xb n y inv\n"
+                              ".ends buf\n"
+                              "x1 in mid buf\n"
+                              "x2 mid out inv wn=2u\n"
+                              "x3 out o2 buf\n"
+                              "x9 o2 o3 nosuch\n"
+                              ".end\n";
 
 // A call as (name, detail, the lines of its X lines)
 using Call = std::tuple<std::string, std::string, std::vector<std::uint64_t>>;
@@ -98,10 +97,9 @@ TEST(LspTrees, TheCallTreeListsWhatACellCallsAndWhatCallsIt) {
         auto from_buf = s.request("callHierarchy/outgoingCalls", about(buf_item));
         auto to_buf = s.request("callHierarchy/incomingCalls", about(buf_item));
         Answers a = s.run();
-        EXPECT_EQ(calls(a.result(from_top), "to"),
-                  (Calls{{"buf", "×2", {6, 8}},
-                         {"inv", "×1", {7}},
-                         {"nosuch", "×1, no definition", {9}}}));
+        EXPECT_EQ(calls(a.result(from_top), "to"), (Calls{{"buf", "×2", {6, 8}},
+                                                          {"inv", "×1", {7}},
+                                                          {"nosuch", "×1, no definition", {9}}}));
         EXPECT_EQ(calls(a.result(from_buf), "to"), (Calls{{"inv", "×2", {3, 4}}}));
         EXPECT_EQ(calls(a.result(to_buf), "from"), (Calls{{"top.sp", "×2", {6, 8}}}));
         // `inv` is defined in the included file, and both cells call it
@@ -122,11 +120,10 @@ TEST(LspTrees, TheCallTreeListsWhatACellCallsAndWhatCallsIt) {
 // the parts.
 TEST(LspTrees, APartOfASplitIsReadInTheWholeNetlist) {
     Folder folder;
-    folder.write("big.split.sp",
-                 "* title\n"
-                 ".include 'big.split.001.sp'\n"
-                 ".include 'big.split.002.sp'\n"
-                 ".end\n");
+    folder.write("big.split.sp", "* title\n"
+                                 ".include 'big.split.001.sp'\n"
+                                 ".include 'big.split.002.sp'\n"
+                                 ".end\n");
     const char* first = "* the first part\n"
                         ".subckt inv a y\n"
                         "m1 y a 0 0 nch\n"
@@ -161,8 +158,7 @@ TEST(LspTrees, APartOfASplitIsReadInTheWholeNetlist) {
         again.open(part2, second);
         auto from_top = again.request("callHierarchy/outgoingCalls", about(a.result(at_top)[0]));
         Answers b = again.run();
-        EXPECT_EQ(calls(b.result(from_top), "to"),
-                  (Calls{{"buf", "×1", {1}}, {"inv", "×1", {2}}}));
+        EXPECT_EQ(calls(b.result(from_top), "to"), (Calls{{"buf", "×1", {1}}, {"inv", "×1", {2}}}));
     }
     // from the part that defines `buf`, the part that calls it
     Batch s;
@@ -203,13 +199,11 @@ TEST(LspTrees, TheCallTreeListsEachXLineByItsName) {
         auto from_buf = s.request("callHierarchy/outgoingCalls", about(buf_item));
         auto to_buf = s.request("callHierarchy/incomingCalls", about(buf_item));
         Answers a = s.run();
-        EXPECT_EQ(calls(a.result(from_top), "to"),
-                  (Calls{{"x1", "buf", {6}},
-                         {"x2", "inv", {7}},
-                         {"x3", "buf", {8}},
-                         {"x9", "nosuch, no definition", {9}}}));
-        EXPECT_EQ(calls(a.result(from_buf), "to"),
-                  (Calls{{"xa", "inv", {3}}, {"xb", "inv", {4}}}));
+        EXPECT_EQ(calls(a.result(from_top), "to"), (Calls{{"x1", "buf", {6}},
+                                                          {"x2", "inv", {7}},
+                                                          {"x3", "buf", {8}},
+                                                          {"x9", "nosuch, no definition", {9}}}));
+        EXPECT_EQ(calls(a.result(from_buf), "to"), (Calls{{"xa", "inv", {3}}, {"xb", "inv", {4}}}));
         EXPECT_EQ(calls(a.result(to_buf), "from"),
                   (Calls{{"x1", "in top.sp", {6}}, {"x3", "in top.sp", {8}}}));
         // an entry is its line, from its name to its subckt name: the two
@@ -234,8 +228,7 @@ TEST(LspTrees, TheCallTreeListsEachXLineByItsName) {
         auto below_x9 = s.request("callHierarchy/outgoingCalls", about(x9));
         Answers a = s.run();
         // below `x1` is what `buf` holds; nothing calls the top level
-        EXPECT_EQ(calls(a.result(below_x1), "to"),
-                  (Calls{{"xa", "inv", {3}}, {"xb", "inv", {4}}}));
+        EXPECT_EQ(calls(a.result(below_x1), "to"), (Calls{{"xa", "inv", {3}}, {"xb", "inv", {4}}}));
         EXPECT_EQ(calls(a.result(above_x1), "from"), Calls{});
         // `inv` holds no X line; above `xa` are the lines that call `buf`
         EXPECT_EQ(calls(a.result(below_xa), "to"), Calls{});
@@ -257,8 +250,7 @@ TEST(LspTrees, TheCallTreeListsEachXLineByItsName) {
         s.notify("workspace/didChangeConfiguration", configuration(true));
         auto by_line = s.request("callHierarchy/outgoingCalls", about(buf_item));
         Answers a = s.run();
-        EXPECT_EQ(calls(a.result(by_line), "to"),
-                  (Calls{{"xa", "inv", {3}}, {"xb", "inv", {4}}}));
+        EXPECT_EQ(calls(a.result(by_line), "to"), (Calls{{"xa", "inv", {3}}, {"xb", "inv", {4}}}));
     }
     // a text that no longer has the line: no answer for its entry
     Batch s;
@@ -271,17 +263,16 @@ TEST(LspTrees, TheCallTreeListsEachXLineByItsName) {
 // The places of the document that name what the cursor is on: the editor
 // marks them all, the definition as the place that is written.
 TEST(LspTrees, TheUsesOfTheNameUnderTheCursorAreMarked) {
-    const char* marked =
-        "* the uses of a name in its document\n"
-        ".param wn=1u half='wn/2'\n"
-        ".subckt inv a y vdd\n"
-        "m1 y a 0 0 nch w=wn\n"
-        "r1 a y 'half*1k'\n"
-        ".ends inv\n"
-        "x1 in out vdd inv\n"
-        "x2 out o2 vdd inv\n"
-        "r9 out 0 1k\n"
-        ".end\n";
+    const char* marked = "* the uses of a name in its document\n"
+                         ".param wn=1u half='wn/2'\n"
+                         ".subckt inv a y vdd\n"
+                         "m1 y a 0 0 nch w=wn\n"
+                         "r1 a y 'half*1k'\n"
+                         ".ends inv\n"
+                         "x1 in out vdd inv\n"
+                         "x2 out o2 vdd inv\n"
+                         "r9 out 0 1k\n"
+                         ".end\n";
     Folder folder;
     std::string top = folder.uri("top.sp");
     Batch s;
@@ -318,26 +309,25 @@ TEST(LspTrees, TheUsesOfTheNameUnderTheCursorAreMarked) {
 
 namespace {
 
-const char* const kNets =
-    "* nets through cells\n"
-    ".global vcc\n"
-    ".subckt nand2 a b y vdd vss\n"
-    "mp1 y a vdd vdd pch\n"
-    "mn1 y a n1 vss nch\n"
-    "mn2 n1 b vss vss nch\n"
-    "r9 vcc y 1k\n"
-    ".ends nand2\n"
-    ".subckt latch s r q qb vdd vss\n"
-    "x1 s qb q vdd vss nand2\n"
-    "x2 r q qb vdd vss nand2\n"
-    ".ends latch\n"
-    ".model nch nmos level=1\n"
-    ".model pch pmos level=1\n"
-    "xl set rst out outb vdd 0 latch\n"
-    "xg out en gated vdd 0 nand2\n"
-    "c1 out 0 1f\n"
-    "r1 vcc out 1k\n"
-    ".end\n";
+const char* const kNets = "* nets through cells\n"
+                          ".global vcc\n"
+                          ".subckt nand2 a b y vdd vss\n"
+                          "mp1 y a vdd vdd pch\n"
+                          "mn1 y a n1 vss nch\n"
+                          "mn2 n1 b vss vss nch\n"
+                          "r9 vcc y 1k\n"
+                          ".ends nand2\n"
+                          ".subckt latch s r q qb vdd vss\n"
+                          "x1 s qb q vdd vss nand2\n"
+                          "x2 r q qb vdd vss nand2\n"
+                          ".ends latch\n"
+                          ".model nch nmos level=1\n"
+                          ".model pch pmos level=1\n"
+                          "xl set rst out outb vdd 0 latch\n"
+                          "xg out en gated vdd 0 nand2\n"
+                          "c1 out 0 1f\n"
+                          "r1 vcc out 1k\n"
+                          ".end\n";
 
 // A step as (name, detail, line, column)
 using Step = std::tuple<std::string, std::string, std::uint64_t, std::uint64_t>;

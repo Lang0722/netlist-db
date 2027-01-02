@@ -108,8 +108,7 @@ class Reader {
     void read_contexts(std::uint32_t level, Contexts& found);
     // At most `max` instance paths of `def` from the top level
     std::vector<std::vector<Step>> chains(const SubcktDef& def, std::size_t max,
-                                          std::size_t& budget,
-                                          std::vector<const SubcktDef*>& open);
+                                          std::size_t& budget, std::vector<const SubcktDef*>& open);
     Run& run(std::size_t netlist, std::size_t alter);
 
     const LanguageDeck& deck_;

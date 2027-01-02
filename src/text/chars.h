@@ -16,9 +16,7 @@ constexpr std::size_t kNotFound = std::string_view::npos;
 // ------------------------------------------------------------------ ASCII
 
 inline bool is_ascii_digit(char c) { return c >= '0' && c <= '9'; }
-inline bool is_ascii_letter(char c) {
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
-}
+inline bool is_ascii_letter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
 inline char ascii_lower(char c) {
     return (c >= 'A' && c <= 'Z') ? static_cast<char>(c + ('a' - 'A')) : c;
 }
@@ -68,9 +66,7 @@ bool is_one_of(std::string_view word, std::initializer_list<std::string_view> wo
 // `prefix` in lower case, `s` in any ASCII letter case
 bool starts_with_ignore_case(std::string_view s, std::string_view prefix);
 
-inline bool starts_with(std::string_view s, char c) {
-    return !s.empty() && s.front() == c;
-}
+inline bool starts_with(std::string_view s, char c) { return !s.empty() && s.front() == c; }
 inline bool starts_with(std::string_view s, std::string_view prefix) {
     return s.substr(0, prefix.size()) == prefix;
 }

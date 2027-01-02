@@ -29,13 +29,13 @@ void write_root(JsonWriter& json, const Deck& deck) {
 // The symbol kinds of the protocol
 std::uint64_t symbol_kind(editor::SymbolKind kind) {
     switch (kind) {
-    case editor::SymbolKind::Subckt: return 2;   // Module
-    case editor::SymbolKind::Section: return 3;  // Namespace
-    case editor::SymbolKind::Func: return 12;    // Function
-    case editor::SymbolKind::Param: return 14;   // Constant
+    case editor::SymbolKind::Subckt: return 2;    // Module
+    case editor::SymbolKind::Section: return 3;   // Namespace
+    case editor::SymbolKind::Func: return 12;     // Function
+    case editor::SymbolKind::Param: return 14;    // Constant
     case editor::SymbolKind::Instance: return 19; // Object
-    case editor::SymbolKind::Model: return 23;   // Struct
-    default: return 8;                    // Field: a device, or those left out
+    case editor::SymbolKind::Model: return 23;    // Struct
+    default: return 8;                            // Field: a device, or those left out
     }
 }
 
@@ -146,7 +146,7 @@ void write_fold(JsonWriter& json, const language::Fold& fold) {
 }
 
 void write_call_item(JsonWriter& json, const Deck& deck, const language::CallItem& item) {
-    std::uint64_t kind = 2; // Module
+    std::uint64_t kind = 2;                                  // Module
     if (item.stands == language::Stands::TopLevel) kind = 1; // File
     if (item.stands == language::Stands::Line) kind = 19;    // Object
     json.begin_object();
@@ -264,8 +264,8 @@ void write_capabilities(JsonWriter& json, bool inlay_hints) {
     json.end_object();
     for (const char* provider :
          {"documentSymbolProvider", "foldingRangeProvider", "definitionProvider",
-          "declarationProvider", "referencesProvider", "documentHighlightProvider",
-          "hoverProvider", "callHierarchyProvider",
+          "declarationProvider", "referencesProvider", "documentHighlightProvider", "hoverProvider",
+          "callHierarchyProvider",
           // (the nets through the cells: there is no request for a tree of
           // another kind)
           "typeHierarchyProvider"}) {

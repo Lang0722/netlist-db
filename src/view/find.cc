@@ -247,12 +247,12 @@ class Finder {
     }
     bool has(CellId id, size_t shared) const {
         bool is_on = false;
-        in_.devices_.for_each_part(
-            circuit_.cells[id],
-            [&](const ElementLine&, const std::vector<NodeId>& nodes, string_view) {
-                is_on = is_on || std::find(nodes.begin(), nodes.end(),
-                                           static_cast<NodeId>(shared)) != nodes.end();
-            });
+        in_.devices_.for_each_part(circuit_.cells[id], [&](const ElementLine&,
+                                                           const std::vector<NodeId>& nodes,
+                                                           string_view) {
+            is_on = is_on || std::find(nodes.begin(), nodes.end(), static_cast<NodeId>(shared)) !=
+                                 nodes.end();
+        });
         return is_on;
     }
 

@@ -111,9 +111,8 @@ TEST(AgentNames, OneThatComesFromATestbenchAroundTheNetlist) {
 }
 
 TEST(AgentNames, ACellThatIsCalledAsTheTopLevel) {
-    const Written deck(
-        ".subckt TOP a b\nr1 a b 1k\n.ends\nx1 1 0 TOP\nx2 1 0 gone w=1u\n"
-        "v1 1 0 1\n.end\n"),
+    const Written deck(".subckt TOP a b\nr1 a b 1k\n.ends\nx1 1 0 TOP\nx2 1 0 gone w=1u\n"
+                       "v1 1 0 1\n.end\n"),
         other("r1 top 0 1k\nv1 top 0 1\n.end\n");
     Desk desk(deck.path), plain(other.path);
     EXPECT_TRUE(
@@ -160,12 +159,10 @@ TEST(AgentNames, AMistypedNameGetsTheClosestOnes) {
     EXPECT_EQ(refused("net", "net", "XLDO.gatte"), ". Similar names: XLDO.gate");
     EXPECT_EQ(refused("net", "net", "vreff"), ". Similar names: vref"); // (and not the source VREF)
     // in a path, the first one that is wrong
-    EXPECT_EQ(refused("values", "path", "/XLDO/XAM/MN0"),
-              ": XLDO has no XAM. "
-              "Similar names: XLDO.XAMP");
-    EXPECT_EQ(refused("trace", "net", "XLDA.gate"),
-              ": the top level has no XLDA. "
-              "Similar names: XLDO");
+    EXPECT_EQ(refused("values", "path", "/XLDO/XAM/MN0"), ": XLDO has no XAM. "
+                                                          "Similar names: XLDO.XAMP");
+    EXPECT_EQ(refused("trace", "net", "XLDA.gate"), ": the top level has no XLDA. "
+                                                    "Similar names: XLDO");
     EXPECT_TRUE(starts_with(refused("net", "net", "XLDO.MPASS.g"),
                             ": XLDO.MPASS is a device and no level. Similar names: "));
     desk.level = "XLDO";

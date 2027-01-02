@@ -19,7 +19,7 @@ struct DspfNet {
     double total_cap = 0;
     Sum r;
     Sum c;
-    std::uint32_t pins = 0; // `*|P` and `*|I` records
+    std::uint32_t pins = 0;  // `*|P` and `*|I` records
     std::uint32_t index = 0; // in the file
     LineStart at;            // where its `*|NET` line starts
     // Over the held size: its R and C were counted with no connectivity

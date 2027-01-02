@@ -55,8 +55,8 @@ class Groups {
 
     std::vector<PinGroup> take() {
         std::vector<PinGroup> groups;
-        for (const PortRole role : {PortRole::In, PortRole::Out, PortRole::Both, PortRole::Supply,
-                                    PortRole::Unused}) {
+        for (const PortRole role :
+             {PortRole::In, PortRole::Out, PortRole::Both, PortRole::Supply, PortRole::Unused}) {
             const std::vector<NamePair>& pins = pins_[static_cast<size_t>(role)];
             if (!pins.empty()) groups.push_back(PinGroup{role_name(role), pair_patterns(pins)});
         }
@@ -84,11 +84,11 @@ void add_text(Values& values, string_view name, string text) {
     set_value(values, DeviceValue{ascii_lower(name), false, 0, std::move(text), {}});
 }
 
-// The width, the length and the fingers as the line of a transistor can have them. An M line has them
-// computed (add_own).
+// The width, the length and the fingers as the line of a transistor can have them. An M line has
+// them computed (add_own).
 bool is_width_or_length(string_view name) {
-    return is_one_of(name, {"w", "wr", "wf", "wt", "wtot", "width", "l", "lr", "lg", "length", "nf", "nr",
-                            "ng", "fingers", "multi", "mult"});
+    return is_one_of(name, {"w", "wr", "wf", "wt", "wtot", "width", "l", "lr", "lg", "length", "nf",
+                            "nr", "ng", "fingers", "multi", "mult"});
 }
 
 // What a transistor has beside its width and its length to say how large it is. A PDK gives it many
@@ -294,9 +294,8 @@ class Lines {
     void add_sizes(std::uint32_t line, Values& values) const {
         if (!is_call(line)) {
             const bool is_known = table_.kinds[line].does != Does::Unknown;
-            with_device(cell_, line, [&](const auto& device) {
-                add_values(device, is_known, 1, values);
-            });
+            with_device(cell_, line,
+                        [&](const auto& device) { add_values(device, is_known, 1, values); });
         } else if (table_.kinds[line].does != Does::Switch) {
             add_written(line, values);
         } else { // of the transistor in the subckt
@@ -324,9 +323,9 @@ class Lines {
         add_own(device, values);
         const bool is_transistor = device.nodes.size() >= 3 && is_known;
         for (const Param& param : device.params) {
-            const bool is_wanted = !is_transistor || is_size(param.name) ||
-                                   (!std::is_same_v<T, MosfetDevice> &&
-                                    is_width_or_length(param.name));
+            const bool is_wanted =
+                !is_transistor || is_size(param.name) ||
+                (!std::is_same_v<T, MosfetDevice> && is_width_or_length(param.name));
             if (is_one_of(param.name, {"m"}) || !is_wanted) continue;
             if (is_list_name(param.name)) {
                 add_to_list(values, param.name, param.value);
@@ -350,8 +349,8 @@ class Lines {
             }
         }
         for (const DeviceValue& value : row.params) {
-            kind += '\n' + value.name + '=' +
-                    (value.is_number ? exp_text(value.number) : value.text);
+            kind +=
+                '\n' + value.name + '=' + (value.is_number ? exp_text(value.number) : value.text);
             for (const double number : value.list) kind += ' ' + exp_text(number);
         }
         made.kind = kinds_.try_emplace(std::move(kind), kinds_.size()).first->second;

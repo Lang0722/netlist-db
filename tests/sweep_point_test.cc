@@ -207,8 +207,7 @@ TEST(CircuitAtAPoint, FollowsTheTemperature) {
     EXPECT_EQ(second.resistors(), "r2=750 x1.r1=75");
     EXPECT_EQ(second.circuit.temperature, 75);
     // The temperatures of a `.temp` line do not count there (`temp_with_dc_temp`)
-    EXPECT_EQ(AtPoint(".temp 50 100\n" + deck, {1}).circuit.temperatures,
-              std::vector<double>{75});
+    EXPECT_EQ(AtPoint(".temp 50 100\n" + deck, {1}).circuit.temperatures, std::vector<double>{75});
 }
 
 // With `parhier=local` a subckt keeps its own parameter of the name (`point_local_passed`,
@@ -260,9 +259,9 @@ TEST(CircuitAtAPoint, AColumnTempIsAParameterToo) {
 TEST(CircuitAtAPoint, ALoopNamedTemperChangesNothing) {
     const string lines = ".param k=1\nr1 a 0 temper\nr2 a 0 k\nv1 a 0 1\n";
     EXPECT_EQ(AtPoint(lines + ".dc temper 25 75 50\n", {1}).resistors(), "r1=25 r2=1");
-    EXPECT_EQ(AtPoint(lines + ".data d1 k temper\n1 25\n2 75\n.enddata\n.dc data=d1\n", {1})
-                  .resistors(),
-              "r1=25 r2=2");
+    EXPECT_EQ(
+        AtPoint(lines + ".data d1 k temper\n1 25\n2 75\n.enddata\n.dc data=d1\n", {1}).resistors(),
+        "r1=25 r2=2");
 }
 
 // In an `.ac data=` the first column is the frequency, and changes no parameter
@@ -272,8 +271,7 @@ TEST(CircuitAtAPoint, TheColumnOfTheFrequencyIsNoParameter) {
     const string lines = ".param k=1 q=1\nr1 a 0 k\nr2 a 0 q\nv1 a 0 1 ac 1\n"
                          ".data d1 k q\n10 2\n20 4\n.enddata\n";
     EXPECT_EQ(AtPoint(lines + ".ac data=d1\n", {1}).resistors(), "r1=1 r2=4");
-    EXPECT_EQ(AtPoint(lines + ".ac lin 1 1k 1k sweep data=d1\n", {0, 1}).resistors(),
-              "r1=20 r2=4");
+    EXPECT_EQ(AtPoint(lines + ".ac lin 1 1k 1k sweep data=d1\n", {0, 1}).resistors(), "r1=20 r2=4");
 }
 
 // Of two loops with one parameter the inner one counts (`point_parameter_twice`), and the value

@@ -29,9 +29,8 @@ void take_includes(const LoadedDeck& loaded, Scope& scope, const std::string& fo
             Include& include = scope.includes[record.index];
             const LoadedInclude& line = loaded.includes[include.request];
             // The path as this line spells it
-            std::string path = line.where.in_including_folder
-                                   ? join_path(folder, line.where.name)
-                                   : line.where.path;
+            std::string path = line.where.in_including_folder ? join_path(folder, line.where.name)
+                                                              : line.where.path;
             IncludeResult result;
             auto failure = loaded.failed.find(line.file);
             if (failure == loaded.failed.end()) {

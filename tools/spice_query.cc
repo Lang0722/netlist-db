@@ -135,8 +135,7 @@ string answer(const Session& deck, string_view line) {
         DiagLevel only = DiagLevel::Error;
         Paged<DiagnosticRow> rows;
         const bool all = f[1].empty();
-        return reply(read_page(f[2], f[3], page, error) &&
-                         (all || read_level(f[1], only, error)) &&
+        return reply(read_page(f[2], f[3], page, error) && (all || read_level(f[1], only, error)) &&
                          diagnostics(deck, all ? nullptr : &only, page, rows, error),
                      rows, error);
     }

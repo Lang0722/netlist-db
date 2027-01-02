@@ -49,9 +49,7 @@ void TieTable::add_device(Net net, const PinAt& pin, const DeviceKind& kind, Tie
         ties.unknown.push_back(pin);
         return;
     }
-    const auto at_place = [&pin](std::uint8_t place) {
-        return PinAt{pin.place, pin.line, place};
-    };
+    const auto at_place = [&pin](std::uint8_t place) { return PinAt{pin.place, pin.line, place}; };
     const bool is_end = pin.pin == kind.first || pin.pin == kind.second;
     const CellTable& table = flat_.table(pin.place);
     // What its value reads comes after its nodes.

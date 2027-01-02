@@ -32,8 +32,7 @@ PortRole role_of(Drivers& drivers, Net net, const Driver& driver) {
     case Through::Pass: {
         // (the output of a multiplexer, and not a bit line)
         const Decision& other = drivers.decide(driver.pass->to);
-        const bool is_gate =
-            other.up && other.down && other.loop.empty() && !follows(other, net);
+        const bool is_gate = other.up && other.down && other.loop.empty() && !follows(other, net);
         return is_gate ? PortRole::Out : PortRole::Both;
     }
     case Through::Capacitor:

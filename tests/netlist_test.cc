@@ -317,8 +317,8 @@ TEST(Netlist, ConnectStatementsInOrderWithTheirBranches) {
                    ".if (1)\n.connect c d\n.else\n.connect e f\n.endif\n"
                    ".connect g h\n");
     TopLevel top = top_level(b->netlist);
-    auto statements = in_order(b->netlist.top, top.active.branches, &Level::connects,
-                               &BlockPlace::connects);
+    auto statements =
+        in_order(b->netlist.top, top.active.branches, &Level::connects, &BlockPlace::connects);
     std::vector<std::string_view> firsts;
     for (const Item<Connect>* c : statements) firsts.push_back(c->text((*c)->node1));
     EXPECT_EQ(firsts, (Names{"a", "c", "g"}));

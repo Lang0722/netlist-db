@@ -45,8 +45,7 @@ TEST(QueryDevicesOn, ThroughThePortsOfEveryLevel) {
                                "xram.xc1_1.ma1 g", "xram.xc1_1.ma2 g", "xram.xc1_2.ma1 g",
                                "xram.xc1_2.ma2 g", "xram.xc1_3.ma1 g", "xram.xc1_3.ma2 g"}));
     EXPECT_EQ(devices_on(chip, {"g=wl[1]"}).devices.total, 10u);
-    EXPECT_EQ(rows(devices_on(chip, {"d=wl[1]"})),
-              (Texts{"xl1.xf1.xs1.mn d", "xl1.xf1.xs1.mp d"}));
+    EXPECT_EQ(rows(devices_on(chip, {"d=wl[1]"})), (Texts{"xl1.xf1.xs1.mn d", "xl1.xf1.xs1.mp d"}));
     // by the name that the net has in an instance, and only those in there
     const Devices inside = devices_on(chip, {"bl"}, "xram.xc2_3");
     EXPECT_EQ(inside.nets, (Texts{"xram.bl[3]"}));
@@ -70,8 +69,7 @@ TEST(QueryDevicesOn, OnEachOfMoreNets) {
 // As a search through all the devices says, for every net of two circuits
 TEST(QueryDevicesOn, AsTheNodesOfTheDevicesSay) {
     const auto check = [](const Net& net, const Texts& scopes) {
-        const std::vector<DeviceRow> all =
-            net.devices("", "", all_page()).get().devices.items;
+        const std::vector<DeviceRow> all = net.devices("", "", all_page()).get().devices.items;
         std::map<string, Texts> by_net, by_gate;
         for (const DeviceRow& device : all) {
             Texts nodes = device.nodes;
@@ -129,8 +127,7 @@ TEST(QueryDevicesOn, ADummy) {
                                ".subckt rwrap a b\nr1 a n 1k\nr2 n b 1k\nr3 b b 1k\n.ends\n"
                                "x1 out in 0 0 nwrap\nx2 out k rwrap\nrk k k 1k\n");
     EXPECT_EQ(rows(devices_on(net, {"out"})), (Texts{"x1.m1 d", "x2.r1 1", "x2.r2 a"}));
-    EXPECT_EQ(rows(devices_on(net, {"k"})),
-              (Texts{"rk 1, 2", "x2.r1 b", "x2.r2 2", "x2.r3 1, 2"}));
+    EXPECT_EQ(rows(devices_on(net, {"k"})), (Texts{"rk 1, 2", "x2.r1 b", "x2.r2 2", "x2.r3 1, 2"}));
     EXPECT_EQ(rows(devices_on(net, {"in"})), (Texts{"x1.m1 g", "x1.m2 g"}));
 }
 
@@ -152,8 +149,8 @@ TEST(QueryDevicesOn, OnANetWithWires) {
     string lines = ".subckt two in out\nmn n#1 in#1 0 0 nch\nmp n#2 in#2 vdd vdd pch\n"
                    "mm out n#3 0 0 nch\nmq out#1 n#4 vdd vdd pch\n";
     int k = 0;
-    for (const char* ends : {"n#1 n", "n#2 n", "n n#3", "n n#4", "out#1 out", "in in#1", "in in#2",
-                             "in#2 in#3"}) {
+    for (const char* ends :
+         {"n#1 n", "n#2 n", "n n#3", "n n#4", "out#1 out", "in in#1", "in in#2", "in#2 in#3"}) {
         const string number = std::to_string(++k);
         lines += "r" + number + " " + ends + " 1" + number + ".5\n";
     }
@@ -185,15 +182,18 @@ TEST(QueryDevicesOn, PagesNotesAndErrors) {
     EXPECT_EQ(none.devices.total, 0u);
     EXPECT_EQ(none.caveats, (Texts{"4 devices are on the net, but not with the pins that were "
                                    "asked"}));
-    EXPECT_TRUE(chip.devices("", "", all_page(), {"nosuch"}).failed_with(QueryError::Kind::NotFound));
-    EXPECT_TRUE(chip.devices("", "", all_page(), {"g="}).failed_with(QueryError::Kind::BadArgument));
+    EXPECT_TRUE(
+        chip.devices("", "", all_page(), {"nosuch"}).failed_with(QueryError::Kind::NotFound));
+    EXPECT_TRUE(
+        chip.devices("", "", all_page(), {"g="}).failed_with(QueryError::Kind::BadArgument));
     EXPECT_TRUE(
         chip.devices("", "nmos", all_page(), {"vdd"}).failed_with(QueryError::Kind::BadArgument));
 }
 
 TEST(QueryDevicesOn, ANetWithAnEqualsSignInItsName) {
     TempFolder folder;
-    const Net net = load_text(folder, "equals", "* equals\nra k n\\=b 1k\nrb n\\=b 0 1k\nv1 k 0 1\n");
+    const Net net =
+        load_text(folder, "equals", "* equals\nra k n\\=b 1k\nrb n\\=b 0 1k\nv1 k 0 1\n");
     for (const char* name : {"n\\=b", "n=b", "1=n\\=b"}) {
         EXPECT_EQ(devices_on(net, {name}).devices.total, name[0] == 'n' ? 2u : 1u) << name;
     }

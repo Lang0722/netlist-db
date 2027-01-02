@@ -171,8 +171,7 @@ TEST(SignalDirections, ABitAndItsBitLines) {
     std::map<string, string> found = roles(net);
     EXPECT_EQ(found["xa"], "in wl=wl; inout bl=bl, blb=blb");
     EXPECT_EQ(found["xc"], "in wwl=wwl, rwl=rwl; out rbl=rbl; inout wbl=w, wblb=wb");
-    EXPECT_EQ(inputs(net, "", "bl"),
-              (Texts{"blb", "blb", "din", "pc", "we", "wen", "wl", "wl2"}));
+    EXPECT_EQ(inputs(net, "", "bl"), (Texts{"blb", "blb", "din", "pc", "we", "wen", "wl", "wl2"}));
 }
 
 // A multiplexer of N transistors with a transistor that only keeps its high level
@@ -209,14 +208,13 @@ TEST(SignalDirections, MultiplexersWithTheirDecoders) {
         "m0 x s0 a0 0 nch\nm1 x s1 a1 0 nch\nm2 x s2 k 0 nch\nm3 x s3 a3 0 nch\n"
         "mk k g a2 0 nch\nxx x qx inv\n");
     const SignalTraceInfo trace = back(net, "", "q");
-    EXPECT_EQ(steps(trace), (Texts{"1 q < xz inv.y(a=z) inverts",
-                                   "2 z < xn mux4.z(i0=m0, a=c, b=d)",
-                                   "2 z < xn mux4.z(i1=m1, a=c, b=d)",
-                                   "2 z < xn mux4.z(i2=c0, a=c, b=d)",
-                                   "2 z < xn mux4.z(i3=c1, a=c, b=d)",
-                                   "3 m0 < xm0 mux4.z(i{i}=a{i}, a=a, b=b) for i=0..3",
-                                   "3 m1 < xm1 mux4.z(i{i}=b{i}, a=a, b=b) for i=0..3",
-                                   "4 a{i} < xi{i} inv.y(a=w) inverts for i=0..3"}));
+    EXPECT_EQ(steps(trace),
+              (Texts{"1 q < xz inv.y(a=z) inverts", "2 z < xn mux4.z(i0=m0, a=c, b=d)",
+                     "2 z < xn mux4.z(i1=m1, a=c, b=d)", "2 z < xn mux4.z(i2=c0, a=c, b=d)",
+                     "2 z < xn mux4.z(i3=c1, a=c, b=d)",
+                     "3 m0 < xm0 mux4.z(i{i}=a{i}, a=a, b=b) for i=0..3",
+                     "3 m1 < xm1 mux4.z(i{i}=b{i}, a=a, b=b) for i=0..3",
+                     "4 a{i} < xi{i} inv.y(a=w) inverts for i=0..3"}));
     EXPECT_EQ(ends(trace), (Texts{"undriven 11: c, d, c0, c1, a, b, b{0..3}, w"}));
     // `k` comes from `a2`, and not through two switches from the other inputs
     EXPECT_EQ(inputs(net, "", "k"), (Texts{"a2", "g"}));
@@ -259,8 +257,8 @@ void expect_symmetric(Signals& signals) {
         }
         const std::uint32_t devices = flat.table(places[k]).devices;
         for (std::uint32_t call = 0; call < cell.calls.size(); ++call) {
-            const bool is_cell = flat.table(places[k]).kinds[devices + call].does ==
-                                 sig::Does::Cell;
+            const bool is_cell =
+                flat.table(places[k]).kinds[devices + call].does == sig::Does::Cell;
             if (is_cell && drivers.ties().model_at(places[k], call) == nullptr) {
                 places.push_back(flat.child(places[k], call));
             }

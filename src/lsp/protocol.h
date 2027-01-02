@@ -17,8 +17,8 @@
 #include "language/hints.h"
 #include "lsp/columns.h"
 #include "lsp/deck.h"
-#include "query/json_value.h"
 #include "query/json.h"
+#include "query/json_value.h"
 #include "spice/span.h"
 
 namespace spice::lsp {

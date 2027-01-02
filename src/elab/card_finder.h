@@ -67,7 +67,6 @@ LineCard line_card(const InstancePath& path, const ElementLine& line, std::strin
 
 // What the X line `line` of `netlist` at the end of `path` calls. No
 // definition of such a subckt is visible from it.
-Callee unresolved_callee(const Netlist& netlist, const InstancePath& path,
-                         const ElementLine& line);
+Callee unresolved_callee(const Netlist& netlist, const InstancePath& path, const ElementLine& line);
 
 } // namespace spice

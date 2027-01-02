@@ -62,8 +62,8 @@ bool compute_limits(const Item<Model>& model, const CardLimits& card, const Para
         if (!result.ok) {
             error = SelectError();
             error.kind = SelectError::Kind::Eval;
-            error.name = std::string(name) + " of model `" +
-                         std::string(model.text(model->name)) + "`";
+            error.name =
+                std::string(name) + " of model `" + std::string(model.text(model->name)) + "`";
             error.error = std::move(result.error);
             return false;
         }
@@ -73,8 +73,8 @@ bool compute_limits(const Item<Model>& model, const CardLimits& card, const Para
     const auto range = [&](const char* min, const char* max, const CardLimits::Range& written,
                            double factor, Range& r) {
         r.set = written.is_set();
-        return !r.set || (limit(min, *written.min, factor, r.min) &&
-                          limit(max, *written.max, factor, r.max));
+        return !r.set ||
+               (limit(min, *written.min, factor, r.min) && limit(max, *written.max, factor, r.max));
     };
     return range("LMIN", "LMAX", card.length, scalm, out.length) &&
            range("WMIN", "WMAX", card.width, scalm, out.width) &&
@@ -100,8 +100,8 @@ ModelIndex::ModelIndex(const std::vector<const Item<Model>*>& models) {
 
 const Item<Model>* ModelIndex::mosfet(const std::string& key) const {
     const auto card = cards.find(key);
-    const bool found = card != cards.end() && is_mosfet(*card->second) &&
-                       key.find('.') == std::string::npos;
+    const bool found =
+        card != cards.end() && is_mosfet(*card->second) && key.find('.') == std::string::npos;
     return found ? card->second : nullptr;
 }
 
@@ -139,8 +139,8 @@ bool Selector::bin_limits(Bin& bin, const ParamScope& scope, bool at_top, Limits
 
 // The nearest level that has a model or bins of `name`. The ranges of a
 // bin are computed at the level that defines it.
-bool Selector::choose(string_view name, const Size& size, const InstancePath& path,
-                      Selection& out, SelectError& error) {
+bool Selector::choose(string_view name, const Size& size, const InstancePath& path, Selection& out,
+                      SelectError& error) {
     out.l = size.l;
     out.w = size.w;
     // A bin divides W by a smaller NF, and the circuit has one finger.

@@ -72,8 +72,7 @@ bool read_poly(Cursor& c, std::vector<KeyValue>& params) {
 Value value_of(const Cursor& c, const RclForm& form, const Value& word) {
     const bool is_infinity = form.key != "r" && !word.quoted() &&
                              equals_ignore_case(text_at(c, word.text()), "infinity");
-    return is_infinity ? Value::number(std::numeric_limits<double>::infinity(), word.text())
-                       : word;
+    return is_infinity ? Value::number(std::numeric_limits<double>::infinity(), word.text()) : word;
 }
 
 bool read_rcl(Cursor& c, const RclForm& form, Passive& out, Failure& failure) {

@@ -14,11 +14,9 @@
 namespace spice {
 
 InstanceNets::InstanceNets(const InstancePath& path, const SubcktDef* def, bool start,
-                           const Selector& selector, const GlobalNets& globals,
-                           ConnectJoins joins)
+                           const Selector& selector, const GlobalNets& globals, ConnectJoins joins)
     : path_(path), start_(start), selector_(selector), globals_(globals),
-      elements_(elements_of(path.back())),
-      ports_(port_names(def)), joins_(std::move(joins)) {}
+      elements_(elements_of(path.back())), ports_(port_names(def)), joins_(std::move(joins)) {}
 
 void InstanceNets::nodes(const ElementLine& line, std::vector<std::string_view>& out) const {
     instance_nodes(line, path_, selector_, out);

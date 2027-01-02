@@ -95,9 +95,9 @@ void Blocks::scan() {
 }
 
 std::size_t Blocks::line_at(const Cursor& c) const {
-    auto it = std::lower_bound(
-        lines_.begin(), lines_.end(), c.offset,
-        [](const Line& line, std::size_t offset) { return line.start < offset; });
+    auto it =
+        std::lower_bound(lines_.begin(), lines_.end(), c.offset,
+                         [](const Line& line, std::size_t offset) { return line.start < offset; });
     if (it == lines_.end() || it->start != c.offset) return kNoLine;
     return static_cast<std::size_t>(it - lines_.begin());
 }

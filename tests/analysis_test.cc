@@ -225,43 +225,43 @@ TEST(ParsedAnalysis, Temp) {
 // read. The decks are in tests/hspice.
 TEST(ParsedAnalysis, ALineThatDoesNotRead) {
     const Cases cases = {
-        {".tran", ""},                                    // tran_none
-        {".tran 1n", ""},                                 // rn_tran_one
-        {".tran 1n 10n sweep", "sweep"},                  // dc_sweep_alone
+        {".tran", ""},                   // tran_none
+        {".tran 1n", ""},                // rn_tran_one
+        {".tran 1n 10n sweep", "sweep"}, // dc_sweep_alone
         {".tran 1n 10n sweep k 1 3", "sweep k 1 3"},
         {".tran 1n 10n k 1 3 1 sweep", "sweep"},
-        {".tran start=2n 1n 5n", "1n 5n"},                // tran_start_first
-        {".tran 1n 4n start=2n 2n 10n", "2n 10n"},        // tran_start_middle
-        {".tran 1n 4n uic 2n 10n", "2n 10n"},             // tran_uic_middle
-        {".tran uic 1n 3n", "1n 3n"},                     // tran_uic_first
-        {".tran 1n 5n uic start=2n", "start=2n"},         // tran_uic_start
-        {".tran 1n 2n sweep k 1 2 1 uic", "uic"},         // tran_uic_last
-        {".tran 1n stop=5n", ""},                         // tran_key_second
-        {".tran 1n 3n uic=2", "=2"},                      // tran_uic_value
-        {".tran tstep=1n tstop=5n", ""},                  // tran_tstep
-        {".tran 1n 10n runlvl=5", "runlvl=5"},            // tran_runlvl_one, tran_runlvl
+        {".tran start=2n 1n 5n", "1n 5n"},         // tran_start_first
+        {".tran 1n 4n start=2n 2n 10n", "2n 10n"}, // tran_start_middle
+        {".tran 1n 4n uic 2n 10n", "2n 10n"},      // tran_uic_middle
+        {".tran uic 1n 3n", "1n 3n"},              // tran_uic_first
+        {".tran 1n 5n uic start=2n", "start=2n"},  // tran_uic_start
+        {".tran 1n 2n sweep k 1 2 1 uic", "uic"},  // tran_uic_last
+        {".tran 1n stop=5n", ""},                  // tran_key_second
+        {".tran 1n 3n uic=2", "=2"},               // tran_uic_value
+        {".tran tstep=1n tstop=5n", ""},           // tran_tstep
+        {".tran 1n 10n runlvl=5", "runlvl=5"},     // tran_runlvl_one, tran_runlvl
         {".tran 1n 10n tempvec=(0 25 5n)", "tempvec=(0 25 5n)"},
         {".tran 1n 2n sweep k 1 2 1 sweep q 1 2 1", "sweep q 1 2 1"}, // tran_two_sweeps
-        {".dc", ""},                                      // dc_none
-        {".dc v1 0 1", "v1 0 1"},                         // rn_dc_short
+        {".dc", ""},                                                  // dc_none
+        {".dc v1 0 1", "v1 0 1"},                                     // rn_dc_short
         {".dc 5 0 1 0.1", "5 0 1 0.1"},
-        {".dc param p1 3 29 1", "1"},                     // rn_dc_param
-        {".dc r1 rmod(rsh) 1 100 5", "5"},                // dc_resistor_value
-        {".dc v1 poi 3 1 2", "v1 poi 3 1 2"},             // dc_poi_fewer
-        {".dc v1 start=1 2 0.5", "v1 start=1 2 0.5"},     // dc_key_first
-        {".dc v1 1 stop=2 0.5", "v1 1 stop=2 0.5"},       // dc_key_second
+        {".dc param p1 3 29 1", "1"},                 // rn_dc_param
+        {".dc r1 rmod(rsh) 1 100 5", "5"},            // dc_resistor_value
+        {".dc v1 poi 3 1 2", "v1 poi 3 1 2"},         // dc_poi_fewer
+        {".dc v1 start=1 2 0.5", "v1 start=1 2 0.5"}, // dc_key_first
+        {".dc v1 1 stop=2 0.5", "v1 1 stop=2 0.5"},   // dc_key_second
         {".dc source=v1 start=1 stop=2 step=1", "source=v1 start=1 stop=2 step=1"},
-        {".dc v1 1 2 1 v2 5 6 1 v3 1 2 1", "v3 1 2 1"},   // dc_three
+        {".dc v1 1 2 1 v2 5 6 1 v3 1 2 1", "v3 1 2 1"}, // dc_three
         {".dc v1 0 1 0.1 v2 0 1 0.5 sweep temp poi 2 25 85", "sweep temp poi 2 25 85"},
-        {".ac", ""},                                      // ac_none
-        {".ac 1k", "1k"},                                 // rn_ac_one
-        {".ac dec 10 1k", "dec 10 1k"},                   // ac_three
+        {".ac", ""},                                           // ac_none
+        {".ac 1k", "1k"},                                      // rn_ac_one
+        {".ac dec 10 1k", "dec 10 1k"},                        // ac_three
         {".ac dec 10 1k 1meg temp 25 85 10", "temp 25 85 10"}, // ac_no_word
         {".ac nsteps=3 start=1k stop=100k", "nsteps=3 start=1k stop=100k"},
-        {".op guess=0", "=0"},                            // op_guess
-        {".temp", ""},                                    // temp_none
-        {".temp (50 75)", "(50 75)"},                     // temp_parens_two
-        {".temp 50 k=3", "=3"},                           // temp_key
+        {".op guess=0", "=0"},        // op_guess
+        {".temp", ""},                // temp_none
+        {".temp (50 75)", "(50 75)"}, // temp_parens_two
+        {".temp 50 k=3", "=3"},       // temp_key
     };
     for (const auto& [line, rest] : cases) {
         const Parsed p = parse(line + "\nr1 a b 1");

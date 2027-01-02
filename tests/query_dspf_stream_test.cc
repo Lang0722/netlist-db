@@ -30,8 +30,7 @@ TEST(DspfStream, ParasiticLinesReadAgain) {
     EXPECT_EQ(r2.loc.line, 14u);
     EXPECT_TRUE(ends_with(r2.loc.file, "inv.dspf")) << r2.loc.file;
     std::vector<string> nets;
-    for (const PinNet& p : r2.pins)
-        nets.push_back(p.net);
+    for (const PinNet& p : r2.pins) nets.push_back(p.net);
     EXPECT_EQ(nets, (std::vector<string>{"A:1", "MN1:G"}));
     const ElementParams v = net.resolve_element("xi.r2").get();
     ASSERT_FALSE(v.params.empty());

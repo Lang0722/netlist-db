@@ -19,9 +19,9 @@ namespace spice {
 
 struct ElementValue {
     enum class Form : std::uint8_t {
-        Place,    // by its place, or after its word (`DC 1`): named by its place
-        Key,      // `key=value`: named by its key as written
-        Argument, // an argument of the function of a V or I line, named by the function
+        Place,       // by its place, or after its word (`DC 1`): named by its place
+        Key,         // `key=value`: named by its key as written
+        Argument,    // an argument of the function of a V or I line, named by the function
         ArgumentKey, // `key=value` among them; a bare `R` is `R=0`
     };
     std::string_view name;
@@ -67,8 +67,8 @@ struct ElementValues {
 
 // The values of `line` at the end of `path`. `out` is cleared first; its
 // lists keep their memory for the next line.
-void element_values(const ElementLine& line, const InstancePath& path,
-                    const Selector& selector, ElementValues& out);
+void element_values(const ElementLine& line, const InstancePath& path, const Selector& selector,
+                    ElementValues& out);
 
 // The values of an M line as `mos` reads it; `wl`: `.option wl`.
 void mosfet_values(const MosLine& mos, bool wl, ElementValues& out);

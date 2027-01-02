@@ -148,15 +148,13 @@ PyObject* str_of(std::string_view text) {
 template <class Ask>
 PyObject* reply(Ask ask) {
     std::string json;
-    Py_BEGIN_ALLOW_THREADS
-    try {
+    Py_BEGIN_ALLOW_THREADS try {
         QueryError error;
         if (!ask(error, json)) json = to_json(error);
     } catch (const std::exception& bug) {
         json = internal_error_json(bug.what());
     }
-    Py_END_ALLOW_THREADS
-    return str_of(json);
+    Py_END_ALLOW_THREADS return str_of(json);
 }
 
 PyObject* netlist_summary(PyObject* self, PyObject*) {
@@ -231,8 +229,8 @@ PyObject* netlist_list_subckts(PyObject* self, PyObject* args) {
 }
 
 // (name, limit, cursor): a query about the subckt `name`, or about the instance of that path
-template <class Answer, bool (*query)(const Session&, std::string_view, const Page&, Answer&,
-                                      QueryError&)>
+template <class Answer,
+          bool (*query)(const Session&, std::string_view, const Page&, Answer&, QueryError&)>
 PyObject* netlist_by_name(PyObject* self, PyObject* args) {
     Text name;
     long long limit = 0;
@@ -344,8 +342,7 @@ PyObject* netlist_net_info(PyObject* self, PyObject* args) {
         Page page;
         NetView in_view;
         NetInfo info;
-        if (!read_page(limit, cursor, page, error) ||
-            !read_net_view(view.view(), in_view, error) ||
+        if (!read_page(limit, cursor, page, error) || !read_net_view(view.view(), in_view, error) ||
             !net_info(session_of(self), scope_path.view(), net.view(), in_view, page, info,
                       error)) {
             return false;
@@ -527,15 +524,13 @@ PyObject* module_load(PyObject* module, PyObject* args) {
     std::unique_ptr<Session> session;
     bool failed = false;
     std::string bug;
-    Py_BEGIN_ALLOW_THREADS
-    try {
+    Py_BEGIN_ALLOW_THREADS try {
         session = Session::load(options, error);
     } catch (const std::exception& thrown) {
         failed = true;
         bug = thrown.what();
     }
-    Py_END_ALLOW_THREADS
-    if (failed) {
+    Py_END_ALLOW_THREADS if (failed) {
         PyObject* message = str_of("internal error while loading: internal error: " + bug);
         if (message == nullptr) return nullptr;
         PyErr_SetObject(PyExc_RuntimeError, message);

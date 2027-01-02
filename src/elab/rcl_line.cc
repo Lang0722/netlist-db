@@ -48,8 +48,7 @@ RclReading read_rcl_line(const ElementLine& line, const InstancePath& path) {
         return reading;
     }
     // A model first. (Of two words that are not defined the second is the model.)
-    const bool model_first =
-        is_card(0) || (is_undefined(0) && !is_card(1) && !is_undefined(1));
+    const bool model_first = is_card(0) || (is_undefined(0) && !is_card(1) && !is_undefined(1));
     std::size_t next = model_first ? 1 : 0;
     // The value: a word, or the parameter of the letter (`r=`). A number
     // gives way to the parameter; a name or an expression does not.

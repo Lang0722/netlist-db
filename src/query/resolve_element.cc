@@ -249,7 +249,8 @@ string Items::word_reading() const {
         if (!reading.model.empty() && reading.model.data() < file.text.data() + text.start) {
             model = ". " + ticked(reading.model) +
                     " before it is the model, as in `R1 1 0 rmod 2k`; a quoted value after a "
-                    "model name, then the `" + letter + "=`, was not probed";
+                    "model name, then the `" +
+                    letter + "=`, was not probed";
         } else if (!reading.model.empty()) {
             model = ". " + ticked(reading.model) +
                     " after it is the model, as in `L1 1 2 1n lmod`; with a quoted value this "
@@ -264,15 +265,13 @@ string Items::word_reading() const {
     const string first =
         ticked(word) + " names no visible `.model` card, so it is read as the value";
     if (key != nullptr) {
-        return first + ": HSPICE uses it and not the " + keyed +
-               " after it (a number before `" + letter + "=` gives the `" + letter +
-               "=` value)" + after;
+        return first + ": HSPICE uses it and not the " + keyed + " after it (a number before `" +
+               letter + "=` gives the `" + letter + "=` value)" + after;
     }
-    const bool model_after = !reading.model.empty() &&
-                             reading.model.data() > file.text.data() + text.start;
+    const bool model_after =
+        !reading.model.empty() && reading.model.data() > file.text.data() + text.start;
     if (model_after) {
-        return first + " and " + ticked(reading.model) +
-               " as the model, as in `L1 1 2 1n lmod`";
+        return first + " and " + ticked(reading.model) + " as the model, as in `L1 1 2 1n lmod`";
     }
     if (!has_numbers) return string();
     return first + " and " + ticked(written(file, words[reading.first_number].text())) +
@@ -311,10 +310,9 @@ void Items::source() {
     }
     if (!function.empty()) {
         const ChainStep own = step(function, written.function_text);
-        const string why =
-            "a " + function + " waveform has no single value: " +
-            (has_dc ? "`.op` uses the DC value of the line" // `src_forms`
-                    : "with no DC value on the line, `dc` is its value at t=0");
+        const string why = "a " + function + " waveform has no single value: " +
+                           (has_dc ? "`.op` uses the DC value of the line" // `src_forms`
+                                   : "with no DC value on the line, `dc` is its value at t=0");
         answer_.params.push_back(Values::failed(function, why, &own));
     }
     for (const ElementValue& v : written.values) {
@@ -341,15 +339,15 @@ string shadowed(const Resolved& used, string_view name, const string& instance) 
     case StepKind::SubcktDefault: what = "the `.subckt` default of " + ticked(winner.scope); break;
     default: what = "the `X`-line override of " + ticked(winner.scope); break;
     }
-    const string at = winner.has_loc ? winner.loc.file + ":" + std::to_string(winner.loc.line)
-                                     : string();
-    const string uses = used.has_value
-                            ? "the instance uses " + string(name) + " = " + short_number(used.value)
-                            : "the instance's " + ticked(name) + " has no value (" +
-                                  used.unresolved + ")";
-    return "HSPICE does not use this override: under parhier=global " + what + " `" +
-           winner.name + "=" + winner.text + "` at " + at + " wins over it, so " + uses +
-           " (resolve_param on " + ticked(instance) + " gives the chain)";
+    const string at =
+        winner.has_loc ? winner.loc.file + ":" + std::to_string(winner.loc.line) : string();
+    const string uses =
+        used.has_value
+            ? "the instance uses " + string(name) + " = " + short_number(used.value)
+            : "the instance's " + ticked(name) + " has no value (" + used.unresolved + ")";
+    return "HSPICE does not use this override: under parhier=global " + what + " `" + winner.name +
+           "=" + winner.text + "` at " + at + " wins over it, so " + uses + " (resolve_param on " +
+           ticked(instance) + " gives the chain)";
 }
 
 // An override is evaluated in the new instance (the overridden name itself
@@ -375,8 +373,8 @@ void Items::x_line() {
         }
         Origin winner;
         Resolved used = values_.param(level_ + 1, v.name, &winner);
-        const bool own_value = winner.kind == Origin::Kind::Override &&
-                               winner.file == line_.file && winner.value.start == v.text.start;
+        const bool own_value = winner.kind == Origin::Kind::Override && winner.file == line_.file &&
+                               winner.value.start == v.text.start;
         if (own_value && !used.chain.empty()) {
             ChainStep& first = used.chain.front();
             first.kind = StepKind::ElementParam;
@@ -385,9 +383,9 @@ void Items::x_line() {
             answer_.params.push_back(std::move(used));
             continue;
         }
-        Resolved item = v.value.is_number ? value(v)
-                                          : values_.value(level_ + 1, v.value,
-                                                          Origin::Kind::Override, own);
+        Resolved item = v.value.is_number
+                            ? value(v)
+                            : values_.value(level_ + 1, v.value, Origin::Kind::Override, own);
         if (!used.chain.empty()) {
             item.caveats.push_back(shadowed(used, v.name, values_.scope(level_ + 1)));
             append_new(item.caveats, used.caveats);
@@ -517,9 +515,9 @@ bool parasitic_params(Readers& readers, const FoundPath& found, string_view aske
     // the value on its first line, as the load reads it
     dspf::RcWords words;
     Resolved value;
-    value.has_value = dspf::read_rc_words(string_view(statement).substr(0, statement.find('\n')),
-                                          words) &&
-                      dspf::rc_value(words, line.letter, value.value);
+    value.has_value =
+        dspf::read_rc_words(string_view(statement).substr(0, statement.find('\n')), words) &&
+        dspf::rc_value(words, line.letter, value.value);
     answer = ElementParams{};
     answer.path = ascii_lower(trim(asked));
     answer.kind = kind_name(line.letter);

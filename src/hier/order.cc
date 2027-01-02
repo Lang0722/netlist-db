@@ -43,8 +43,8 @@ InstanceOrder::InstanceOrder(const Netlist& netlist, ParHier parhier) : netlist_
     for (const SubcktDef* def : all_definitions(netlist)) {
         for (const std::string& name : functions_of(def->body)) {
             bool top = at_top_.count(name) != 0;
-            bool rule = parhier == ParHier::Local ? top || is_builtin(name)
-                                                  : !top && is_builtin(name);
+            bool rule =
+                parhier == ParHier::Local ? top || is_builtin(name) : !top && is_builtin(name);
             if (!rule) continue;
             definers_[name].insert(def);
         }
@@ -125,8 +125,7 @@ void InstanceOrder::run(Search& search) {
         ListNumber list = kTopList;
     };
     std::deque<Entered> entered;
-    entered.push_back(
-        {kNone, {level_of(*top_, netlist_)}, kTopList});
+    entered.push_back({kNone, {level_of(*top_, netlist_)}, kTopList});
     std::deque<LevelScope> scopes; // of the paths
     std::set<std::pair<const SubcktDef*, ListNumber>> seen;
     std::size_t lines = 0;

@@ -115,9 +115,7 @@ bool no_value(const Cursor& c, string_view element, string_view key, Failure& fa
     return failure.at_place(messages::bad_value(element), c);
 }
 
-bool gives_no_value(string_view word) {
-    return equals_ignore_case(word, "off") || word == "+";
-}
+bool gives_no_value(string_view word) { return equals_ignore_case(word, "off") || word == "+"; }
 
 bool has_model_name_chars(string_view word) {
     while (!word.empty()) {

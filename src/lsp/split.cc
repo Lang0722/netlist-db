@@ -58,8 +58,8 @@ bool count_of(const std::string& text, std::size_t& count) {
 
 } // namespace
 
-bool split_file(const std::string& path, language::SplitSize limit, bool replace,
-                SplitDone& done, std::string& error) {
+bool split_file(const std::string& path, language::SplitSize limit, bool replace, SplitDone& done,
+                std::string& error) {
     fs::path file(path);
     std::string name = file.filename().string();
     if (name.empty() || name == "." || name == "..") {

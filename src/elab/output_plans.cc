@@ -85,9 +85,8 @@ bool NameFinder::has_port(string_view name) {
     if (dot == string_view::npos || dot == 0) return false; // no instance before it
     if (!names_.find_instance(top_, name.substr(0, dot), way_)) return is_in_black_box(name);
     const std::vector<string_view> ports = port_names(circuit_.cells[way_.back()->cell].def);
-    return std::any_of(ports.begin(), ports.end(), [&](string_view port) {
-        return same_name(port, name.substr(dot + 1));
-    });
+    return std::any_of(ports.begin(), ports.end(),
+                       [&](string_view port) { return same_name(port, name.substr(dot + 1)); });
 }
 
 // ----------------------------------------------------------------- lines
@@ -124,8 +123,7 @@ class Planner {
     bool number(const KeyValue& kv, MeasurePlan::Part& part);
     // The number of a value, or its text when only the simulation has the number. `outputs`:
     // what the text reads of the simulation.
-    bool eval(const Value& value, double& number, string& expression,
-              std::vector<string>& outputs);
+    bool eval(const Value& value, double& number, string& expression, std::vector<string>& outputs);
     bool is_known_output(string_view function, string_view name);
     bool has_names(string_view function, const std::vector<string_view>& names);
 
@@ -139,7 +137,7 @@ class Planner {
     std::unordered_map<string, const RunLine*> last_with_; // the last measure of each result
     // A name that nothing has is one problem, that of the first line with it
     struct Unknown {
-        std::size_t problem = 0;       // its place in `out_.problems`
+        std::size_t problem = 0; // its place in `out_.problems`
         std::size_t more_lines = 0;
         const RunLine* last = nullptr; // with the name
     };
@@ -175,9 +173,9 @@ OutputPlans Planner::run() {
     bodies();
     for (const auto& [message, name] : unknown_) {
         if (name.more_lines == 0) continue;
-        out_.problems[name.problem].message += "; " + std::to_string(name.more_lines) +
-                                               (name.more_lines == 1 ? " more line names it"
-                                                                     : " more lines name it");
+        out_.problems[name.problem].message +=
+            "; " + std::to_string(name.more_lines) +
+            (name.more_lines == 1 ? " more line names it" : " more lines name it");
     }
     return std::move(out_);
 }
@@ -214,8 +212,7 @@ void Planner::results(const std::vector<const RunLine*>& lines) {
             const string_view name = line->text(line->measure().result);
             results_.add(name);
             const RunLine*& last = last_with_[ascii_lower(name)];
-            const string_view other =
-                last == nullptr ? name : last->text(last->measure().result);
+            const string_view other = last == nullptr ? name : last->text(last->measure().result);
             if (other != name) { // (`meas_name_twice_case`)
                 add(Kind::Rejected, "another measure has the result " + ticked(other) +
                                         ": HSPICE stops at a second one in another letter case");
@@ -359,8 +356,8 @@ bool Planner::number(const KeyValue& kv, MeasurePlan::Part& part) {
 
 bool Planner::eval(const Value& value, double& number, string& expression,
                    std::vector<string>& outputs) {
-    const EvalResult result = top_.scope.eval_for_output(value_ref(*line_->file, value),
-                                                         simulated_, expression, outputs);
+    const EvalResult result =
+        top_.scope.eval_for_output(value_ref(*line_->file, value), simulated_, expression, outputs);
     number = result.value;
     const EvalError& error = result.error;
     if (!result.ok) {
@@ -398,8 +395,8 @@ bool Planner::is_known_output(string_view function, string_view name) {
 
 // Whether the circuit has what `function` reads (`out_names_found`, `out_names_not_found`)
 bool Planner::has_names(string_view function, const std::vector<string_view>& names) {
-    const bool is_ac_value = is_one_of(function, {"vm", "vp", "vr", "vi", "vdb", "vt", "im", "ip",
-                                                  "ir", "ii", "idb", "it"});
+    const bool is_ac_value = is_one_of(
+        function, {"vm", "vp", "vr", "vi", "vdb", "vt", "im", "ip", "ir", "ii", "idb", "it"});
     const bool is_power = equals_ignore_case(function, "power");
     const bool is_ac_word = (is_output_word(function) && !is_power) || // `hertz`, `onoise(db)`
                             is_one_of(function, {"s", "y", "z", "h"}); // `s(2,1)`
@@ -407,12 +404,11 @@ bool Planner::has_names(string_view function, const std::vector<string_view>& na
         return lose(Kind::Warning, ticked(function) + " is an output of an `.ac`");
     }
     // These name no node and no element
-    if (is_ac_word || is_power ||
-        is_one_of(function, {"par", "str", "deriv", "integ", "tdelay"})) {
+    if (is_ac_word || is_power || is_one_of(function, {"par", "str", "deriv", "integ", "tdelay"})) {
         return true;
     }
-    const bool is_voltage = equals_ignore_case(function, "v") ||
-                            (is_ac_value && ascii_lower(function[0]) == 'v');
+    const bool is_voltage =
+        equals_ignore_case(function, "v") || (is_ac_value && ascii_lower(function[0]) == 'v');
     for (string_view name : names) {
         if (name.find_first_of("*?") != string_view::npos) continue; // a wildcard
         if (is_voltage) {

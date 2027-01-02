@@ -70,8 +70,8 @@ TEST(SignalAnalog, TheTapsOfADivider) {
                    "xr b0 b1 r0 r1 r2 r3 dec\nxc b2 b3 c0 c1 c2 c3 dec\n"
                    "r16 ref t15 1k\nr0 t0 0 1k\n";
     for (int k = 1; k < 16; ++k) {
-        lines += "r" + std::to_string(k) + " t" + std::to_string(k) + " t" +
-                 std::to_string(k - 1) + " 1k\n";
+        lines += "r" + std::to_string(k) + " t" + std::to_string(k) + " t" + std::to_string(k - 1) +
+                 " 1k\n";
     }
     for (int k = 0; k < 16; ++k) {
         lines += "mr" + std::to_string(k) + " t" + std::to_string(k) + " r" +
@@ -126,14 +126,14 @@ TEST(SignalAnalog, SwitchedCapacitors) {
                      "2 top < xs tg.y(a=vin, c=smp, cn=smpn)",
                      "2 top < capacitor(cd{i}.2=bn{i}) for i=0..11",
                      "3 bn{i} < xd{i} inv.y(a=d[{i}]) inverts for i=0..11"}));
-    EXPECT_EQ(steps(ahead(net, "", "d[3]")), (Texts{"1 bn3 < xd3 inv.y(a=d[3]) inverts",
-                                             "2 top < capacitor(cd3.2=bn3)",
-                                             "3 cmp < xq ota.out(inp=top)"}));
-    EXPECT_EQ(steps(back(net, "", "dout")), (Texts{"1 dout < transistors(ma.g=g) inverts",
-                                            "2 g < capacitor(cin.1=rf)"}));
+    EXPECT_EQ(steps(ahead(net, "", "d[3]")),
+              (Texts{"1 bn3 < xd3 inv.y(a=d[3]) inverts", "2 top < capacitor(cd3.2=bn3)",
+                     "3 cmp < xq ota.out(inp=top)"}));
+    EXPECT_EQ(steps(back(net, "", "dout")),
+              (Texts{"1 dout < transistors(ma.g=g) inverts", "2 g < capacitor(cin.1=rf)"}));
     EXPECT_EQ(ends(back(net, "", "dout")), (Texts{"undriven 1: rf"}));
-    EXPECT_EQ(steps(ahead(net, "", "rf")), (Texts{"1 g < capacitor(cin.1=rf)",
-                                           "2 dout < transistors(ma.g=g) inverts"}));
+    EXPECT_EQ(steps(ahead(net, "", "rf")),
+              (Texts{"1 g < capacitor(cin.1=rf)", "2 dout < transistors(ma.g=g) inverts"}));
     // from `vin` to the output of the integrator, through both capacitors' nets
     const SignalTraceInfo way = net.trace_signal("", "io", way_to("vin"), all_page()).get();
     EXPECT_TRUE(way.is_found);
@@ -148,11 +148,10 @@ TEST(SignalAnalog, WhatAChargePumpMakes) {
                                "c1 p1 ck 1p\nc2 p2 ckb 1p\ncl vpp 0 10p\nxk ck ckb inv\n"
                                "vck ck 0 pulse(0 1 0 1n 1n 5n 10n)\n"
                                "ml q in 0 0 nch\nmh q in vpp vpp pch\n"); // (a gate that it feeds)
-    EXPECT_EQ(steps(back(net, "", "vpp")), (Texts{"1 vpp < pass transistor(md3.d=p2)",
-                                           "2 p2 < pass transistor(md2.d=p1)",
-                                           "2 p2 < capacitor(c2.2=ckb)",
-                                           "3 p1 < capacitor(c1.2=ck)",
-                                           "3 ckb < xk inv.y(a=ck) inverts"}));
+    EXPECT_EQ(steps(back(net, "", "vpp")),
+              (Texts{"1 vpp < pass transistor(md3.d=p2)", "2 p2 < pass transistor(md2.d=p1)",
+                     "2 p2 < capacitor(c2.2=ckb)", "3 p1 < capacitor(c1.2=ck)",
+                     "3 ckb < xk inv.y(a=ck) inverts"}));
     EXPECT_EQ(ends(back(net, "", "vpp")), (Texts{"source 1: vck"}));
 }
 
@@ -168,7 +167,7 @@ TEST(SignalAnalog, TheCapacitorsOfWires) {
     const Net net = load_lines(folder, "extracted", lines);
     const SignalTraceInfo trace = back(net, "xc", "b");
     EXPECT_EQ(steps(trace), (Texts{"1 xc.b < xc.xt tg.y(a=xc.a, c=s, cn=sn)",
-                                                  "2 xc.a < xc.x1 inv.y(a=in) inverts"}));
+                                   "2 xc.a < xc.x1 inv.y(a=in) inverts"}));
     EXPECT_EQ(trace.caveats, (Texts{"10 capacitors in `ch` are read as those of wires, from an "
                                     "extraction: no signal goes through them"}));
     const LevelInfo level = net.level_info("xc", all_page()).get();

@@ -75,12 +75,11 @@ void add_last_keys(const ElementLine& line, const std::vector<KeyValue>& params,
     }
 }
 
-void rcl_values(const ElementLine& line, const InstancePath& path,
-                ElementValues& out) {
+void rcl_values(const ElementLine& line, const InstancePath& path, ElementValues& out) {
     out.rcl = read_rcl_line(line, path);
     const RclReading& reading = out.rcl;
     static constexpr string_view kValueNames[] = {"r", "c", "l"};
-    std::size_t letter = line.kind() == RecordKind::Resistor   ? 0
+    std::size_t letter = line.kind() == RecordKind::Resistor    ? 0
                          : line.kind() == RecordKind::Capacitor ? 1
                                                                 : 2;
     out.model = reading.model;
@@ -89,8 +88,8 @@ void rcl_values(const ElementLine& line, const InstancePath& path,
     }
     const RclPlaces& places = rcl_places(line.kind());
     const std::vector<Value>& words = line.passive().more_words;
-    for (std::size_t k = reading.first_number, place = 0;
-         k < words.size() && place < places.count; ++k, ++place) {
+    for (std::size_t k = reading.first_number, place = 0; k < words.size() && place < places.count;
+         ++k, ++place) {
         add(out, places.names[place], *line.file, words[k]);
     }
     add_last_keys(line, line.passive().params, out);
@@ -157,8 +156,7 @@ void controlled_values(const ElementLine& line, ElementValues& out) {
     add_keys(line, written.params, out);
 }
 
-void mutual_values(const ElementLine& line, const InstancePath& path,
-                   ElementValues& out) {
+void mutual_values(const ElementLine& line, const InstancePath& path, ElementValues& out) {
     const MutualInductor& written = line.mutual_inductor();
     out.controls = written.inductors;
     // One inductor, or more than two, have a core. Between two inductors a word is the core
@@ -197,8 +195,8 @@ bool is_length(string_view name) {
     // `sa1`, `sb1`, `sw1`, `sa2`, ...
     const string_view word = name.substr(0, name.find_last_not_of("0123456789") + 1);
     if (word.size() < name.size()) return is_one_of(word, {"sa", "sb", "sw"});
-    return is_one_of(name, {"l", "w", "pd", "ps", "pj", "sa", "sb", "sd", "sc", "lm", "wm", "lp",
-                            "wp"});
+    return is_one_of(name,
+                     {"l", "w", "pd", "ps", "pj", "sa", "sb", "sd", "sc", "lm", "wm", "lp", "wp"});
 }
 
 } // namespace
@@ -219,8 +217,8 @@ void mosfet_values(const MosLine& mos, bool wl, ElementValues& out) {
     add_keys(line, line.mosfet().params, out);
 }
 
-void element_values(const ElementLine& line, const InstancePath& path,
-                    const Selector& selector, ElementValues& out) {
+void element_values(const ElementLine& line, const InstancePath& path, const Selector& selector,
+                    ElementValues& out) {
     if (line.kind() == RecordKind::Mosfet) {
         mosfet_values(selector.read(line, path), selector.options().wl, out);
         return;
@@ -229,28 +227,16 @@ void element_values(const ElementLine& line, const InstancePath& path,
     switch (line.kind()) {
     case RecordKind::Resistor:
     case RecordKind::Capacitor:
-    case RecordKind::Inductor:
-        rcl_values(line, path, out);
-        break;
+    case RecordKind::Inductor: rcl_values(line, path, out); break;
     case RecordKind::VoltageSource:
     case RecordKind::CurrentSource:
-    case RecordKind::Port:
-        source_values(line, out);
-        break;
+    case RecordKind::Port: source_values(line, out); break;
     case RecordKind::Bjt:
     case RecordKind::Jfet:
-    case RecordKind::Diode:
-        model_element_values(line, out);
-        break;
-    case RecordKind::SubcktCall:
-        add_keys(line, line.subckt_call().params, out);
-        break;
-    case RecordKind::ControlledSource:
-        controlled_values(line, out);
-        break;
-    case RecordKind::MutualInductor:
-        mutual_values(line, path, out);
-        break;
+    case RecordKind::Diode: model_element_values(line, out); break;
+    case RecordKind::SubcktCall: add_keys(line, line.subckt_call().params, out); break;
+    case RecordKind::ControlledSource: controlled_values(line, out); break;
+    case RecordKind::MutualInductor: mutual_values(line, path, out); break;
     default:
         out.model = line.text(line.multiport().model);
         add_keys(line, line.multiport().params, out);

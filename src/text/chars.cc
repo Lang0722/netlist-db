@@ -19,9 +19,10 @@ struct CodeRange {
 template <std::size_t N>
 bool in_ranges(const CodeRange (&ranges)[N], char32_t c) {
     const CodeRange* end = std::end(ranges);
-    const CodeRange* it = std::upper_bound(
-        std::begin(ranges), end, c,
-        [](char32_t value, const CodeRange& range) { return value < range.first; });
+    const CodeRange* it =
+        std::upper_bound(std::begin(ranges), end, c, [](char32_t value, const CodeRange& range) {
+            return value < range.first;
+        });
     return it != std::begin(ranges) && c <= (it - 1)->last;
 }
 
@@ -132,8 +133,7 @@ Char first_char(std::string_view s) {
         return {static_cast<char32_t>((b0 & 0x1F) << 6 | (byte(1) & 0x3F)), 2};
     }
     if (b0 < 0xF0 && s.size() >= 3) {
-        return {static_cast<char32_t>((b0 & 0x0F) << 12 | (byte(1) & 0x3F) << 6 |
-                                      (byte(2) & 0x3F)),
+        return {static_cast<char32_t>((b0 & 0x0F) << 12 | (byte(1) & 0x3F) << 6 | (byte(2) & 0x3F)),
                 3};
     }
     if (s.size() >= 4) {

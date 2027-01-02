@@ -3,8 +3,8 @@
 
 #include <charconv>
 #include <cmath>
-#include <cstring>
 #include <cstdlib>
+#include <cstring>
 
 namespace spice::query {
 
@@ -97,7 +97,10 @@ class Reader {
         case '{': return depth < kMaxDepth && read_object(value, depth + 1);
         case '[': return depth < kMaxDepth && read_array(value, depth + 1);
         case '"': value.kind_ = Value::Kind::String; return read_string(value.text_);
-        case 't': value.kind_ = Value::Kind::Boolean; value.boolean_ = true; return word("true");
+        case 't':
+            value.kind_ = Value::Kind::Boolean;
+            value.boolean_ = true;
+            return word("true");
         case 'f': value.kind_ = Value::Kind::Boolean; return word("false");
         case 'n': return word("null");
         default: value.kind_ = Value::Kind::Number; return read_number(value.text_);
@@ -350,8 +353,8 @@ void write(JsonWriter& json, const Value& value) {
     case Value::Kind::Number:
         if (std::optional<std::uint64_t> natural = value.natural()) {
             json.number(*natural);
-        } else if (double real = *value.number(); real < 0 && real > -kExactDouble &&
-                                                  real == std::trunc(real)) {
+        } else if (double real = *value.number();
+                   real < 0 && real > -kExactDouble && real == std::trunc(real)) {
             json.integer(static_cast<std::int64_t>(real));
         } else {
             json.real(*value.number());

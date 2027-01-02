@@ -631,18 +631,18 @@ struct SignalTraceInfo {
     // `path`: whether `to` goes down when `net` goes up, where that is known
     bool has_sense = false;
     bool inverts = false;
-    Paged<SignalRow> steps; // nearest first; on a path in its order
+    Paged<SignalRow> steps;    // nearest first; on a path in its order
     std::size_t all_steps = 0; // that are in the rows of all pages
     std::vector<SignalEnds> ends;
     std::vector<std::string> supplies; // of the transistors of the steps, without the ground
-    bool truncated = false; // it stopped before its end: there are too many steps
+    bool truncated = false;            // it stopped before its end: there are too many steps
     std::vector<std::string> caveats;
 };
 
 // The pins of one kind on a net: of the devices of one model, or of the instances of a small cell
 // (one that is a single step of `trace_signal`, as a gate)
 struct NetPins {
-    std::string kind; // `mosfet`, `resistor`, ...; of a small cell empty
+    std::string kind;  // `mosfet`, `resistor`, ...; of a small cell empty
     std::string model; // or the subckt; empty for none
     std::string pin;
     std::uint64_t count = 0;
@@ -652,15 +652,15 @@ struct NetPins {
 
 // A line of one level with pins on the net: a device, or an instance that has some in it
 struct NetPart {
-    std::string name; // of many lines that no few ranges name, the first one
+    std::string name;  // of many lines that no few ranges name, the first one
     std::string kind;  // of a device; empty for an instance
     std::string model; // or the subckt
     // `vdd`; `s, b` or `a[{0..7}]` for more than one. None for the subckt that an extraction has
     // for the wires of the net: its pins are pieces of it
     std::string pin;
     std::uint64_t pins = 0; // of devices, in each one of the row
-    std::string range;     // empty for one line, and for many that `name` is the first of
-    std::size_t count = 1; // the lines that are in the row
+    std::string range;      // empty for one line, and for many that `name` is the first of
+    std::size_t count = 1;  // the lines that are in the row
 };
 
 // The answer of `net_summary`
@@ -672,10 +672,10 @@ struct NetSummary {
     std::uint64_t pins = 0;  // of devices, in the instance asked and below
     std::uint64_t wires = 0; // the resistors that are a wire of the net; they are not in `pins`
     bool has_outside = false;
-    std::uint64_t outside = 0; // the pins outside of the instance asked
+    std::uint64_t outside = 0;    // the pins outside of the instance asked
     std::vector<NetPins> devices; // the most pins first
     std::vector<NetPins> cells;
-    std::string level;   // the instance whose lines are `parts`; empty: the root
+    std::string level;    // the instance whose lines are `parts`; empty: the root
     Paged<NetPart> parts; // the most pins first
     std::vector<std::string> caveats;
 };
@@ -691,8 +691,8 @@ struct PinGroup {
 // A line of a level: an instance of a cell, or a device
 struct LevelLine {
     std::string name;
-    std::string kind;  // of a device; empty for an instance
-    std::string model; // or the subckt
+    std::string kind;              // of a device; empty for an instance
+    std::string model;             // or the subckt
     std::uint64_t transistors = 0; // in an instance
     std::vector<PinGroup> pins;
     // The sizes and the value of a device, computed; the parameters of an instance as written

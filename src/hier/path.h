@@ -140,9 +140,9 @@ struct PathError {
     // The definition of the instance where the path stops (null: the top level).
     const SubcktDef* def = nullptr;
     const ElementLine* line = nullptr;
-    CallError error;                     // NotFollowed
-    const SubcktDef* owner = nullptr;    // Hidden
-    std::size_t owner_at = 0;            // Hidden: where the path goes on in that instance
+    CallError error;                  // NotFollowed
+    const SubcktDef* owner = nullptr; // Hidden
+    std::size_t owner_at = 0;         // Hidden: where the path goes on in that instance
     // NoSuchName: the level there, with its active branches
     const Level* level = nullptr;
     std::vector<const Level*> branches;
@@ -170,8 +170,8 @@ class PathFinder {
     bool find(const SubcktDef* root, std::string_view path, PathWant want, FoundPath& found,
               PathError& error);
     // The same for a path without white space around it; `.` is no name here
-    bool find_trimmed(const SubcktDef* root, std::string_view full, PathWant want,
-                      FoundPath& found, PathError& error);
+    bool find_trimmed(const SubcktDef* root, std::string_view full, PathWant want, FoundPath& found,
+                      PathError& error);
 
   private:
     friend class PathSearch;

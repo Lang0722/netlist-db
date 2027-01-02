@@ -92,8 +92,8 @@ std::string worst_deck(int calls) {
     text += ".subckt s" + std::to_string(depth) + " a w=1\n";
     const int names = 20;
     for (int k = 0; k < names; ++k) {
-        text += ".param p" + std::to_string(k) + "='" +
-                in_calls(40, "p" + std::to_string(k + 1)) + "'\n";
+        text += ".param p" + std::to_string(k) + "='" + in_calls(40, "p" + std::to_string(k + 1)) +
+                "'\n";
     }
     text += ".param p" + std::to_string(names) + "='f0(w)'\n";
     for (int k = 0; k < calls; ++k) {

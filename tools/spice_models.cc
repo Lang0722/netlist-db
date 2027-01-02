@@ -38,8 +38,7 @@ using std::string_view;
 constexpr const char* kNoModel = "error: no model";
 
 [[noreturn]] void exit_with_usage() {
-    std::fputs("usage: spice_models [--summary] [--subckt NAME] deck.sp [more files...]\n",
-               stderr);
+    std::fputs("usage: spice_models [--summary] [--subckt NAME] deck.sp [more files...]\n", stderr);
     std::exit(2);
 }
 

@@ -107,8 +107,8 @@ class Checker {
     }
 
   private:
-    static constexpr size_t kMost = 1000;      // rows of a level (error, warning, note) in an answer
-    static constexpr size_t kMostKept = 10000; // rows of one sort
+    static constexpr size_t kMost = 1000; // rows of a level (error, warning, note) in an answer
+    static constexpr size_t kMostKept = 10000;  // rows of one sort
     static constexpr size_t kManyParts = 20000; // in one cell
     static constexpr size_t kLarge = 4; // large cells whose rows are kept for the next question
     static constexpr size_t kNowhere = ~size_t{0};
@@ -778,11 +778,11 @@ class Checker {
                     const string net = in_.net_name(cell, nodes[k]);
                     const char rail = rail_in(net), wrong = type == 'n' ? 'p' : 'n';
                     if (rail != wrong || rail_in(in_.port_name(callee, k)) == wrong) continue;
-                    found.add(wrong_bulk(
-                        d, line, net,
-                        "The " + string(type == 'n' ? "NMOS" : "PMOS") + " bulks in " +
-                            string(line.name()),
-                        "They are on its pin " + string(in_.port_name(callee, k)) + "."));
+                    found.add(wrong_bulk(d, line, net,
+                                         "The " + string(type == 'n' ? "NMOS" : "PMOS") +
+                                             " bulks in " + string(line.name()),
+                                         "They are on its pin " + string(in_.port_name(callee, k)) +
+                                             "."));
                 }
             }
         });

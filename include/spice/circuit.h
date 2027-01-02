@@ -286,11 +286,11 @@ void for_each_list(C& cell, F f) {
 // An instance of a cell in the flat circuit
 struct Instance {
     const Cell* cell = nullptr;
-    std::string path; // `X1.X2`; empty where the elaboration starts
+    std::string path;      // `X1.X2`; empty where the elaboration starts
     std::size_t depth = 0; // the number of the instances above it
     // The `m` of its X line times the `m` of every instance above
     double m = 1;
-    FlatNode first_node = 0;     // the first of its own nodes
+    FlatNode first_node = 0; // the first of its own nodes
     FlatInductor first_inductor = 0;
     std::vector<FlatNode> ports; // the node at each port
 
@@ -326,8 +326,8 @@ struct ElabProblem {
         NodeCount,      // too many words before the model name of an M line
 
         // What the names of a line stand for
-        DuplicateName, // an earlier line of the level has the name
-        FileTwice,     // the same for each line of a file that a level includes twice
+        DuplicateName,  // an earlier line of the level has the name
+        FileTwice,      // the same for each line of a file that a level includes twice
         DuplicateModel, // a level and its active `.if` branches define the name twice
         DuplicateSubckt,
         DuplicateData,

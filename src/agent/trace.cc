@@ -165,9 +165,8 @@ bool trace(Bench& bench, const Given& given, string& text) {
         lines.add("Supplies of what is on the way: " + first_of(found.supplies, 20));
     }
     if (found.truncated) {
-        lines.add(
-            "It was not followed to its end: there are too many steps. Ask with a smaller "
-            "depth, or from a net that is further on.");
+        lines.add("It was not followed to its end: there are too many steps. Ask with a smaller "
+                  "depth, or from a net that is further on.");
     }
     text = lines.add(notes_of(found.caveats)).text();
     return true;

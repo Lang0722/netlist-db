@@ -311,13 +311,11 @@ TEST(ValuesCaveats, UnprobedChoices) {
 // parameters (as 30 sums of 20: an expression has a limit of depth).
 TEST(ValuesCaveats, ALongChainIsWhole) {
     string text = "* t\n";
-    for (int p = 0; p < 600; ++p)
-        text += ".param p" + std::to_string(p) + "=1\n";
+    for (int p = 0; p < 600; ++p) text += ".param p" + std::to_string(p) + "=1\n";
     std::vector<string> qs;
     for (int q = 0; q < 30; ++q) {
         std::vector<string> terms;
-        for (int j = 0; j < 20; ++j)
-            terms.push_back("p" + std::to_string(20 * q + j));
+        for (int j = 0; j < 20; ++j) terms.push_back("p" + std::to_string(20 * q + j));
         text += ".param q" + std::to_string(q) + "='" + joined(terms, "+") + "'\n";
         qs.push_back("q" + std::to_string(q));
     }

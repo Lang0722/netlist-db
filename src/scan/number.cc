@@ -33,24 +33,15 @@ constexpr Scale kNoScale = {"", ScaleKind::Pow10, 0, 1.0};
 // The first match wins, so a longer name comes before its start: `min`
 // (minute) before `mi` (mil), and `me` (mega) before `m` (milli).
 constexpr Scale kScales[] = {
-    {"n", ScaleKind::Pow10, -9, 1.0},
-    {"u", ScaleKind::Pow10, -6, 1.0},
-    {"p", ScaleKind::Pow10, -12, 1.0},
-    {"f", ScaleKind::Pow10, -15, 1.0},
-    {"k", ScaleKind::Pow10, 3, 1.0},
-    {"min", ScaleKind::Times, 0, 60.0},
-    {"mi", ScaleKind::Times, 0, 25.4e-6},
-    {"me", ScaleKind::Pow10, 6, 1.0},
-    {"m", ScaleKind::Pow10, -3, 1.0},
-    {"hr", ScaleKind::Times, 0, 3600.0},
-    {"day", ScaleKind::Times, 0, 86400.0},
-    {"yr", ScaleKind::Times, 0, 31536000.0},
-    {"db", ScaleKind::Db, 0, 1.0},
-    {"t", ScaleKind::Pow10, 12, 1.0},
-    {"g", ScaleKind::Pow10, 9, 1.0},
-    {"x", ScaleKind::Pow10, 6, 1.0},
-    {"a", ScaleKind::Pow10, -18, 1.0},
-    {"z", ScaleKind::Pow10, -21, 1.0},
+    {"n", ScaleKind::Pow10, -9, 1.0},      {"u", ScaleKind::Pow10, -6, 1.0},
+    {"p", ScaleKind::Pow10, -12, 1.0},     {"f", ScaleKind::Pow10, -15, 1.0},
+    {"k", ScaleKind::Pow10, 3, 1.0},       {"min", ScaleKind::Times, 0, 60.0},
+    {"mi", ScaleKind::Times, 0, 25.4e-6},  {"me", ScaleKind::Pow10, 6, 1.0},
+    {"m", ScaleKind::Pow10, -3, 1.0},      {"hr", ScaleKind::Times, 0, 3600.0},
+    {"day", ScaleKind::Times, 0, 86400.0}, {"yr", ScaleKind::Times, 0, 31536000.0},
+    {"db", ScaleKind::Db, 0, 1.0},         {"t", ScaleKind::Pow10, 12, 1.0},
+    {"g", ScaleKind::Pow10, 9, 1.0},       {"x", ScaleKind::Pow10, 6, 1.0},
+    {"a", ScaleKind::Pow10, -18, 1.0},     {"z", ScaleKind::Pow10, -21, 1.0},
     {"y", ScaleKind::Pow10, -24, 1.0},
 };
 
@@ -188,21 +179,15 @@ bool scan_number(string_view s, ScannedNumber& out) {
     const Scale& named = scale_at(letters);
     const Scale& scale = has_exponent ? kNoScale : named;
     bool one_scale_name = !named.name.empty() && letters.size() == named.name.size();
-    out.exact = ignored == 0 &&
-                (letters.empty() || one_scale_name || equals_ignore_case(letters, "meg") ||
-                 equals_ignore_case(letters, "mil"));
+    out.exact =
+        ignored == 0 && (letters.empty() || one_scale_name || equals_ignore_case(letters, "meg") ||
+                         equals_ignore_case(letters, "mil"));
 
     double value = 0;
     switch (scale.kind) {
-    case ScaleKind::Pow10:
-        value = parse_decimal(mantissa, exp10 + scale.power);
-        break;
-    case ScaleKind::Times:
-        value = parse_decimal(mantissa, exp10) * scale.factor;
-        break;
-    case ScaleKind::Db:
-        value = std::pow(10.0, parse_decimal(mantissa, exp10) / 20.0);
-        break;
+    case ScaleKind::Pow10: value = parse_decimal(mantissa, exp10 + scale.power); break;
+    case ScaleKind::Times: value = parse_decimal(mantissa, exp10) * scale.factor; break;
+    case ScaleKind::Db: value = std::pow(10.0, parse_decimal(mantissa, exp10) / 20.0); break;
     }
     out.value = negative ? -value : value;
     out.len = at + ignored;

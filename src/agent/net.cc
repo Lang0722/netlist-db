@@ -115,9 +115,8 @@ void add_summary(const query::NetSummary& net, size_t first, Lines& lines) {
                   (part.pin.empty() ? "" : " " + part.pin) + (range.empty() ? "" : " " + range) +
                   ": " + count(part.pins, "pin") + (part.count > 1 ? " each" : ""));
     }
-    lines.add(
-        "(Ask with one of these as path for what is in it. circuit_devices with net=NAME "
-        "lists the devices on a net, with their sizes; circuit_trace follows a signal.)");
+    lines.add("(Ask with one of these as path for what is in it. circuit_devices with net=NAME "
+              "lists the devices on a net, with their sizes; circuit_trace follows a signal.)");
     lines.add(notes_of(net.caveats));
 }
 
@@ -247,8 +246,7 @@ bool net(Bench& bench, const Given& given, string& text) {
     lines.add((is_everywhere ? own : path_of(home, own)) +
               in_brackets({kind == "net" ? "" : kind}) +
               (is_everywhere && !home.empty() ? " of " + home : "") + // (one of some top cells)
-              ", " +
-              (is_few ? "all that is on it" : count(all, "pin")) + " in all levels" +
+              ", " + (is_few ? "all that is on it" : count(all, "pin")) + " in all levels" +
               (!has_wires ? ""
                : is_few   ? ", but for the wires of an extraction"
                           : ", with the capacitors of the wires of an extraction") +

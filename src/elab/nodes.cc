@@ -178,8 +178,7 @@ bool Elaborator::find_inner_inductor(Frame& frame, string_view path, FlatInducto
     const Device* device = cell_names_.find_device(frame.cell, calls_of(frame), path, way);
     if (device == nullptr || device->line->kind() != RecordKind::Inductor) return false;
     const std::vector<PassiveDevice>& inductors = circuit_.cells[way.back()->cell].inductors;
-    found = static_cast<FlatInductor>(static_cast<const PassiveDevice*>(device) -
-                                      inductors.data());
+    found = static_cast<FlatInductor>(static_cast<const PassiveDevice*>(device) - inductors.data());
     for (const Call* call : way) found = add_counts(found, call->first_inductor);
     return true;
 }

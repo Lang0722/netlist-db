@@ -75,8 +75,8 @@ std::string Instance::full_name(std::string_view name) const {
 
 const char* form_name(ControlledSourceDevice::Form form) {
     static constexpr const char* kNames[] = {
-        "linear", "poly", "pwl", "behavioral", "laplace", "pole", "ztrans", "freq", "foster",
-        "delay", "opamp", "transformer", "noise", "vmrf"};
+        "linear", "poly",   "pwl",   "behavioral", "laplace",     "pole",  "ztrans",
+        "freq",   "foster", "delay", "opamp",      "transformer", "noise", "vmrf"};
     return kNames[static_cast<std::size_t>(form)];
 }
 
@@ -141,8 +141,8 @@ void visit(const Circuit& circuit, const Instance& at, const std::vector<bool>& 
 // a `.` at its end, and `place` in the `list` of the cell. An instance has its own ones, then
 // those of each call, from `first`.
 template <class T>
-const Cell& holder(const Circuit& circuit, std::vector<T> Cell::*list,
-                   std::uint64_t Call::*first, std::uint64_t& place, std::string& path) {
+const Cell& holder(const Circuit& circuit, std::vector<T> Cell::*list, std::uint64_t Call::*first,
+                   std::uint64_t& place, std::string& path) {
     const Cell* cell = &circuit.cells[circuit.root_cell];
     while (place >= (cell->*list).size()) {
         const Call& call = cell->call_with(place, first);

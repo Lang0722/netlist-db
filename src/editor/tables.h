@@ -40,15 +40,15 @@ struct NameDef {
 // -------------------------------------------------- the words of a file
 
 enum class SiteKind : std::uint8_t {
-    Callee,   // the subckt name of an `X` line
-    Pin,      // a node of an `X` line
-    Model,    // the model name of a device
-    Element,  // the name of an element (its first word)
-    Node,     // a node of an element that is no `X` line
-    Key,      // the key of a `key=value` of an element
-    CardKey,  // the key of a `key=value` of a `.model` card
-    Expr,     // a value that is an expression
-    Function, // an argument in the header of a `.param` function, or its body
+    Callee,       // the subckt name of an `X` line
+    Pin,          // a node of an `X` line
+    Model,        // the model name of a device
+    Element,      // the name of an element (its first word)
+    Node,         // a node of an element that is no `X` line
+    Key,          // the key of a `key=value` of an element
+    CardKey,      // the key of a `key=value` of a `.model` card
+    Expr,         // a value that is an expression
+    Function,     // an argument in the header of a `.param` function, or its body
     ModelOrValue, // a word of an R, C, L or K line
 };
 

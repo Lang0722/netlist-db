@@ -62,8 +62,7 @@ std::vector<Read> reads_of(const Circuit& circuit, CellId id) {
     };
     for_each_list(cell, [&](const auto& list) {
         using List = std::decay_t<decltype(list)>;
-        constexpr bool is_source =
-            std::is_same_v<List, std::vector<ControlledSourceDevice>>;
+        constexpr bool is_source = std::is_same_v<List, std::vector<ControlledSourceDevice>>;
         constexpr bool is_passive = std::is_same_v<List, std::vector<PassiveDevice>>;
         if constexpr (!is_source && !is_passive) {
             line += static_cast<std::uint32_t>(list.size());

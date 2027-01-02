@@ -23,8 +23,7 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::DuplicatePort:
     case DiagnosticKind::DuplicateSubckt:
     case DiagnosticKind::DuplicateModel:
-    case DiagnosticKind::DuplicateData:
-        return Severity::Error;
+    case DiagnosticKind::DuplicateData: return Severity::Error;
     case DiagnosticKind::Unknown:
     case DiagnosticKind::NonHspice:
     case DiagnosticKind::Encrypted:
@@ -37,10 +36,8 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::ParamNoValue:
     case DiagnosticKind::PwlOddValues:
     case DiagnosticKind::PwlRepeatDropped:
-    case DiagnosticKind::TempInSubckt:
-        return Severity::Warning;
-    default:
-        return Severity::SyntaxError;
+    case DiagnosticKind::TempInSubckt: return Severity::Warning;
+    default: return Severity::SyntaxError;
     }
 }
 
@@ -258,19 +255,22 @@ Diagnostic unread_analysis(string_view command) {
 
 Diagnostic unread_output(string_view command) {
     return make(DiagnosticKind::UnreadOutput,
-                join({"the `.", command, "` line does not read here: HSPICE ignores the whole "
+                join({"the `.", command,
+                      "` line does not read here: HSPICE ignores the whole "
                       "line, with a warning. An expression is `par('v(a)+v(b)')`"}));
 }
 
 Diagnostic ignored_outputs(string_view command, string_view word) {
     return make(DiagnosticKind::UnreadOutput,
-                join({"`", word, "` is no output of a `.", command, "` line: HSPICE ignores it "
+                join({"`", word, "` is no output of a `.", command,
+                      "` line: HSPICE ignores it "
                       "and all that follows on the line, with a warning"}));
 }
 
 Diagnostic output_without_name(string_view function) {
     return make(DiagnosticKind::UnreadOutput,
-                join({"`", function, "` needs a name in parentheses, as `v(a)` and `i(r1)`: "
+                join({"`", function,
+                      "` needs a name in parentheses, as `v(a)` and `i(r1)`: "
                       "HSPICE ignores this output, with a warning"}));
 }
 
@@ -292,8 +292,8 @@ Diagnostic unread_block_no_end(string_view command, string_view closing) {
 
 Diagnostic nesting_too_deep(string_view keyword, string_view subckt, std::size_t limit) {
     return make(DiagnosticKind::NestingTooDeep,
-                join({"`.", keyword, " ", subckt, "` is nested deeper than ",
-                      std::to_string(limit), " levels: its definition is skipped"}));
+                join({"`.", keyword, " ", subckt, "` is nested deeper than ", std::to_string(limit),
+                      " levels: its definition is skipped"}));
 }
 
 Diagnostic plus_after_title() {
@@ -333,9 +333,9 @@ Diagnostic value_fault(Value::Fault fault, bool output) {
 }
 
 Diagnostic node_count(string_view element, string_view want, std::size_t found) {
-    return make(DiagnosticKind::NodeCount,
-                join({element, " needs ", want, " nodes, but this line has ",
-                      std::to_string(found)}));
+    return make(
+        DiagnosticKind::NodeCount,
+        join({element, " needs ", want, " nodes, but this line has ", std::to_string(found)}));
 }
 
 Diagnostic no_model(string_view element) {
@@ -379,9 +379,9 @@ Diagnostic bad_inductors(string_view element, string_view what) {
 }
 
 Diagnostic no_value(string_view element, string_view key) {
-    return make(DiagnosticKind::NoValue,
-                join({element, " line has no value: write it after the two nodes, or as `", key,
-                      "=`"}));
+    return make(
+        DiagnosticKind::NoValue,
+        join({element, " line has no value: write it after the two nodes, or as `", key, "=`"}));
 }
 
 Diagnostic bad_value(string_view element) {
@@ -408,14 +408,16 @@ Diagnostic connect_nodes(std::size_t names, bool then_other_word) {
 
 Diagnostic param_no_value(string_view name) {
     return make(DiagnosticKind::ParamNoValue,
-                join({"`.param ", name, "` has no value: the parameter is not defined. HSPICE "
-                                        "rejects the deck (a syntax error)"}));
+                join({"`.param ", name,
+                      "` has no value: the parameter is not defined. HSPICE "
+                      "rejects the deck (a syntax error)"}));
 }
 
 Diagnostic data_rows(string_view name, std::size_t values, std::size_t params) {
-    const std::string found = values == 0 ? "no rows"
-                                          : join({std::to_string(values), " values for ",
-                                                  std::to_string(params), " parameters"});
+    const std::string found =
+        values == 0
+            ? "no rows"
+            : join({std::to_string(values), " values for ", std::to_string(params), " parameters"});
     return make(DiagnosticKind::DataRows,
                 join({"the `.data` block `", name, "` has ", found, ": HSPICE rejects the deck"}));
 }
@@ -430,8 +432,9 @@ Diagnostic data_value(string_view name) {
 
 Diagnostic word_alone(string_view word) {
     return make(DiagnosticKind::WordAlone,
-                join({"`", word, "` is alone on its line, with no nodes and no value: HSPICE "
-                                 "ignores the line, with a warning"}));
+                join({"`", word,
+                      "` is alone on its line, with no nodes and no value: HSPICE "
+                      "ignores the line, with a warning"}));
 }
 
 Diagnostic reserved_name(string_view name) {
@@ -500,8 +503,8 @@ Diagnostic duplicate_definition(DiagnosticKind kind, string_view name, std::uint
     if (line == 0) {
         message += "its file is read twice";
     } else {
-        message += join({"the first is at line ", std::to_string(line),
-                         file.empty() ? "" : " of ", file});
+        message +=
+            join({"the first is at line ", std::to_string(line), file.empty() ? "" : " of ", file});
     }
     return make(kind, std::move(message));
 }

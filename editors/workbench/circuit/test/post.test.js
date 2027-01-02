@@ -1,5 +1,5 @@
-// What Virtuoso writes into a file for the user, and several windows that look at it: one of them answers. (Most of the time here is
-// spent on waiting, so all of it goes on at once)
+// What Virtuoso writes into a file for the user, and several windows that look at it: one of them
+// answers. (Most of the time here is spent on waiting, so all of it goes on at once)
 const { describe, test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
@@ -8,21 +8,58 @@ const path = require("path");
 const { Post } = require("../post");
 const { until } = require("./window");
 
-const pause = (time) => new Promise((done) => setTimeout(done, time)), wishOf = (cell) => `(("lib" "comp_lib") ("cell" "${cell}") ("view" "schematic") ("way" nil) ("insts" ("m9")) ("nets" nil))\n`, netlistOf = (file) => `(("lib" "comp_lib") ("cell" "tb") ("view" "schematic") ("way" nil) ("insts" nil) ("nets" nil) ("top" ("comp_lib" "tb" "schematic")) ("netlist" "${file}"))\n`;
+const pause = (time) => new Promise((done) => setTimeout(done, time));
+const wishOf = (cell) =>
+  `(("lib" "comp_lib") ("cell" "${cell}") ("view" "schematic") ("way" nil) ("insts" ("m9")) ("nets" nil))\n`;
+const netlistOf = (file) =>
+  `(("lib" "comp_lib") ("cell" "tb") ("view" "schematic") ("way" nil) ("insts" nil) ("nets" nil) ("top" ("comp_lib" "tb" "schematic")) ("netlist" "${file}"))\n`;
 
 // (Node says once that a file is not there: from then on nothing is missed)
-class Watching extends Post { look(is) { this.isWatching = true; return super.look(is); } }
-// Windows with these cells, and `turns`: of each window, for a netlist. `shown`: [the number of a window, the cell, what it has found]
-async function start(t, ...windows) { return startWith(t, windows); }
+class Watching extends Post {
+  look(is) {
+    this.isWatching = true;
+    return super.look(is);
+  }
+}
+// Windows with these cells, and `turns`: of each window, for a netlist. `shown`: [the number of a
+// window, the cell, what it has found]
+async function start(t, ...windows) {
+  return startWith(t, windows);
+}
 async function startWith(t, windows, turns = []) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "post-")), file = path.join(folder, "virtuoso", "wanted"), shown = [];
-  const posts = windows.map((cells, k) => new Watching(file, async ({ cell, insts, netlist }, isInFront) => {
-    if (netlist) return { turn: turns[k] ?? (isInFront ? 1 : 2), act: async () => void shown.push([k, netlist]) };
-    return cells.includes(cell) ? { turn: isInFront ? 0 : 1, act: async () => void shown.push([k, cell, `${cell} of ${k}`, insts]) } : undefined;
-  }));
-  t.after(() => { for (const post of posts) post.dispose(); fs.rmSync(folder, { recursive: true, force: true }); });
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "post-"));
+  const file = path.join(folder, "virtuoso", "wanted");
+  const shown = [];
+  const posts = windows.map(
+    (cells, k) =>
+      new Watching(file, async ({ cell, insts, netlist }, isInFront) => {
+        if (netlist) {
+          return {
+            turn: turns[k] ?? (isInFront ? 1 : 2),
+            act: async () => void shown.push([k, netlist]),
+          };
+        }
+        return cells.includes(cell)
+          ? {
+              turn: isInFront ? 0 : 1,
+              act: async () => void shown.push([k, cell, `${cell} of ${k}`, insts]),
+            }
+          : undefined;
+      }),
+  );
+  t.after(() => {
+    for (const post of posts) post.dispose();
+    fs.rmSync(folder, { recursive: true, force: true });
+  });
   await until(() => posts.every(({ isWatching }) => isWatching), "the first look");
-  return { file, posts, shown, folder, write: (text) => fs.writeFileSync(file, text), left: () => fs.readdirSync(path.dirname(file)).filter((name) => name !== "first") };
+  return {
+    file,
+    posts,
+    shown,
+    folder,
+    write: (text) => fs.writeFileSync(file, text),
+    left: () => fs.readdirSync(path.dirname(file)).filter((name) => name !== "first"),
+  };
 }
 
 describe("the file", { concurrency: true }, () => {
@@ -39,7 +76,8 @@ describe("the file", { concurrency: true }, () => {
     assert.deepEqual([shown[1], left()], [[0, "amp", "amp of 0", ["m9"]], []]);
     write(wishOf("none"));
     await pause(1500);
-    assert.deepEqual([shown.length, left()], [2, ["wanted"]]); // (Virtuoso takes it away after a while, and says that nobody has answered)
+    // (Virtuoso takes it away after a while, and says that nobody has answered)
+    assert.deepEqual([shown.length, left()], [2, ["wanted"]]);
   });
 
   test("two windows with the same netlist, and neither was in front: one of them answers", async (t) => {
@@ -51,7 +89,8 @@ describe("the file", { concurrency: true }, () => {
   });
 
   test("half of it, something else, and what is there from before", async (t) => {
-    const { file, posts, shown, folder, write } = await start(t, ["inv", "amp"]), text = wishOf("inv");
+    const { file, posts, shown, folder, write } = await start(t, ["inv", "amp"]);
+    const text = wishOf("inv");
     await posts[0].come();
     for (const part of [text.slice(0, 40), "nil\n", "(1 2)\n", "\n"]) {
       write(part);
@@ -65,11 +104,17 @@ describe("the file", { concurrency: true }, () => {
     await until(() => shown.length > 1, "the same again");
     await posts[0].dispose();
     write(wishOf("amp"));
-    const late = new Post(file, async () => ({ turn: 0, act: async () => void shown.push("from before") }));
+    const late = new Post(file, async () => ({
+      turn: 0,
+      act: async () => void shown.push("from before"),
+    }));
     t.after(() => late.dispose());
     await late.begin();
     await pause(1500);
-    assert.deepEqual([shown.map((one) => one[1]), fs.statSync(path.join(folder, "virtuoso")).mode & 0o777], [["inv", "inv"], 0o700]);
+    assert.deepEqual(
+      [shown.map((one) => one[1]), fs.statSync(path.join(folder, "virtuoso")).mode & 0o777],
+      [["inv", "inv"], 0o700],
+    );
   });
 
   test("the user wants something else while a window waits for the one in front", async (t) => {
@@ -79,7 +124,10 @@ describe("the file", { concurrency: true }, () => {
     write(wishOf("amp"));
     await until(() => shown.length, "the answer");
     await pause(1000);
-    assert.deepEqual(shown.map(([, cell]) => cell), ["amp"]);
+    assert.deepEqual(
+      shown.map(([, cell]) => cell),
+      ["amp"],
+    );
   });
 
   test("a netlist: each window can open it, and the one that has an older one of it goes first", async (t) => {
@@ -97,10 +145,25 @@ describe("the file", { concurrency: true }, () => {
   });
 
   test("a netlist that was written before a window was there is opened, if somebody can still wait for it", async (t) => {
-    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "post-")), file = path.join(folder, "wanted"), shown = [], open = () => new Post(file, async ({ netlist }) => ({ turn: 0, act: async () => void shown.push(netlist) }));
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "post-"));
+    const file = path.join(folder, "wanted");
+    const shown = [];
+    const open = () =>
+      new Post(file, async ({ netlist }) => ({
+        turn: 0,
+        act: async () => void shown.push(netlist),
+      }));
     t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
-    for (const [text, age] of [[undefined, 0], [wishOf("inv"), 5], [netlistOf("/tmp/old.ckt"), 600], [netlistOf("/tmp/new.ckt"), 20]]) {
-      if (text) { fs.writeFileSync(file, text); fs.utimesSync(file, new Date(), new Date(Date.now() - age * 1000)); }
+    for (const [text, age] of [
+      [undefined, 0],
+      [wishOf("inv"), 5],
+      [netlistOf("/tmp/old.ckt"), 600],
+      [netlistOf("/tmp/new.ckt"), 20],
+    ]) {
+      if (text) {
+        fs.writeFileSync(file, text);
+        fs.utimesSync(file, new Date(), new Date(Date.now() - age * 1000));
+      }
       const post = open();
       t.after(() => post.dispose());
       await post.begin();

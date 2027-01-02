@@ -47,14 +47,10 @@ SizeKey size_key(string_view key) {
     switch (key.size()) {
     case 1:
         return is("l") ? SizeKey::L : is("w") ? SizeKey::W : is("m") ? SizeKey::M : SizeKey::Other;
-    case 2:
-        return is("nf") ? SizeKey::Nf : SizeKey::Other;
-    case 4:
-        return is("nfin") ? SizeKey::Nfin : SizeKey::Other;
-    case 6:
-        return is("wnflag") ? SizeKey::Wnflag : is("wsheet") ? SizeKey::Wsheet : SizeKey::Other;
-    default:
-        return SizeKey::Other;
+    case 2: return is("nf") ? SizeKey::Nf : SizeKey::Other;
+    case 4: return is("nfin") ? SizeKey::Nfin : SizeKey::Other;
+    case 6: return is("wnflag") ? SizeKey::Wnflag : is("wsheet") ? SizeKey::Wsheet : SizeKey::Other;
+    default: return SizeKey::Other;
     }
 }
 
@@ -193,8 +189,7 @@ bool MosLine::size(const ParamScope& scope, const ModelOptions& options, Size& o
     double per_finger = options.wnflag ? 1.0 : 0.0;
     double m = 1.0;
     if (!value(SizeKey::L, options.wl ? 1 : 0, size.l) ||
-        !value(SizeKey::W, options.wl ? 0 : 1, size.w) ||
-        !value(SizeKey::Nf, kNoPlace, size.nf) ||
+        !value(SizeKey::W, options.wl ? 0 : 1, size.w) || !value(SizeKey::Nf, kNoPlace, size.nf) ||
         !value(SizeKey::Wnflag, kNoPlace, per_finger) ||
         !value(SizeKey::Nfin, kNoPlace, size.nfin) ||
         !value(SizeKey::Wsheet, kNoPlace, size.wsheet)) {

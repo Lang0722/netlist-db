@@ -181,8 +181,7 @@ TEST(LspSession, TheDecksAnswerAtEveryPlace) {
         s.open(uri, text);
         std::vector<std::string> lines = lines_of(text);
         for (std::uint32_t line = 0; line < lines.size(); ++line) {
-            for (std::uint32_t character = 0; character < lines[line].size() + 1;
-                 character += 3) {
+            for (std::uint32_t character = 0; character < lines[line].size() + 1; character += 3) {
                 for (const char* method : {"definition", "references", "hover", "declaration"}) {
                     s.at(std::string("textDocument/") + method, uri, line, character);
                     ++asked;
@@ -204,16 +203,15 @@ TEST(LspSession, TheDecksAnswerAtEveryPlace) {
 
 // A diagnostic marks the word that it is about, not the whole statement.
 TEST(LspSession, ADiagnosticMarksTheWrongWord) {
-    const std::string deck =
-        "* marks\n"
-        "q1 c b e 2n2222 area=2\n"
-        ".param p=1\n"
-        "+ q={p+1}\n"
-        "m1 d g\n"
-        ".foo bar\n"
-        ".param lone\n"
-        "x1 a b nosuch \xC2\xB5 ; tail\n"
-        ".end\n";
+    const std::string deck = "* marks\n"
+                             "q1 c b e 2n2222 area=2\n"
+                             ".param p=1\n"
+                             "+ q={p+1}\n"
+                             "m1 d g\n"
+                             ".foo bar\n"
+                             ".param lone\n"
+                             "x1 a b nosuch \xC2\xB5 ; tail\n"
+                             ".end\n";
     Folder folder;
     folder.write("marks.sp", deck);
     std::string uri = folder.uri("marks.sp");
@@ -248,19 +246,18 @@ TEST(LspSession, ADiagnosticMarksTheWrongWord) {
 // A statement that a `\` at the end of a line continues: the places on its
 // later lines are those of the editor, in both directions.
 TEST(LspSession, ABackslashContinuedLineKeepsItsPlaces) {
-    const std::string deck =
-        "* joined lines\n"
-        ".param half='1.8/2'\n"
-        ".subckt inv a y\n"
-        "r1 a y \\\n"
-        "  'half*1k'\n"
-        ".ends\n"
-        "x1 in out \\\n"
-        "  inv\n"
-        "q9 c b e \\\n"
-        " 2n2222\n"
-        "r2 in 0 'half*2k'\n"
-        ".end\n";
+    const std::string deck = "* joined lines\n"
+                             ".param half='1.8/2'\n"
+                             ".subckt inv a y\n"
+                             "r1 a y \\\n"
+                             "  'half*1k'\n"
+                             ".ends\n"
+                             "x1 in out \\\n"
+                             "  inv\n"
+                             "q9 c b e \\\n"
+                             " 2n2222\n"
+                             "r2 in 0 'half*2k'\n"
+                             ".end\n";
     Folder folder;
     folder.write("joined.sp", deck);
     std::string uri = folder.uri("joined.sp");
@@ -275,8 +272,7 @@ TEST(LspSession, ABackslashContinuedLineKeepsItsPlaces) {
     Answers a = s.run();
     EXPECT_EQ(place(a.result(callee)), at("joined.sp", 2, 8, 11));
     EXPECT_EQ(place(a.result(param)), at("joined.sp", 1, 7, 11));
-    EXPECT_NE(values_of(a, hover).find("in `x1`: 900m"), std::string::npos)
-        << values_of(a, hover);
+    EXPECT_NE(values_of(a, hover).find("in `x1`: 900m"), std::string::npos) << values_of(a, hover);
     // the lines after the statement are not moved
     EXPECT_EQ(place(a.result(after)), at("joined.sp", 1, 7, 11));
     // the value of `r1` is shown after it on its own line, and the wrong word
@@ -448,22 +444,21 @@ TEST(LspSession, AnAnswerIsOfTheTextAsItIsNow) {
 TEST(LspSession, AStatementOfSeveralLinesIsOneEntryAndOneFold) {
     Folder folder;
     std::string top = folder.uri("top.sp");
-    const std::string text =
-        "* outline\n"
-        ".model nch nmos\n"
-        "+ level=1\n"
-        "* note\n"
-        "+ tox=1n\n"
-        "x1 a b\n"
-        "+ inv\n"
-        ".subckt inv a b\n"
-        "r1 a b 1k\n"
-        ".ends\n"
-        ".data d a\n"
-        "+ 1\n"
-        "+ 2\n"
-        ".enddata\n"
-        ".end\n";
+    const std::string text = "* outline\n"
+                             ".model nch nmos\n"
+                             "+ level=1\n"
+                             "* note\n"
+                             "+ tox=1n\n"
+                             "x1 a b\n"
+                             "+ inv\n"
+                             ".subckt inv a b\n"
+                             "r1 a b 1k\n"
+                             ".ends\n"
+                             ".data d a\n"
+                             "+ 1\n"
+                             "+ 2\n"
+                             ".enddata\n"
+                             ".end\n";
     Batch s;
     s.open(top, text);
     auto symbols = s.request("textDocument/documentSymbol", document(top));
@@ -471,8 +466,7 @@ TEST(LspSession, AStatementOfSeveralLinesIsOneEntryAndOneFold) {
     Answers a = s.run();
     std::vector<std::tuple<std::string, std::uint64_t, std::uint64_t>> lines;
     for (const Value& symbol : a.result(symbols).elements()) {
-        lines.emplace_back(string_of(symbol["name"]),
-                           natural_of(symbol["range"]["start"]["line"]),
+        lines.emplace_back(string_of(symbol["name"]), natural_of(symbol["range"]["start"]["line"]),
                            natural_of(symbol["range"]["end"]["line"]));
     }
     EXPECT_EQ(lines, (std::vector<std::tuple<std::string, std::uint64_t, std::uint64_t>>{

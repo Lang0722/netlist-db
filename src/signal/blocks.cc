@@ -236,10 +236,9 @@ bool makes_supply(Drivers& drivers, NodeId node) {
 } // namespace
 
 bool PinModel::follows_gate(NodeId node) const {
-    return std::any_of(inputs.begin(), inputs.end(),
-                       [&](const ModelInput& input) {
-                           return input.node == node && !input.is_way;
-                       }) ||
+    return std::any_of(
+               inputs.begin(), inputs.end(),
+               [&](const ModelInput& input) { return input.node == node && !input.is_way; }) ||
            std::any_of(joins.begin(), joins.end(), [&](const ModelJoin& join) {
                return std::any_of(join.gates.begin(), join.gates.end(),
                                   [&](const ModelGate& gate) { return gate.node == node; });

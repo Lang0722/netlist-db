@@ -19,7 +19,6 @@ using Texts = std::vector<StandIn>;
 // does not have. Only those are taken from them, with what they use in turn, and no element,
 // command or cell beside. null: the netlist cannot be read
 std::unique_ptr<query::Session> load(query::LoadOptions options,
-                                     const std::vector<std::string>& more,
-                                     query::LoadError& error);
+                                     const std::vector<std::string>& more, query::LoadError& error);
 
 } // namespace spice::view

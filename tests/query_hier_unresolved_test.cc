@@ -138,8 +138,7 @@ TEST(HierUnresolved, ALineWithADefinitionOnSomeOfItsPaths) {
     // (`hier_top_nested_only`, `hier_unres_in_subckt`)
     const std::vector<DiagnosticRow> warns = with_code(net, "unresolved_subckt");
     ASSERT_EQ(warns.size(), 2u) << shown(warns);
-    for (const DiagnosticRow& w : warns)
-        EXPECT_EQ(w.level, "error");
+    for (const DiagnosticRow& w : warns) EXPECT_EQ(w.level, "error");
     const DiagnosticRow* xn = saying(warns, "`xn`");
     ASSERT_NE(xn, nullptr);
     EXPECT_TRUE(contains(xn->message, "`only`")) << xn->message;

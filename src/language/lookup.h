@@ -45,8 +45,7 @@ const SubcktDef* callee_in(Context& context, const ElementLine& line);
 
 // The subckts that the X line `line` of `level` instantiates: its bindings in
 // the hierarchy facts, else the subckt it calls in each context of its level
-std::vector<const SubcktDef*> callees(Reader& reader, std::uint32_t level,
-                                      const ElementLine& line);
+std::vector<const SubcktDef*> callees(Reader& reader, std::uint32_t level, const ElementLine& line);
 
 // An X line and the level that holds it
 struct LineAt {

@@ -137,9 +137,8 @@ TEST(LanguageSections, APlaceOfASectionThatSeveralCallIsGivenOnce) {
                                  spice::editor::place_of(whole, d.at(2, "inv").offset), inv));
     EXPECT_EQ(language::highlights(inv, true).marks.size(), 2u);
     EXPECT_EQ(language::pin_hints(inv, {0, 0}, {100, 0}, true).hints.size(), 2u);
-    language::Calls top =
-        language::calls({d.deck.get(), inv.file, 0}, language::Stands::TopLevel, true,
-                        language::Listing::ByLine, true);
+    language::Calls top = language::calls({d.deck.get(), inv.file, 0}, language::Stands::TopLevel,
+                                          true, language::Listing::ByLine, true);
     ASSERT_TRUE(top.known);
     EXPECT_EQ(top.calls.size(), 1u);
 }

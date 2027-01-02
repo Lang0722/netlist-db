@@ -13,25 +13,24 @@ using namespace lsp_test;
 
 namespace {
 
-const char* const kValues =
-    "* values\n"
-    ".param vdd_v=1.8 half='vdd_v/2'\n"
-    ".subckt inv a y wn=1u\n"
-    "mn y a 0 0 nch w='wn*2' l=0.1u\n"
-    "r1 a y 'wn*1e9'\n"
-    ".ends\n"
-    "x1 in out inv wn=2u\n"
-    "x2 in out inv\n"
-    "r1 out 0 'half*1k'\n"
-    ".subckt lone a b k=3\n"
-    "r1 a b 'k*1k'\n"
-    ".ends\n"
-    ".subckt once a b g=2\n"
-    "r1 a b 'g*10'\n"
-    ".ends\n"
-    "x3 in out once\n"
-    ".model nch nmos level=1\n"
-    ".end\n";
+const char* const kValues = "* values\n"
+                            ".param vdd_v=1.8 half='vdd_v/2'\n"
+                            ".subckt inv a y wn=1u\n"
+                            "mn y a 0 0 nch w='wn*2' l=0.1u\n"
+                            "r1 a y 'wn*1e9'\n"
+                            ".ends\n"
+                            "x1 in out inv wn=2u\n"
+                            "x2 in out inv\n"
+                            "r1 out 0 'half*1k'\n"
+                            ".subckt lone a b k=3\n"
+                            "r1 a b 'k*1k'\n"
+                            ".ends\n"
+                            ".subckt once a b g=2\n"
+                            "r1 a b 'g*10'\n"
+                            ".ends\n"
+                            "x3 in out once\n"
+                            ".model nch nmos level=1\n"
+                            ".end\n";
 
 // `kValues` as `values.sp` in a new folder, open in `s`; its URI
 std::string open_values(const Folder& folder, Batch& s) {
@@ -55,17 +54,16 @@ TEST(LspValues, AHoverGivesTheValuesOfAParameter) {
     EXPECT_EQ(values_of(a, top), "**half** = 900m (0.9) — `vdd_v/2` at values.sp:2");
     // one value for each instance, with the definition that gave it: the X
     // line of `x1`, the default of the subckt for `x2`
-    EXPECT_EQ(values_of(a, in_subckt),
-              "**wn**\n- in `x1`: 2u (2e-6) — `2u` at values.sp:7\n"
-              "- in `x2`: 1u (1e-6) — `1u` at values.sp:3");
+    EXPECT_EQ(values_of(a, in_subckt), "**wn**\n- in `x1`: 2u (2e-6) — `2u` at values.sp:7\n"
+                                       "- in `x2`: 1u (1e-6) — `1u` at values.sp:3");
     EXPECT_EQ(values_of(a, one_instance), "**g**\n- in `x3`: 2 — `2` at values.sp:13");
     EXPECT_EQ(values_of(a, no_instance),
               "_No open deck instantiates `lone`: these are its values as the top cell, with "
               "its defaults._\n\n**k** = 3 — `3` at values.sp:10");
     // the statement that defines the name comes first, as before
     std::string whole = string_of(a.result(in_subckt)["contents"]["value"]);
-    EXPECT_TRUE(starts_with(
-        whole, "parameter (values.sp:3)\n\n```spice\n.subckt inv a y wn=1u\n```"))
+    EXPECT_TRUE(
+        starts_with(whole, "parameter (values.sp:3)\n\n```spice\n.subckt inv a y wn=1u\n```"))
         << whole;
 }
 
@@ -77,13 +75,12 @@ TEST(LspValues, AHoverGivesTheValuesOfAnElement) {
     auto in_subckt = s.at("textDocument/hover", uri, 3, 0);
     Answers a = s.run();
     EXPECT_EQ(values_of(a, top), "**r1** — resistor\n- `r` = 900 — `half*1k` at values.sp:9");
-    EXPECT_EQ(values_of(a, in_subckt),
-              "**mn** in `x1` — mosfet, model `nch`\n"
-              "- `w` = 4u (4e-6) — `wn*2` at values.sp:4\n"
-              "- `l` = 100n (1e-7) — `0.1u` at values.sp:4\n\n"
-              "**mn** in `x2` — mosfet, model `nch`\n"
-              "- `w` = 2u (2e-6) — `wn*2` at values.sp:4\n"
-              "- `l` = 100n (1e-7) — `0.1u` at values.sp:4");
+    EXPECT_EQ(values_of(a, in_subckt), "**mn** in `x1` — mosfet, model `nch`\n"
+                                       "- `w` = 4u (4e-6) — `wn*2` at values.sp:4\n"
+                                       "- `l` = 100n (1e-7) — `0.1u` at values.sp:4\n\n"
+                                       "**mn** in `x2` — mosfet, model `nch`\n"
+                                       "- `w` = 2u (2e-6) — `wn*2` at values.sp:4\n"
+                                       "- `l` = 100n (1e-7) — `0.1u` at values.sp:4");
 }
 
 // A value is shown in the text where it is one value: at the top level and in
@@ -183,8 +180,7 @@ TEST(LspValues, HintsCanBeOffAndARequestCanBeCancelled) {
     }
     ASSERT_EQ(answers.size(), 1u);
     bool cancelled = (*answers[0])["error"]["code"] == json_of("-32800");
-    EXPECT_TRUE(cancelled ||
-                (*answers[0])["result"]["contents"].kind() == Value::Kind::Object)
+    EXPECT_TRUE(cancelled || (*answers[0])["result"]["contents"].kind() == Value::Kind::Object)
         << text_of(*answers[0]);
 }
 
@@ -214,8 +210,8 @@ TEST(LspValues, SubcktsThatCallEachOtherDoNotHoldUpAnAnswer) {
     for (int k = 0; k < 8; ++k) {
         deck += ".subckt c" + std::to_string(k) + " a b p=1\n";
         for (int call = 0; call < 4; ++call) {
-            deck += "x" + std::to_string(call) + " a b c" + std::to_string((k + 1) % 8) +
-                    " p='p*2'\n";
+            deck +=
+                "x" + std::to_string(call) + " a b c" + std::to_string((k + 1) % 8) + " p='p*2'\n";
         }
         deck += "r1 a b 'p*1k'\n.ends\n";
     }
@@ -238,18 +234,17 @@ TEST(LspValues, SubcktsThatCallEachOtherDoNotHoldUpAnAnswer) {
 // nodes of an X line are known by their place only. Not where the node has
 // the name of its port, and not past the ports of the subckt.
 TEST(LspValues, TheNodesOfAnXLineShowTheirPorts) {
-    const std::string pins =
-        "* the nodes of X lines\n"
-        ".subckt nand a b y vdd vss\n"
-        "m1 y a n1 vss nch\n"
-        "m2 n1 b vss vss nch\n"
-        ".ends\n"
-        ".model nch nmos level=1\n"
-        "x1 in1 in2\n"
-        "+ out VDD 0 nand\n"
-        "x2 a b y nand\n"
-        "x3 p q nosuch\n"
-        ".end\n";
+    const std::string pins = "* the nodes of X lines\n"
+                             ".subckt nand a b y vdd vss\n"
+                             "m1 y a n1 vss nch\n"
+                             "m2 n1 b vss vss nch\n"
+                             ".ends\n"
+                             ".model nch nmos level=1\n"
+                             "x1 in1 in2\n"
+                             "+ out VDD 0 nand\n"
+                             "x2 a b y nand\n"
+                             "x3 p q nosuch\n"
+                             ".end\n";
     Folder folder;
     std::string top = folder.uri("top.sp");
     {

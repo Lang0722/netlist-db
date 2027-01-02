@@ -83,7 +83,8 @@ TEST(StartVoltages, OfANodeInAnInstance) {
 
 // `ic_named_two`, `ic_named`: the values of a line with `subckt=` are those of the top level.
 TEST(StartVoltages, OfEachInstanceOfANamedSubckt) {
-    const auto b = build(".param k=0.5 w=7\n" + kCell + "x1 a s\nx2 b s w=2\nr1 n 0 1\n"
+    const auto b = build(".param k=0.5 w=7\n" + kCell +
+                         "x1 a s\nx2 b s w=2\nr1 n 0 1\n"
                          ".ic v(n)='k*2' v(p)=w subckt=S\n.ic v(n)=5");
     EXPECT_EQ(b->voltages(), "a=7 b=7 n=5 x1.n=1 x2.n=1");
     EXPECT_EQ(b->circuit.cells.size(), 2u);
@@ -112,8 +113,7 @@ TEST(StartVoltages, OneForEachNode) {
 
 // Only the lines of the branch that is taken count (`ic_branch`).
 TEST(StartVoltages, InABranch) {
-    EXPECT_EQ(build("r1 a 0 1\n.if (0)\n.ic v(a)=2\n.else\n.ic v(a)=3\n.endif")->voltages(),
-              "a=3");
+    EXPECT_EQ(build("r1 a 0 1\n.if (0)\n.ic v(a)=2\n.else\n.ic v(a)=3\n.endif")->voltages(), "a=3");
     EXPECT_EQ(build("r1 a 0 1\n.ic v(a)=1\n.if (1)\n.ic v(a)=2\n.endif\n.ic v(a)=3")->voltages(),
               "a=3");
 }

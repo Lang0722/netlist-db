@@ -241,10 +241,10 @@ bool Parameters::keeps_branches(const Values& alone) {
     (void)there.use_shared(&def); // (path() has made an instance of it)
     for (const Value& one : alone) {
         if (!is_multiplier(one.name)) {
-            there.pass(
-                one.name,
-                one.number.ok ? ValueRef::of_number(one.number.value) : ValueRef::of_expr(one.text),
-                {});
+            there.pass(one.name,
+                       one.number.ok ? ValueRef::of_number(one.number.value)
+                                     : ValueRef::of_expr(one.text),
+                       {});
         }
     }
     ActiveBranches active;

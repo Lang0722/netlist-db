@@ -166,8 +166,7 @@ using PinRow = std::tuple<string, string, string>;
 
 std::vector<PinRow> pin_rows(const std::vector<PinNet>& pins) {
     std::vector<PinRow> out;
-    for (const PinNet& p : pins)
-        out.emplace_back(p.role, p.net, p.joined_net);
+    for (const PinNet& p : pins) out.emplace_back(p.role, p.net, p.joined_net);
     return out;
 }
 
@@ -190,8 +189,7 @@ TEST(QueryDspf, LogicalNet) {
     EXPECT_EQ(pins(a), (Pairs{{"mn1", "g"}, {"mp1", "g"}}));
     EXPECT_TRUE(a.is_port);
     EXPECT_EQ(a.total, 2u);
-    for (const Conn& c : a.connections.items)
-        EXPECT_EQ(c.node, "");
+    for (const Conn& c : a.connections.items) EXPECT_EQ(c.node, "");
     EXPECT_EQ(pins(logical(net, "xi", "y")), (Pairs{{"mn1", "d"}, {"mp1", "d"}}));
     // a sub-node or a pin node answers for its net
     for (const char* node : {"A:1", "mn1:g", "MP1:G"}) {
@@ -233,8 +231,7 @@ TEST(QueryDspf, NotInDeviceTotals) {
     // the subckt lists its devices without the parasitics
     const SubcktInfo inv = net.subckt_info("inv", all_page()).get();
     std::vector<std::pair<string, std::size_t>> types;
-    for (const DeviceGroup& g : inv.devices_by_type)
-        types.emplace_back(g.type, g.count);
+    for (const DeviceGroup& g : inv.devices_by_type) types.emplace_back(g.type, g.count);
     EXPECT_EQ(types, (std::vector<std::pair<string, std::size_t>>{{"mosfet", 2}}));
     ASSERT_TRUE(inv.has_parasitics);
     EXPECT_EQ(
@@ -340,8 +337,7 @@ TEST(QueryDspf, PhysicalViewPages) {
         net.net_info("xi", "A", NetView::Physical, page_after(50, p1.connections.next_cursor))
             .get();
     Pairs last;
-    for (const Conn& c : rest.connections.items)
-        last.emplace_back(lower(c.element), c.node);
+    for (const Conn& c : rest.connections.items) last.emplace_back(lower(c.element), c.node);
     EXPECT_EQ(last, (Pairs{{"r3", "A:1"},
                            {"r3", "MP1:G"},
                            {"c1", "A:1"},
@@ -361,8 +357,7 @@ TEST(QueryDspf, TraceUsesLogicalNets) {
     Net net = load(deck_path("dspf_included"));
     const NetTrace up = net.trace_net("xi", "MN1:G", TraceDir::Up, 2, all_page()).get();
     Pairs to;
-    for (const Hop& h : up.hops.items)
-        to.emplace_back(h.from_net, h.to_net);
+    for (const Hop& h : up.hops.items) to.emplace_back(h.from_net, h.to_net);
     EXPECT_EQ(to, (Pairs{{"A", "in"}}));
     const NetTrace down = net.trace_net("", "out", TraceDir::Down, 2, all_page()).get();
     ASSERT_FALSE(down.hops.items.empty());
@@ -395,8 +390,7 @@ TEST(QueryDspf, HeaderAndBlocks) {
     // the `X` line of the instance section is a device of the subckt
     const NetTrace t = net.trace_net("", "n1", TraceDir::Down, 3, all_page()).get();
     Pairs to;
-    for (const Hop& h : t.hops.items)
-        to.emplace_back(h.to_scope, h.to_net);
+    for (const Hop& h : t.hops.items) to.emplace_back(h.to_scope, h.to_net);
     EXPECT_EQ(to, (Pairs{{"x0", "D<0>"}, {"x0.x1", "a"}}));
     EXPECT_EQ(total_of(net.summary().expanded_devices, "resistor"), 1u);
 }
@@ -511,8 +505,7 @@ TEST(QueryDspf, GroundBlock) {
         write_deck(folder, "ground_block", {{"hgnd.sp", kGroundDeck}, {"hgnd.dspf", kGroundDspf}}));
     const NetTrace up = net.trace_net("x0.x1", "vss", TraceDir::Up, 3, all_page()).get();
     Pairs hops;
-    for (const Hop& h : up.hops.items)
-        hops.emplace_back(h.to_scope, h.to_net);
+    for (const Hop& h : up.hops.items) hops.emplace_back(h.to_scope, h.to_net);
     // (the port `gnd` of `top` is the net of the X line: `nr_port_gnd`)
     EXPECT_EQ(hops, (Pairs{{"x0", "0"}, {"", "0"}}));
     const NetInfo a = logical(net, "x0", "gnd");
@@ -690,8 +683,7 @@ TEST(QueryDspf, HierScopeInstanceAndDefinitionUsedTwice) {
     // Deck `hier_scope_twice_names`: `xa` and `xb`, no `xtop`: the subckt
     // `top`, so both instances (vm(out) and vm(out2) = 9.9701e-04)
     net = load(deck_path("hier_scope_twice_names"));
-    for (const char* scope : {"xa.xb0", "xb.xb0"})
-        EXPECT_TRUE(par(net, scope, "mid")) << scope;
+    for (const char* scope : {"xa.xb0", "xb.xb0"}) EXPECT_TRUE(par(net, scope, "mid")) << scope;
     // the same in the hierarchy of `pre.sp`, and through the ports
     TempFolder folder;
     net = hier_pre(
@@ -1169,16 +1161,16 @@ TEST(QueryDspf, TwoFilesInOneDefinition) {
                         "rp p n1:1 1\nrq q n2:1 1\n.include 'a.dspf'\n.include 'b.dspf'\n.ends\n"
                         "x1 in out top\n.end\n";
     TempFolder folder;
-    Net net = load(write_deck(
-        folder, "two_files",
-        {{"main.sp", main}, {"a.dspf", dspf("n1", "a")}, {"b.dspf", dspf("n2", "b")}}));
+    Net net = load(
+        write_deck(folder, "two_files",
+                   {{"main.sp", main}, {"a.dspf", dspf("n1", "a")}, {"b.dspf", dspf("n2", "b")}}));
     const SubcktInfo top = net.subckt_info("top").get();
     EXPECT_EQ(top.parasitics.nets, 2u);
     EXPECT_EQ(top.parasitics.resistors, 2u);
     EXPECT_EQ(top.parasitics.capacitors, 2u);
     // the net of a pin of `cell` below: the block of its net above, in either file
-    for (const auto& [port, file] : std::vector<std::pair<string, string>>{
-             {"a", "a.dspf"}, {"b", "b.dspf"}}) {
+    for (const auto& [port, file] :
+         std::vector<std::pair<string, string>>{{"a", "a.dspf"}, {"b", "b.dspf"}}) {
         const NetInfo below = logical(net, "x1.xc", port);
         ASSERT_TRUE(below.has_parasitics) << port;
         EXPECT_TRUE(ends_with(below.parasitics.file, file)) << below.parasitics.file;

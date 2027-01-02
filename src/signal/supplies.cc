@@ -27,9 +27,8 @@ bool SupplyTable::is_maker(CellId id, NodeId node, std::uint32_t line, std::uint
     const Cell& cell = tables_.circuit().cells[id];
     const DeviceKind& kind = table.kinds[line];
     if (place != kind.first && place != kind.second) return false;
-    const std::vector<NodeId>& nodes = line < table.devices
-                                           ? device_at(cell, line).nodes
-                                           : cell.calls[line - table.devices].nodes;
+    const std::vector<NodeId>& nodes =
+        line < table.devices ? device_at(cell, line).nodes : cell.calls[line - table.devices].nodes;
     // (a bond pad that the netlist does not have: an X line with one net)
     if (other_end(kind, place) >= nodes.size()) return false;
     const NodeId other = tables_.net_of(id, nodes[other_end(kind, place)]);

@@ -25,7 +25,7 @@ namespace spice {
 
 // What an output line prints, or what a measure reads
 struct PlanVariable {
-    std::string_view label;              // the `y` of `y=v(a)`
+    std::string_view label; // the `y` of `y=v(a)`
     // `v`, `lx7`, `par`; empty for `'v(a)*vdd'` alone. It is not checked that HSPICE has it.
     std::string_view function;
     std::vector<std::string_view> names; // the nodes `a` and `b` of `v(a,b)`, or an element

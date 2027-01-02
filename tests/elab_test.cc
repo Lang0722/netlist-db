@@ -176,8 +176,8 @@ TEST(Elaborate, Hierarchy) {
     EXPECT_EQ(c.cells.size(), 4u);
     std::vector<std::string> paths;
     c.for_each_instance([&](const Instance& x) { paths.push_back(x.path); });
-    EXPECT_EQ(paths, (std::vector<std::string>{"", "Xp1", "Xp1.X1", "Xp1.X2", "Xp2", "Xp2.X1",
-                                               "Xp2.X2"}));
+    EXPECT_EQ(paths,
+              (std::vector<std::string>{"", "Xp1", "Xp1.X1", "Xp1.X2", "Xp2", "Xp2.X1", "Xp2.X2"}));
 
     // A port is the node of the X line; a node inside is one for each instance
     EXPECT_EQ(b->r_node("Xp1.X1.R1", 0), "in");
@@ -214,9 +214,9 @@ TEST(Elaborate, FlatNodes) {
                    ".ends\n"
                    "X1 p none\nX2 p mid\nX3 q mid\n");
     const Circuit& c = b->circuit;
-    EXPECT_EQ(b->nodes(), (Names{"0", "vdd", "p", "q", "X2.b", "X2.X1.n1", "X2.X1.n2", "X2.X3.n1",
-                                 "X2.X3.n2", "X3.b", "X3.X1.n1", "X3.X1.n2", "X3.X3.n1",
-                                 "X3.X3.n2"}));
+    EXPECT_EQ(b->nodes(),
+              (Names{"0", "vdd", "p", "q", "X2.b", "X2.X1.n1", "X2.X1.n2", "X2.X3.n1", "X2.X3.n2",
+                     "X3.b", "X3.X1.n1", "X3.X1.n2", "X3.X3.n1", "X3.X3.n2"}));
     // the own nodes of an instance have numbers one after the other
     FlatNode next = c.shared_nodes.size();
     c.for_each_instance([&](const Instance& x) {
@@ -476,8 +476,8 @@ TEST(Elaborate, ABackslashInAName) {
                    ".subckt s p\\[0\\]\nR1 P[0] n\\[1\\] 1\nR2 n[1] g[1] 1\n.ic v(n[1])=1\n.ends\n"
                    "X\\[1\\] a\\[1\\] s\nR1 A[1] X[1].n\\[1\\] 1\nV1 b 0 1\n"
                    "F1 b 0 V\\#2 1\nV#2 g[1] 0 1\nR3 n\\b nb 1\n");
-    EXPECT_EQ(b->nodes(), (Names{"0", "g\\[1\\]", "a\\[1\\]", "b", "n\\b", "nb",
-                                 "X\\[1\\].n\\[1\\]"}));
+    EXPECT_EQ(b->nodes(),
+              (Names{"0", "g\\[1\\]", "a\\[1\\]", "b", "n\\b", "nb", "X\\[1\\].n\\[1\\]"}));
     EXPECT_EQ(b->r_node("R1", 1), "X\\[1\\].n\\[1\\]");
     EXPECT_EQ(b->circuit.errors + b->circuit.warnings, 0u);
     EXPECT_EQ(b->circuit.start_voltages().size(), 1u);
@@ -519,10 +519,10 @@ TEST(Elaborate, AnInductorInAnInstance) {
             coupled.push_back(text);
         }
     });
-    EXPECT_EQ(coupled, (std::vector<std::string>{
-                           "K1 Xb.X2.L2 Xc.L9", "K2 L1 Xb.L9", "K3 - -", "Xb.K1 Xb.X1.L2 Xb.L9",
-                           "Xb.K2 Xb.X2.L1 Xb.X1.L1", "Xc.K1 Xc.X1.L2 Xc.L9",
-                           "Xc.K2 Xc.X2.L1 Xc.X1.L1"}));
+    EXPECT_EQ(coupled,
+              (std::vector<std::string>{"K1 Xb.X2.L2 Xc.L9", "K2 L1 Xb.L9", "K3 - -",
+                                        "Xb.K1 Xb.X1.L2 Xb.L9", "Xb.K2 Xb.X2.L1 Xb.X1.L1",
+                                        "Xc.K1 Xc.X1.L2 Xc.L9", "Xc.K2 Xc.X2.L1 Xc.X1.L1"}));
     EXPECT_EQ(c.cells.size(), 4u);
     EXPECT_EQ(c.errors, 2u);
     EXPECT_TRUE(b->has_problem("K3", "no inductor `Xb.L7`"));
@@ -630,17 +630,23 @@ TEST(Elaborate, AWordThatStartsWithANumber) {
     const struct {
         std::string word;
         double value;
-    } rows[] = {{"4k7", 4e3},   {"2^3", 2},      {"1.2.3", 1.2},  {"2k#1", 2e3},  {"2k:1", 2e3},
-                {"2k;", 2e3},   {"1_000", 1},    {"1k;0.004", 1e3}, {"4k7*2", 8e3}, {"4k7-1k", 3e3},
-                {"1k+4k7", 5e3}, {"2^3*2", 16},  {"1+2^3", 9},    {"2**3", 8},    {"'4k7'", 4e3},
-                {"'1_000'", 1}, {"1e3.5", 1e3}};
+    } rows[] = {{"4k7", 4e3},    {"2^3", 2},    {"1.2.3", 1.2},    {"2k#1", 2e3},  {"2k:1", 2e3},
+                {"2k;", 2e3},    {"1_000", 1},  {"1k;0.004", 1e3}, {"4k7*2", 8e3}, {"4k7-1k", 3e3},
+                {"1k+4k7", 5e3}, {"2^3*2", 16}, {"1+2^3", 9},      {"2**3", 8},    {"'4k7'", 4e3},
+                {"'1_000'", 1},  {"1e3.5", 1e3}};
     for (const auto& row : rows) {
         SCOPED_TRACE(row.word);
-        auto b = build(".param p=" + row.word + " q=2\n"
-                       "R1 a b p m=q\nR2 a b " + row.word + " m=q\nR3 a b m=q r=" + row.word + "\n"
-                       "V1 a b dc " + row.word + " ac 1\n"
+        auto b = build(".param p=" + row.word +
+                       " q=2\n"
+                       "R1 a b p m=q\nR2 a b " +
+                       row.word + " m=q\nR3 a b m=q r=" + row.word +
+                       "\n"
+                       "V1 a b dc " +
+                       row.word +
+                       " ac 1\n"
                        ".subckt cell a b k=1 l=1\nR1 a b k m=l\n.ends\n"
-                       "X1 a b cell k=" + row.word + " l=q\n");
+                       "X1 a b cell k=" +
+                       row.word + " l=q\n");
         EXPECT_EQ(b->circuit.errors, 0u);
         for (const char* name : {"R1", "R2", "R3", "X1.R1"}) {
             const PassiveDevice& r = *b->device(&Cell::resistors, name).device;
@@ -734,8 +740,8 @@ TEST(Elab, ADefinitionInAnIfBlock) {
     };
     EXPECT_TRUE(build(line + card + in_if("1", def))->circuit.problems.empty());
     EXPECT_TRUE(build(line + card + def + in_if("0", card + def))->circuit.problems.empty());
-    for (const std::string& text : {card + in_if("1", card), in_if("1", card) + card,
-                                    in_if("1", card) + in_if("1", card)}) {
+    for (const std::string& text :
+         {card + in_if("1", card), in_if("1", card) + card, in_if("1", card) + in_if("1", card)}) {
         const auto b = build(line + def + text);
         ASSERT_EQ(b->circuit.problems.size(), 1u) << text;
         EXPECT_EQ(b->circuit.problems[0].kind, ElabProblem::Kind::DuplicateModel);
@@ -856,8 +862,7 @@ TEST(Elaborate, AProblemOfManyLines) {
     std::vector<std::string> found;
     for (const ElabProblem& p : c.problems) {
         found.push_back(std::string(kind_name(p.kind)) + " " + p.path + " " + p.value + ": " +
-                        p.message + " " + std::to_string(p.lines) + " " +
-                        std::to_string(p.count));
+                        p.message + " " + std::to_string(p.lines) + " " + std::to_string(p.count));
     }
     // (a size that fails does not hide that the model has no card)
     EXPECT_EQ(found, (std::vector<std::string>{
@@ -973,8 +978,8 @@ TEST(Elaborate, TheKindsOfTheProblems) {
     }
     ElabOptions options;
     options.max_lines = 0; // as many as the netlist has
-    const std::unique_ptr<Built> b = build(
-        ".subckt a p k=1\nR1 p 0 k\nR2 p 0 k\n.ends\nX1 1 a\nX2 1 a k=2\n", options);
+    const std::unique_ptr<Built> b =
+        build(".subckt a p k=1\nR1 p 0 k\nR2 p 0 k\n.ends\nX1 1 a\nX2 1 a k=2\n", options);
     ASSERT_EQ(b->circuit.problems.size(), 1u);
     EXPECT_EQ(b->circuit.problems[0].kind, ElabProblem::Kind::TooLarge);
     EXPECT_EQ(b->circuit.problems[0].path, "X2.R1");
@@ -999,13 +1004,13 @@ TEST(Elaborate, WhatAPartThatIsNotReadCanDefine) {
         bool is_error;
     } rows[] = {
         {"", "", true},
-        {".include 'nosuch.inc'\n",
-         "; a file or a statement that could not be read can define it", true},
+        {".include 'nosuch.inc'\n", "; a file or a statement that could not be read can define it",
+         true},
         {".param q 1\n", "; a file or a statement that could not be read can define it", true},
         // (these errors hide no name)
         {".param time=1 q={1}\n.data d x\n1 2 3\n.enddata\nR9 a 0 1 m=2 3\n", "", true},
-        {".prot freelib\nx1234\n.unprot\n",
-         "; encrypted text, which is not read, can define it", false},
+        {".prot freelib\nx1234\n.unprot\n", "; encrypted text, which is not read, can define it",
+         false},
     };
     for (const auto& row : rows) {
         SCOPED_TRACE(row.part);
@@ -1021,10 +1026,10 @@ TEST(Elaborate, WhatAPartThatIsNotReadCanDefine) {
             kinds.push_back(kind_name(p.kind));
         }
         std::sort(kinds.begin(), kinds.end());
-        EXPECT_EQ(kinds, (std::vector<std::string>{
-                             "analysis_values", "m_not_positive", "override_self",
-                             "undefined_function", "undefined_param", "unresolved_device",
-                             "unresolved_model", "unresolved_subckt"}));
+        EXPECT_EQ(kinds, (std::vector<std::string>{"analysis_values", "m_not_positive",
+                                                   "override_self", "undefined_function",
+                                                   "undefined_param", "unresolved_device",
+                                                   "unresolved_model", "unresolved_subckt"}));
     }
 }
 
@@ -1033,8 +1038,10 @@ TEST(Elaborate, WhatAPartThatIsNotReadCanDefine) {
 TEST(Elaborate, AFileThatIsIncludedTwice) {
     TempFolder folder;
     folder.write("some.inc", "R2 a 0 1\nR3 a 0 1\nR4 a 0 1\nR1 b 0 1\n");
-    const Built b(folder.write("deck.sp", "* test\nR1 a 0 1\n.include 'some.inc'\n"
-                                          ".include 'some.inc'\n").string());
+    const Built b(folder
+                      .write("deck.sp", "* test\nR1 a 0 1\n.include 'some.inc'\n"
+                                        ".include 'some.inc'\n")
+                      .string());
     const std::vector<ElabProblem>& found = b.circuit.problems;
     ASSERT_EQ(found.size(), 2u);
     EXPECT_STREQ(kind_name(found[0].kind), "duplicate_element");
@@ -1252,7 +1259,8 @@ TEST(Elaborate, ManyPorts) {
     auto b = build(".subckt big" + names("p") + "\n" +
                    "R1 p0 p19999 1k\n"
                    ".ends\n"
-                   "X1" + names("n") + "\n+ big\n");
+                   "X1" +
+                   names("n") + "\n+ big\n");
     const Circuit& c = b->circuit;
     EXPECT_EQ(c.errors, 0u);
     EXPECT_EQ(c.warnings, 0u);
@@ -1502,13 +1510,28 @@ TEST(Elaborate, ElementsWithAnyNumberOfNodes) {
 
 TEST(Elaborate, AnElementWithoutWhatItNeedsIsAnError) {
     for (const char* line : {
-             "T1 a 0 b z0=50 td=1n", "T1 a 0 b 0 td=1n", "T1 a 0 b 0 z0=50",
-             "T1 a 0 b 0 50 1n", "T1 a 0 b 0 z0=zz td=1n", "T1 a 0 b 0 wm l=1",
-             "U1 a 0 b 0 um", "U1 a 0 b um l=1", "U1 a b 0 c 0 um l=1", "U1 a 0 b 0 nocard l=1",
-             "W1 a 0 b 0 rlgcmodel=wm", "W1 a 0 b 0 n=1", "W1 a 0 b 0 n=k rlgcmodel=wm",
-             "W1 a 0 b n=1 rlgcmodel=wm", "W1 a 0 b 0 n=1 umodel=wm",
-             "W1 a 0 b 0 n=1 umodel=um rlgcmodel=wm", "S1 a b sm", "S1 a b mname=wm",
-             "S1 mname=sm a b", "B1 a b model=out", "A1 a b 1", "Y1 a b 1",
+             "T1 a 0 b z0=50 td=1n",
+             "T1 a 0 b 0 td=1n",
+             "T1 a 0 b 0 z0=50",
+             "T1 a 0 b 0 50 1n",
+             "T1 a 0 b 0 z0=zz td=1n",
+             "T1 a 0 b 0 wm l=1",
+             "U1 a 0 b 0 um",
+             "U1 a 0 b um l=1",
+             "U1 a b 0 c 0 um l=1",
+             "U1 a 0 b 0 nocard l=1",
+             "W1 a 0 b 0 rlgcmodel=wm",
+             "W1 a 0 b 0 n=1",
+             "W1 a 0 b 0 n=k rlgcmodel=wm",
+             "W1 a 0 b n=1 rlgcmodel=wm",
+             "W1 a 0 b 0 n=1 umodel=wm",
+             "W1 a 0 b 0 n=1 umodel=um rlgcmodel=wm",
+             "S1 a b sm",
+             "S1 a b mname=wm",
+             "S1 mname=sm a b",
+             "B1 a b model=out",
+             "A1 a b 1",
+             "Y1 a b 1",
          }) {
         auto b = build(".param k=1\n.model wm w n=1\n.model um u nl=1\n.model sm s n=2\n" +
                        std::string(line) + "\n");
@@ -1688,8 +1711,8 @@ TEST(Elaborate, AStatisticalFunctionInAnExpression) {
     EXPECT_EQ(found(".param k=agauss(1,0.1,3) l = GAUSS( 1 , 0.1 , '3' )\n"), "");
     for (const std::string value :
          {"'agauss(1,0.1,3)'", "\"agauss(1,0.1,3)\"", "'1+agauss(1,0.1,3)'", "1+agauss(1,0.1,3)",
-          "agauss(1,0.1,3)*2", "-agauss(1,0.1,3)", "(agauss(1,0.1,3))",
-          "'1 ? 2 : agauss(1,0.1,3)'", "agauss('agauss(1,0.1,3)',0.1,3)"}) {
+          "agauss(1,0.1,3)*2", "-agauss(1,0.1,3)", "(agauss(1,0.1,3))", "'1 ? 2 : agauss(1,0.1,3)'",
+          "agauss('agauss(1,0.1,3)',0.1,3)"}) {
         EXPECT_EQ(found(".param k=" + value + "\n"), "k agauss ") << value;
     }
     // A value that a later line replaces, a function of the deck with the name, and the body of a

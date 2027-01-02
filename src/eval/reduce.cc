@@ -31,19 +31,15 @@ void set_number(double number, Expr& out) {
 bool Evaluation::reduce(const ScopeData& level, const Expr& expr, const Frame& frame,
                         const std::vector<Expr>& args, Expr& out) {
     switch (expr.kind) {
-    case Expr::Kind::Number:
-        out = expr;
-        return true;
+    case Expr::Kind::Number: out = expr; return true;
     case Expr::Kind::Output:
         // Its nodes are those of the level of the line, where its text is.
         if (frame.function != nullptr) return fail(EvalError::Kind::NotStatic, expr.name);
         if (outputs_ != nullptr) outputs_->push_back(expr.name);
         out = expr;
         return true;
-    case Expr::Kind::Name:
-        return reduce_name(level, expr, frame, args, out);
-    default:
-        break;
+    case Expr::Kind::Name: return reduce_name(level, expr, frame, args, out);
+    default: break;
     }
     ++depth_;
     const bool ok = expr.kind == Expr::Kind::Call ? reduce_call(level, expr, frame, args, out)
@@ -94,8 +90,8 @@ bool Evaluation::reduce_parts(const ScopeData& level, const Expr& expr, const Fr
             out = Expr();
             return reduce(level, expr.parts[holds ? 1 : 2], frame, args, out);
         }
-        if (k < expr.ops.size() && ((expr.ops[k] == Op::And && !holds) ||
-                                    (expr.ops[k] == Op::Or && holds))) {
+        if (k < expr.ops.size() &&
+            ((expr.ops[k] == Op::And && !holds) || (expr.ops[k] == Op::Or && holds))) {
             set_number(holds ? 1 : 0, out);
             return true;
         }

@@ -7,18 +7,18 @@
 #include <utility>
 
 #include "lsp/columns.h"
-#include "query/json_value.h"
 #include "lsp/rpc.h"
 #include "lsp/uri.h"
 #include "query/json.h"
+#include "query/json_value.h"
 
 using spice::lsp::byte_column;
-using spice::query::parse_json;
 using spice::lsp::Read;
 using spice::lsp::read_message;
 using spice::lsp::utf16_column;
-using spice::query::Value;
 using spice::lsp::write_message;
+using spice::query::parse_json;
+using spice::query::Value;
 
 namespace {
 
@@ -104,10 +104,9 @@ TEST(LspWire, TheJsonReaderIsStrict) {
                              " null ", R"({"a": [1, {"b": "c"}]})"}) {
         EXPECT_TRUE(is_json(text)) << text;
     }
-    for (const char* text :
-         {"", "{", "[1,]", "{\"a\":1,}", "01", "1.", ".5", "+1", "'a'", "\"\t\"", "nul",
-          "[1] 2", "{\"a\" 1}", "\"\\x\"", "\"\\ud834\"", "\"\\udd1e\"", "\"\xff\"",
-          "\"\xc0\xaf\"", "NaN"}) {
+    for (const char* text : {"", "{", "[1,]", "{\"a\":1,}", "01", "1.", ".5", "+1", "'a'", "\"\t\"",
+                             "nul", "[1] 2", "{\"a\" 1}", "\"\\x\"", "\"\\ud834\"", "\"\\udd1e\"",
+                             "\"\xff\"", "\"\xc0\xaf\"", "NaN"}) {
         EXPECT_FALSE(is_json(text)) << text;
     }
     std::string deep(129, '[');
@@ -128,9 +127,11 @@ TEST(LspWire, EveryCharacterOfALongStringIsRead) {
         EXPECT_FALSE(is_json("\"" + before + "\"" + after + "\"")) << at;
         EXPECT_FALSE(is_json("\"" + before + "\xff" + after + "\"")) << at;
         EXPECT_FALSE(is_json("\"" + before + after)) << at;
-        for (const auto& [written, read] :
-             {std::pair<std::string, std::string>{"\\n", "\n"}, {"\\\"", "\""},
-              {"é", "é"}, {"\x7f", "\x7f"}, {" ", " "}}) {
+        for (const auto& [written, read] : {std::pair<std::string, std::string>{"\\n", "\n"},
+                                            {"\\\"", "\""},
+                                            {"é", "é"},
+                                            {"\x7f", "\x7f"},
+                                            {" ", " "}}) {
             Value value = json_of("\"" + before + written + after + "\"");
             ASSERT_NE(value.string(), nullptr) << at << " " << written;
             EXPECT_EQ(*value.string(), before + read + after) << at << " " << written;
@@ -190,10 +191,9 @@ TEST(LspWire, APathSurvivesTheUri) {
 }
 
 TEST(LspWire, DotsAreRemovedByTheText) {
-    for (const auto& [path, normal_form] : {std::pair{"/a/b/../c/./d.sp", "/a/c/d.sp"},
-                                            std::pair{"/a/../../b", "/b"},
-                                            std::pair{"a/../../b", "../b"},
-                                            std::pair{"/a/b", "/a/b"}}) {
+    for (const auto& [path, normal_form] :
+         {std::pair{"/a/b/../c/./d.sp", "/a/c/d.sp"}, std::pair{"/a/../../b", "/b"},
+          std::pair{"a/../../b", "../b"}, std::pair{"/a/b", "/a/b"}}) {
         EXPECT_EQ(spice::lsp::normal(path), normal_form) << path;
     }
 }

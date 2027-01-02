@@ -244,10 +244,9 @@ Answer Server::open(const Value& arguments) {
 Answer Server::call(const Tool& tool, const Value& arguments) {
     const string named = agent::netlist_of(arguments, folder_);
     if (named.empty() && open_.empty()) {
-        return {
-            "No netlist is open. Open one with circuit_open, or name its file in the argument "
-            "netlist.",
-            true};
+        return {"No netlist is open. Open one with circuit_open, or name its file in the argument "
+                "netlist.",
+                true};
     }
     const string file = named.empty() ? open_ : named;
     Answer answer = netlists_.call(tool, file, folder_, arguments);

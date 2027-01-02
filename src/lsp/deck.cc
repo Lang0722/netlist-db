@@ -20,8 +20,7 @@ namespace {
 
 // The written line `line` of file `file`; none for a line its text does not
 // cover
-std::optional<std::string_view> line_of(const Deck& deck, std::uint32_t file,
-                                        std::uint32_t line) {
+std::optional<std::string_view> line_of(const Deck& deck, std::uint32_t file, std::uint32_t line) {
     return editor::written_line(deck.language->document().files[file], line);
 }
 
@@ -60,7 +59,8 @@ const std::string* Deck::root_uri() const {
 std::shared_ptr<const std::string> Deck::own_text(const std::string& text) const {
     const spice::Deck* parsed = language->deck();
     // (the document is the first file of its parse)
-    if (parsed == nullptr || parsed->files.empty() || parsed->files[0]->text != text) return nullptr;
+    if (parsed == nullptr || parsed->files.empty() || parsed->files[0]->text != text)
+        return nullptr;
     return {language, &parsed->files[0]->text};
 }
 

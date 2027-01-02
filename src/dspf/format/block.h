@@ -107,7 +107,7 @@ class BlockBuf {
     std::string name;        // the net, as written
     bool has_total_cap = false;
     double total_cap = 0;
-    LineStart start;        // of its `*|NET` line
+    LineStart start; // of its `*|NET` line
     // The definition that holds that line, valid as `RcLine::def_line` is
     DefLine def_line = kTopLevelLines;
     std::uint32_t pins = 0; // all the `*|P` and `*|I` records, held or not

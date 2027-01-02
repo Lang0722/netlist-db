@@ -67,9 +67,8 @@ TEST(QueryRooted, AnotherRootOfOneParse) {
 
     // A cell below is a root as well, and the first one still answers
     const Net buf = rooted(cells, "BUF", {"VDD!"});
-    EXPECT_EQ(steps(back(buf, "", "out")),
-              (Texts{"1 BUF.Out < BUF.XI1 INV.Y(A=BUF.Mid) inverts",
-                     "2 BUF.Mid < BUF.XI0 INV.Y(A=BUF.In) inverts"}));
+    EXPECT_EQ(steps(back(buf, "", "out")), (Texts{"1 BUF.Out < BUF.XI1 INV.Y(A=BUF.Mid) inverts",
+                                                  "2 BUF.Mid < BUF.XI0 INV.Y(A=BUF.In) inverts"}));
     EXPECT_EQ(steps(back(top, "xb<0>", "MID")),
               Texts{"1 TOP.XB<0>.Mid < TOP.XB<0>.XI0 INV.Y(A=TOP.Din) inverts"});
 }

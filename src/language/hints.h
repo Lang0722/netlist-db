@@ -41,7 +41,7 @@ Hints pin_hints(const Place& document, editor::TextPlace from, editor::TextPlace
 // where it is one value: at the top level, and in a subckt that the decks
 // instantiate once. `documents`: the document in each deck that holds it, its
 // own deck first.
-Hints value_hints(const std::vector<Place>& documents, editor::TextPlace from,
-                  editor::TextPlace to, bool wait);
+Hints value_hints(const std::vector<Place>& documents, editor::TextPlace from, editor::TextPlace to,
+                  bool wait);
 
 } // namespace spice::language

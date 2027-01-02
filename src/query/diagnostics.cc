@@ -36,8 +36,7 @@ void for_each_scope(const Scope& scope, F& f) {
 
 class Gather {
   public:
-    explicit Gather(const Session& session)
-        : session_(session), order_(session.deck()) {}
+    explicit Gather(const Session& session) : session_(session), order_(session.deck()) {}
 
     void title_line();
     void netlist();
@@ -369,21 +368,21 @@ void Gather::connect_problem(const ConnectProblem& p, const Item<Connect>& item,
         row(DiagLevel::Warning, "connect_hier_name",
             "`.connect` names " + ticked(p.node) + ", a name with a `.` " + place +
                 ": the HSPICE manual allows only nodes of one level (the main circuit or one "
-                "subckt), and HSPICE joins nothing for " + written + " " + place +
-                ", with no message" + line);
+                "subckt), and HSPICE joins nothing for " +
+                written + " " + place + ", with no message" + line);
         break;
     case ConnectProblem::Kind::Unused:
         row(DiagLevel::Warning, "connect_unused",
             written + " " + place + " names " + ticked(p.node) +
                 ", which no element line and no port of this level uses: HSPICE ignores the "
-                "statement (\"Node " + string(p.node) +
+                "statement (\"Node " +
+                string(p.node) +
                 " defined in .connect is invalid, the .connect ignored\"). Answers join "
                 "nothing");
         break;
     case ConnectProblem::Kind::GroundReplaced:
         row(DiagLevel::Error, "connect_ground",
-            written + " " + place + " joins ground to a net that keeps the name " +
-                ticked(p.node) +
+            written + " " + place + " joins ground to a net that keeps the name " + ticked(p.node) +
                 ": HSPICE replaces ground by that node (\"Node 0 is replaced by node n\") and "
                 "rejects the deck (\"No connections on ground node\"). Ground is kept only as "
                 "the first node of the first statement of its net. Answers read the net as "
@@ -453,9 +452,9 @@ void Gather::circuit() {
     using Kind = ElabProblem::Kind;
     for (const ElabProblem& p : session_.circuit().problems) {
         switch (p.kind) {
-        case Kind::ParserError:  // (the parse gives it)
-        case Kind::Connect:      // `connects` has the nodes of the DSPF files too
-        case Kind::Analysis:     // `analyses` and `outputs` have them for each root
+        case Kind::ParserError: // (the parse gives it)
+        case Kind::Connect:     // `connects` has the nodes of the DSPF files too
+        case Kind::Analysis:    // `analyses` and `outputs` have them for each root
         case Kind::Output:
         case Kind::NotInCircuit: // the queries read those lines
             continue;

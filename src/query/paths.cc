@@ -42,15 +42,14 @@ bool not_followed(const PathError& e, string_view full, QueryError& error) {
 
 } // namespace
 
-bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked,
-                QueryError& error) {
+bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked, QueryError& error) {
     using Kind = PathError::Kind;
     // (the places of the error are in the path without its escapes)
     const string full = without_escapes(trim(asked));
     switch (e.kind) {
     case Kind::EndsWithDot:
-        return bad_argument(error, "the path `" + full +
-                                       "` ends with `.`: name an element after it");
+        return bad_argument(error,
+                            "the path `" + full + "` ends with `.`: name an element after it");
     case Kind::NoSuchName: {
         const string prefix = ascii_lower(full.substr(0, e.at));
         std::vector<NameChoice> names;
@@ -70,10 +69,8 @@ bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked,
         return not_found(error, "element", full, closest_names(segment(full, e.at), names));
     }
     case Kind::NotAnInstance:
-        return bad_argument(error,
-                            shown_to(full, e.at + without_escapes(e.line->name()).size()) +
-                                " is a " +
-                                       kind_name(e.line->kind(), e.line->name()) +
+        return bad_argument(error, shown_to(full, e.at + without_escapes(e.line->name()).size()) +
+                                       " is a " + kind_name(e.line->kind(), e.line->name()) +
                                        ", not a subckt instance: the path cannot go on below it");
     case Kind::NotFollowed: return not_followed(e, full, error);
     case Kind::Hidden: {
@@ -82,11 +79,11 @@ bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked,
         const string holder = shown_to(full, e.at - 1) + " (a " + ticked(def_name(e.def)) + ")";
         const string owner = " (a " + ticked(def_name(e.owner)) + ")";
         if (e.owner_at != e.at) { // `path_element_dot_owner`
-            return bad_argument(error, ticked(name) + " is the device " + ticked(element) +
-                                           " of " + holder + ", and HSPICE does not find it: " +
-                                           shown_to(full, e.owner_at - 1) + " is an instance" +
-                                           owner + " with no element " +
-                                           ticked(ascii_lower(full.substr(e.owner_at))));
+            return bad_argument(
+                error, ticked(name) + " is the device " + ticked(element) + " of " + holder +
+                           ", and HSPICE does not find it: " + shown_to(full, e.owner_at - 1) +
+                           " is an instance" + owner + " with no element " +
+                           ticked(ascii_lower(full.substr(e.owner_at))));
         }
         // `hier_dotted_collision_hidden`
         return bad_argument(error, ticked(name) + " is in a later instance with the full name " +
@@ -96,8 +93,7 @@ bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked,
                                        owner + ", which has no such element");
     }
     case Kind::TooManyReadings:
-        return bad_argument(error, "the path `" + full +
-                                       "` has too many readings: more than " +
+        return bad_argument(error, "the path `" + full + "` has too many readings: more than " +
                                        std::to_string(kMaxPathInstances) +
                                        " instances have full names that are "
                                        "prefixes of it (instance names with a `.`, nested "
@@ -183,17 +179,16 @@ bool is_scope(const FoundPath& found, string_view asked, QueryError& error) {
         const dspf::IncludedDspf& dspf = *found.flat.dspf;
         const string at = found.flat.at == 0 ? string("the top level")
                                              : ticked(lower.substr(0, found.flat.at - 1));
-        return bad_argument(error,
-                            ticked(lower) + " is no instance: the DSPF " + ticked(dspf.path()) +
-                                ", included as the netlist of " + ticked(def_name(dspf.def())) +
-                                ", flattens the levels below " + at +
-                                ", so this level has no parameter scope of its own: its devices "
-                                "are elements of " +
-                                at + " whose names hold the path " +
-                                ticked(found.flat.prefix + "…") +
-                                " (resolve_element reads them), and the parameters there are "
-                                "those of " +
-                                at);
+        return bad_argument(
+            error, ticked(lower) + " is no instance: the DSPF " + ticked(dspf.path()) +
+                       ", included as the netlist of " + ticked(def_name(dspf.def())) +
+                       ", flattens the levels below " + at +
+                       ", so this level has no parameter scope of its own: its devices "
+                       "are elements of " +
+                       at + " whose names hold the path " + ticked(found.flat.prefix + "…") +
+                       " (resolve_element reads them), and the parameters there are "
+                       "those of " +
+                       at);
     }
     const string device = device_named(found, asked, "resolve_element for its parameters");
     if (!device.empty()) return bad_argument(error, device);

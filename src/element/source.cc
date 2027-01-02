@@ -265,8 +265,8 @@ bool read_args_in_parens(Cursor& c, bool pwl, string_view element, Source& sourc
 // The values up to the next keyword or `key=value`, spaces or commas between
 // them. The values of a PWL end at its `R`, and can be absent before
 // `PWLFILE=`.
-bool read_args_without_parens(Cursor& c, bool pwl, string_view element,
-                              Source& source, Failure& failure) {
+bool read_args_without_parens(Cursor& c, bool pwl, string_view element, Source& source,
+                              Failure& failure) {
     auto read_value_argument = [&](Value& out) {
         Cursor at = c;
         if (!read_argument(at, out) || is_repeat(pwl, text_at(c, out.written()))) return false;
@@ -291,8 +291,8 @@ bool read_args_without_parens(Cursor& c, bool pwl, string_view element,
 
 // The arguments of a transient function, after its name: `PULSE(0,1,0,1n)`,
 // `SIN (0 1 1meg)`, `PULSE 0 1 0 1n`
-bool read_function_args(Cursor& c, bool pwl, string_view element,
-                        Source& source, Failure& failure) {
+bool read_function_args(Cursor& c, bool pwl, string_view element, Source& source,
+                        Failure& failure) {
     Cursor at = c;
     skip_optional_sep(at);
     if (!at.eat('(')) return read_args_without_parens(c, pwl, element, source, failure);
@@ -315,11 +315,9 @@ bool read_values(Cursor& c, string_view element, Source& source, Failure& failur
     for (;; ++items) {
         // `key=value`, or a keyword with its values after it
         KeyValue item;
-        const bool keyed =
-            read_after_sep(c, [&](Cursor& at) { return read_name_value(at, item); });
-        if (!keyed && !read_after_sep(c, [&](Cursor& at) {
-                return read_keyword(at, after_pwl, item.key);
-            })) {
+        const bool keyed = read_after_sep(c, [&](Cursor& at) { return read_name_value(at, item); });
+        if (!keyed &&
+            !read_after_sep(c, [&](Cursor& at) { return read_keyword(at, after_pwl, item.key); })) {
             // A value with no keyword can be the first item
             if (items > 0 || !read_operand(c, item.value)) break;
             source.dc = item.value;

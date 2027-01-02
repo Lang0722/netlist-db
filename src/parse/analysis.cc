@@ -95,11 +95,16 @@ bool read_steps(Cursor& c, std::vector<Value>& values) {
 
 // `lin`, `dec`, `oct` or `poi`
 bool read_type(Cursor& c, Sweep::Kind& kind) {
-    if (read_keyword(c, "lin")) kind = Sweep::Kind::Lin;
-    else if (read_keyword(c, "dec")) kind = Sweep::Kind::Dec;
-    else if (read_keyword(c, "oct")) kind = Sweep::Kind::Oct;
-    else if (read_keyword(c, "poi")) kind = Sweep::Kind::Points;
-    else return false;
+    if (read_keyword(c, "lin"))
+        kind = Sweep::Kind::Lin;
+    else if (read_keyword(c, "dec"))
+        kind = Sweep::Kind::Dec;
+    else if (read_keyword(c, "oct"))
+        kind = Sweep::Kind::Oct;
+    else if (read_keyword(c, "poi"))
+        kind = Sweep::Kind::Points;
+    else
+        return false;
     return true;
 }
 
@@ -239,10 +244,9 @@ bool read_dc(Cursor& c, Analysis& dc) {
 bool read_ac(Cursor& c, Analysis& ac) {
     Cursor at = c;
     Sweep frequencies;
-    const bool has_points =
-        read_type(at, frequencies.kind)
-            ? read_typed_points(at, frequencies.kind, frequencies.values)
-            : read_data_sweep(at, frequencies);
+    const bool has_points = read_type(at, frequencies.kind)
+                                ? read_typed_points(at, frequencies.kind, frequencies.values)
+                                : read_data_sweep(at, frequencies);
     if (!has_points) return false;
     c = at;
     ac.sweeps.push_back(std::move(frequencies));

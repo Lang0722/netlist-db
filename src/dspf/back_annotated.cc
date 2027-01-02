@@ -172,8 +172,7 @@ class NamesBelow {
         while (path.compare(start, divider_.size(), divider_) == 0) start += divider_.size();
         const std::size_t end = std::min(path.find(divider_, start), path.size());
         const InstanceBelow& above = levels_[made.id].below;
-        made.miss =
-            NameMiss{NameMiss::Why::NoElement, start, end, above.path, above.def, nullptr};
+        made.miss = NameMiss{NameMiss::Why::NoElement, start, end, above.path, above.def, nullptr};
         if (element_of(made.id, path.substr(start, end - start), made.miss.line)) {
             made.miss.why = made.miss.line->kind() == RecordKind::SubcktCall
                                 ? NameMiss::Why::Unbound

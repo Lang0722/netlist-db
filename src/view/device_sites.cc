@@ -113,9 +113,8 @@ void DeviceSites::read_nets(query::SignalQuestion& question, signal::Place scope
 } // NOLINT(clang-analyzer-cplusplus*): `walks_` owns what `on` has made
 
 // A full name from the top is what it says, and else the level is looked at first, as in all tools
-bool DeviceSites::find_net(query::SignalQuestion& question, signal::Place scope,
-                           const string& path, const string& rest, const string& name,
-                           signal::Net& net) const {
+bool DeviceSites::find_net(query::SignalQuestion& question, signal::Place scope, const string& path,
+                           const string& rest, const string& name, signal::Net& net) const {
     std::vector<string> notes;
     query::QueryError error;
     Named named;
@@ -141,7 +140,8 @@ std::vector<Site> DeviceSites::all_sites(const Starts& starts, const Starts& cel
         return sites;
     }
     if (!walks_.empty() || !paths_.empty()) return alike(starts);
-    for (const Navigator::Below& one : cells) sites.push_back({one.path, one.copies, false, {}, {}});
+    for (const Navigator::Below& one : cells)
+        sites.push_back({one.path, one.copies, false, {}, {}});
     return sites;
 }
 
@@ -159,8 +159,8 @@ bool DeviceSites::enter(const State& above, const string& path, const Call& call
                         std::uint32_t line, State& state) const {
     for (size_t k = 0; k < walks_.size(); ++k) {
         Spot below;
-        const bool has_some =
-            above.spots[k].has_value() && walks_[k].on->enter(*above.spots[k], line, nullptr, below);
+        const bool has_some = above.spots[k].has_value() &&
+                              walks_[k].on->enter(*above.spots[k], line, nullptr, below);
         if (!has_some && walks_[k].is_wanted) return false;
         state.spots.push_back(has_some ? std::optional(std::move(below)) : std::nullopt);
     }
@@ -218,9 +218,11 @@ std::vector<Site> DeviceSites::alike(const Starts& starts) const {
         State state;
         if (!start(starts[k].path, state)) continue;
         Key key = key_of(state, starts[k].cell);
-        open.emplace(std::move(key),
-                     Group{std::move(state), &in_.circuit_.cells[starts[k].cell], starts[k].path,
-                           {static_cast<std::uint32_t>(k)}, 1});
+        open.emplace(std::move(key), Group{std::move(state),
+                                           &in_.circuit_.cells[starts[k].cell],
+                                           starts[k].path,
+                                           {static_cast<std::uint32_t>(k)},
+                                           1});
     }
     std::vector<std::pair<Numbers, Site>> all;
     while (!open.empty()) {
@@ -241,8 +243,8 @@ std::vector<Site> DeviceSites::alike(const Starts& starts) const {
                 same.path = path_to(group.path, call);
                 continue;
             }
-            Group below{std::move(state), &in_.circuit_.cells[call.cell],
-                        path_to(group.path, call), group.way, group.copies};
+            Group below{std::move(state), &in_.circuit_.cells[call.cell], path_to(group.path, call),
+                        group.way, group.copies};
             below.way.push_back(number);
             open.emplace(std::move(key), std::move(below));
         }
@@ -328,9 +330,8 @@ bool DeviceSites::has_pins(const Walk& walk, const Spot& spot, const Cell& cell,
     const size_t devices = device_count(cell);
     const Call* call = line < devices ? nullptr : &cell.calls[line - devices];
     const ElementLine& element = call != nullptr ? *call->line : *device_at(cell, line).line;
-    const std::string_view kind = call != nullptr
-                                      ? in_.devices_.kind_of(*call)
-                                      : in_.devices_.kind_of(device_at(cell, line));
+    const std::string_view kind =
+        call != nullptr ? in_.devices_.kind_of(*call) : in_.devices_.kind_of(device_at(cell, line));
     const SubcktDef* callee = call != nullptr ? in_.circuit_.cells[call->cell].def : nullptr;
     // (in the circuit of the signals a node can have another number)
     const Cell& same = tables_->circuit().cells[spot.cell];

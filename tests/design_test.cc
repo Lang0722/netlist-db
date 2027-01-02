@@ -32,8 +32,8 @@ TEST(Design, HasTheThreeStages) {
 
 TEST(Design, StaysWhereItIsWhenItsOwnerMoves) {
     TempFolder folder;
-    auto read = std::make_unique<Design>(
-        std::vector<std::string>{folder.write("deck.sp", kDeck).string()});
+    auto read =
+        std::make_unique<Design>(std::vector<std::string>{folder.write("deck.sp", kDeck).string()});
     const std::unique_ptr<Design> design = std::move(read);
     EXPECT_EQ(design->circuit.models.size(), 0u);
     EXPECT_EQ(design->circuit.cells.back().voltage_sources.front().name(), "V1");

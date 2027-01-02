@@ -84,18 +84,13 @@ bool named_of(const Scope& scope, Record record, Named& named) {
     // The word after the nodes: its model or its value (elab/rcl_line.h)
     auto passive = [&](const Passive& e) { return device(e.name, e.word.text()); };
     switch (record.kind) {
-    case RecordKind::Model:
-        named = {SymbolKind::Model, scope.models[at].name};
-        return true;
-    case RecordKind::Param:
-        named = {SymbolKind::Param, scope.params[at].key};
-        return true;
+    case RecordKind::Model: named = {SymbolKind::Model, scope.models[at].name}; return true;
+    case RecordKind::Param: named = {SymbolKind::Param, scope.params[at].key}; return true;
     case RecordKind::ParamFunction:
         named = {SymbolKind::Func, scope.param_functions[at].name};
         return true;
     case RecordKind::SubcktCall:
-        named = {SymbolKind::Instance, scope.subckt_calls[at].name,
-                 scope.subckt_calls[at].subckt};
+        named = {SymbolKind::Instance, scope.subckt_calls[at].name, scope.subckt_calls[at].subckt};
         return true;
     case RecordKind::Resistor: return passive(scope.resistors[at]);
     case RecordKind::Capacitor: return passive(scope.capacitors[at]);

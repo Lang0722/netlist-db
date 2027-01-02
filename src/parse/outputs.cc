@@ -212,15 +212,15 @@ struct PartWord {
 };
 
 constexpr PartWord kPartWords[] = {
-    {"trig", MeasurePart::Kind::Trig},      {"targ", MeasurePart::Kind::Targ},
-    {"find", MeasurePart::Kind::Find},      {"when", MeasurePart::Kind::When},
-    {"deriv", MeasurePart::Kind::Deriv},    {"derivative", MeasurePart::Kind::Deriv},
-    {"avg", MeasurePart::Kind::Avg},        {"em_avg", MeasurePart::Kind::EmAvg},
-    {"integ", MeasurePart::Kind::Integ},    {"integral", MeasurePart::Kind::Integ},
-    {"min", MeasurePart::Kind::Min},        {"max", MeasurePart::Kind::Max},
-    {"pp", MeasurePart::Kind::Pp},          {"rms", MeasurePart::Kind::Rms},
-    {"err", MeasurePart::Kind::Err1},       {"err1", MeasurePart::Kind::Err1},
-    {"err2", MeasurePart::Kind::Err2},      {"err3", MeasurePart::Kind::Err3},
+    {"trig", MeasurePart::Kind::Trig},   {"targ", MeasurePart::Kind::Targ},
+    {"find", MeasurePart::Kind::Find},   {"when", MeasurePart::Kind::When},
+    {"deriv", MeasurePart::Kind::Deriv}, {"derivative", MeasurePart::Kind::Deriv},
+    {"avg", MeasurePart::Kind::Avg},     {"em_avg", MeasurePart::Kind::EmAvg},
+    {"integ", MeasurePart::Kind::Integ}, {"integral", MeasurePart::Kind::Integ},
+    {"min", MeasurePart::Kind::Min},     {"max", MeasurePart::Kind::Max},
+    {"pp", MeasurePart::Kind::Pp},       {"rms", MeasurePart::Kind::Rms},
+    {"err", MeasurePart::Kind::Err1},    {"err1", MeasurePart::Kind::Err1},
+    {"err2", MeasurePart::Kind::Err2},   {"err3", MeasurePart::Kind::Err3},
     {"param", MeasurePart::Kind::Param},
 };
 
@@ -370,17 +370,17 @@ bool is_output(string_view command) {
 }
 
 bool is_output_word(string_view word) {
-    if (is_one_of(word, {"power", "hertz", "onoise", "inoise", "rn", "y", "zin", "zin1", "zout",
-                         "yin", "yout", "hd2", "hd3", "sim2", "dim2", "dim3", "sp", "hbfd", "sntd",
-                         "sens", "stat"})) {
+    if (is_one_of(word, {"power", "hertz", "onoise", "inoise", "rn",   "y",    "zin",
+                         "zin1",  "zout",  "yin",    "yout",   "hd2",  "hd3",  "sim2",
+                         "dim2",  "dim3",  "sp",     "hbfd",   "sntd", "sens", "stat"})) {
         return true;
     }
     return word.size() == 3 && is_one_of(word.substr(0, 1), {"s", "y", "z", "h"}) &&
            is_ascii_digit(word[1]) && is_ascii_digit(word[2]); // `s11`
 }
 
-bool read_output(Cursor& c, string_view command, Output& output,
-                 std::vector<Diagnostic>& ignored, Failure& failure) {
+bool read_output(Cursor& c, string_view command, Output& output, std::vector<Diagnostic>& ignored,
+                 Failure& failure) {
     const auto ignore = [&](Diagnostic d, Span at) {
         d.at = at;
         ignored.push_back(std::move(d));
@@ -390,9 +390,10 @@ bool read_output(Cursor& c, string_view command, Output& output,
     Cursor quote;
     if (find_open_quote(c, quote)) return failure.syntax(quote);
     Cursor at = c;
-    read_analysis_word(at, {"dc", "ac", "tran", "op", "noise", "disto", "hb", "hbac", "hbnoise",
-                            "hbosc", "hbtr", "hbtran", "hbxf", "hblsp", "hblin", "sn", "snac",
-                            "snfd", "snnoise", "snxf", "snosc", "env", "phasenoise", "lstb",
+    read_analysis_word(at, {"dc",        "ac",     "tran",    "op",    "noise",      "disto",
+                            "hb",        "hbac",   "hbnoise", "hbosc", "hbtr",       "hbtran",
+                            "hbxf",      "hblsp",  "hblin",   "sn",    "snac",       "snfd",
+                            "snnoise",   "snxf",   "snosc",   "env",   "phasenoise", "lstb",
                             "trannoise", "dcmatch"}, // (`out_analysis_words`)
                        output.analysis);
     skip_separators(at);
@@ -449,13 +450,13 @@ bool read_measure(Cursor& c, Measure& measure, Failure& failure) {
     if (find_open_quote(c, quote)) return failure.syntax(quote);
     Cursor at = c;
     // HSPICE stops at `.meas noise` (`meas_analysis_words`, `meas_noise_word`)
-    read_analysis_word(at, {"dc", "ac", "tran", "op", "dc_cont", "ac_cont", "tran_cont", "fft",
-                            "lstb", "env", "hb", "hbac", "hbnoise", "hbtr", "sn", "snac", "snfd",
-                            "snnoise", "phasenoise", "trannoise"},
+    read_analysis_word(at, {"dc",  "ac",   "tran", "op",      "dc_cont",    "ac_cont",  "tran_cont",
+                            "fft", "lstb", "env",  "hb",      "hbac",       "hbnoise",  "hbtr",
+                            "sn",  "snac", "snfd", "snnoise", "phasenoise", "trannoise"},
                        measure.analysis);
     Cursor next;
-    if (!read_result(at, measure.result) ||
-        !read_parts(at, read_equal_sign(at), measure.parts) || !statement_ends(at, next)) {
+    if (!read_result(at, measure.result) || !read_parts(at, read_equal_sign(at), measure.parts) ||
+        !statement_ends(at, next)) {
         skip_separators(at);
         const string_view rest = at.rest();
         const string_view word = rest.substr(0, rest.find_first_of(" \t\r\n"));

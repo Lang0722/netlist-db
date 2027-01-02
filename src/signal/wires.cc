@@ -16,7 +16,7 @@ using std::string_view;
 namespace {
 
 constexpr double kMostOhms = 1000;
-constexpr size_t kFewest = 8;   // resistors or capacitors of an extraction
+constexpr size_t kFewest = 8;    // resistors or capacitors of an extraction
 constexpr size_t kEnough = 1000; // different values of them
 
 constexpr char kHeld = 'v'; // the type of a node that a source holds
@@ -119,7 +119,7 @@ struct Values {
 struct Extracted {
     bool has_resistors = false;
     size_t capacitors = 0;
-    bool is_net = false;    // nothing else is in the cell
+    bool is_net = false;   // nothing else is in the cell
     bool has_nets = false; // it calls such a cell
 };
 
@@ -148,8 +148,7 @@ Extracted find_extracted(const Cell& cell, const std::vector<DeviceKind>& kinds,
     });
     const bool is_sure = found.has_nets || others == 0;
     found.has_resistors = (is_sure && resistors.are_odd()) || resistors.are_many(transistors);
-    found.is_net =
-        others == 0 && (found.has_resistors || (found.has_nets && resistors.all == 0));
+    found.is_net = others == 0 && (found.has_resistors || (found.has_nets && resistors.all == 0));
     if (found.has_resistors || found.is_net || (found.has_nets && capacitors.are_odd()) ||
         capacitors.are_many(transistors)) {
         found.capacitors = capacitors.all;
@@ -157,9 +156,7 @@ Extracted find_extracted(const Cell& cell, const std::vector<DeviceKind>& kinds,
     return found;
 }
 
-bool is_number(string_view name) {
-    return std::all_of(name.begin(), name.end(), is_ascii_digit);
-}
+bool is_number(string_view name) { return std::all_of(name.begin(), name.end(), is_ascii_digit); }
 
 class Joiner {
   public:
@@ -270,9 +267,7 @@ class Joiner {
         has_joined_ = true;
     }
 
-    void add_outside(NodeId a, NodeId b) {
-        outside_.emplace_back(std::min(a, b), std::max(a, b));
-    }
+    void add_outside(NodeId a, NodeId b) { outside_.emplace_back(std::min(a, b), std::max(a, b)); }
 
     const Circuit& circuit_;
     const Cell& cell_;

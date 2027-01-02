@@ -76,8 +76,7 @@ TEST(HierWalkCost, ElementLookupUsesANameIndex) {
     // path, not every element
     const std::size_t n = 100000;
     string text = "* t\n.subckt cell a\nrc a 0 1\n.ends\n";
-    for (std::size_t k = 0; k < n; ++k)
-        text += "r" + to_string(k) + " a" + to_string(k) + " 0 1\n";
+    for (std::size_t k = 0; k < n; ++k) text += "r" + to_string(k) + " a" + to_string(k) + " 0 1\n";
     text += "x1 1 cell\n";
     TempFolder folder;
     Net net = load_text(folder, "name_index", text);
@@ -132,8 +131,7 @@ TEST(HierWalkCost, ManyCallCycles) {
     const std::vector<DiagnosticRow> cycles = with_code(net, "subckt_cycle");
     EXPECT_LT(millis_since(start), 1000);
     ASSERT_EQ(cycles.size(), n);
-    EXPECT_TRUE(contains(cycles[7].message, "(first at `x7.xb.xa`)"))
-        << cycles[7].message;
+    EXPECT_TRUE(contains(cycles[7].message, "(first at `x7.xb.xa`)")) << cycles[7].message;
 }
 
 TEST(HierWalkCost, APathStopsAtACallCycle) {
@@ -142,8 +140,9 @@ TEST(HierWalkCost, APathStopsAtACallCycle) {
     // deck (a call cycle). A path stops at the line that calls `s` inside an
     // instance of it, with the reason (design.md decision "Hierarchy"), at
     // once
-    Net net = load_text(folder, "dotted_states",
-                    "* t\n.subckt s p\nxa p s\nxa.xa p s\nr1 p 0 1\n.ends\nxa 1 s\nxa.xa 1 s\n");
+    Net net =
+        load_text(folder, "dotted_states",
+                  "* t\n.subckt s p\nxa p s\nxa.xa p s\nr1 p 0 1\n.ends\nxa 1 s\nxa.xa 1 s\n");
     const auto cycle = [&](const string& path) {
         const Clock::time_point at = Clock::now();
         const Reply<ElementInfo> e = net.element_info(path);

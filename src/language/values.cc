@@ -22,8 +22,8 @@ struct Scale {
 };
 
 constexpr Scale kScales[] = {
-    {1e12, "t"}, {1e9, "g"},   {1e6, "meg"}, {1e3, "k"},   {1.0, ""},    {1e-3, "m"},
-    {1e-6, "u"}, {1e-9, "n"},  {1e-12, "p"}, {1e-15, "f"}, {1e-18, "a"},
+    {1e12, "t"}, {1e9, "g"},  {1e6, "meg"}, {1e3, "k"},   {1.0, ""},    {1e-3, "m"},
+    {1e-6, "u"}, {1e-9, "n"}, {1e-12, "p"}, {1e-15, "f"}, {1e-18, "a"},
 };
 
 // The `m` of the X line `instance` as the query session gives it; false when

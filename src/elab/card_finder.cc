@@ -57,8 +57,7 @@ bool inductor_level_wrong(const Item<Model>& card) {
     return level == nullptr || (level->is_number() && level->as_number() != 3);
 }
 
-const Item<Model>* find_card(const InstancePath& path, std::string_view name,
-                             std::size_t& level) {
+const Item<Model>* find_card(const InstancePath& path, std::string_view name, std::size_t& level) {
     const std::string key = ascii_lower(name);
     for (level = path.size(); level-- > 0;) {
         const auto& cards = path[level].models->cards;

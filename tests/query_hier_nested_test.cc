@@ -14,9 +14,7 @@ using namespace query_hier;
 using std::string;
 using Names = std::vector<string>;
 
-namespace {
-
-} // namespace
+namespace {} // namespace
 
 TEST(HierNested, NestedDef) {
     Net net = load(deck_path("nested_def"));

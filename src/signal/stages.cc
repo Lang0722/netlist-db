@@ -64,8 +64,7 @@ class StageMaker {
         if (link.to == net_ || contains(closed_, link.to) || is_off(link)) return;
         if (flat_.supply(link.to) != 0) {
             ends_.push_back(End{k, kSupply, &link});
-        } else if (stages_.is_inner(link.to) ||
-                   (link.type == '-' && stages_.is_tap(link.to))) {
+        } else if (stages_.is_inner(link.to) || (link.type == '-' && stages_.is_tap(link.to))) {
             const std::uint32_t at = nets_.add(link.to);
             if (at == inner_.size()) {
                 inner_.emplace_back();
@@ -276,7 +275,7 @@ class StageMaker {
     const std::vector<Net>& closed_;
     const std::vector<Gate>& off_;
     const Net net_;
-    NetList nets_; // the net, then those between its transistors
+    NetList nets_;             // the net, then those between its transistors
     std::vector<Inner> inner_; // of each of them
     std::vector<End> ends_;
     std::vector<std::uint32_t> group_;

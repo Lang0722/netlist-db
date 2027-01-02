@@ -68,8 +68,8 @@ std::vector<std::vector<NodeId>> NetNames::joined_nodes() const {
             const auto [known, is_new] = stands.try_emplace(block, node);
             if (!is_new && same_name(name, files_[id]->block(block).net.name)) known->second = node;
         }
-        // (`.global vdd` and a block of that name: the net is the one of the whole circuit, when the
-        // cell has no port that is called so)
+        // (`.global vdd` and a block of that name: the net is the one of the whole circuit, when
+        // the cell has no port that is called so)
         for (NodeId node = 0; node < shared; ++node) {
             const string_view name = circuit_.shared_nodes[node];
             std::uint32_t block = 0;

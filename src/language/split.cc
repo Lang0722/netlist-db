@@ -127,8 +127,8 @@ Scanned scan(string_view text, const Lines& lines) {
     // Line 1 is the title, unless it starts a statement of a library
     string_view first_line = text.substr(0, line_len(text));
     std::vector<Statement>& statements = read.statements;
-    bool title = statements.empty() || statements.front().first != 0 ||
-                 !is_library_line(first_line);
+    bool title =
+        statements.empty() || statements.front().first != 0 || !is_library_line(first_line);
 
     std::vector<Open> open(1);
     std::optional<std::size_t> tail;
@@ -228,8 +228,10 @@ class Planner {
         std::size_t number = plan_.files.size();
         string name = names_.part(number);
         top.text += ".include '" + name + "'\n";
-        plan_.files.push_back({name, "* " + name + ": a part of " + names_.original + ", which " +
-                                         names_.top() + " includes with the other parts\n", {}});
+        plan_.files.push_back({name,
+                               "* " + name + ": a part of " + names_.original + ", which " +
+                                   names_.top() + " includes with the other parts\n",
+                               {}});
         return number;
     }
 

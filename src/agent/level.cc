@@ -133,9 +133,8 @@ bool folded(const Value& level, LevelRows rows, size_t first, Lines& lines, stri
     lines.add("Those that are alike are in one row, {i} is their number" +
               part_text(first, rows.rows.size(), rows.total) + ":");
     lines.add(rows.rows);
-    lines.add(
-        "(circuit_level with only tells of single ones more: their lines, values and "
-        "operating points. circuit_devices finds devices by a filter.)");
+    lines.add("(circuit_level with only tells of single ones more: their lines, values and "
+              "operating points. circuit_devices finds devices by a filter.)");
     lines.add(rows.notes);
     return true;
 }

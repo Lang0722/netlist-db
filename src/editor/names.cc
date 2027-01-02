@@ -53,8 +53,7 @@ class Names {
     void site(std::uint32_t file, Span span, SiteKind kind, std::uint32_t level,
               std::size_t pin = 0);
     void expr(std::uint32_t file, const Value& value, std::uint32_t level);
-    void value(std::uint32_t file, const Value& value, std::uint32_t level, bool param,
-               Span owner);
+    void value(std::uint32_t file, const Value& value, std::uint32_t level, bool param, Span owner);
 
     void level(const Level& level, std::uint32_t at);
     void subckt(const SubcktDef& subckt, std::uint32_t level);
@@ -127,12 +126,9 @@ void Names::finish_files() {
         file.has_title = parsed.has_title_info && parsed.title_info.skipped;
         if (file.has_title) file.title = span_of(parsed.title_info.line);
 
-        sort_runs(file.sites, [](const Site& a, const Site& b) {
-            return a.start < b.start;
-        });
-        sort_runs(file.values, [](const ValueSite& a, const ValueSite& b) {
-            return a.end() < b.end();
-        });
+        sort_runs(file.sites, [](const Site& a, const Site& b) { return a.start < b.start; });
+        sort_runs(file.values,
+                  [](const ValueSite& a, const ValueSite& b) { return a.end() < b.end(); });
         // The lists grew by doubling.
         file.sites.shrink_to_fit();
         file.values.shrink_to_fit();
@@ -145,8 +141,7 @@ std::uint32_t Names::new_level(NameLevel level) {
     return static_cast<std::uint32_t>(document_.levels.size() - 1);
 }
 
-std::uint32_t Names::define(DefKind kind, std::uint32_t file, Span name,
-                            std::uint32_t level) {
+std::uint32_t Names::define(DefKind kind, std::uint32_t file, Span name, std::uint32_t level) {
     NameDef def = {};
     def.kind = kind;
     def.file = file;
@@ -211,8 +206,8 @@ void Names::subckt(const SubcktDef& subckt, std::uint32_t level) {
     std::uint32_t def = define(DefKind::Subckt, file, written.name, level);
     document_.defs[def].subckt = &subckt;
     const NameLevel around = document_.levels[level];
-    std::uint32_t body = new_level(
-        {level, &subckt.body, around.netlist, around.alter, &subckt, nullptr});
+    std::uint32_t body =
+        new_level({level, &subckt.body, around.netlist, around.alter, &subckt, nullptr});
     for (Span port : written.ports) define(DefKind::Port, file, port, body);
     for (const KeyValue& param : written.params) {
         define(DefKind::Param, file, param.key, body);
@@ -382,8 +377,7 @@ void Names::call(const SubcktCall& element, std::uint32_t file, std::uint32_t le
     keys(file, element.name, element.params, level);
 }
 
-void Names::controlled(const ControlledSource& element, std::uint32_t file,
-                       std::uint32_t level) {
+void Names::controlled(const ControlledSource& element, std::uint32_t file, std::uint32_t level) {
     site(file, element.name, SiteKind::Element, level);
     node(file, element.n1, level);
     node(file, element.n2, level);
@@ -403,8 +397,7 @@ void Names::multiport(const Multiport& element, std::uint32_t file, std::uint32_
 
 } // namespace
 
-void read_names(const Deck& deck, const std::vector<const Netlist*>& netlists,
-                Document& document) {
+void read_names(const Deck& deck, const std::vector<const Netlist*>& netlists, Document& document) {
     Names names(deck, document);
     names.read(netlists);
 }

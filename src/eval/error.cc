@@ -10,18 +10,12 @@ namespace {
 
 std::string fault_text(Value::Fault fault) {
     switch (fault) {
-    case Value::Fault::None:
-        break;
-    case Value::Fault::Braces:
-        return "`{` or `}`";
-    case Value::Fault::DollarInQuotes:
-        return "a `$` inside quotes";
-    case Value::Fault::LineInQuotes:
-        return "a line inside quotes that is not a `+` line";
-    case Value::Fault::CommentInParens:
-        return "a `*` comment line inside parentheses";
-    case Value::Fault::TextAfter:
-        return "text after it that does not read";
+    case Value::Fault::None: break;
+    case Value::Fault::Braces: return "`{` or `}`";
+    case Value::Fault::DollarInQuotes: return "a `$` inside quotes";
+    case Value::Fault::LineInQuotes: return "a line inside quotes that is not a `+` line";
+    case Value::Fault::CommentInParens: return "a `*` comment line inside parentheses";
+    case Value::Fault::TextAfter: return "text after it that does not read";
     }
     return "a fault";
 }
@@ -30,21 +24,15 @@ std::string fault_text(Value::Fault fault) {
 
 std::string EvalError::message() const {
     switch (kind) {
-    case Kind::Undefined:
-        return "undefined parameter `" + name + "`";
-    case Kind::UnknownFunction:
-        return "unknown function `" + name + "`";
+    case Kind::Undefined: return "undefined parameter `" + name + "`";
+    case Kind::UnknownFunction: return "unknown function `" + name + "`";
     case Kind::Arguments:
         return "`" + name + "` takes " + detail + " argument(s), but " + std::to_string(found) +
                " were given";
-    case Kind::Syntax:
-        return detail + " in `" + name + "`";
-    case Kind::Recursive:
-        return "parameter `" + name + "` depends on itself";
-    case Kind::NotStatic:
-        return "`" + name + "` is only known during a simulation";
-    case Kind::NotFinite:
-        return "`" + name + "` is not a finite number";
+    case Kind::Syntax: return detail + " in `" + name + "`";
+    case Kind::Recursive: return "parameter `" + name + "` depends on itself";
+    case Kind::NotStatic: return "`" + name + "` is only known during a simulation";
+    case Kind::NotFinite: return "`" + name + "` is not a finite number";
     case Kind::TooManyCalls:
         return "the calls of functions take more than " + std::to_string(found) +
                " steps, the last one at `" + name + "`";
@@ -58,8 +46,7 @@ std::string EvalError::message() const {
         return "`" + name +
                "` cannot be called directly in an element value or a model card: it belongs "
                "in a `.param`";
-    case Kind::Fault:
-        return "the value has " + fault_text(fault) + ", which HSPICE rejects";
+    case Kind::Fault: return "the value has " + fault_text(fault) + ", which HSPICE rejects";
     case Kind::FunctionOrder:
         return "the instances that evaluate this text, in the order HSPICE creates them, find "
                "a `.param` function `" +

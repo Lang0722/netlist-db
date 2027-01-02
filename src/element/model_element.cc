@@ -35,8 +35,7 @@ bool read_line(Cursor& c, const Form& form, ModelElement& e, Failure& failure) {
     if (e.params.empty() && expressions.empty() && !words_end(c, failure)) return false;
 
     ModelSplit line;
-    const bool good =
-        split_model(c, words, form.element, false, form.max_nodes, line, failure);
+    const bool good = split_model(c, words, form.element, false, form.max_nodes, line, failure);
     const std::size_t nodes = line.nodes.size();
     if (nodes >= form.min_nodes) {
         e.nodes = std::move(line.nodes);
@@ -51,9 +50,9 @@ bool read_line(Cursor& c, const Form& form, ModelElement& e, Failure& failure) {
     }
     e.positional.insert(e.positional.end(), expressions.begin(), expressions.end());
     if (e.positional.size() > form.numbers.count) {
-        return failure.at_word(messages::too_many_values(form.element, e.positional.size(),
-                                                         form.numbers),
-                               e.positional[form.numbers.count].text());
+        return failure.at_word(
+            messages::too_many_values(form.element, e.positional.size(), form.numbers),
+            e.positional[form.numbers.count].text());
     }
     if (nodes >= form.min_nodes && nodes <= form.max_nodes) return true;
     return failure.set(messages::node_count(form.element, form.node_count, nodes));

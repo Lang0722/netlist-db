@@ -15,8 +15,8 @@ inline bool is_pwl_function(std::string_view word) {
 }
 
 inline bool is_source_function(std::string_view word) {
-    return is_pwl_function(word) || is_one_of(word, {"pulse", "pu", "sin", "cos", "exp", "sffm",
-                                                     "am", "pat", "lfsr"});
+    return is_pwl_function(word) ||
+           is_one_of(word, {"pulse", "pu", "sin", "cos", "exp", "sffm", "am", "pat", "lfsr"});
 }
 
 } // namespace spice

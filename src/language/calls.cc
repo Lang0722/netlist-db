@@ -24,9 +24,7 @@ struct Cell {
     bool operator==(const Cell& other) const { return def == other.def && file == other.file; }
 };
 
-Cell cell_of(Reader& reader, const SubcktDef& def) {
-    return Cell{&def, reader.file_of(def.file)};
-}
+Cell cell_of(Reader& reader, const SubcktDef& def) { return Cell{&def, reader.file_of(def.file)}; }
 
 // The cell that holds the lines of `level` written in `file`
 Cell cell_of(Reader& reader, std::uint32_t level, std::uint32_t file) {
@@ -255,9 +253,8 @@ CallItemAnswer call_item(const std::vector<Place>& places, bool wait) {
         Cell cell;
         bool found = false;
         bool names_subckt = asked.kind == Asked::Kind::Callee ||
-                            asked.kind == Asked::Kind::Subckt ||
-                            asked.kind == Asked::Kind::Model || asked.kind == Asked::Kind::Any ||
-                            asked.kind == Asked::Kind::Definition;
+                            asked.kind == Asked::Kind::Subckt || asked.kind == Asked::Kind::Model ||
+                            asked.kind == Asked::Kind::Any || asked.kind == Asked::Kind::Definition;
         if (asks && names_subckt) {
             for (const Target& target : definitions(reader, asked)) {
                 if (target.kind != Target::Kind::Subckt) continue;

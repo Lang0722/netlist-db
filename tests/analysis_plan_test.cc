@@ -21,7 +21,8 @@ using std::string;
 Design build(const string& text) {
     TempFolder folder;
     const string deck = "* test\n.param k=1 n=3\nv1 a 0 1\nr1 a 0 1\n"
-                        ".subckt s p\nI2 p 0 1\n.ends\nX1 a s\n" + text + "\n";
+                        ".subckt s p\nI2 p 0 1\n.ends\nX1 a s\n" +
+                        text + "\n";
     return Design({folder.write("deck.sp", deck).string()});
 }
 
@@ -114,12 +115,12 @@ void check_problem(const Cases& cases, std::size_t analyses) {
 TEST(AnalysisPlan, StepsOfASweep) {
     check({
         {".dc v1 1 2 0.5", "dc source v1: 1 1.5 2"},
-        {".dc v1 1 0 0.5", "dc source v1: 1 0.5 0"},            // dc_back
-        {".dc v1 1 0 -0.5", "dc source v1: 1 0.5 0"},           // dc_back_negative
-        {".dc v1 0 1 0.3", "dc source v1: 0 0.3 0.6 0.9"},      // dc_uneven
-        {".dc v1 1 1 1", "dc source v1: 1"},                    // dc_one_point
+        {".dc v1 1 0 0.5", "dc source v1: 1 0.5 0"},       // dc_back
+        {".dc v1 1 0 -0.5", "dc source v1: 1 0.5 0"},      // dc_back_negative
+        {".dc v1 0 1 0.3", "dc source v1: 0 0.3 0.6 0.9"}, // dc_uneven
+        {".dc v1 1 1 1", "dc source v1: 1"},               // dc_one_point
         // The last point is there when it is no more than 1e-6 of a step away
-        {".dc v1 0 0.3 0.1", "dc source v1: 0 0.1 0.2 0.3"},    // dc_last_d
+        {".dc v1 0 0.3 0.1", "dc source v1: 0 0.1 0.2 0.3"},             // dc_last_d
         {".dc v1 0 1 0.3333334", "dc source v1: 0 0.333333 0.666667 1"}, // dc_last_c
         {".dc v1 0 1 0.333334", "dc source v1: 0 0.333334 0.666668"},    // dc_last_b
         // The numbers can be expressions
@@ -129,12 +130,12 @@ TEST(AnalysisPlan, StepsOfASweep) {
 
 TEST(AnalysisPlan, PointsOfASweep) {
     check({
-        {".dc v1 lin 3 0 1", "dc source v1: 0 0.5 1"},          // dc_lin
-        {".dc v1 lin n 1 0", "dc source v1: 0 0.5 1"},          // dc_lin_param, dc_lin_back
-        {".dc v1 lin 1 0 1", "dc source v1: 0"},                // dc_lin_one
-        {".dc v1 lin 1 2 1", "dc source v1: 1"},                // dc_lin_one_back
-        {".dc v1 lin 2.7 0 1", "dc source v1: 0 0.588235"},     // dc_lin_fraction
-        {".dc v1 poi 3 5 1 2", "dc source v1: 5 1 2"},          // dc_poi
+        {".dc v1 lin 3 0 1", "dc source v1: 0 0.5 1"},      // dc_lin
+        {".dc v1 lin n 1 0", "dc source v1: 0 0.5 1"},      // dc_lin_param, dc_lin_back
+        {".dc v1 lin 1 0 1", "dc source v1: 0"},            // dc_lin_one
+        {".dc v1 lin 1 2 1", "dc source v1: 1"},            // dc_lin_one_back
+        {".dc v1 lin 2.7 0 1", "dc source v1: 0 0.588235"}, // dc_lin_fraction
+        {".dc v1 poi 3 5 1 2", "dc source v1: 5 1 2"},      // dc_poi
         // `dec` and `oct` end at the stop, and go up
         {".dc v1 dec 2 1 100", "dc source v1: 1 3.16228 10 31.6228 100"}, // dc_dec
         {".dc v1 dec 3 1 50", "dc source v1: 1 2.15443 4.64159 10 21.5443 46.4159 50"},
@@ -145,9 +146,9 @@ TEST(AnalysisPlan, PointsOfASweep) {
         {".ac dec 2 1k 50k", "ac frequency: 1000 3162.28 10000 31622.8 100000"}, // ac_dec_uneven
         {".ac dec 2 1k 100k", "ac frequency: 1000 3162.28 10000 31622.8 100000"},
         {".ac oct 2 1k 5k", "ac frequency: 1000 1414.21 2000 2828.43 4000 5656.85"},
-        {".ac dec 1 1k 10", "ac frequency: 10 100 1000"},       // ac_back
-        {".ac lin 3 0 2k", "ac frequency: 0 1000 2000"},        // ac_lin_zero_start
-        {".ac lin 3 -1k 1k", "ac frequency: -1000 0 1000"},     // ac_lin_negative
+        {".ac dec 1 1k 10", "ac frequency: 10 100 1000"},   // ac_back
+        {".ac lin 3 0 2k", "ac frequency: 0 1000 2000"},    // ac_lin_zero_start
+        {".ac lin 3 -1k 1k", "ac frequency: -1000 0 1000"}, // ac_lin_negative
         {".ac poi 2 1k 5", "ac frequency: 1000 5"},
     });
     // A decade is met with no rounding
@@ -160,9 +161,9 @@ TEST(AnalysisPlan, PointsOfASweep) {
 
 TEST(AnalysisPlan, WhatALoopChanges) {
     check({
-        {".dc x1.i2 0 1 1", "dc source X1.I2: 0 1"},            // dc_in_instance, dc_current
+        {".dc x1.i2 0 1 1", "dc source X1.I2: 0 1"}, // dc_in_instance, dc_current
         {".dc k 1 2 1", "dc param k: 1 2"},
-        {".dc TEMP 25 75 50", "dc temperature: 25 75"},         // dc_temp
+        {".dc TEMP 25 75 50", "dc temperature: 25 75"}, // dc_temp
         // The first variable is the inner loop
         {".dc v1 1 2 1 temp 5 6 1", "dc source v1: 1 2 | temperature: 5 6"}, // dc_two
         {".dc v1 1 2 1 sweep k 5 6 1", "dc source v1: 1 2 | param k: 5 6"},
@@ -176,7 +177,7 @@ TEST(AnalysisPlan, WhatALoopChanges) {
         // (from here on `run + 1` is `run`)
         {".dc v1 1 1 1 sweep monte=list(9007199254740992)", "dc source v1: 1 | run: 9.0072e+15"},
         {".dc v1 1 1 1 sweep monte=2.7 firstrun=2.7", "dc source v1: 1 | run: 2 3"},
-        {".dc monte=n", "dc run: 1 2 3"},                       // dc_monte_first
+        {".dc monte=n", "dc run: 1 2 3"}, // dc_monte_first
         // The number of points is not known before the run
         {".dc v1 1 1 1 sweep optimize=o results=r model=m", "dc source v1: 1 | :"},
     });
@@ -263,8 +264,8 @@ TEST(AnalysisPlan, TheTimesOfATran) {
         {".tran 1n 10n", "tran 1e-09..1e-08"},
         {".tran 1n 10n start=2n uic", "tran 1e-09..1e-08 from 2e-09 uic"},
         {".tran 1n 5n start=2n start=3n", "tran 1e-09..5e-09 from 3e-09"}, // tran_start_twice
-        {".tran 1n 5n start=-1n", "tran 1e-09..5e-09"},          // tran_start_negative
-        {".tran 1n 1n", "tran 1e-09..1e-09"},                    // tran_step_is_stop
+        {".tran 1n 5n start=-1n", "tran 1e-09..5e-09"},                    // tran_start_negative
+        {".tran 1n 1n", "tran 1e-09..1e-09"},                              // tran_step_is_stop
         // Two numbers for each interval (tran_pairs, tran_pairs_start)
         {".tran 1n 4n 2n 10n", "tran 1e-09..4e-09 2e-09..1e-08"},
         {".tran 1n 4n 2n 10n start=2n", "tran 1e-09..4e-09 2e-09..1e-08 from 2e-09"},
@@ -311,7 +312,7 @@ TEST(AnalysisPlan, TheTimesOfATran) {
 TEST(AnalysisPlan, NumbersThatHspiceRejects) {
     check_problem(
         {
-            {".dc v1 0 nosuch 1", "error: `.dc v1 0 nosuch 1`: "},  // dc_undefined
+            {".dc v1 0 nosuch 1", "error: `.dc v1 0 nosuch 1`: "},    // dc_undefined
             {".dc v1 0 1 0", "error: `.dc v1 0 1 0`: the step is 0"}, // dc_zero_step
             {".dc v1 1 1 0", "error: `.dc v1 1 1 0`: the step is 0"}, // dc_one_point_zero
             {".dc v1 lin 0 0 1", "error: `.dc v1 lin 0 0 1`: fewer than 1 point"}, // dc_lin_zero
@@ -334,7 +335,7 @@ TEST(AnalysisPlan, NumbersThatHspiceRejects) {
             {".tran 1n 10n method=gear", "error: `.tran 1n 10n method=gear`: "}, // rn_tran_key
             // tran_key_undefined_after_start
             {".tran 1n 5n start=2n method=gear", "error: `.tran 1n 5n start=2n method=gear`: "},
-            {".op foo", "error: `.op foo`: "},                      // op_word
+            {".op foo", "error: `.op foo`: "}, // op_word
         },
         0);
 }
@@ -360,8 +361,8 @@ TEST(AnalysisPlan, OfTheWholeDeck) {
                                 ".tran 2n 6n");
     EXPECT_EQ(design.circuit.temperatures, (std::vector<double>{75, 30, 50}));
     EXPECT_EQ(design.circuit.temperature, 75.0);
-    EXPECT_EQ(plans(design), (std::vector<string>{"op 1e-09 2e-09", "tran 1e-09..3e-09",
-                                                  "tran 2e-09..6e-09"}));
+    EXPECT_EQ(plans(design),
+              (std::vector<string>{"op 1e-09 2e-09", "tran 1e-09..3e-09", "tran 2e-09..6e-09"}));
 }
 
 TEST(AnalysisPlan, OnlyTheFirstOpLineCounts) {

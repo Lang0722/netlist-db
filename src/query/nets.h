@@ -134,12 +134,12 @@ class InstanceView {
 
 // A net found by its name in an instance
 struct FoundNet {
-    std::string asked_key;  // `node_key` of the name asked, before `.connect`
-    dspf::LogicalNet net;   // in the logical view, the logical net
-    std::string key;        // of `net`
+    std::string asked_key; // `node_key` of the name asked, before `.connect`
+    dspf::LogicalNet net;  // in the logical view, the logical net
+    std::string key;       // of `net`
     std::vector<LinePin> pins;
     std::vector<ParasiticPin> parasitic; // physical view, in line order
-    std::string spelled; // for a node that only parasitic lines name; else empty
+    std::string spelled;                 // for a node that only parasitic lines name; else empty
     bool is_ground = false;
     bool is_global = false;
     std::vector<std::size_t> ports; // on the net, in the view asked
@@ -171,7 +171,7 @@ std::string without_nodes_caveat(std::size_t count);
 struct ConnectedNet {
     std::vector<std::string_view> nodes;          // each once, as first written
     std::vector<const Item<Connect>*> statements; // those that join its nodes
-    bool ground_replaced = false; // ground joins it, and it keeps another name
+    bool ground_replaced = false;                 // ground joins it, and it keeps another name
 };
 bool connected_net(const InstanceView& view, const std::string& net, ConnectedNet& joined);
 
@@ -184,8 +184,7 @@ std::string statement_places(const Session& session,
 // `.connect` lines of the `.alter` runs on the net `net` of the top level, or
 // on the node `asked`
 std::vector<std::string> connect_alter_caveats(const Session& session, const InstanceView& view,
-                                               const std::string& net,
-                                               const std::string& asked);
+                                               const std::string& net, const std::string& asked);
 // "`.connect` joins nodes of the DSPF nets ...", when it joins blocks
 std::string joined_blocks_caveat(const dspf::LogicalNet& net);
 

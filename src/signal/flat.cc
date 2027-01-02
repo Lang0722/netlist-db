@@ -111,8 +111,8 @@ bool Flat::is_before(Net a, Net b) const {
     if (x.home != y.home) return x.home < y.home;
     const Circuit& circuit = tables_.circuit();
     const Cell& holder = cell(x.home);
-    const int order = compare_natural(node_name(circuit, holder, x.node),
-                                      node_name(circuit, holder, y.node));
+    const int order =
+        compare_natural(node_name(circuit, holder, x.node), node_name(circuit, holder, y.node));
     return order != 0 ? order < 0 : x.node < y.node;
 }
 

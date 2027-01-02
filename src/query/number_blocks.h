@@ -52,8 +52,8 @@ class NumberTable {
 
   private:
     bool comes_first(std::size_t a, std::size_t b) const;
-    bool direction(const NumberBlock& a, const NumberBlock& b, const std::vector<std::size_t>& order,
-                   Dimension& found) const;
+    bool direction(const NumberBlock& a, const NumberBlock& b,
+                   const std::vector<std::size_t>& order, Dimension& found) const;
     std::vector<NumberBlock> joined(std::vector<NumberBlock> blocks,
                                     const std::vector<std::size_t>& order) const;
 

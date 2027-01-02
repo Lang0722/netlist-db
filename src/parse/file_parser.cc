@@ -361,8 +361,7 @@ bool FileParser::dot_model(const Cursor& start, Cursor& c) {
     if (!end_statement(c)) return false;
     string_view name = text_at(start, model.name);
     if (is_ascii_digit(name.front())) {
-        return failure_.at_word(messages::digit_first_model("a `.model`", name, false),
-                                model.name);
+        return failure_.at_word(messages::digit_first_model("a `.model`", name, false), model.name);
     }
     scope_->add(RecordKind::Model, scope_->models, std::move(model));
     return true;
@@ -533,8 +532,7 @@ bool FileParser::dot_alter(const Cursor& start, Cursor& c) {
 // HSPICE reads one of its lines). Its lines are no element lines (`parameter
 // a=...`, `nmos nch vth0=...`, `run`).
 // With no closing line the block takes the rest of the file, which is an error.
-bool FileParser::dot_unread_block(const Cursor& start, Cursor& c, string_view command,
-                                  Span cmd) {
+bool FileParser::dot_unread_block(const Cursor& start, Cursor& c, string_view command, Span cmd) {
     Cursor end;
     bool closed = find_block_end(c, command, end);
     Command kept;

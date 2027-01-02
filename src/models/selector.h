@@ -86,8 +86,8 @@ struct PathLevel {
     const ParamScope* scope = nullptr;
     const Level* level = nullptr;                        // its lines and definitions
     const std::vector<const Level*>* branches = nullptr; // its active `.if` branches
-    const SubcktDef* def = nullptr; // null: a top level
-    ModelIndex* models = nullptr; // set by Selector::enter
+    const SubcktDef* def = nullptr;                      // null: a top level
+    ModelIndex* models = nullptr;                        // set by Selector::enter
 };
 // The top level first.
 using InstancePath = std::vector<PathLevel>;
@@ -118,8 +118,8 @@ class Selector {
                                  const Selection& selection) const;
 
   private:
-    bool choose(std::string_view name, const Size& size, const InstancePath& path,
-                Selection& out, SelectError& error);
+    bool choose(std::string_view name, const Size& size, const InstancePath& path, Selection& out,
+                SelectError& error);
     bool bin_limits(Bin& bin, const ParamScope& scope, bool at_top, Limits& out,
                     SelectError& error) const;
 

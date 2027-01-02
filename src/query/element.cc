@@ -86,16 +86,18 @@ string no_instance(const string& shown, string_view subckt, const CallError& why
                ticked(subckt) + " has " + counted(why.ports, "port", "ports") +
                ": HSPICE rejects the deck (diagnostic `port_count_mismatch`)" + none;
     case CallError::Kind::Recursive:
-        return calls + " inside an instance of it: HSPICE rejects the deck (diagnostic "
-                       "`subckt_cycle`)" +
+        return calls +
+               " inside an instance of it: HSPICE rejects the deck (diagnostic "
+               "`subckt_cycle`)" +
                none;
     case CallError::Kind::TooDeep:
         return calls + " below " + std::to_string(kMaxHierarchyDepth) +
                " levels of instances (diagnostic `hierarchy_too_deep`)" + none;
     default: break;
     }
-    return calls + ", which has no visible definition on this path (diagnostic "
-                   "`unresolved_subckt`)" +
+    return calls +
+           ", which has no visible definition on this path (diagnostic "
+           "`unresolved_subckt`)" +
            none;
 }
 
@@ -148,8 +150,7 @@ string unread_value(const PathElement& element) {
     if (line.kind() == RecordKind::Resistor) {
         return first + "reads " + word + " as a third node and rejects the deck";
     }
-    return first + "does not read " + word +
-           " as the value; it uses a capacitance of 0 and warns";
+    return first + "does not read " + word + " as the value; it uses a capacitance of 0 and warns";
 }
 
 string value_of_card(const Session& session, const PathElement& element) {
@@ -164,8 +165,8 @@ string value_of_card(const Session& session, const PathElement& element) {
     const LineCard card = line_card(element.path, line, values.model);
     if (card.status != LineCard::Status::Found) return string();
     const Item<Model>& model = *card.card;
-    return ticked(values.model) + " is a model (`.model " + string(model.text(model->name)) +
-           " " + string(model.text(model->type_text)) + "` at " +
+    return ticked(values.model) + " is a model (`.model " + string(model.text(model->name)) + " " +
+           string(model.text(model->type_text)) + "` at " +
            loc_text(session, model.file, model->name.line) +
            "): the value comes from the model card, which this query does not read "
            "(resolve_model gives the card's parameters)";
