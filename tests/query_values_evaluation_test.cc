@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "query_values.h"
+#include "time_limit.h"
 
 using namespace query_values;
 using std::string;
@@ -58,7 +59,7 @@ TEST(ValuesEvaluation, LimitsOfOneCall) {
     const auto start = std::chrono::steady_clock::now();
     // f18(1) = f0(2^18) + ... + f0(2^19 - 1)
     EXPECT_EQ(value(net, "r1", "r"), 103079084032.0);
-    EXPECT_LT(std::chrono::steady_clock::now() - start, std::chrono::seconds(30));
+    EXPECT_LT(std::chrono::steady_clock::now() - start, time_limit(30));
     // f10(1) = f0(1024) + ... + f0(2047)
     int sum = 0;
     for (int k = 1024; k < 2048; ++k)

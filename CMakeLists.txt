@@ -21,6 +21,16 @@ else()
   set(SPICE_LIBRARY_WARNINGS ${SPICE_WARNINGS} -Wconversion)
 endif()
 
+# A build that looks for faults while it runs, several times slower:
+# `-DSPICE_SANITIZE=address,undefined`, or `-DSPICE_SANITIZE=thread`
+set(SPICE_SANITIZE "" CACHE STRING "The sanitizers of GCC and Clang to build with")
+if(SPICE_SANITIZE)
+  add_compile_options(-O1 -g1 -fno-omit-frame-pointer -fsanitize=${SPICE_SANITIZE}
+                      -fno-sanitize-recover=all)
+  add_link_options(-fsanitize=${SPICE_SANITIZE})
+  add_compile_definitions(SPICE_SANITIZED) # (tests/time_limit.h)
+endif()
+
 # The library: every .cc file under src/. A new file needs no change here
 # (run cmake again).
 file(GLOB_RECURSE SPICE_SOURCES CONFIGURE_DEPENDS src/*.cc)
