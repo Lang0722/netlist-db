@@ -48,4 +48,17 @@ void for_each_written(const Level& level, std::vector<T> Level::*list,
     for (; from < items.size(); ++from) f(items[from], in_branch);
 }
 
+// Sets the parent of each definition at `level`, which is in the definition
+// `parent` (null: at the top), and of those in them. For a level whose
+// definitions move no more
+inline void link_parents(Level& level, const SubcktDef* parent) {
+    for (SubcktDef& def : level.subckts) {
+        def.parent = parent;
+        link_parents(def.body, &def);
+    }
+    for (IfBlock& block : level.blocks) {
+        for (IfBranch& branch : block.branches) link_parents(branch.level, parent);
+    }
+}
+
 } // namespace spice

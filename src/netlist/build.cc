@@ -355,17 +355,6 @@ class Builder {
         }
     }
 
-    // Sets the parent of each definition of `level` and of the levels in it
-    static void link_parents(Level& level, const SubcktDef* parent) {
-        for (SubcktDef& def : level.subckts) {
-            def.parent = parent;
-            link_parents(def.body, &def);
-        }
-        for (IfBlock& block : level.blocks) {
-            for (IfBranch& branch : block.branches) link_parents(branch.level, parent);
-        }
-    }
-
     static BlockPlace place_after(const Level& level) {
         BlockPlace at;
         at.params = level.params.size();
