@@ -24,8 +24,9 @@
 // `copied`: what the plugin says of the schematic in Virtuoso of this level (../copying.js), if it is to be drawn as it is there.
 const NOTHING = { selection: undefined, net: undefined, around: undefined, group: [] }; // is selected
 const at = { ...NOTHING };
-// As the user likes it; the plugin keeps it. `isTextClosed`: the user has closed the text, so it does not come by itself any more
-let look = { side: 300, isSide: true, isText: false, isTextClosed: false, table: 260, isTable: false, beside: "current", isCopied: false };
+// As the user likes it; the plugin keeps it. `isPanel`: the panel is open. `isTextClosed`: the user has closed the text, so it does not come by itself any more.
+// `isBeside`: the text is beside the drawing, and not below it
+let look = { side: 320, isPanel: false, isText: false, isBeside: false, isTextClosed: false, table: 260, isTable: false, beside: "current", isCopied: false };
 
 document.head.append(h("style", {}, Symbols.css, Copied.css, Chips.css, Hues.css));
 // The texts get the room that they need in the font of this machine
@@ -283,13 +284,13 @@ const canvas = Canvas({
     if (chip && chip.isInside) return goIn(what.part);
     if (!Object.keys(what).length) return COMMANDS.clear();
     const isListed = isShown("changes") && what.part !== undefined && rowsOf(what.part).length > 0; // (the list marks it)
-    if (!isListed && !isShown("properties") && (look.isSide || what.check !== undefined)) openSide("properties"); // a click asks what it is
+    if (!isListed && !isShown("properties") && (look.isPanel || what.check !== undefined)) openSide("properties"); // (or else a line says what it is)
     pick(what);
     tellText();
   },
   more({ chip, ...what }) {
     if (chip && chip.part === undefined) return;
-    if (look.isSide && !isShown("properties")) openSide("properties");
+    if (look.isPanel && !isShown("properties")) openSide("properties");
     toggle(what);
   },
   enter(what) {
@@ -325,7 +326,7 @@ const toHistory = (step, more) => api.postMessage({ type: "history", do: step, .
 const panel = Panel({
   go: (path, what) => go(path, what, true), pick: (what) => pickSoon(what, true).then(() => tellText()), more: (what) => toggleSoon(what), glance: (what) => glance(what), reveal: (what) => canvas.reveal(drawnOf(what), true), copy: (text, words) => copy(text, words), nameOf,
   only: () => showChosen(), all: () => showOnly(), virtuoso: () => toVirtuoso(), inText: () => showInText(), copyPaths: () => copyChosen(), offered: () => offered(),
-  text: (line, file) => { setLook({ isText: true }); api.postMessage({ type: "text", line, file }); }, uses: (definition) => askHere("uses", definition, 60), close: () => setLook({ isSide: false }),
+  text: (line, file) => { setLook({ isText: true }); api.postMessage({ type: "text", line, file }); }, uses: (definition) => askHere("uses", definition, 60), close: () => setLook({ isPanel: false }),
   signOf: (net) => (huesOf(net).length ? Hues.signOf(huesOf(net), "bottom") : undefined), isFollowed: (net) => followedAs([net]) !== undefined, table: (more) => openTable(more), addFile: () => api.postMessage({ type: "addFile" }), leaveFile: (path) => api.postMessage({ type: "leaveFile", path }), into: (name) => goIn(name),
   changeHere: () => changeHere(), before: (change, what) => showBefore(change, what), compare: () => api.postMessage({ type: "compare" }), noCompare: () => api.postMessage({ type: "noCompare" }), undo: (change, row) => takeBack(change, row),
   history: (step, more) => toHistory(step, more), past: (element) => pastOf(element), menu: (items, node) => openMenu(items, ...below(node)),
@@ -340,6 +341,7 @@ function update() {
   panel.update(at);
   showChange();
   table.update(atNow());
+  showBrief();
   tellPicked();
 }
 // The plugin knows what is selected: others can do something with it
@@ -491,7 +493,7 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
     });
   }
   showBar();
-  if (isAsked && at.changes && look.isSide) openSide("changes");
+  if (isAsked && at.changes && look.isPanel) openSide("changes");
   document.body.dataset.drawn = level.path || "top";
   if (want && want.isBefore) await showVersion(true, want.what, true);
   lookAhead(level);
@@ -717,7 +719,8 @@ function showCrumbs() {
   const { level, deck, from } = at, names = level.path ? level.path.split(".") : [], path = (k) => names.slice(0, k).join("."), isBlock = level.path && level.path !== level.top;
   const crumb = (text, k, title) => h("button", { onclick: () => go(path(k)), title, "aria-current": k === names.length ? "page" : undefined }, text);
   $("crumbs").replaceChildren(from && h("button.from", { onclick: () => api.postMessage({ type: "goBack" }), title: `Back to ${from}, which was open before` }, icon("back"), from) || "", crumb(deck, 0, "The top level"), ...names.flatMap((name, k) => [h("span.arrow", {}, "›"), crumb(name.replace(/^\(|\)$/g, ""), k + 1, path(k + 1))]),
-    h("span.facts", {}, isBlock && h("span", {}, "cell ", h("b", {}, level.cell)), h("span", {}, Words.some(level.mosfets, "transistor")), level.path && (isBlock ? level.copies !== 1 : !level.copies) && h("span", {}, Words.used(level.copies))));
+    isBlock && h("span.facts", { title: [`cell ${level.cell}`, Words.some(level.mosfets, "transistor"), level.copies !== 1 && Words.used(level.copies)].filter(Boolean).join(", ") }, level.cell));
+  fitBar();
 }
 
 // ----------------------------------------------------- compared with another version
@@ -863,10 +866,10 @@ function showPoint() {
   const { result, level } = at, bar = $("point"), had = document.activeElement && document.activeElement.id;
   bar.hidden = !result;
   if (!result) return;
-  const names = Words.points(result.points), doubts = doubtsOf(result), choice = (id, title, rows, chosen, onchange) => h("select", { id, title, onchange }, rows.map(([value, text]) => h("option", { value, selected: value === chosen }, text)));
-  bar.replaceChildren(...[icon("point"), h("b", {}, "Operating point"), h("button.link", { id: "point-file", title: `${result.file}\nClick: choose another listing`, onclick: () => api.postMessage({ type: "listing" }) }, result.name),
+  const names = Words.points(result.points), doubts = doubtsOf(result), choice = (id, title, rows, chosen, onchange) => h("select", { id, title, onchange, style: `width: ${Math.ceil(Schematic.style.measure((rows.find(([value]) => value === chosen) || rows[0])[1], 12)) + 24}px` }, rows.map(([value, text]) => h("option", { value, selected: value === chosen }, text)));
+  bar.replaceChildren(...[icon("point"), h("button.link", { id: "point-file", title: `${result.file}\nClick: choose another listing`, onclick: () => api.postMessage({ type: "listing" }) }, result.name),
     names.length > 1 ? choice("point-number", "Which one of its operating points", names.map((name, k) => [k, name]), result.open, (e) => api.postMessage({ type: "point", number: +e.target.value })) : h("span.only", {}, names[0]),
-    h("label", { for: "point-beside" }, "At the transistors"), choice("point-beside", "What stands beside each transistor", Schematic.AT_TRANSISTORS, look.beside, (e) => { setLook({ beside: e.target.value }); showValues(); }), h("span.space"),
+    choice("point-beside", "What stands beside each transistor", Schematic.AT_TRANSISTORS, look.beside, (e) => { setLook({ beside: e.target.value }); showValues(); }),
     doubts.length > 0 && h("button.doubt", { id: "point-doubt", title: "What this means", onclick: (e) => openMenu(doubts.map(([, text]) => text), ...below(e.currentTarget)) }, icon("warning"), doubts[0][0], doubts.length > 1 && ` and ${doubts.length - 1} more`),
     result.power !== undefined && h("span.power", { title: "What all voltage sources deliver together" }, `Power ${Words.amount(result.power, "W")}`),
     h("button.plain", { title: "Hide the operating point", "aria-label": "Hide the operating point", onclick: () => api.postMessage({ type: "noListing" }) }, icon("close"))].filter(Boolean));
@@ -885,13 +888,13 @@ function showValues() {
 // ------------------------------------------------------------------ the buttons
 
 const COMMANDS = {
-  open: () => openFiles($("do-open")), back: () => step(-1), forward: () => step(1), up: () => goUp(), find: () => { $("find").focus(); $("find").select(); },
+  open: () => openFiles($("do-more")), more: () => showMore($("do-more")), ask: () => offers[asking()] && api.postMessage({ type: "offer", number: asking() }), beside: () => { setLook({ isText: true, isBeside: !look.isBeside }); api.postMessage({ ...inText(), isTurned: true }); }, back: () => step(-1), forward: () => step(1), up: () => goUp(), find: () => { $("find").focus(); $("find").select(); },
   zoomIn: () => canvas.zoom(1.3), zoomOut: () => canvas.zoom(1 / 1.3), zoomTwice: () => canvas.zoom(2), zoomHalf: () => canvas.zoom(1 / 2), zoomBox: () => canvas.aim(), fit: () => { canvas.fit(); hint(); }, into: () => at.selection && at.selection.part !== undefined && goIn(at.selection.part),
-  checks: () => (isShown("checks") ? setLook({ isSide: false }) : openSide("checks")), properties: () => (isShown("properties") ? setLook({ isSide: false }) : openSide("properties")),
+  checks: () => (isShown("checks") ? setLook({ isPanel: false }) : openSide("checks")), properties: () => (isShown("properties") ? setLook({ isPanel: false }) : openSide("properties")),
   devices: () => (look.isTable ? setLook({ isTable: false }) : openTable()), point: () => api.postMessage({ type: at.result ? "noListing" : "showListing" }),
   text: () => { setLook(look.isText ? { isText: false, isTextClosed: true } : { isText: true }); api.postMessage(look.isText ? inText() : { type: "noText" }); }, only: () => toggleOnly(), leaveOut: () => leaveOut(),
   clear: () => { if (!at.selection || Picked.netsOf(at.selection).length) follow(); pick(); }, // (first the selection, then the nets that are followed)
-  virtuoso: () => toVirtuoso(), copied: () => turnCopied(), update: () => toUpdate(), history: () => (isShown("history") ? setLook({ isSide: false }) : openSide("history")), nextChange: () => toChange(1), previousChange: () => toChange(-1), turnVersion: () => turnVersion(), picture: () => savePicture("png"), pictureSvg: () => savePicture("svg"), copyPicture: () => copyPicture(), help: () => showHelp(),
+  virtuoso: () => toVirtuoso(), copied: () => turnCopied(), update: () => toUpdate(), history: () => (isShown("history") ? setLook({ isPanel: false }) : openSide("history")), nextChange: () => toChange(1), previousChange: () => toChange(-1), turnVersion: () => turnVersion(), picture: () => savePicture("png"), pictureSvg: () => savePicture("svg"), copyPicture: () => copyPicture(), help: () => showHelp(),
 };
 // The schematic in Virtuoso, with all that is selected here, or that of another level
 function toVirtuoso(path) {
@@ -903,9 +906,10 @@ function toUpdate() {
   openSide("ahead");
   if (ahead && ahead.sheets.length && !ahead.atWork && (ahead.fault || !ahead.isAllowed)) api.postMessage({ type: "ahead", do: "look" }); // (or else the tab does it, see showAhead)
 }
-const isShown = (tab) => look.isSide && panel.tab() === tab;
+const isShown = (tab) => look.isPanel && panel.tab() === tab;
+// A click says what it is: in the panel, or while that is closed in a line below the drawing (showBrief)
 function openSide(tab) {
-  setLook({ isSide: true });
+  setLook({ isPanel: true });
   panel.show(tab);
   showBar();
 }
@@ -922,33 +926,44 @@ function setLook(more) {
 }
 function showLook() {
   document.body.style.setProperty("--side", `${look.side}px`);
-  document.body.classList.toggle("no-side", !look.isSide);
+  document.body.classList.toggle("no-side", !look.isPanel);
   if (look.isTable && !table.isShown()) table.show(atNow(), look.table);
   if (!look.isTable) table.hide();
   showBar();
   showAhead();
+  showBrief();
   tellLook();
 }
 
 // The tip of a button begins with its name: in a narrow window the button has only the picture
 const tipFor = (words, title, key) => `${words ? `${words}\n` : ""}${title}${key ? ` (${key})` : ""}`;
 function makeBar() {
-  const button = (id, picture, words, title, key, more) => h("button.tool", { id: `do-${id}`, title: `${tipFor(words, title, key)}${more ? `\n${more}` : ""}`, "aria-label": title, onclick: (e) => (id === "pictures" ? showPictures(e.currentTarget) : COMMANDS[id]()) }, icon(picture), words && h("span.word", {}, words));
-  const gap = () => h("span.gap");
-  $("bar").replaceChildren(button("open", "open", "Open", "Open a netlist"), gap(),
-    button("back", "back", "", "Back to the level before", "Alt+Left"), button("forward", "forward", "", "Forward again", "Alt+Right"), button("up", "up", "Up", "Go up one level", "B"), gap(),
-    h("div.field", {}, icon("find"), h("input", { id: "find", type: "search", placeholder: "Find a block, device or net", spellcheck: "false", autocomplete: "off", role: "combobox", "aria-controls": "found", "aria-expanded": "false", oninput: findSoon, onkeydown: findKey, onfocus: findSoon })), h("span.space"),
-    button("zoomOut", "minus", "", "Smaller", "−", "Half as large ([)"), h("button.tool", { id: "zoom", title: "Show it at its natural size", onclick: () => canvas.zoom(1 / canvas.state().view.k) }, "100 %"), button("zoomIn", "plus", "", "Larger", "+", "Twice as large (])\nZoom into a box (Z)"), button("fit", "fit", "Fit", "Fit the drawing into the window", "F"), gap(), h("span.fold"),
-    button("checks", "checks", "Checks", "What looks like a mistake in this netlist"), button("devices", "table", "Devices", "All devices with their sizes, in a table"), button("point", "point", "Op point", "Show or hide the voltages and currents of a simulation"), button("text", "text", "Netlist", "Show or hide the text of the netlist"), button("history", "history", "History", "What has happened to this netlist: each change, who has made it, and why"), button("virtuoso", "away", "Virtuoso", "Show the schematic in Virtuoso, with all that is selected here", "V"), button("copied", "copied", "As in Virtuoso", "Copy the schematic from Virtuoso: draw it here as the designer has drawn it there, with its places, wires, symbols and texts", "C"), button("pictures", "picture", "Picture", "Save or copy a picture of the drawing"), button("properties", "panel", "", "Show or hide the panel on the right", "Q"), button("help", "help", "", "Help: what the symbols and the keys mean", "?"));
+  const button = (id, picture, words, title, key, more) => h("button.tool", { id: `do-${id}`, title: `${tipFor(words, title, key)}${more ? `\n${more}` : ""}`, "aria-label": title, onclick: () => COMMANDS[id]() }, icon(picture), words && h("span.word", {}, words));
+  const gap = () => h("span.gap"), space = () => h("span.space");
+  $("bar").replaceChildren(button("back", "back", "", "Back to the level before", "Alt+Left"), button("forward", "forward", "", "Forward again", "Alt+Right"), h("nav", { id: "crumbs", "aria-label": "Where you are" }), space(),
+    h("div.field", {}, icon("find"), h("input", { id: "find", type: "search", placeholder: "Find a block, device or net", spellcheck: "false", autocomplete: "off", role: "combobox", "aria-controls": "found", "aria-expanded": "false", oninput: findSoon, onkeydown: findKey, onfocus: findSoon })), space(),
+    button("checks", "checks", "Checks", "What looks like a mistake in this netlist"), button("virtuoso", "away", "Virtuoso", "Show the schematic in Virtuoso, with all that is selected here", "V"), button("ask", "spark", "Ask", "Show or hide the agent: it sees what is open and selected here"),
+    button("properties", "panel", "", "Show or hide the panel on the right", "Q"), button("more", "more", "", "Open a netlist, its history, a picture of the drawing, and help"));
+  // What is shown, and how large: these lie on the drawing, at its lower edge
+  $("views").replaceChildren(button("text", "text", "Netlist", "Show or hide the text of the netlist"), button("beside", "beside", "", ""), button("devices", "table", "Devices", "All devices with their sizes, in a table"), gap(),
+    button("point", "point", "Op point", "Show or hide the voltages and currents of a simulation"), button("copied", "copied", "As in Virtuoso", "Copy the schematic from Virtuoso: draw it here as the designer has drawn it there, with its places, wires, symbols and texts", "C"), gap(),
+    button("zoomOut", "minus", "", "Smaller", "−", "Half as large ([)"), h("button.tool", { id: "zoom", title: "Show it at its natural size", onclick: () => canvas.zoom(1 / canvas.state().view.k) }, "100 %"), button("zoomIn", "plus", "", "Larger", "+", "Twice as large (])\nZoom into a box (Z)"), button("fit", "fit", "", "Fit the drawing into the window", "F"));
 }
 function showBar() {
   if (!$("do-back")) return;
   const set = (id, is) => ($(`do-${id}`).disabled = !is), press = (id, is) => $(`do-${id}`).setAttribute("aria-pressed", String(is));
   set("back", trail.k > 0);
   set("forward", trail.k + 1 < trail.list.length);
-  set("up", !isTop());
-  for (const id of ["zoomIn", "zoomOut", "fit", "pictures"]) set(id, at.drawing);
+  for (const id of ["zoomIn", "zoomOut", "fit"]) set(id, at.drawing);
   press("text", look.isText);
+  const unsaved = (at.unsaved || []).join(", "), way = look.isBeside ? "Put the netlist below the drawing" : "Put the netlist beside the drawing";
+  $("do-text").classList.toggle("is-unsaved", unsaved !== "");
+  $("do-text").title = `${tipFor("Netlist", "Show or hide the text of the netlist")}${unsaved ? `\nNot saved yet: ${unsaved}` : ""}`;
+  $("do-beside").hidden = !look.isText;
+  $("do-beside").title = way;
+  $("do-beside").setAttribute("aria-label", way);
+  $("do-beside").replaceChildren(icon(look.isBeside ? "below" : "beside"));
+  $("do-ask").hidden = asking() < 0;
   const { is, where } = at.light || {}, words = { on: `Connected: Virtuoso ${where}`, stuck: "Virtuoso does not answer: is a dialog open in it?", off: `Virtuoso ${where ? `${where} ` : ""}is not connected` }[is];
   $("do-virtuoso").dataset.light = is || "";
   $("do-virtuoso").title = `${tipFor("Virtuoso", "Show the schematic in Virtuoso, with all that is selected here", "V")}${words ? `\n${words}` : ""}`;
@@ -956,27 +971,26 @@ function showBar() {
   press("devices", look.isTable);
   press("point", at.result !== undefined);
   press("properties", isShown("properties"));
-  press("history", isShown("history"));
   press("checks", isShown("checks"));
   const { checks } = at, n = checks ? checks.errors + checks.warnings : 0, old = $("do-checks").querySelector(".count");
   if (old) old.remove();
   if (checks) $("do-checks").append(h(`span.count.${checks.errors ? "error" : checks.warnings ? "warning" : "ok"}`, {}, n ? Words.short(n) : "✓"));
   fitBar();
 }
-// In a narrow window the names of the buttons are below their pictures, and then in a second row (bar.js)
+// In a narrow window the buttons are without their names (bar.js)
 let fitted; // what the bar was made to fit: its width, and what stands in it
 function fitBar() {
-  const bar = $("bar"), now = [window.innerWidth, $("do-checks").textContent, $("do-virtuoso").dataset.light].join(" "), isBelow = (id, other) => $(`do-${id}`).offsetTop > $(`do-${other}`).offsetTop + 20;
+  const bar = $("bar"), now = [window.innerWidth, $("do-checks").textContent, $("do-virtuoso").dataset.light, $("do-ask").hidden, $("crumbs").textContent].join(" ");
   if (now === fitted || document.body.classList.contains("is-empty")) return; // (then there is no bar yet)
-  bar.style.height = `${bar.offsetHeight}px`; // (or else the drawing would get another size at each try)
   Bar.fit(({ classes, names }) => {
     bar.className = classes;
     for (const one of bar.querySelectorAll(".word")) one.parentNode.classList.toggle("is-named", !(one.hidden = !names.includes(one.parentNode.id.slice(3))));
-  }, () => bar.scrollWidth > bar.clientWidth || isBelow("fit", "open") || isBelow("help", "checks"));
-  bar.style.height = "";
+  }, () => bar.scrollWidth > bar.clientWidth);
   fitted = now;
 }
-window.addEventListener("resize", fitBar);
+let widthTimer;
+const tellWidth = () => api.postMessage({ type: "width", width: window.innerWidth });
+window.addEventListener("resize", () => { fitBar(); clearTimeout(widthTimer); widthTimer = setTimeout(tellWidth, 100); });
 
 // -------------------------------------------------------------------------- find
 
@@ -1022,7 +1036,7 @@ function take(k) {
   closeFound();
   $("sheet").focus();
   go(r.path, r.kind === "cell" ? undefined : r.kind === "net" ? { net: r.name } : { part: r.name }, true);
-  if (r.kind !== "cell" && look.isSide) panel.show("properties");
+  if (r.kind !== "cell" && look.isPanel) panel.show("properties");
 }
 function closeFound() {
   $("found").hidden = true;
@@ -1047,22 +1061,47 @@ async function findKey(e) {
 
 // ------------------------------------------------------------ hints, tips and menus
 
-function say(text) {
+// Something that has happened, for a few seconds. `isLasting`: until something else is said
+let noteTimer;
+function say(text, isLasting) {
+  clearTimeout(noteTimer);
   $("note").textContent = text;
+  $("note").hidden = !text;
+  if (text && !isLasting) noteTimer = setTimeout(() => ($("note").hidden = true), 4000 + 60 * text.length);
 }
+// What the person has to know of the selection, and cannot see
 function hint() {
-  const { selection, level, only } = at;
-  if (!level) return say("");
-  if (canvas.isAiming()) return say("Zoom into a box: draw it with the left button, or click on two of its corners · Esc: give up");
-  if (Picked.isGroup(selection)) return say(`${chosenWords()} selected · ${only ? "" : "O: draw only these · "}${at.now ? "" : "V: show them in Virtuoso · "}Ctrl+click: one more, or one less · Esc: clear`);
-  if (selection && selection.net !== undefined) return say("The net stays lit in every level that you open · click a connection on the right to go there · Ctrl+click: follow another one too · Esc: stop following");
+  const { selection } = at;
+  if (canvas.isAiming()) return say("Zoom into a box: draw it with the left button, or click on two of its corners · Esc: give up", true);
   const e = selection && elementOf(selection.part), isCopy = e && at.drawing && at.drawing.isCopied;
   if (isCopy && !canvas.hasPart(partOf(e.name))) return say(`${e.name} is not in the schematic in Virtuoso, only in this netlist · C: the drawing of this program, which has it`);
   if (isCopy && isOnlyHere(e.name)) return say(`${e.name} is not in the schematic in Virtuoso yet, so its place is not from there · right click: more`);
-  if (e && e.cell && Schematic.kindOf(e) === "block") return say(`Double-click or E: go into ${e.name} · Ctrl+click: select another one too · right click: more`);
-  if (e) return say("Click one of its connections to follow the net · Ctrl+click: select another one too · right click: more");
-  if (only) return say("A dashed pin leads to what is not drawn: double-click it to draw that too · drag or arrow keys to move, wheel to zoom");
-  say(canvas.isPart() ? "This is a part of a large drawing · F: show all of it · Z: zoom into a box · drag or arrow keys to move, wheel to zoom" : "Click a device or a wire to see what it is · Ctrl+click, or Shift and drag: select several · double-click a block to go in · drag or arrow keys to move, wheel to zoom");
+  say("");
+}
+// What is selected, in one line on the lower edge of the drawing: the panel says it in full. It takes no click but for its button, as what it covers can
+// be what the person wants to click next
+function showBrief() {
+  const lines = look.isPanel ? undefined : briefOf(), button = (words, title, onclick) => h("button.link", { title, onclick }, words);
+  $("brief").hidden = !lines;
+  if (!lines) return;
+  const [name, what, ...values] = lines;
+  $("brief").replaceChildren(h("b", {}, name), h("span", {}, what), ...values.map(([words, text, cls]) => h(`span${cls ? `.${cls}` : ""}`, {}, h("i", {}, words), text)), button("All properties", "Show all of it in the panel on the right (Q)", () => openSide("properties")));
+}
+// `[name, what it is, ...[words, value, class]]`; undefined: nothing is selected
+function briefOf() {
+  const { selection, level } = at;
+  if (!level || !selection || !at.drawing) return undefined;
+  if (Picked.isGroup(selection)) return [chosenWords(), "selected"];
+  if (selection.net !== undefined) {
+    const volts = at.level.volts && at.level.volts[selection.net], pins = level.elements.reduce((sum, e) => sum + (e.pins || []).filter(([, net]) => net === selection.net).length, 0);
+    return [selection.net, `net, ${Words.some(pins, "connection")} here`, ...(volts === undefined ? [] : [["Voltage", Words.volts(volts), "volt"]])];
+  }
+  const e = elementOf(selection.part);
+  if (!e) return undefined;
+  const kind = Schematic.kindOf(e);
+  if (kind === "block") return [e.name, e.cell ? `cell ${e.cell}` : `its cell ${e.model || ""} is missing`, ...(e.cell ? [["Transistors", Words.whole(e.mosfets || 0)]] : []), ...pointWords(kind, e).map((one) => [...one, "volt"])];
+  const point = e.op ? new Map(Words.point(kind, e, Schematic.bulkOf(e.op, kind === "pmos")).main.map(([words, text]) => [words, text])) : new Map(), wanted = ["Region", "Id", "Ic", "Current", "Vgs", "Vbe", "Voltage", "Vds", "Vce", "gm", "gm / Id"];
+  return [e.name, [Words.brief(kind, e), e.model].filter(Boolean).join(" · ") || Words.start(Words.kind(kind)), ...wanted.filter((words) => point.has(words)).map((words) => [words, point.get(words), "volt"])];
 }
 // "5 elements and 2 nets"
 const chosenWords = () => { const nets = Picked.netsOf(at.selection).length, parts = at.group.length; return [parts && Words.some(parts, "element"), nets && Words.some(nets, "net")].filter(Boolean).join(" and "); };
@@ -1147,8 +1186,9 @@ function openMenu(items, x, y) {
   const first = $("menu").querySelector("button:not(:disabled)");
   if (first) first.focus();
 }
-let offers = []; // what other plugins do with the selection: `[title, key]`
-const offered = () => (at.now ? [] : offers.map(([title, key], number) => [title, () => api.postMessage({ type: "offer", number }), key]));
+let offers = []; // what other plugins do with the selection: `[title, key, isButton]`
+const asking = () => offers.findIndex(([, , isButton]) => isButton); // (this one is the button "Ask", and no entry of a menu)
+const offered = () => (at.now ? [] : offers.map(([title, key, isButton], number) => !isButton && [title, () => api.postMessage({ type: "offer", number }), key]).filter(Boolean));
 const closeMenu = () => ($("menu").hidden = true);
 $("menu").addEventListener("mouseover", ({ target }) => { const over = target.closest("button:enabled"); if (over) over.focus(); }); // (one entry is marked, by the mouse or by the arrow keys)
 function showMenu(what, x, y) {
@@ -1180,6 +1220,8 @@ function openFiles(button) {
   if (!at.level && !other.length && !here.length) return browse();
   openMenu([["Open a netlist …", browse], at.level && ["Compare with another file …", () => api.postMessage({ type: "compare" })], at.level && ["History of this netlist", () => openSide("history")], at.level && ["Show the operating point of a simulation …", () => api.postMessage({ type: "listing" })], ...list("Opened before", other), ...list(`In the folder ${folder}`, here.filter((f) => f.path !== at.file))], ...below(button));
 }
+// What is not needed every minute
+const showMore = (button) => openMenu([["Open a netlist …", () => openFiles(button)], ["History of this netlist", () => openSide("history")], ["Compare with another file …", at.level && (() => api.postMessage({ type: "compare" }))], ["Picture of the drawing …", at.drawing && (() => showPictures(button))], "-", ["Go up one level", !isTop() && COMMANDS.up, "B"], "-", ["Help: what the symbols and the keys mean", COMMANDS.help, "?"]], ...below(button));
 const showPictures = (button) => openMenu([["Copy the picture", COMMANDS.copyPicture], ["Save as PNG …", COMMANDS.picture], ["Save as SVG, for documents …", COMMANDS.pictureSvg], "-", ["All schematics in one file, to print or send …", () => api.postMessage({ type: "document" })]], ...below(button));
 
 function copy(text, words) {
@@ -1282,10 +1324,10 @@ function showHelp() {
     h("section", {}, h("h3", {}, "Symbols"), h("div.symbols", {}, symbols.map(([kind, words]) => [h("span", {}, Symbols.sample(kind)), h("span", {}, words)])),
       h("p.hint", {}, "A netlist has no places, so the program chooses them: each connection is the one in the netlist, but the drawing is not that of Virtuoso. The key C draws it as it is there, with the same symbols, wires and texts. Nets with the same name are connected, also without a wire. Equal devices in parallel are one symbol with ×4.")),
     h("section", {}, h("h3", {}, "Mouse"), keys([["Click", "Show what it is; a net stays lit in all levels"], ["Ctrl+click", "Select one more, or one less: devices, blocks and nets"], ["Shift+drag", "Select all in a box"], ["Double-click", "A block: go in. A pin of the cell: go up. A dashed pin: draw what it leads to"], ["Right click", "All that can be done with it"], ["Drag", "Move the drawing"], ["Wheel", "Zoom"], ["Shift+wheel", "Move it to the side, as two fingers on a touchpad do"], ["Right drag", "Zoom into a box"]]),
-      h("h3", {}, "Keys"), keys([["E", "Go into the selected block"], ["B / Ctrl+E", "Go up one level"], ["O", "Draw only what is selected, and all again"], ["V", "Show what is selected in Virtuoso"], ["C", "Draw it as it is in Virtuoso, and in this program's own way again"], ["Alt+Left / Alt+Right", "Back, forward"], ["Ctrl+F", "Find by name or path"], ["Ctrl+C", "Copy the paths of what is selected"], ["Arrow keys", "Move the drawing"], ["F", "Fit the drawing into the window"], ["Z", "Zoom into a box: draw it with the left button, or click on two corners"], ["] / [", "Twice as large, half as large"], ["+ / −", "Zoom"], ["Q", "Properties"], ["N / P", "Go to the next change, or to the one before it"], ["X", "Turn between before and now"], ["Esc", "Clear the selection, then the nets that are lit"]]),
+      h("h3", {}, "Keys"), keys([["E", "Go into the selected block"], ["B / Ctrl+E", "Go up one level"], ["O", "Draw only what is selected, and all again"], ["V", "Show what is selected in Virtuoso"], ["C", "Draw it as it is in Virtuoso, and in this program's own way again"], ["Alt+Left / Alt+Right", "Back, forward"], ["Ctrl+F", "Find by name or path"], ["Ctrl+C", "Copy the paths of what is selected"], ["Arrow keys", "Move the drawing"], ["F", "Fit the drawing into the window"], ["Z", "Zoom into a box: draw it with the left button, or click on two corners"], ["] / [", "Twice as large, half as large"], ["+ / −", "Zoom"], ["Q", "All properties of what is selected, in the panel on the right"], ["N / P", "Go to the next change, or to the one before it"], ["X", "Turn between before and now"], ["Esc", "Clear the selection, then the nets that are lit"]]),
       h("h3", {}, "In the text"), keys([["F9", "Show the schematic: of the cell, or of the block of an X line"], ["Shift+F9", "Show the net under the cursor"]])),
     h("section", {}, h("h3", {}, "Good to know"), h("p", {}, h("b", {}, "A part of a large schematic: "), "select its devices, and press O. They are drawn alone, and a dashed pin leads to the rest: a double-click on it draws that too. The panel on the right says what is between them, and what leads out."), h("p", {}, h("b", {}, "Several nets: "), "Ctrl+click follows one more, or one less, in every level. Each has a colour of its own, in the drawing, in the label above it and in the panel on the right, and keeps it."), h("p", {}, named("Find", "find"), "takes paths as other tools write them: X1.X2.M3, /I1/I2/M3 or v(x1.out)."), h("p", {}, named("Checks", "checks"), "lists what may be a mistake. A red or yellow mark in the drawing is one of them."), h("p", {}, named("Devices", "table"), "lists the sizes, of a level with only blocks those of all levels below. The field above the table takes conditions: ", h("code", {}, "pch l<40n m>=2 net=vout")), h("p", {}, named("Op point", "point"), "shows the operating point that HSPICE has written for .op into its listing (.lis): voltages, currents, and which transistors are in saturation. A listing beside the netlist is found on its own."),
-      h("p", {}, named("Netlist", "text"), "shows the text of the netlist below the drawing. Click on a line of any cell: the drawing shows that cell, and the device of the line. Change a value and save the file: the drawing has it."), h("p", {}, named("As in Virtuoso", "copied"), "copies the schematic of each level that you open from there: every symbol, wire and text at its place. The connections and the values are still those of the netlist. The corner of the drawing says what is not the same in the two. A copy is kept, so it is there without Virtuoso as well, and is looked at again each time you come back from there."), h("p", {}, named("Virtuoso", "away"), "opens the schematic that the designer drew, with all that is selected here. The other way is a right click on what is selected in Virtuoso, symbols, pins and wires: “Show in Circuit Workbench”. The button “HSPICE Netlist” in the toolbar there writes the netlist of the schematic and opens it here. What you change in the netlist goes into the schematic with “Update Virtuoso …”: you see first what it is, and nothing is saved there before you say so. When Virtuoso writes the netlist anew before that, “Bring it over” puts your changes into the new one. All this needs virtuoso-bridge-lite, version 1.1 or later; without it, “Connect to Virtuoso” in the menu Circuit has a line for Virtuoso that is enough for the way from there."), h("p", {}, h("b", {}, "What was changed "), "is shown in one go when the agent is done, and also when Virtuoso or another program has changed the netlist: each symbol says its old and its new value, green is new, and red is gone. A sign at the edge of the drawing says how much of it is outside of the window, and a click on it goes there. The bar above the drawing says who it was and why. “Take it back” undoes all of it, and a right click on a symbol undoes only what was changed there."), h("p", {}, named("History", "history"), "has each version of the netlist, whoever has made it. A click shows the circuit as it was then. Give a name to a version that matters, compare it with the netlist of now, or go back to it: nothing is lost by that. Git keeps them, and nothing is written beside your netlists. “Compare with Another Version” in the menu Circuit takes any other file."), h("p", {}, named("Picture", "picture"), "makes a picture for a report, or one file with all schematics to print or to send.")))));
+      h("p", {}, named("Netlist", "text"), "shows the text of the netlist below the drawing, and the button beside it puts it at the side. Click on a line of any cell: the drawing shows that cell, and the device of the line. Change a value and save the file: the drawing has it."), h("p", {}, named("As in Virtuoso", "copied"), "copies the schematic of each level that you open from there: every symbol, wire and text at its place. The connections and the values are still those of the netlist. The corner of the drawing says what is not the same in the two. A copy is kept, so it is there without Virtuoso as well, and is looked at again each time you come back from there."), h("p", {}, named("Virtuoso", "away"), "opens the schematic that the designer drew, with all that is selected here. The other way is a right click on what is selected in Virtuoso, symbols, pins and wires: “Show in Circuit Workbench”. The button “HSPICE Netlist” in the toolbar there writes the netlist of the schematic and opens it here. What you change in the netlist goes into the schematic with “Update Virtuoso …”: you see first what it is, and nothing is saved there before you say so. When Virtuoso writes the netlist anew before that, “Bring it over” puts your changes into the new one. All this needs virtuoso-bridge-lite, version 1.1 or later; without it, “Connect to Virtuoso” in the menu Circuit has a line for Virtuoso that is enough for the way from there."), h("p", {}, h("b", {}, "What was changed "), "is shown in one go when the agent is done, and also when Virtuoso or another program has changed the netlist: each symbol says its old and its new value, green is new, and red is gone. A sign at the edge of the drawing says how much of it is outside of the window, and a click on it goes there. The bar above the drawing says who it was and why. “Take it back” undoes all of it, and a right click on a symbol undoes only what was changed there."), h("p", {}, named("History", "history"), "(behind the three dots) has each version of the netlist, whoever has made it. A click shows the circuit as it was then. Give a name to a version that matters, compare it with the netlist of now, or go back to it: nothing is lost by that. Git keeps them, and nothing is written beside your netlists. “Compare with Another Version” in the menu Circuit takes any other file."), h("p", {}, named("Picture", "picture"), "(there, too) makes a picture for a report, or one file with all schematics to print or to send.")))));
   $("help").hidden = false;
   $("help").querySelector("button").focus();
 }
@@ -1346,7 +1388,7 @@ window.addEventListener("copy", (e) => {
 });
 window.addEventListener("mousedown", (e) => {
   pressed = SCROLLED.find((where) => e.target.closest(where));
-  if (!e.target.closest("#menu, #do-pictures, #do-open")) closeMenu();
+  if (!e.target.closest("#menu, #do-more")) closeMenu();
   if (!e.target.closest("#found, .field")) closeFound();
   if (e.target === $("help")) closeHelp();
 });
@@ -1371,6 +1413,7 @@ $("grip").addEventListener("mousedown", (e) => {
 
 // What a command shows and hides
 const IS_SHOWN = { copied: () => look.isCopied, checks: () => isShown("checks"), properties: () => isShown("properties"), history: () => isShown("history"), devices: () => look.isTable, text: () => look.isText };
+let workTimer, atWork;
 let showing = Promise.resolve(); // it ends when the last level is drawn
 const TAKE = {
   level: (m) => (showing = showLevel(m)), start: showStart, reading: showReading,
@@ -1388,7 +1431,7 @@ const TAKE = {
       canvas.look();
       if (look.isCopied) redraw();
     }
-    if (isNew && changes && look.isSide) openSide("changes");
+    if (isNew && changes && look.isPanel) openSide("changes");
     else panel.update(at);
     if (isNew && changes && (!since || since.isAsked)) say(`Compared with ${changes.name}`);
   },
@@ -1420,7 +1463,19 @@ const TAKE = {
     if ((at.level || command === "help") && !(isOpened && IS_SHOWN[command] && IS_SHOWN[command]())) COMMANDS[command]();
   },
   say(m) { const now = () => say(m.text); showing.then(now, now); }, // (a level that is being drawn would write over it)
-  offers: (m) => (offers = m.offers),
+  offers(m) {
+    offers = m.offers;
+    showBar();
+  },
+  working({ title }) { // the plugin is at work, or has done: what is over in a moment is not said
+    clearTimeout(workTimer);
+    if (title) workTimer = setTimeout(() => say((atWork = `${title} …`), true), 400);
+    else if ($("note").textContent === atWork) say("");
+  },
+  unsaved({ names }) { // the files of the netlist with edits that are not saved
+    at.unsaved = names;
+    showBar();
+  },
   light: (m) => { at.light = m.light; showBar(); },
   ahead({ ahead }) {
     const { atWork } = at.ahead || {}, isOver = atWork && atWork !== "look" && ahead && !ahead.atWork;
@@ -1441,4 +1496,5 @@ window.addEventListener("message", ({ data }) => TAKE[data.type] && TAKE[data.ty
 makeBar();
 showLook();
 tellKeys();
+tellWidth();
 api.postMessage({ type: "ready" });

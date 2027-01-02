@@ -16,7 +16,7 @@
   "contributes": {
     "viewsContainers": { "activitybar": [{"id": "circuit", "title": "Circuit", "icon": "$(circuit-board)"}] },
     "views": {
-      "circuit": [{"id": "circuit.hierarchy", "name": "Hierarchy", "initialSize": 3}, {"id": "circuit.cells", "name": "Cells", "initialSize": 1, "when": "circuit.isOpen"}]
+      "circuit": [{"id": "circuit.hierarchy", "name": "Hierarchy", "initialSize": 3}, {"id": "circuit.cells", "name": "Cells", "initialSize": 1, "visibility": "collapsed", "when": "circuit.isOpen"}]
     },
     "viewsWelcome": [
       {
@@ -53,6 +53,8 @@
       { "command": "circuit.properties", "title": "Properties", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.devices", "title": "Devices in a Table", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.text", "title": "Text of the Netlist", "category": "Circuit", "enablement": "circuit.isOpen" },
+      { "command": "circuit.lists", "title": "Blocks and Cells", "category": "Circuit" },
+      { "command": "circuit.beside", "title": "Netlist Beside the Schematic, or Below It", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.virtuoso", "title": "Show in Virtuoso", "category": "Circuit", "icon": "$(link-external)" },
       { "command": "circuit.fromVirtuoso", "title": "Show What Is Selected in Virtuoso", "category": "Circuit", "enablement": "circuit.isOpen" },
       { "command": "circuit.copied", "title": "Copy the Schematic from Virtuoso, or Draw It in Its Own Way Again", "category": "Circuit", "enablement": "circuit.isOpen" },
@@ -77,6 +79,9 @@
       ],
       "menuBar/file": [{ "command": "circuit.openNetlist", "group": "2_open@0" }],
       "menuBar/edit": [{ "command": "circuit.find", "when": "activeWebviewPanelId == 'circuit.schematic'", "group": "3_find@1" }],
+      "menuBar/view": [
+        { "command": "circuit.lists", "group": "3_views@-1" }
+      ],
       "menuBar/help": [
         { "command": "circuit.help", "group": "1_circuit@1" },
         { "command": "circuit.example", "group": "1_circuit@2" }
@@ -100,6 +105,7 @@
         { "command": "circuit.properties", "group": "3_look@3" },
         { "command": "circuit.devices", "group": "3_look@4" },
         { "command": "circuit.text", "group": "3_look@5" },
+        { "command": "circuit.beside", "group": "3_look@5.5" },
         { "command": "circuit.virtuoso", "group": "3_look@6", "when": "circuit.isOpen" },
         { "command": "circuit.fromVirtuoso", "group": "3_look@7", "when": "circuit.isOpen" },
         { "command": "circuit.copied", "group": "3_look@8", "when": "circuit.isOpen" },

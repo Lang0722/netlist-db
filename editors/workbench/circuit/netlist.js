@@ -36,7 +36,7 @@ function netlistOf({ context, now, tool, kept, view, lists, drawing, editors, re
       view.tell({ type: "reading", name });
     }
     const answer = next.ask("cells");
-    if (again) vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: `Reading ${name}` }, () => answer);
+    if (again) view.working(`Reading ${name}`, () => answer);
     const point = await simulation.pointOf(next, file), [all, top, text, files] = await Promise.all([answer, next.ask("children", ""), startOf(file).catch(() => ""), next.ask("files")]);
     if (next !== now.coming) return;
     next.took = Date.now() - began;

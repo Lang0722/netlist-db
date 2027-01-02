@@ -102,7 +102,7 @@ test("messages wait for the end of a turn, and it can be stopped", { skip }, asy
   assert.deepEqual(page.last("place").acts.map(([, act]) => act), ["stop"]);
   await w.run("agent.checks"); // (a command of ours goes in order, and shows the page)
   await w.run("agent.correct", w.circuit.state().deck, 5, "a net has one connection");
-  assert.deepEqual([w.status, page.shows], [Array(2).fill("The agent does this when it is done with the last question"), 2]);
+  assert.deepEqual([w.boxes.map(({ text }) => text), page.shows], [Array(2).fill("The agent does this when it is done with the last question"), 2]);
   page.tells("act", { act: "stop" });
   await isBusy(false);
   await pause(200);
@@ -335,8 +335,8 @@ test("names in an answer lead into the drawing and into the text", { skip }, asy
   page.tells("open", { word: "ldo.sp:12", text: "ldo.sp:12" });
   await until(() => { const editor = w.window.visibleTextEditors[0]; return editor && editor.document.uri.fsPath === at("ldo.sp") && editor.selection.start.line === 11; }, "the line");
   page.tells("open", { word: "XNONE.M1", text: "XNONE.M1" });
-  await until(() => w.status.length, "what is wrong");
-  assert.equal(w.status.at(-1), "Nothing in the netlist that is open is called XNONE.M1");
+  await until(() => w.boxes.length, "what is wrong");
+  assert.equal(w.boxes.at(-1).text, "Nothing in the netlist that is open is called XNONE.M1");
   // the line with the place of the person leads to what is selected there
   await pick("XLDO.XBIAS", ["MN1"]);
   page.tells("act", { act: "place" });
@@ -590,7 +590,7 @@ test("a change that the person does not want, and a new netlist", { skip }, asyn
   const seen = drawing.all("level").length;
   page.tells("open", { word: "tb.sp", text: "Written: tb.sp" });
   await until(() => w.window.visibleTextEditors.some(({ document }) => document.uri.fsPath === at("tb.sp")), "its text");
-  assert.deepEqual([drawing.all("level").length, w.status], [seen, []]);
+  assert.deepEqual([drawing.all("level").length, w.boxes], [seen, []]);
 });
 
 test("a link to a file means the one with this whole name, if the window can show it", { skip }, async (t) => {
@@ -977,7 +977,7 @@ test("completion at the cursor: asked for, on its own, and off", { skip }, async
   // with an agent of the person's own there is none
   w.set(OWN);
   assert.equal(await ask(byKey), undefined);
-  assert.match(w.status.at(-1), /^Your own agent \(agent.command\) does not complete/);
+  assert.match(w.boxes.at(-1).text, /^Your own agent \(agent.command\) does not complete/);
   assert.equal(model.asked.length, 3);
 });
 

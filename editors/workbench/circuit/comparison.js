@@ -53,7 +53,7 @@ function comparisonOf({ now, view, drawing, proposals, history, kept, openFirst,
     if (work && !again) work.hasShown = Boolean(isShown);
     const why = whyNot(await startOf(file).catch(() => ""));
     if (why) return again ? undefined : say(...why); // (it is being written)
-    const answer = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: `Comparing with ${name}` }, () => asked.ask("compare", file));
+    const answer = await view.working(`Comparing with ${name}`, () => asked.ask("compare", file));
     if (asked !== now.engine) return;
     if (answer.error) return again ? undefined : say(answer.error);
     turn++;
@@ -149,7 +149,7 @@ function comparisonOf({ now, view, drawing, proposals, history, kept, openFirst,
     if (now.draft) await proposals.end(now.draft.id);
     view.open();
     view.tell({ type: "say", text: `Comparing with ${nameOf(all[k])} …` });
-    const had = [now.since, now.changes], why = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: "Comparing" }, () => renew(sinceOf(all, k, isOld ? {} : { isAsked: true }), { isWanted: true }));
+    const had = [now.since, now.changes], why = await view.working("Comparing", () => renew(sinceOf(all, k, isOld ? {} : { isAsked: true }), { isWanted: true }));
     if (!why) {
       now.other = undefined;
       watch();

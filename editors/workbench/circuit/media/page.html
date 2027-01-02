@@ -12,25 +12,28 @@ window.addEventListener("error", (e) => (e.target.src || e.target.href) && api.p
 </head>
 <body class="is-empty" data-vscode-context='{"preventDefaultContextMenuItems": true}'>
 <header id="bar" role="toolbar" aria-label="Circuit"></header>
-<nav id="crumbs" aria-label="Where you are"></nav>
-<section id="point" aria-label="Operating point" hidden></section>
 <section id="change" aria-label="What has changed" hidden></section>
 <main>
   <section id="view">
     <svg id="sheet" tabindex="0" role="application" aria-label="Schematic"></svg>
     <div id="edges"></div>
     <div id="top">
+      <section id="point" aria-label="Operating point" hidden></section>
       <div id="followed" hidden></div>
       <div id="corner"><div id="only" hidden></div><div id="copied" hidden></div><div id="ahead" hidden></div></div>
     </div>
     <div id="message" hidden></div>
+    <div id="foot">
+      <div id="note" role="status" hidden></div>
+      <div id="brief" aria-label="What is selected" hidden></div>
+      <div id="views" role="toolbar" aria-label="What is shown"></div>
+    </div>
     <div id="box" hidden></div>
   </section>
   <div id="grip" title="Drag to make the panel wider or narrower"></div>
   <aside id="side" aria-label="Properties and checks"></aside>
 </main>
 <section id="table" aria-label="Table of the devices" hidden></section>
-<footer id="note"></footer>
 <section id="start"></section>
 <div id="found" role="listbox" aria-label="Found" hidden></div>
 <div id="menu" role="menu" hidden></div>

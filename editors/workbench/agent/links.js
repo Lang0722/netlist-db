@@ -1,5 +1,5 @@
 // Where a word of the terminal leads: to a file or a line of it, to a picture, or to a place in the drawing (names.js).
-const vscode = require("vscode");
+const { inform } = require("./boxes");
 const os = require("os");
 const path = require("path");
 const { kindOf } = require("./files");
@@ -35,7 +35,7 @@ function linksOf({ circuit, files, names, view }) {
     titles: async (words, text) => (await leadsOf(words, text)).map((to) => to && to.title),
     async open({ word, whole, isPlace, text }) {
       const [to] = await leadsOf([{ word, whole, isPlace }], text), why = to ? await view.keepKeys(to.open) : `Nothing in the netlist that is open is called ${word}`;
-      if (why) vscode.window.setStatusBarMessage(why, 6000);
+      if (why) inform(why);
     },
     // The pointer is on a word, and the drawing lights up what that names; or on none any more
     async glance({ word, text }) {

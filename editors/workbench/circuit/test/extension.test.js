@@ -65,7 +65,7 @@ test("a netlist is opened: the page, the lists and the title show it", async (t)
   assert.deepEqual([opened.deck, opened.file, opened.version, opened.level.path, names(opened.level.elements).slice(0, 4)], ["ldo.sp", at("ldo.sp"), 1, "", ["XLDO", "XOSC", "XDIV", "COUT"]]);
   assert.deepEqual([page.panel.title, w.contexts["circuit.isOpen"], w.contexts["circuit.hasPoint"], w.circuit.state().level.path, w.boxes], ["ldo.sp", true, false, "", []]);
   const { rows } = w.views["circuit.hierarchy"], blocks = await rows.getChildren(), [first] = blocks.map((one) => rows.getTreeItem(one)), { rows: cells } = w.views["circuit.cells"];
-  assert.deepEqual([blocks.length, first.label, first.description, cells.getTreeItem((await cells.getChildren())[0]).label], [3, "XLDO", "ldo · 14 MOS", "bias_gen"]);
+  assert.deepEqual([blocks.length, first.label, first.description, cells.getTreeItem((await cells.getChildren())[0]).label], [3, "XLDO", "ldo", "bias_gen"]);
   assert.deepEqual(w.circuitContext.globalState.values.recent, [at("ldo.sp")]);
   // a block, from the list and from the page; and the tree goes along
   await w.run("circuit.go", "XLDO.XAMP");
@@ -197,7 +197,7 @@ test("the text is as high as the person has made it, and a picture has more room
   const { w, page, at, text } = await start(t, { files: { "ldo.sp": LDO, "plot.png": "" } }), heights = () => w.sizes.map((size) => Math.round(size * 100));
   const hide = async () => { page.tells("noText"); await until(() => w.groups.length < 2 || w.groups[1].tabs.length < 2, "the text is closed"); };
   await text();
-  assert.deepEqual(heights(), [68, 32]);
+  assert.deepEqual(heights(), [58, 42]);
   w.sizes = [0.75, 0.25]; // the person moves the edge between them
   await hide();
   await text();
@@ -214,6 +214,44 @@ test("the text is as high as the person has made it, and a picture has more room
   await w.window.tabGroups.close(w.groups[1].tabs);
   await text();
   assert.deepEqual(heights(), [75, 25]);
+});
+
+test("the text beside the drawing: for as long as the person likes it there, and each way has its own size", async (t) => {
+  const { w, page, text } = await start(t), sizes = () => [w.orientation, ...w.sizes.map((size) => Math.round(size * 100))], turn = (isBeside) => { page.tells("look", { look: { isBeside } }); page.tells("text", { isTurned: true }); return until(() => w.orientation === (isBeside ? 0 : 1), "the other way"); };
+  await text();
+  assert.deepEqual(sizes(), [1, 58, 42]);
+  w.sizes = [0.7, 0.3];
+  await turn(true);
+  assert.deepEqual(sizes(), [0, 57, 43]);
+  w.sizes = [0.5, 0.5];
+  await turn(false);
+  assert.deepEqual(sizes(), [1, 70, 30]);
+  await turn(true);
+  assert.deepEqual(sizes(), [0, 50, 50]);
+  // it is opened again like that
+  page.tells("noText");
+  await until(() => w.groups.length < 2, "the text is closed");
+  await text();
+  assert.deepEqual(sizes(), [0, 50, 50]);
+});
+
+test("the page hears which files of the netlist are not saved", async (t) => {
+  const { w, page, at } = await start(t), editor = await w.show(at("ldo.sp"), { viewColumn: 2 });
+  w.write(editor, 1, "* more");
+  assert.deepEqual((await page.gets("unsaved", ({ names }) => names.length > 0)).names, ["ldo.sp"]);
+});
+
+test("in a small window the lists are closed while the agent is beside the drawing", async (t) => {
+  const { w, page } = await start(t), ran = [], run = w.vscode.commands.executeCommand;
+  w.vscode.commands.executeCommand = (name, ...more) => { if (/closeSidebar|view.extension.circuit/.test(name)) { ran.push(name); return Promise.resolve(); } return run(name, ...more); };
+  page.tells("width", { width: 1200 });
+  await w.circuit.makeRoom(true);
+  await w.circuit.makeRoom(false);
+  assert.deepEqual(ran, []);
+  page.tells("width", { width: 600 });
+  await w.circuit.makeRoom(true);
+  await w.circuit.makeRoom(false);
+  assert.deepEqual(ran, ["workbench.action.closeSidebar", "workbench.view.extension.circuit"]);
 });
 
 test("several devices and nets: the text marks all of them, and goes to the one that was picked last", async (t) => {
@@ -427,7 +465,7 @@ test("a level with more blocks than a list can have", async (t) => {
   const { w, page } = await start(t, { files: { "many.sp": `.subckt inv a y vdd vss\nm1 y a vss vss nch w=1u l=30n\n.ends\n${Array.from({ length: 100003 }, (_, k) => `x${k} n${k} n${k + 1} vdd 0 inv`).join("\n")}\nr1 n0 0 1k\n.end\n` } }), { rows } = w.views["circuit.hierarchy"];
   const { level } = page.last("level"), all = await rows.getChildren(), items = all.map((one) => rows.getTreeItem(one));
   assert.deepEqual([level.count, level.blocks, level.elements], [100004, 100003, []]); // (it is not drawn, so the page does not get what it cannot use)
-  assert.deepEqual(items.map(({ label, description }) => [label, description]), [["x<0:99999>", "inv ×100000 · 100 k MOS"], ["… 3 more blocks", undefined]]);
+  assert.deepEqual(items.map(({ label, description }) => [label, description]), [["x<0:99999>", "inv ×100000"], ["… 3 more blocks", undefined]]);
   assert.deepEqual([rows.getParent(all[1]), items[1].command], [undefined, undefined]);
   page.tells("go", { path: "x100002" }); // (one that is not in the list can be opened all the same)
   await until(() => page.last("level").level.path === "x100002", "the block");
@@ -1548,7 +1586,7 @@ test("what another plugin can ask and do", async (t) => {
   assert.deepEqual(page.last("glance"), { type: "glance", at: "XLDO", what: { part: "R1" } });
   let runs = 0;
   const offer = circuit.offer({ title: "Ask about it", key: "I", run: () => runs++ });
-  assert.deepEqual(page.last("offers").offers, [["Ask about it", "I"]]);
+  assert.deepEqual(page.last("offers").offers, [["Ask about it", "I", undefined]]);
   page.tells("offer", { number: 0 });
   assert.equal(runs, 1);
   offer.dispose();

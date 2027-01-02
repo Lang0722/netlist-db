@@ -12,29 +12,27 @@ const Bar = load("bar.js", "Bar"), LDO = fs.readFileSync(path.join(__dirname, ".
 
 test("the widest way that fits is taken, and the last one if none does", () => {
   const taken = (room) => { const tried = [], way = Bar.fit((one) => tried.push(one), () => 100 - 10 * tried.length > room); return [Bar.WAYS.indexOf(way), tried.length, tried.at(-1) === way]; };
-  assert.deepEqual([taken(200), taken(90), taken(75), taken(41)], [[0, 1, true], [0, 1, true], [2, 3, true], [5, 6, true]]);
-  assert.deepEqual(taken(0), [5, 6, true]);
+  assert.deepEqual([taken(200), taken(90), taken(75), taken(51)], [[0, 1, true], [0, 1, true], [2, 3, true], [4, 5, true]]);
+  assert.deepEqual(taken(0), [4, 5, true]);
 });
 
-test("the buttons whose picture does not say what they show lose their names last", () => {
+test("the button whose picture does not say what it shows loses its name last", () => {
   const { WAYS, NAMED, KNOWN } = Bar;
-  for (const name of ["checks", "devices", "point", "history"]) assert.ok(NAMED.includes(name), name);
-  for (const { names } of WAYS.slice(0, -1)) assert.deepEqual(NAMED.filter((one) => !names.includes(one)), []);
-  assert.deepEqual(WAYS.map(({ names }) => KNOWN.filter((one) => names.includes(one)).length), [KNOWN.length, 0, 0, 0, 0, 0]);
-  assert.deepEqual(WAYS.at(-1).names, []);
+  assert.ok(NAMED.includes("checks"));
+  assert.deepEqual(WAYS.map(({ names }) => [NAMED, KNOWN].map((all) => all.every((one) => names.includes(one)))), [[true, true], [true, false], [true, false], [false, false], [false, false]]);
 });
 
-// How wide the bar is, about: a name makes a button wider when it is beside the picture, and hardly when it is below it
+// How wide the bar is, about
 function widthOf(bar) {
-  const isLow = bar.classList.contains("low"), isTight = bar.classList.contains("tight"), rows = [0];
+  const isTight = bar.classList.contains("tight"), isShort = bar.classList.contains("short");
+  let width = 20;
   for (const one of bar.children) {
-    const word = one.querySelector(".word"), name = word && !word.hidden ? word.textContent.length : 0, is = (...names) => names.some((name) => one.classList.contains(name));
-    if (is("fold") && bar.classList.contains("folded")) rows.push(0);
-    else if (is("field")) rows[rows.length - 1] += isTight ? 130 : 220;
-    else if (is("gap")) rows[rows.length - 1] += isTight ? 0 : 13;
-    else if (is("tool")) rows[rows.length - 1] += (isTight ? 28 : 32) + (isLow ? Math.max(0, 6 * name - 18) : 7 * name);
+    const word = one.querySelector(".word"), is = (name) => one.classList.contains(name);
+    if (one.id === "crumbs") width += isShort ? 60 : 8 * one.textContent.length;
+    else if (is("field")) width += isTight ? 118 : 226;
+    else if (is("tool") && !one.hidden) width += (isTight ? 30 : 34) + (word && !word.hidden ? 7 * word.textContent.length : 0);
   }
-  return Math.max(...rows);
+  return width;
 }
 async function barOf(t, width) {
   const page = await pageOf(t, LDO, { width }), bar = page.$("bar");
@@ -45,41 +43,75 @@ async function barOf(t, width) {
   return { page, bar, named: () => bar.querySelectorAll(".tool").filter((one) => one.querySelector(".word") && !one.querySelector(".word").hidden).map((one) => one.id.slice(3)), isFull: () => widthOf(bar) > page.width };
 }
 
-it("who has the window at half of the screen can still read what the buttons are", async (t) => {
-  const { page, bar, named, isFull } = await barOf(t, 1900), { NAMED, KNOWN } = Bar, has = (names) => assert.deepEqual(named().sort(), [...names].sort(), `${page.width}: ${bar.className}`);
+it("in a narrow window the names go first, then the path", async (t) => {
+  const { page, bar, named, isFull } = await barOf(t, 1400), { NAMED, KNOWN } = Bar, has = (names) => assert.deepEqual(named().sort(), [...names].sort(), `${page.width}: ${bar.className}`);
+  page.send({ type: "offers", offers: [["Ask", undefined, true]] }); // (the button is there only if another plugin has an agent)
   has([...NAMED, ...KNOWN]);
-  assert.equal(bar.className, "");
   const ways = new Set();
-  for (let width = 1900; width >= 560; width -= 20) {
+  for (let width = 1400; width >= 420; width -= 20) {
     page.resize(width);
-    if (width < 1900 && bar.className) has(NAMED);
     assert.ok(!isFull(), `${width}`);
-    ways.add(bar.className);
+    ways.add(`${bar.className} ${named().length}`);
   }
-  assert.deepEqual([...ways], ["", "low", "low tight", "low tight folded"]);
+  assert.deepEqual([...ways].slice(0, 4), [" 3", " 1", "tight 1", "tight 0"]);
   // and back again
-  page.resize(1900);
+  page.resize(1400);
   has([...NAMED, ...KNOWN]);
-  // in a very narrow window there is no place for names
   page.resize(300);
   has([]);
-  assert.ok(!bar.querySelectorAll(".tool").some((one) => one.classList.contains("is-named")));
+});
+
+it("the agent has a button only if there is one, and a netlist beside the drawing another only while it is open", async (t) => {
+  const { page } = await barOf(t, 1400), isThere = (id) => !page.$(id).hidden;
+  assert.deepEqual([isThere("do-ask"), isThere("do-beside")], [false, false]);
+  page.send({ type: "offers", offers: [["Explain", "Ctrl+F9"], ["Ask", undefined, true]] });
+  page.sent = [];
+  page.$("do-ask").click();
+  assert.deepEqual(page.sent.find(({ type }) => type === "offer"), { type: "offer", number: 1 });
+  assert.deepEqual(page.see("offered().map(([title]) => title)"), ["Explain"]);
+  page.$("do-text").click();
+  assert.ok(isThere("do-beside"));
+  page.sent = [];
+  page.$("do-beside").click();
+  assert.deepEqual([page.see("look.isBeside"), page.sent.find(({ type }) => type === "look").look.isBeside, page.sent.find(({ type }) => type === "text").isTurned], [true, true, true]);
+});
+
+it("a netlist with edits that are not saved has a mark at its button", async (t) => {
+  const { page } = await barOf(t, 1400), is = () => [page.$("do-text").classList.contains("is-unsaved"), /Not saved yet: ldo\.sp/.test(page.$("do-text").title)];
+  page.send({ type: "unsaved", names: ["ldo.sp"] });
+  assert.deepEqual(is(), [true, true]);
+  page.send({ type: "unsaved", names: [] });
+  assert.deepEqual(is(), [false, false]);
+});
+
+it("while the panel is closed, one line says what is selected", async (t) => {
+  const { page } = await barOf(t, 1400), brief = () => !page.$("brief").hidden && page.$("brief").textContent;
+  assert.equal(brief(), false);
+  const { name } = page.see("at.level.elements.find((e) => Schematic.kindOf(e) !== 'block')");
+  page.see(`pick({ part: "${name}" })`);
+  assert.ok(brief().startsWith(name) && brief().endsWith("All properties"), brief());
+  page.$("brief").querySelector("button").click();
+  assert.deepEqual([brief(), page.see("isShown('properties')")], [false, true]);
+  page.see("COMMANDS.properties()");
+  assert.ok(brief());
+  page.see("COMMANDS.clear()");
+  assert.equal(brief(), false);
 });
 
 it("it fits from the first moment that a netlist is open", async (t) => {
   const { page, bar, isFull } = await barOf(t, 1900), { body } = page.document, { bar: wide } = page.inside;
   page.inside.bar = (node) => (body.classList.contains("is-empty") ? [0, 0] : wide(node)); // (without a netlist there is no bar)
   body.classList.add("is-empty");
-  page.resize(1000);
+  page.resize(560);
   page.see("showBar()");
   page.isHeld = ([what]) => what === "checks"; // (their number is the first thing after that which makes the bar another one)
   page.show(await page.ask("children", "xldo"), { version: 2 });
   await page.rest(() => page.document.body.dataset.drawn === "XLDO");
-  assert.deepEqual([bar.classList.contains("low"), isFull()], [true, false]);
+  assert.equal(isFull(), false);
 });
 
 it("each button says in its tip what it is, whether its name is there or not", async (t) => {
-  const { bar } = await barOf(t, 300), tools = bar.querySelectorAll(".tool"), { NAMED, KNOWN } = Bar;
+  const { bar, page } = await barOf(t, 300), tools = [bar, page.$("views")].flatMap((one) => one.querySelectorAll(".tool")), { NAMED, KNOWN } = Bar;
   for (const name of [...NAMED, ...KNOWN]) {
     const one = tools.find(({ id }) => id === `do-${name}`), word = one && one.querySelector(".word");
     assert.ok(word && word.hidden, name);
@@ -104,6 +136,4 @@ it("the bar is fitted again only when its width or what stands in it is another 
   page.send({ type: "light", light: { is: "on", where: "7777" } });
   await page.rest();
   assert.equal(fits(), 1);
-  // the height of the bar is given only while it is fitted, so that the drawing does not get another size each time
-  assert.equal(bar.style.height, "");
 });

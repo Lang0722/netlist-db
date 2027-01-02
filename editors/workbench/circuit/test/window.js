@@ -153,7 +153,7 @@ Module._load = (name, ...more) => (name === "vscode" ? api : load(name, ...more)
 // `folder`: the one that is open. `settings`: those that are not as in package.json. `state`: what the plugins have kept from
 // the last session. `appRoot`: where VS Code is
 function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/resources/app" } = {}) {
-  const own = fs.mkdtempSync(path.join(os.tmpdir(), "window-")), on = Object.fromEntries(["tabs", "editor", "cursor", "window", "saved", "opened", "changed", "settings", "trust"].map((name) => [name, new EventEmitter()]));
+  const own = fs.mkdtempSync(path.join(os.tmpdir(), "window-")), on = Object.fromEntries(["tabs", "editor", "cursor", "window", "saved", "opened", "closed", "changed", "settings", "trust"].map((name) => [name, new EventEmitter()]));
   const w = { own, large: new Set(), boxes: [], answers: [], done: [], contexts: {}, status: [], commands: new Map(), views: {}, pages: {}, providers: {}, exports: {}, defaults: {}, settings, isTrusted: true, clipboard: "", web: [], groups: [], sizes: [], documents: [], until };
   const contexts = [], editors = new Map(); // (an editor stays the same one for a document in a column)
 
@@ -225,7 +225,7 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
     },
     asRelativePath: (file) => (folder && !path.relative(folder, file).startsWith("..") ? path.relative(folder, file) : file),
     registerTextDocumentContentProvider(scheme, one) { w.providers[scheme] = one; return new Disposable(); },
-    onDidSaveTextDocument: on.saved.event, onDidOpenTextDocument: on.opened.event, onDidChangeTextDocument: on.changed.event, onDidChangeConfiguration: on.settings.event, onDidGrantWorkspaceTrust: on.trust.event,
+    onDidSaveTextDocument: on.saved.event, onDidOpenTextDocument: on.opened.event, onDidCloseTextDocument: on.closed.event, onDidChangeTextDocument: on.changed.event, onDidChangeConfiguration: on.settings.event, onDidGrantWorkspaceTrust: on.trust.event,
   };
 
   // A program gives a document another text. What is different is replaced, from the first line to the last one: a cursor in there goes to
@@ -319,8 +319,8 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
 
   const BUILT_IN = {
     setContext: (name, value) => (w.contexts[name] = value),
-    "vscode.setEditorLayout"({ groups }) { groupAt(groups.length); w.sizes = groups.map(({ size }) => size); },
-    "vscode.getEditorLayout": () => ({ orientation: 1, groups: w.groups.map((_, k) => ({ size: w.sizes.length === w.groups.length ? w.sizes[k] : 1 / w.groups.length })) }),
+    "vscode.setEditorLayout"({ orientation, groups }) { groupAt(groups.length); w.orientation = orientation; w.sizes = groups.map(({ size }) => size); },
+    "vscode.getEditorLayout": () => ({ orientation: w.orientation ?? 1, groups: w.groups.map((_, k) => ({ size: w.sizes.length === w.groups.length ? w.sizes[k] : 1 / w.groups.length })) }),
     // (these two make the text the active editor, also with `preserveFocus`. The keyboard alone stays where it is)
     async "vscode.open"(uri, options = {}) {
       if (!options.preserveFocus) w.keys = uri.fsPath;
@@ -347,7 +347,7 @@ function windowOf(t, { folder, settings = {}, state = {}, appRoot = "/opt/none/r
   // A page in the panel below, which begins when it is seen first
   w.showView = (id, first) => {
     if (w.pages[id]) return void (w.pages[id].shows = (w.pages[id].shows || 0) + 1);
-    const page = (w.pages[id] = Object.assign(new Page(w.isLost), { first })), view = { webview: page.webview, visible: true, badge: undefined, show: () => (page.shows = (page.shows || 0) + 1), onDidDispose: page.gone.event };
+    const page = (w.pages[id] = Object.assign(new Page(w.isLost), { first })), view = { webview: page.webview, visible: true, badge: undefined, show: () => (page.shows = (page.shows || 0) + 1), onDidDispose: page.gone.event, onDidChangeVisibility: new EventEmitter().event };
     page.view = view;
     w.providers[id].resolveWebviewView(view);
   };

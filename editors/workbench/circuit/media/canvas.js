@@ -10,11 +10,11 @@
 function Canvas(tell) {
   const sheet = $("sheet"), box = $("box");
   const LEAST = 0.02, MOST = 8, READABLE = 0.6; // of `view.k`
-  const MARGIN = 30, TOP = 20; // around the whole drawing; more at the top, for what lies there (`#only`, `#copied`)
+  const MARGIN = 30, TOP = 20, BOTTOM = 34; // around the whole drawing; more at the top and at the bottom, for what lies there (`#top`, `#foot`)
   let drawing, world, runs, size, parts = new Map(); // `runs`: the wires by the place on the sheet; `parts`: by their names
   let larger; // `{ room, state, view }`: what the user had with more room, and the view that is there instead of it
   let view = { x: 0, y: 0, k: 1 }, isMoved = false, isAll = false, isLarge = false;
-  const roomOf = (width, height) => [Math.max(width - 2 * MARGIN, width / 2), Math.max(height - TOP - 2 * MARGIN, height / 2)]; // without the margins, which get smaller in a very low pane
+  const roomOf = (width, height) => [Math.max(width - 2 * MARGIN, width / 2), Math.max(height - TOP - BOTTOM - 2 * MARGIN, height / 2)]; // without the margins, which get smaller in a very low pane
 
   // All that is new until the next picture glides there from what this one shows. `way`: how the two drawings belong together
   // (Motion.glide)
@@ -58,7 +58,7 @@ function Canvas(tell) {
   // The view as the user left it, or else the whole drawing. When that would be too small to read, a part of it: the selected part, or the upper
   // left corner, or if that is empty the part that is nearest to it (a designer can begin anywhere). `fit` asks for all of it.
   function look() {
-    const w = sheet.clientWidth, height = sheet.clientHeight - TOP, [wide, high] = roomOf(w, sheet.clientHeight);
+    const w = sheet.clientWidth, height = sheet.clientHeight - TOP - BOTTOM, [wide, high] = roomOf(w, sheet.clientHeight);
     if (!world || !wide || !high || isMoved) return apply();
     let all = size, k = kOf(size, wide, high);
     isLarge = k < 0.25;
@@ -84,7 +84,7 @@ function Canvas(tell) {
     const { width, height } = sheet.getBoundingClientRect(), [wide, high] = roomOf(width, height);
     if (isIn([x0, y0, x1, y1], seenIn({ width, height }))) return;
     const k = isWhole ? Math.max(LEAST, Math.min(view.k, wide / (x1 - x0), high / (y1 - y0))) : view.k;
-    view = { k, x: (width - (x0 + x1) * k) / 2, y: (height + TOP - (y0 + y1) * k) / 2 };
+    view = { k, x: (width - (x0 + x1) * k) / 2, y: (height + TOP - BOTTOM - (y0 + y1) * k) / 2 };
     isMoved = true;
     apply();
   }

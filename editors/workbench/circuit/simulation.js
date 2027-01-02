@@ -56,7 +56,7 @@ function simulationOf({ context, now, kept, view, lists, drawing, proposals, ope
     const name = path.basename(file);
     view.open();
     await kept.keepListing(own, { file, point: undefined, isHidden: false });
-    const next = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: `Reading ${name}` }, () => pointOf(asked, own));
+    const next = await view.working(`Reading ${name}`, () => pointOf(asked, own));
     if (asked !== now.engine) return;
     if (next) {
       await takePoint(next);

@@ -2,7 +2,7 @@
 // is asked, and the program that asks it.
 const vscode = require("vscode");
 const { isDeepStrictEqual } = require("util");
-const { warn } = require("./boxes");
+const { inform, warn } = require("./boxes");
 const { Completer, spotOf } = require("./complete");
 const { namesUs, setting } = require("./setup");
 
@@ -24,7 +24,7 @@ function suggestOf({ circuit, setup }) {
   async function provideInlineCompletionItems(document, position, { triggerKind }, token) {
     const isAsked = triggerKind === vscode.InlineCompletionTriggerKind.Invoke, when = setting("complete");
     if (when === "off" || (!isAsked && when !== "typing")) return undefined;
-    if (setup.isOwn()) return void (isAsked && vscode.window.setStatusBarMessage("Your own agent (agent.command) does not complete at the cursor. “Write Here with the Agent” asks it", 6000));
+    if (setup.isOwn()) return void (isAsked && inform("Your own agent (agent.command) does not complete at the cursor. “Write Here with the Agent” asks it"));
     if (!isAsked) {
       const { text } = document.lineAt(position.line);
       if (text.slice(position.character).trim() || /^\s*\*/.test(text) || !setup.isConnected()) return undefined;
@@ -37,10 +37,10 @@ function suggestOf({ circuit, setup }) {
     const spot = spotOf(document.getText(), document.offsetAt(position), await knownNow());
     if (token.isCancellationRequested) return undefined;
     const answer = completer.ask(spot, (stop) => token.onCancellationRequested(stop));
-    if (isAsked) vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: "$(sparkle) The agent completes the netlist" }, () => answer);
+    if (isAsked) vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "The agent completes the netlist" }, () => answer);
     const { text, error } = await answer;
     if (error && isAsked && !token.isCancellationRequested) refuse(error);
-    else if (isAsked && !text && !token.isCancellationRequested) vscode.window.setStatusBarMessage("The agent has nothing for this place. “Write Here with the Agent” can ask you what is missing", 6000);
+    else if (isAsked && !text && !token.isCancellationRequested) inform("The agent has nothing for this place. “Write Here with the Agent” can ask you what is missing");
     return text ? [new vscode.InlineCompletionItem(text, new vscode.Range(position, position))] : undefined;
   }
   async function refuse(error) {

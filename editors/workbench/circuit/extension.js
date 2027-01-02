@@ -1,5 +1,5 @@
 // Shows a netlist as a circuit: its blocks in a tree on the left, a page with the drawing in the middle (media/page.js),
-// and its text below the drawing when it is asked for. Only the public plugin API is used, so the same files also run in
+// and its text below the drawing, or beside it, when it is asked for. Only the public plugin API is used, so the same files also run in
 // an unmodified VS Code. This file only puts the parts together:
 //
 //     netlist.js      opens a netlist, and reads it again. client.js: the engine, which reads it and answers all questions about it
@@ -89,8 +89,22 @@ function activate(context) {
     picked: undefined, // what is selected in the drawing: `{ at, parts: [names], nets: [{ net, full: its name in all levels }] }`, `at` is the path of the level
     get shown() { return now.draft || now; }, // what the page has in front: the netlist, or what is proposed
   };
-  const offers = [], moved = new vscode.EventEmitter(); // for other plugins: what they do with it, `{ title, key, run }`; the user goes elsewhere
-  const sendOffers = () => view.tell({ type: "offers", offers: offers.map(({ title, key }) => [title, key]) });
+  const offers = [], moved = new vscode.EventEmitter(); // for other plugins: what they do with it, `{ title, key, run, isButton }`; the user goes elsewhere
+  const sendOffers = () => view.tell({ type: "offers", offers: offers.map(({ title, key, isButton }) => [title, key, isButton]) });
+  let unsaved = ""; // what the page knows of it
+  function sendUnsaved(isNew) { // the files of the netlist with edits that are not saved: the button "Netlist" has a mark then
+    const names = vscode.workspace.textDocuments.filter((one) => one.isDirty && now.files.has(one.uri.fsPath)).map((one) => path.basename(one.uri.fsPath)), text = names.join("\n");
+    if (isNew !== true && text === unsaved) return;
+    unsaved = text;
+    view.tell({ type: "unsaved", names });
+  }
+  const NARROW = 760; // px. A page that is narrower has no room for its drawing
+  let width, isBeside = false; // how wide the page is; another page is beside it
+  async function makeRoom(is) {
+    isBeside = is;
+    if (is) await new Promise((done) => setTimeout(done, 400)); // (the page tells it a moment later)
+    if (is === isBeside) await lists.fold(is && width < NARROW);
+  }
   context.subscriptions.push(moved);
 
   const take = { // what the page asks for
@@ -119,6 +133,7 @@ function activate(context) {
     showListing: () => simulation.show(),
     noListing: () => simulation.hide(),
     point: (m) => simulation.choose(m.number),
+    width: (m) => void (width = m.width),
     virtuoso: (m) => jump.to(m),
     fromVirtuoso: () => back.from(),
     schematic: (m) => copying.answer(m),
@@ -148,6 +163,7 @@ function activate(context) {
       connection.begin();
       recent.send();
       sendOffers();
+      sendUnsaved(true);
       history.send();
       if (drawing.begin()) ahead.send();
       else if (now.coming) view.tell({ type: "reading", name: now.coming.name });
@@ -173,6 +189,7 @@ function activate(context) {
   const saving = savingOf({ now, view, copying }), commands = commandsOf({ context, now, view, drawing, editors, places, netlist, simulation, comparison, past, saving, connection, jump, back });
 
   context.subscriptions.push(...Object.entries(commands.all).map(([name, act]) => vscode.commands.registerCommand(`circuit.${name}`, act)));
+  context.subscriptions.push(vscode.workspace.onDidChangeTextDocument(sendUnsaved), vscode.workspace.onDidSaveTextDocument(sendUnsaved), vscode.workspace.onDidCloseTextDocument(sendUnsaved), moved.event(sendUnsaved));
   // The line `{ file, line }` in the text, and its place in the drawing, as when the person puts the cursor there
   async function showLine(one) {
     const document = await editors.show(one), to = document && view.isSeen && now.files.has(one.file) && (await places.placeOf(document, one.line - 1));
@@ -209,6 +226,8 @@ function activate(context) {
     // When the person was last in a page of another plugin: a netlist that is read meanwhile leaves the keyboard there.
     // Infinity: whatever is shown leaves it where it is, until this is called again
     leaveKeys: view.leaveKeys,
+    // Another page is beside the drawing now, or it is gone (`is`). In a small window the lists on the left are closed for as long as it is there
+    makeRoom,
     // Reads the netlist again, and waits for it: a file of it was written. Answers why it cannot be read
     read: netlist.readNow,
     // Where the person is in the texts. `cursor.text`: the editor where they have put the cursor; undefined: they are in the drawing or on
@@ -239,7 +258,7 @@ function activate(context) {
     endProposal: proposals.end, openDraft: proposals.openDraft, openNew: proposals.openNew,
     // Lights up a level, or `{ part }` or `{ net }` in it, while the mouse is on its name in another page; nothing: that is over
     glance: (at, what) => view.tell({ type: "glance", at, what }),
-    // An entry for the right click in the drawing: `{ title, key, run }`. `state` says what it is for
+    // An entry for the right click in the drawing: `{ title, key, run }`. `state` says what it is for. `isButton`: it is the button "Ask" above the drawing instead
     offer(one) {
       offers.push(one);
       sendOffers();

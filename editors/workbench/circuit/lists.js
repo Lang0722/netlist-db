@@ -29,6 +29,15 @@ function listsOf({ context, now, view }) {
     if (row) await list.reveal(row, { select: true, focus: false }).then(undefined, () => {});
   }
 
+  // Without the lists the drawing has more room. They come back, if nobody has opened them meanwhile
+  let isFolded = false;
+  async function fold(is) {
+    if (is === isFolded || (is && !tree.visible && !list.visible)) return;
+    isFolded = is;
+    if (is) await vscode.commands.executeCommand("workbench.action.closeSidebar");
+    else await view.keepKeys(() => vscode.commands.executeCommand("workbench.view.extension.circuit"));
+  }
+
   const showBlocks = () => hierarchy.show(now.draft || now.engine);
   function showLists() {
     showBlocks();
@@ -45,13 +54,14 @@ function listsOf({ context, now, view }) {
 
   context.subscriptions.push(tree, list,
     tree.onDidChangeVisibility(({ visible }) => {
-      context.workspaceState.update("isInFront", visible);
+      if (visible) isFolded = false;
+      if (!isFolded) context.workspaceState.update("isInFront", visible);
       if (visible) showPlace(); // (when both are hidden, the other one is the later one to know)
     }),
     list.onDidChangeVisibility(({ visible }) => visible && showPlace()));
   return {
     get isSeen() { return tree.visible; },
-    show: showLists, showBlocks, mark: showMarks, place: showPlace, arrange, cellOf: (name) => cells.find(name),
+    show: showLists, showBlocks, mark: showMarks, place: showPlace, arrange, fold, cellOf: (name) => cells.find(name),
     // The netlist begins with this level. Without a block in it the tree says so
     begin: (top) => void (tree.message = !top.count ? "This file has no cell and no element." : top.blocks ? undefined : "This netlist has no blocks: all of it is in one level."),
   };
