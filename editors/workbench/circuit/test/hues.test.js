@@ -84,7 +84,11 @@ function between([L1, a1, b1], [L2, a2, b2]) {
 const seen = (colour, sight) => labOf(SIGHT[sight].map((row) => Math.min(1, Math.max(0, row.reduce((sum, one, k) => sum + one * rgbOf(colour)[k], 0))))), far = (a, b, sight = "all") => between(seen(a, sight), seen(b, sight));
 const contrast = (...two) => { const [a, b] = two.map((colour) => rgbOf(colour).reduce((sum, one, k) => sum + one * [0.2126, 0.7152, 0.0722][k], 0)).sort((a, b) => b - a); return (a + 0.05) / (b + 0.05); };
 
-const named = (text, name) => (text.match(new RegExp(`--${name}: (#[0-9a-f]{6})`)) || [])[1], [dark, white] = [/^body \{([^}]*)\}/m, /^body\.vscode-light[^{]*\{([^}]*)\}/m].map((it) => CSS.match(it)[1]), others = (text, ...names) => Object.fromEntries(names.map((name) => [name, named(text, name) || named(dark, name)]));
+const named = (text, name) => (text.match(new RegExp(`--${name}: (#[0-9a-f]{6})`)) || [])[1];
+// what the style sheet says for these elements, whatever the layout of its lines
+const RULES = [...CSS.replace(/\/\*.*?\*\//gs, "").matchAll(/([^{}]*)\{([^{}]*)\}/g)].map(([, whom, what]) => [whom.split(",").map((one) => one.trim()).join(), what]);
+const ruleFor = (...whom) => RULES.find(([all]) => all === whom.join())[1];
+const dark = ruleFor("body"), white = ruleFor("body.vscode-light", "body.vscode-high-contrast-light"), others = (text, ...names) => Object.fromEntries(names.map((name) => [name, named(text, name) || named(dark, name)]));
 const THEMES = { // the ground, the four, and what else has a colour in the drawing: that of the usual themes of the program, and that of the page itself
   dark: { ground: "#1f1f1f", four: [named(dark, "lit"), ...[2, 3, 4].map((k) => named(dark, `lit-${k}`))], rest: { wire: "#3794ff", device: "#89d185", pin: "#f14c4c", ...others(dark, "volt", "new", "gone") }, near: { supply: "#d18616", ...others(dark, "changed") } },
   light: { ground: "#ffffff", four: [named(white, "lit"), ...[2, 3, 4].map((k) => named(white, `lit-${k}`))], rest: { wire: "#1a85ff", device: "#388a34", pin: "#e51400", ...others(white, "volt", "new", "gone") }, near: { supply: "#d18616", ...others(white, "changed") } },
