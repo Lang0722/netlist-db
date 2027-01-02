@@ -1,3 +1,5 @@
+// Reads a netlist for the questions of a designer (view/navigator.h): also one whose models and
+// cells are in other files, and one with texts that are not saved yet.
 #pragma once
 
 #include <memory>

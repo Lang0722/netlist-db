@@ -132,12 +132,20 @@ Texts head_of(const Value& change) {
 Texts rows_of(const Value& change, size_t first, size_t most, const Bench& bench) {
     Texts lines;
     const std::vector<Value>& rows = change["rows"].elements();
-    const size_t all = std::max<size_t>(rows.size(), number_of(change["count"]));
-    size_t k = first - 1;
-    for (; k < rows.size() && lines.size() < most; ++k) {
+    for (size_t k = first - 1; k < rows.size() && lines.size() < most; ++k) {
         lines.push_back("  " + row_text(rows[k], bench));
     }
-    if (k < all) lines.push_back("  … and " + whole(all - k) + " more");
+    lines.resize(lines.empty() ? 0 : fitting(lines));
+    const size_t all = std::max<size_t>(rows.size(), number_of(change["count"])),
+                 next = first + lines.size();
+    if (next <= all) {
+        const string cell = text_of(change["cell"]);
+        lines.push_back("  … and " + whole(all - next + 1) + " more" +
+                        (next > rows.size()
+                             ? ""
+                             : " (go on with cell: " + (cell.empty() ? "top" : cell) +
+                                   ", first: " + std::to_string(next) + ")"));
+    }
     return lines;
 }
 
@@ -161,25 +169,40 @@ Texts names_of_cells(const Value& list, const char* words) {
     return names.empty() ? names : Texts{string(words) + ": " + first_of(names, kMostNames)};
 }
 
-// One cell alone
-bool one_cell(const Bench& bench, const Value& changes, const Part& part, Lines& lines,
-              string& fault) {
-    Texts names;
+// What is different in the cell with this name; null: nothing
+const Value* change_in(const Value& changes, const string& cell) {
     for (const Value& change : changes["cells"].elements()) {
-        const string name = name_of_cell(change);
-        names.push_back(name);
-        if (!equals_ignore_case(name, part.cell) &&
-            !(text_of(change["cell"]).empty() && is_one_of(part.cell, {"", "top"}))) {
-            continue;
+        const bool is_top = text_of(change["cell"]).empty();
+        if (equals_ignore_case(name_of_cell(change), cell) ||
+            (is_top && is_one_of(cell, {"top"}))) {
+            return &change;
         }
-        if (!starts_in(part.first, change["rows"].elements().size(), fault)) return false;
-        Texts rows = rows_of(change, part.first, 1000, bench);
-        rows.resize(rows.empty() ? 0 : fitting(rows));
-        lines.add(title_of(change)).add(head_of(change)).add(rows);
+    }
+    return nullptr;
+}
+
+// One cell alone. It can be named by an instance, too
+bool one_cell(Bench& bench, const Value& changes, const Part& part, Lines& lines, string& fault) {
+    string cell = part.cell;
+    const Value* change = change_in(changes, cell);
+    if (string path, none; change == nullptr && bench.find_level(&cell, path, none)) {
+        Value level;
+        if (read_answer(bench.navigator().children(path, 0), level, none)) {
+            cell = name_of_cell(level);
+            change = change_in(changes, cell);
+        }
+    }
+    if (change == nullptr) {
+        Texts names;
+        for (const Value& one : changes["cells"].elements()) names.push_back(name_of_cell(one));
+        lines.add("Nothing is different in " + cell + "." +
+                  (names.empty() ? "" : " It is in: " + first_of(names, kMostNames)));
         return true;
     }
-    lines.add("Nothing is different in " + part.cell + "." +
-              (names.empty() ? "" : " It is in: " + first_of(names, kMostNames)));
+    if (!starts_in(part.first, (*change)["rows"].elements().size(), fault)) return false;
+    lines.add(title_of(*change))
+        .add(head_of(*change))
+        .add(rows_of(*change, part.first, 1000, bench));
     return true;
 }
 

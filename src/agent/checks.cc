@@ -61,10 +61,12 @@ bool checks(Bench& bench, const Given& given, string& text) {
     const bool is_part = found_count(all) > known; // (of very many only the first ones are told)
     if (kind != nullptr && !kind->empty()) {
         const string there = kinds_of(rows), wanted = words_of(*kind);
-        rows.erase(std::remove_if(
-                       rows.begin(), rows.end(),
-                       [&](const Value& one) { return words_of(text_of(one["kind"])) != wanted; }),
-                   rows.end());
+        const auto is_other = [&](const Value& one) {
+            const string level = text_of(one["level"]);
+            return words_of(text_of(one["kind"])) != wanted && level != wanted &&
+                   level + "s" != wanted;
+        };
+        rows.erase(std::remove_if(rows.begin(), rows.end(), is_other), rows.end());
         if (rows.empty()) {
             text = "No check here is of the kind " + wanted + "." +
                    (there.empty() ? "" : " There are: " + there + ".");

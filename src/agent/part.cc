@@ -119,8 +119,9 @@ bool part_text(Bench& bench, const string& path, const Selection& selection, siz
         return false;
     }
     const string cell = text_of(part.level["cell"]),
-                 place = level_name(path) + in_brackets({cell.empty() ? "" : "cell " + cell,
-                                                         bench.place_of(part.level)});
+                 place = level_name(path) +
+                         (cell.empty() ? ""
+                                       : in_brackets({"cell " + cell, bench.place_of(part.level)}));
     Lines lines;
     lines.add(is_of_person ? "In " + place + " the person has selected " + part.words + "."
                            : sentence(part.words) + " of " + place + ".");

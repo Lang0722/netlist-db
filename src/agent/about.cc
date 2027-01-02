@@ -1,3 +1,4 @@
+// What an agent is told of the tools before it uses one.
 #include "agent/tools.h"
 
 namespace spice::agent {

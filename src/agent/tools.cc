@@ -111,7 +111,9 @@ const std::vector<Tool>& tools() {
          "do not match, and with an operating point those that are not in saturation. It is a "
          "first look at the netlist, no LVS or ERC, and some of it can be intended.",
          {{"path", Kind::Text, "Only those in this cell or instance, and in all levels below it"},
-          {"kind", Kind::Text, "Only those of one kind, as the answer names them: open gate"},
+          {"kind", Kind::Text,
+           "Only those of one kind, as the answer names them: open gate; or error, warning or "
+           "note"},
           {"first", Kind::Number, "The first one to list, from 1"}},
          checks},
         {"circuit_compare",
@@ -121,7 +123,9 @@ const std::vector<Tool>& tools() {
          "which checks are new or gone. Another order of the lines, other names of nets, and "
          "numbers that are written in another way are no difference.",
          {{"file", Kind::Text, "The file of the older version", true, File::Read},
-          {"cell", Kind::Text, "Only what is different in this cell"},
+          {"cell", Kind::Text,
+           "Only what is different in this cell: its name, or an instance of it; top is the top "
+           "level"},
           {"first", Kind::Number, "Of this cell: the first difference to list, from 1"}},
          compare},
         {"circuit_text",

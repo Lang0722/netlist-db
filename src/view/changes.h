@@ -1,3 +1,4 @@
+// What is different in the circuit from another version of its netlist.
 #pragma once
 
 #include <string>

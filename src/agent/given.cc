@@ -1,3 +1,4 @@
+// The arguments of a call: read from JSON, and checked against what the tool takes.
 #include <algorithm>
 #include <charconv>
 #include <optional>

@@ -50,6 +50,7 @@ class Bench {
     view::Navigator& navigator() { return netlist_.navigator(); }
     const std::string& level() const { return level_; }
     const std::string& file() const { return netlist_.file(); }
+    const std::string& folder() const { return folder_; }
 
     // ---- files
     std::string whole_path(std::string_view file) const;  // of one that the agent names

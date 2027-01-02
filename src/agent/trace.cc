@@ -144,12 +144,11 @@ bool trace(Bench& bench, const Given& given, string& text) {
     if (!starts_in(first, found.steps.total, text)) return false;
     Lines lines;
     if (found.direction == "path" && !found.is_found) {
-        lines.add("There is no way from " + found.net + " to " + found.to +
-                  " for a signal, in neither direction" +
-                  (options.through_registers
-                       ? "."
-                       : " without going through a register (through_registers goes on behind "
-                         "them)."));
+        lines.add("No signal gets from " + found.net + " to " + found.to + ", or from " + found.to +
+                  " to " + found.net +
+                  (options.has_depth ? ", within " + count(options.depth, "step")
+                                     : string(", not even through registers")) +
+                  ".");
     } else {
         Texts rows;
         for (const query::SignalRow& row : found.steps.items) rows.push_back(step_text(row));

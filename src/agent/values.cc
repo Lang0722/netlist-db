@@ -55,7 +55,7 @@ class Teller {
             return;
         }
         lines_.add(one.name + (one.has_value ? " = " + si(one.value)
-                                             : " has no value: " + plain_text(one.unresolved)));
+                                             : " has no value: " + short_text(one.unresolved)));
         for (size_t k = 0; k < one.chain.size(); ++k) {
             if (k == most_steps) {
                 lines_.add("  … and " + whole(one.chain.size() - k) +
@@ -80,9 +80,14 @@ class Teller {
     }
 
   private:
-    static string plain_text(string text) {
-        text.erase(std::remove(text.begin(), text.end(), '`'), text.end());
-        return text;
+    // (a file in the folder of the agent is named without its path)
+    string short_text(const string& text) const {
+        string told = in_tool_words(text);
+        const string folder = bench_.folder() + "/";
+        for (size_t at = 0; folder.size() > 1 && (at = told.find(folder, at)) != string::npos;) {
+            told.erase(at, folder.size());
+        }
+        return told;
     }
 
     // The path of an instance, as the netlist writes it
@@ -213,8 +218,9 @@ class ValuesOf {
     // Its model card: which one it is, and what is asked for of it. `path`: of the device
     void add_card_of(const string& path);
 
-    // The answer, below `title`. False: nothing of what was asked for is there
-    bool tell(const string& title, string& text) const;
+    // The answer, below `title`. `nothing`: what it says when there is no value at all. False:
+    // nothing of what was asked for is there
+    bool tell(const string& title, const string& nothing, string& text) const;
 
   private:
     size_t steps_of_each(size_t values) const { return values == 1 ? 1000 : kMostSteps; }
@@ -290,7 +296,7 @@ void ValuesOf::add_card_of(const string& path) {
     page.limit = wanted_.is_all() ? 1 : 1000000;
     if (!query::resolve_model(session_, path.substr(top_.size()), {}, page, model, error)) return;
     if (!model.has_card) {
-        teller_.add_line("It has no model card: " + tool_text(model.unresolved) + ".");
+        teller_.add_line("It has no model card. " + tool_text(model.unresolved) + ".");
         return;
     }
     teller_.add_line("Its model card: " + card_text(model, bench_));
@@ -330,9 +336,10 @@ Texts ValuesOf::missing() const {
     return names;
 }
 
-bool ValuesOf::tell(const string& title, string& text) const {
+bool ValuesOf::tell(const string& title, const string& nothing, string& text) const {
     Lines lines;
     lines.add(title).add(teller_.lines()).add(more_.lines());
+    if (wanted_.is_all() && lines.lines().size() == 1) lines.add(nothing);
     if (const Texts names = missing(); !names.empty()) {
         lines.add("There is no value " + joined(names, " and no ") + " here." +
                   (others_.empty() ? "" : " There are: " + first_of(others_, 40)));
@@ -362,7 +369,7 @@ bool values(Bench& bench, const Given& given, string& text) {
         device.add_card_of(whole_name);
         return device.tell(path_of(named.at, line_of(one["element"])) + " (" +
                                bench.place_of(one["element"]) + ")",
-                           text);
+                           "Its line has no value.", text);
     }
     string level;
     if (!bench.find_level(path, level, text) ||
@@ -380,7 +387,7 @@ bool values(Bench& bench, const Given& given, string& text) {
             all.add_card_of(inside);
         }
     }
-    return all.tell(title + ":", text);
+    return all.tell(title + ":", "It has no parameters.", text);
 }
 
 } // namespace spice::agent

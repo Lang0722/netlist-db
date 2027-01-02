@@ -18,9 +18,10 @@ std::string range_text(const std::string& range, std::size_t count);
 std::string pins_text(const std::vector<query::PinGroup>& groups);
 std::string row_text(const query::LevelLine& row);
 
-// A text of the library (src/query) as a sentence of a tool: with the names of the tools, where it
-// names queries
-std::string tool_text(std::string text);
+// A text of the library (src/query) with the names of the tools, where it names queries
+std::string in_tool_words(std::string text);
+// The same as a sentence
+std::string tool_text(const std::string& text);
 // What is uncertain in an answer, a line for each: what it was read from, and what is wrong in the
 // netlist
 Texts notes_of(const std::vector<std::string>& caveats);

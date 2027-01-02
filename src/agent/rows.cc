@@ -58,22 +58,38 @@ string row_text(const query::LevelLine& row) {
     return text + (pins.empty() ? "" : ": " + pins);
 }
 
-string tool_text(string text) {
+string in_tool_words(string text) {
     static constexpr std::pair<string_view, string_view> kTools[] = {
-        {"query `diagnostics`", "circuit_checks"}, {"query `summary`", "circuit_overview"},
-        {"`diagnostics`", "circuit_checks"},       {"`summary`", "circuit_overview"},
-        {"`net_summary`", "circuit_net"},          {"`net_info`", "circuit_net"},
-        {"`level_info`", "circuit_level"},         {"`element_info`", "circuit_level"},
-        {"`trace_signal`", "circuit_trace"},       {"`devices`", "circuit_devices"},
-        {"`list_subckts`", "circuit_overview"},    {"`params`", "the values"}};
+        // (circuit_values tells the card with the value)
+        {", which this query does not read (resolve_model gives the card's parameters)", ""},
+        {" (resolve_model gives the card's parameters)", ""},
+        {"resolve_param on", "circuit_values of"},
+        {"query `diagnostics`", "circuit_checks"},
+        {"query `summary`", "circuit_overview"},
+        {"`diagnostics`", "circuit_checks"},
+        {"`summary`", "circuit_overview"},
+        {"`devices`", "circuit_devices"},
+        {"`params`", "the values"},
+        {"net_summary", "circuit_net"},
+        {"net_info", "circuit_net"},
+        {"level_info", "circuit_level"},
+        {"element_info", "circuit_level"},
+        {"subckt_info", "circuit_level"},
+        {"trace_signal", "circuit_trace"},
+        {"list_subckts", "circuit_overview"}};
     for (const auto& [name, tool] : kTools) {
         for (size_t at = 0; (at = text.find(name, at)) != string::npos; at += tool.size()) {
             text.replace(at, name.size(), tool);
         }
     }
-    const bool is_name = !text.empty() && text[0] == '`'; // (at its beginning)
     text.erase(std::remove(text.begin(), text.end(), '`'), text.end());
-    return is_name ? text : sentence(std::move(text));
+    return text;
+}
+
+string tool_text(const string& text) {
+    const bool is_name = !text.empty() && text[0] == '`'; // (at its beginning)
+    string told = in_tool_words(text);
+    return is_name ? told : sentence(std::move(told));
 }
 
 Texts notes_of(const std::vector<string>& caveats) {

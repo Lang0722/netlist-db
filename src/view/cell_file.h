@@ -1,3 +1,4 @@
+// Writes cells of a netlist to a file of their own, for a testbench that simulates only them.
 #pragma once
 
 #include <string>

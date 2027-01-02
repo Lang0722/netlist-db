@@ -61,11 +61,13 @@ bool calls_of_missing(Bench& bench, const string& name, Lines& lines) {
     if (!query::instances_of(session, name, page, calls, error) || calls.total == 0) return false;
     lines.add("The netlist does not have the cell " + name + ". " + count(calls.total, "line") +
               (calls.total == 1 ? " calls it:" : " call it:"));
+    const view::NameReader reader(bench.navigator());
     for (const query::InstanceRef& call : calls.items) {
-        lines.add(call.instance + " " +
-                  (call.parent.empty() || call.parent == "(top level)" ? "at the top level"
-                                                                       : "in cell " + call.parent) +
-                  " (" + bench.place(call.loc.file, call.loc.line) + ")" +
+        string above;
+        const bool is_in_cell = reader.read_cell(call.parent, above);
+        lines.add(path_of(above, call.instance) + ", " +
+                  (is_in_cell ? "in cell " + call.parent : "at the top level") + " (" +
+                  bench.place(call.loc.file, call.loc.line) + ")" +
                   (call.has_copies && call.copies > 1 ? ", " + count(call.copies, "copy", "copies")
                                                       : ""));
     }

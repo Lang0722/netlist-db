@@ -121,15 +121,16 @@ bool devices(Bench& bench, const Given& given, string& text) {
                   level_name(path) + " and all below";
     if (!filter.empty()) {
         head += ". " + whole(found.fit) +
-                (!found.is_by_instance ? in_all(found.fit_copies)
-                 : has_copies          ? " in the circuit"
-                                       : "") +
+                (found.fit == 0          ? ""
+                 : !found.is_by_instance ? in_all(found.fit_copies)
+                 : has_copies            ? " in the circuit"
+                                         : "") +
                 (found.fit == 1 ? " fits " : " fit ") + filter;
     }
     head += ".";
     if (found.is_by_instance && has_copies) {
         head += " Each copy of a cell was looked at with its own operating point.";
-    } else if (has_copies) {
+    } else if (has_copies && found.fit > 0) {
         head += " Those of a cell that is used often are listed once.";
     }
     out.add(head).add(net_notes(found, path));
