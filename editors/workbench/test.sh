@@ -11,7 +11,7 @@
 #     agent      runs those of the agent beside it (agent/test). Without the part "parser", they leave out what reads a
 #                result, and without hspice in the PATH, what simulates
 #
-# Needs CMake with a C++ compiler, Go 1.26, Node 22 and git. CIRCUIT_ENGINE, CIRCUIT_GIT, CIRCUIT_AGENT, AGENTTUI and SRP_MCP
+# Needs CMake with a C++ compiler, Go 1.27, Node 22 and git. CIRCUIT_ENGINE, CIRCUIT_GIT, CIRCUIT_AGENT, AGENTTUI and SRP_MCP
 # name other programs to test, such as those of a package, or an engine that was built with sanitizers.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); repo=$(cd "$here/../.." && pwd); out=$repo/build/workbench

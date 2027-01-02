@@ -57,7 +57,7 @@ editors/workbench/test.sh
 
 builds the engine and the programs of the agent with the compilers of this computer, into `build/`
 of the repository, and runs the tests of the window, of the agent and of its programs. That takes a
-few minutes, and no package. It needs CMake with a C++ compiler, Go 1.26, Node 22 and git. The first
+few minutes, and no package. It needs CMake with a C++ compiler, Go 1.27, Node 22 and git. The first
 lines of the script name its parts, to run one alone: `editors/workbench/test.sh window`. GitHub runs
 them for each pull request.
 

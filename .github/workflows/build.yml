@@ -54,13 +54,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Go and Python as in the package
+      - name: Read the versions
+        id: package
+        run: |
+          grep -oE '^(GO|PYTHON)=[0-9.]+' editors/workbench/vendor.sh | tr A-Z a-z >> "$GITHUB_OUTPUT"
       - uses: actions/setup-go@v5
         with:
-          go-version-file: editors/workbench/agent/harness/go.mod
+          go-version: ${{ steps.package.outputs.go }}
           cache: false # (everything is in vendor/)
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: ${{ steps.package.outputs.python }}
       - name: Build
         run: editors/workbench/test.sh build parser
       - name: Test the programs of the agent
