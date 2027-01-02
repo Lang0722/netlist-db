@@ -69,6 +69,39 @@ TEST(AgentCompare, CellByCellAndWhatItDidToTheChecks) {
     EXPECT_EQ(desk.refuse("compare"), "file is missing.");
 }
 
+// The name of a cell in which nothing is different, and why
+TEST(AgentCompare, ACellWithoutADifference) {
+    const string cell = ".subckt buf a y\nr1 a y 1k\n.ends\n", use = "x1 in out buf\nv1 in 0 1\n";
+    TempFolder folder;
+    folder.write("old.sp", "* old\n" + cell + ".subckt was a y\nr1 a y 1k\n.ends\n" + use +
+                               "x2 out n2 was\n");
+    folder.write("new.sp", "* new\n" + cell + ".subckt now a b y\nc1 a y 1p\nc2 b y 1p\n.ends\n" +
+                               use + "x5 in n7 n8 now\n");
+    Desk desk(folder.file("new.sp"));
+    const auto said = [&](const string& name) {
+        return lines_of(desk.say("compare", file_is("old.sp", ",\"cell\":\"" + name + "\"")))[1];
+    };
+    EXPECT_EQ(said("buf"), "Nothing is different in buf. It is in: the top level");
+    EXPECT_EQ(said("x1"), "Nothing is different in buf. It is in: the top level");
+    EXPECT_EQ(said("now"), "now is new: the older netlist does not have this cell.");
+    EXPECT_EQ(said("x5"), "now is new: the older netlist does not have this cell.");
+    EXPECT_EQ(said("WAS"), "WAS is gone: only the older netlist has this cell.");
+    EXPECT_EQ(desk.refuse("compare", file_is("old.sp", R"(,"cell":"buff")")),
+              "Nothing in the netlist is called buff. Similar names: cell buf");
+    Desk same(folder.file("old.sp"));
+    EXPECT_EQ(lines_of(same.say("compare", file_is("old.sp", R"(,"cell":"top")")))[1],
+              "Nothing is different in the top level.");
+    // (the cell of an instance that got another name)
+    folder.write("new.sp", "* new\n" + cell + ".subckt now a y\nr1 a y 2k\n.ends\n" + use +
+                               "x2 out n2 now\n");
+    Desk other(folder.file("new.sp"));
+    for (const char* name : {"now", "was"}) {
+        EXPECT_EQ(lines_of(other.say("compare",
+                                     file_is("old.sp", string(R"(,"cell":")") + name + "\"")))[1],
+                  "Cell now (x2, it was was): 1 difference");
+    }
+}
+
 TEST(AgentCompare, AllThatCanBeDifferent) {
     TempFolder folder;
     folder.write("old.sp",

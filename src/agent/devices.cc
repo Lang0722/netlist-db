@@ -63,7 +63,7 @@ Texts size_lines(const view::FoundDevices& found, const string& in_all) {
 }
 
 // How the names of nets in the filter were read
-Texts net_notes(const view::FoundDevices& found, const string& path) {
+Texts net_notes(Bench& bench, const view::FoundDevices& found, const string& path) {
     Lines notes;
     if (!found.nets.empty()) {
         notes.add("(On the " + string(found.nets.size() == 1 ? "net " : "nets ") +
@@ -71,11 +71,19 @@ Texts net_notes(const view::FoundDevices& found, const string& path) {
                   ", followed through the pins of the blocks into all levels.)");
     }
     if (!found.names.empty()) {
+        Texts alike;
+        for (size_t k = 0; found.fit == 0 && k < found.names.size(); ++k) {
+            string gap;
+            view::NameReader reader(bench.navigator(), true);
+            const Texts close = reader.close_to(found.names[k], path, gap);
+            alike.insert(alike.end(), close.begin(), close.end());
+        }
         notes.add("(" + sentence(level_name(path)) + " has no net " +
                   joined(found.names, " and no net ") +
                   (found.fit == 0
-                       ? ", and nothing fits in the cells that call one of their nets so.)"
-                       : ": these are the devices whose cell calls one of its nets so.)"));
+                       ? ", and nothing fits in the cells that call one of their nets so."
+                       : ": these are the devices whose cell calls one of its nets so.") +
+                  (alike.empty() ? "" : " Similar names: " + joined(alike)) + ")");
     }
     return notes.lines();
 }
@@ -133,7 +141,7 @@ bool devices(Bench& bench, const Given& given, string& text) {
     } else if (has_copies && found.fit > 0) {
         head += " Those of a cell that is used often are listed once.";
     }
-    out.add(head).add(net_notes(found, path));
+    out.add(head).add(net_notes(bench, found, path));
     const bool is_part = rows.size() < found.fit;
     if (is_part && first == 1) {
         out.add(size_lines(found, has_copies && !found.is_by_instance ? " in the circuit" : ""));

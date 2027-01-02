@@ -146,10 +146,59 @@ TEST(AgentNames, AWordThatIsAnElementOrACell) {
     EXPECT_FALSE(reader.is_element_or_cell("MPASS", {"", "XOSC"}));
 }
 
+// A word with a wrong letter in it
+TEST(AgentNames, AMistypedNameGetsTheClosestOnes) {
+    Desk desk(example());
+    const auto refused = [&](const string& tool, const string& argument, const string& name) {
+        string text = desk.refuse(tool, "{\"" + argument + "\": \"" + name + "\"}");
+        const string start = "Nothing in the netlist is called " + name;
+        EXPECT_TRUE(starts_with(text, start)) << text;
+        return text.substr(std::min(text.size(), start.size()));
+    };
+    EXPECT_EQ(refused("level", "path", "eror_amp"), ". Similar names: cell error_amp");
+    EXPECT_EQ(refused("level", "path", "XLDO.XAMQ"), ". Similar names: XLDO.XAMP");
+    EXPECT_EQ(refused("net", "net", "XLDO.gatte"), ". Similar names: XLDO.gate");
+    EXPECT_EQ(refused("net", "net", "vreff"), ". Similar names: vref"); // (and not the source VREF)
+    // in a path, the first one that is wrong
+    EXPECT_EQ(refused("values", "path", "/XLDO/XAM/MN0"),
+              ": XLDO has no XAM. "
+              "Similar names: XLDO.XAMP");
+    EXPECT_EQ(refused("trace", "net", "XLDA.gate"),
+              ": the top level has no XLDA. "
+              "Similar names: XLDO");
+    EXPECT_TRUE(starts_with(refused("net", "net", "XLDO.MPASS.g"),
+                            ": XLDO.MPASS is a device and no level. Similar names: "));
+    desk.level = "XLDO";
+    EXPECT_EQ(refused("level", "path", "XAM.MN0"), ": XLDO has no XAM. Similar names: XLDO.XAMP");
+    EXPECT_EQ(refused("net", "net", "gatte"), ". Similar names: XLDO.gate");
+}
+
+TEST(AgentNames, AMistypedNameInASearchGetsTheClosestOnes) {
+    Desk desk(example());
+    EXPECT_TRUE(starts_with(desk.say("find", R"({"text": "eror_amp"})"),
+                            "Nothing has a name like eror_amp. Similar names: cell error_amp. "));
+    EXPECT_PARTS(desk.say("devices", R"({"where": "net=vreff"})"),
+                 "call one of their nets so. Similar names: vref)");
+}
+
+TEST(AgentNames, AMistypedCellOfANetlistWithoutATopLevel) {
+    Desk desk(Written(".subckt nand2 a b y\nr1 a b 1k\nr2 b y 1k\n.ends\n"
+                      ".subckt nor2 a b y\nr1 a y 1k\n.ends\n")
+                  .path);
+    EXPECT_EQ(desk.refuse("level", R"({"path": "nandd2"})"),
+              "Nothing in the netlist is called nandd2. Similar names: cell nand2");
+    EXPECT_EQ(desk.refuse("net", R"({"net": "nandd2.a"})"),
+              "Nothing in the netlist is called nandd2.a: there is no top cell nandd2. "
+              "Similar names: nand2");
+}
+
 TEST(AgentNames, WhenThereIsNoneTheAnswerHasNamesThatAreLikeIt) {
     Desk desk(example());
-    EXPECT_TRUE(starts_with(desk.refuse("level", R"({"path": "XLDO.mp"})"),
-                            "Nothing in the netlist is called XLDO.mp. Similar names: "));
+    // (first what has just this name in another level)
+    EXPECT_PARTS(desk.refuse("level", R"({"path": "XLDO.mp"})"),
+                 "Nothing in the netlist is called XLDO.mp. Similar names: XOSC.XI2.MP, XLDO.");
+    EXPECT_PARTS(desk.refuse("net", R"({"net": "XLDO.pd_n"})"),
+                 "Nothing in the netlist is called XLDO.pd_n. Similar names: XLDO.XAMP.pd_n");
     EXPECT_EQ(desk.refuse("level", R"({"path": "XLDO.R1"})"),
               "XLDO.R1 is a device: there is nothing in it.");
     EXPECT_EQ(desk.refuse("level", R"({"path": "vcore"})"),

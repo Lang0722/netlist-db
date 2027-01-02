@@ -3,10 +3,12 @@
 // error_amp, a cell.
 #pragma once
 
+#include <deque>
 #include <string>
 #include <string_view>
 #include <vector>
 
+#include "text/close_names.h"
 #include "view/navigator.h"
 
 namespace spice::view {
@@ -40,6 +42,10 @@ class NameReader {
     bool read(std::string_view name, const std::vector<std::string>& here, Named& found);
     // The same from one level. `fault`: that nothing has it, and the names that are like it
     bool find(std::string_view name, const std::string& here, Named& found, std::string& fault);
+    // For a name that nothing has: names that are only a few letters away from it. In a path the
+    // first part counts that is not there. `gap`: which one that is, if it is not the last one
+    std::vector<std::string> close_to(std::string_view name, const std::string& here,
+                                      std::string& gap);
     // The level with this path, as the netlist writes it: `xldo.xamp` is `XLDO.XAMP`. False: there
     // is none
     bool read_path(std::string_view path, std::string& whole);
@@ -69,6 +75,13 @@ class NameReader {
     bool without_letter(const Level& level, std::string_view name, Named& found) const;
     bool in_schematic(const Level& level, std::string_view name, Named& found);
     bool follow(Level level, std::string_view path, Named& found);
+    // What a name that nothing has could be. `cells`: names that no text of the netlist holds
+    struct Choices {
+        std::vector<NameChoice> names;
+        std::deque<std::string> cells;
+    };
+    void add_cell(CellId cell, std::string_view words, Choices& choices) const;
+    void add_level(const Level& level, bool are_nets, Choices& choices) const;
 
     bool as_written(std::string_view name, const Levels& here, Named& found);
     bool as_drawn(std::string_view name, const Levels& here, Named& found);

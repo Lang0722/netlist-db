@@ -118,8 +118,11 @@ bool find(Bench& bench, const Given& given, string& text) {
     }
     const bool is_missing = !has_cell && calls_of_missing(bench, string(trim(part)), lines);
     if (all == 0) {
+        string gap;
+        const Texts alike = view::NameReader(bench.navigator()).close_to(part, bench.level(), gap);
         text = is_missing ? lines.text()
-                          : "Nothing has a name like " + part +
+                          : "Nothing has a name like " + part + (gap.empty() ? "" : ": " + gap) +
+                                (alike.empty() ? "" : ". Similar names: " + joined(alike)) +
                                 ". A part of a name is enough, and * and ? stand for any letters.";
         return true;
     }

@@ -169,28 +169,47 @@ Texts names_of_cells(const Value& list, const char* words) {
     return names.empty() ? names : Texts{string(words) + ": " + first_of(names, kMostNames)};
 }
 
-// What is different in the cell with this name; null: nothing
+// What is different in the cell with this name, or with this name before; null: nothing
 const Value* change_in(const Value& changes, const string& cell) {
+    const Value* was = nullptr;
     for (const Value& change : changes["cells"].elements()) {
         const bool is_top = text_of(change["cell"]).empty();
         if (equals_ignore_case(name_of_cell(change), cell) ||
             (is_top && is_one_of(cell, {"top"}))) {
             return &change;
         }
+        if (equals_ignore_case(text_of(change["was"]), cell)) was = &change;
     }
-    return nullptr;
+    return was;
 }
 
 // One cell alone. It can be named by an instance, too
 bool one_cell(Bench& bench, const Value& changes, const Part& part, Lines& lines, string& fault) {
     string cell = part.cell;
     const Value* change = change_in(changes, cell);
-    if (string path, none; change == nullptr && bench.find_level(&cell, path, none)) {
+    const auto is_in = [&](const char* list) {
+        const std::vector<Value>& all = changes[list].elements();
+        return std::any_of(all.begin(), all.end(), [&](const Value& one) {
+            return equals_ignore_case(name_of_cell(one), cell);
+        });
+    };
+    if (change == nullptr && is_in("gone")) {
+        lines.add(cell + " is gone: only the older netlist has this cell.");
+        return true;
+    }
+    if (change == nullptr) {
+        string path;
         Value level;
-        if (read_answer(bench.navigator().children(path, 0), level, none)) {
-            cell = name_of_cell(level);
-            change = change_in(changes, cell);
+        if (!bench.find_level(&cell, path, fault) ||
+            !read_answer(bench.navigator().children(path, 0), level, fault)) {
+            return false;
         }
+        cell = name_of_cell(level);
+        change = change_in(changes, cell);
+    }
+    if (change == nullptr && is_in("new")) {
+        lines.add(cell + " is new: the older netlist does not have this cell.");
+        return true;
     }
     if (change == nullptr) {
         Texts names;

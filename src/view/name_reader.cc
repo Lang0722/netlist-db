@@ -279,6 +279,79 @@ bool NameReader::as_drawn(string_view name, const Levels& here, Named& found) {
     return enter(text_of(one["path"]), level) && in_level(level, text_of(one["name"]), found);
 }
 
+// ------------------------------------------------------------- what nothing has
+
+void NameReader::add_cell(CellId cell, string_view words, Choices& choices) const {
+    const string name = in_.name_of(in_.circuit_.cells[cell]);
+    if (name.empty()) return; // (the top level)
+    choices.cells.push_back(name);
+    choices.names.push_back({choices.cells.back(), string(words) + name});
+}
+
+// All that has a name in this level, or only its nets
+void NameReader::add_level(const Level& level, bool are_nets, Choices& choices) const {
+    if (level.is_list) {
+        for (const CellId id : in_.tops_) add_cell(id, "", choices);
+        return;
+    }
+    const auto add = [&](string_view name) {
+        choices.names.push_back({name, below(level.place.path, name)});
+    };
+    const Cell& cell = *level.place.cell;
+    if (!are_nets) {
+        for (const Call& call : cell.calls) add(call.name());
+        for_each_list(cell, [&](const auto& list) {
+            for (const Device& device : list) add(device.name());
+        });
+    }
+    for (size_t k = 0; k < cell.ports; ++k) add(in_.port_name(cell, k));
+    for (const auto& node : cell.nodes) add(node);
+}
+
+std::vector<string> NameReader::close_to(string_view name, const string& here, string& gap) {
+    string_view path = bare(name);
+    const char mark = path.find('/') != string_view::npos ? '/' : '.';
+    while (!path.empty() && path.front() == mark) path.remove_prefix(1);
+    gap.clear();
+    Choices choices;
+    Level top, level;
+    if (path.empty()) return {};
+    const bool has_top = enter("", top), has_here = !here.empty() && enter(here, level);
+    if (path.find(mark) == string_view::npos) {
+        if (has_here) add_level(level, wants_net_, choices);
+        if (has_top && !top.is_list) add_level(top, wants_net_, choices);
+        for (const string_view net : in_.circuit_.shared_nodes) {
+            choices.names.push_back({net, string(net)});
+        }
+        if (!wants_net_) {
+            for (const Definition& one : in_.definitions_) add_cell(one.cell, "cell ", choices);
+        }
+        return closest_names(path, choices.names);
+    }
+    // (a path is one from the top, or from the level that is open)
+    Named found;
+    const auto part = [&] { return path.substr(0, path.find(mark)); };
+    if (has_top && (!has_here || in_schematic(top, part(), found))) level = top;
+    while (in_schematic(level, part(), found)) {
+        if (part().size() == path.size()) return {};
+        if (!found.has_level) {
+            gap = below(found.at, found.name) + " is a " +
+                  (found.what == Named::What::Net ? "net" : "device") + " and no level";
+            return {};
+        }
+        if (!enter(found.level(), level)) return {};
+        path.remove_prefix(part().size() + 1);
+    }
+    const bool is_last = part().size() == path.size();
+    if (!is_last) {
+        gap = level.is_list ? "there is no top cell " + string(part())
+                            : (level.place.path.empty() ? "the top level" : level.place.path) +
+                                  " has no " + string(part());
+    }
+    add_level(level, is_last && wants_net_, choices);
+    return closest_names(part(), choices.names);
+}
+
 bool NameReader::find(string_view name, const string& here, Named& found, string& fault) {
     if (read(name, {here}, found)) return true;
     if (string at, own; wants_net_ && in_.find_cut_net(here, bare(name), at, own)) {
@@ -288,17 +361,33 @@ bool NameReader::find(string_view name, const string& here, Named& found, string
         found.name = own;
         return true;
     }
-    const size_t mark = name.find_last_of("./");
-    const string_view last = mark == string_view::npos ? name : name.substr(mark + 1);
-    Value answer;
-    query::parse_json(in_.find(last.empty() ? name : last, kMostAlike, here), answer);
-    fault = "Nothing in the netlist is called " + string(trim(name)) + ".";
-    bool is_first = true;
-    for (const Value& row : answer["rows"].elements()) {
-        const string own = text_of(row["name"]);
-        fault += is_first ? " Similar names: " : ", ";
-        fault += text_of(row["kind"]) == "cell" ? "cell " + own : below(text_of(row["path"]), own);
-        is_first = false;
+    string gap;
+    const std::vector<string> close = close_to(name, here, gap);
+    std::vector<string> same, others; // in other levels, or with more letters around the name
+    if (gap.empty() || close.empty()) {
+        const size_t mark = name.find_last_of("./");
+        const string_view last = mark == string_view::npos ? name : name.substr(mark + 1);
+        Value answer;
+        query::parse_json(in_.find(last.empty() ? name : last, kMostAlike, here), answer);
+        for (const Value& row : answer["rows"].elements()) {
+            const string own = text_of(row["name"]);
+            (equals_ignore_case(own, last) ? same : others)
+                .push_back(text_of(row["kind"]) == "cell" ? "cell " + own
+                                                          : below(text_of(row["path"]), own));
+        }
+    }
+    std::vector<string> alike;
+    const auto add = [&](const std::vector<string>& names) {
+        for (const string& one : names) {
+            const bool is_new = std::find(alike.begin(), alike.end(), one) == alike.end();
+            if (is_new && alike.size() < kMostAlike) alike.push_back(one);
+        }
+    };
+    add(same), add(close), add(others);
+    fault = "Nothing in the netlist is called " + string(trim(name)) +
+            (gap.empty() ? "" : ": " + gap) + ".";
+    for (size_t k = 0; k < alike.size(); ++k) {
+        fault += (k == 0 ? " Similar names: " : ", ") + alike[k];
     }
     return false;
 }
