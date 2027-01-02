@@ -134,12 +134,10 @@ class Adder {
 
 } // namespace
 
-std::unique_ptr<query::Session> load(const std::vector<string>& files, const Texts& texts,
+std::unique_ptr<query::Session> load(query::LoadOptions options, const std::vector<string>& more,
                                      query::LoadError& error) {
-    query::LoadOptions options;
-    options.path = files[0];
-    options.stand_ins = texts;
-    if (files.size() == 1) return query::Session::load(options, error);
+    options.as_written = true;
+    if (more.empty()) return query::Session::load(options, error);
     if (query::Session::parse(options, {}, error) == nullptr) {
         return nullptr; // (it says why the netlist cannot be read)
     }
@@ -147,7 +145,11 @@ std::unique_ptr<query::Session> load(const std::vector<string>& files, const Tex
     dspf::IncludedReads reads;
     ParseOptions how;
     how.supply = [&](const string& path, SuppliedText& text) { return reads.supply(path, text); };
-    how.stand_ins = texts;
+    how.stand_ins = options.stand_ins;
+    how.lib_overrides = options.lib_overrides;
+    how.title_line = options.title_line;
+    std::vector<string> files = {options.path};
+    files.insert(files.end(), more.begin(), more.end());
     parsed->deck = parse_deck(files, how);
     parsed->netlist = build_netlist(parsed->deck, 0);
     std::vector<Netlist> others;

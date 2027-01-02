@@ -464,6 +464,9 @@ struct ElabOptions {
     // root is a subckt. Their cells come after the root, with no copies, and what is wrong in
     // them is in `problems` with the count 0.
     bool unreached = false;
+    // Nets of every level, as if the top level had them on a `.global` line: a CDL export names
+    // them in a comment (`*.GLOBAL vdd!`)
+    std::vector<std::string_view> globals;
     // False: each instance is a cell of its own, to check the cells against.
     bool share_cells = true;
     // The elaboration stops with an error after reading this many element and X

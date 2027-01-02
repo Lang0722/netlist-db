@@ -82,7 +82,7 @@ std::vector<std::uint32_t> DevicesOn::lines_near(const Spot& spot) const {
 
 bool DevicesOn::has_name(CellId id, std::uint32_t line, std::uint32_t pin,
                          const string& name) const {
-    if (name.empty() || q_.signals().pin_name(id, line, pin) == name) return true;
+    if (name.empty() || same_name(q_.signals().pin_name(id, line, pin), name)) return true;
     // (`g` of an X line, whose subckt calls it `gate`)
     return signal::terminal_name(tables_[id].kinds[line], pin) == name;
 }

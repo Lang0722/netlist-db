@@ -46,6 +46,17 @@ struct LoadOptions {
     // Files that are read in place of others, `.lib` files too: the deck as it
     // was or as it could be. `texts` is asked before them.
     std::vector<StandIn> stand_ins;
+    // The names in the answers about signals (signals.h) as they are written, and not in lower
+    // case: for a program that shows the netlist as its designer wrote it
+    bool as_written = false;
+};
+
+// Another root for the instance paths of a parse
+struct Root {
+    const SubcktDef* def = nullptr; // one of its definitions; null: the top level
+    // What the answers about signals put before a path from there: `TOP` for `TOP.X1.n`
+    std::string name;
+    std::vector<std::string> globals; // ElabOptions::globals
 };
 
 struct LoadError {
@@ -116,6 +127,8 @@ class Session {
     // A session on a parse of `options.path`, rooted as `options` says
     static std::unique_ptr<Session> of_parse(std::shared_ptr<const Parsed> parsed,
                                              const LoadOptions& options, LoadError& error);
+    // A session on the parse of this one, with another root
+    std::unique_ptr<Session> rooted_at(Root root) const;
     ~Session();
 
     const LoadOptions& options() const { return options_; }
@@ -124,7 +137,8 @@ class Session {
     const TopLevel& top() const { return *top_; }
     RootKind root_kind() const { return root_kind_; }
     // Null: the top level
-    const SubcktDef* root() const { return root_; }
+    const SubcktDef* root() const { return root_.def; }
+    const std::string& root_name() const { return root_.name; }
 
     // The order HSPICE creates the instances in, for `.param` functions
     const InstanceOrder& order() const { return *order_; }
@@ -185,6 +199,8 @@ class Session {
 
   private:
     Session() = default;
+    static std::unique_ptr<Session> made(std::shared_ptr<const Parsed> parsed,
+                                         const LoadOptions& options, RootKind kind, Root root);
     Signals& signals() const;
 
     LoadOptions options_;
@@ -194,7 +210,7 @@ class Session {
     std::unique_ptr<InstanceOrder> order_;
     std::unique_ptr<TopLevel> top_;
     RootKind root_kind_ = RootKind::None;
-    const SubcktDef* root_ = nullptr;
+    Root root_;
     std::unique_ptr<dspf::DspfFiles> dspf_;
     std::unique_ptr<Readers> readers_;
     // For `dspf_` and `readers_`

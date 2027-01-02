@@ -152,7 +152,7 @@ std::vector<ElabProblem> statement_problems(const PathLevel& level) {
 Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circuit& circuit)
     : CellWalk(netlist, options.share_cells, options.point), netlist_(netlist),
       circuit_(circuit), max_lines_(options.max_lines), problems_(netlist),
-      cell_names_(circuit) {
+      more_globals_(options.globals), cell_names_(circuit) {
     circuit_ = Circuit();
     for_each_level(netlist.top, [&](const Level& level) { max_lines_ += level.elements.size(); });
     EvalResult temper = top().scope.get("temper");

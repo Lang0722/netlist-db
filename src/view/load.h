@@ -10,13 +10,14 @@
 namespace spice::view {
 
 // Texts that are read in place of files: the path of the file, which need not exist, and that of
-// the file with its text
+// the file with its text (LoadOptions::stand_ins)
 using Texts = std::vector<StandIn>;
 
-// Reads `files`: a netlist, and files that hold cells or models which it uses and does not have.
-// Only those are taken from them, with what they use in turn, and no element, command or cell
-// beside. null: the netlist cannot be read
-std::unique_ptr<query::Session> load(const std::vector<std::string>& files, const Texts& texts,
+// Reads the netlist `options.path`, and `more`: files that hold cells or models which it uses and
+// does not have. Only those are taken from them, with what they use in turn, and no element,
+// command or cell beside. null: the netlist cannot be read
+std::unique_ptr<query::Session> load(query::LoadOptions options,
+                                     const std::vector<std::string>& more,
                                      query::LoadError& error);
 
 } // namespace spice::view

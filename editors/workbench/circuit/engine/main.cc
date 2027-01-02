@@ -40,6 +40,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "view/cell_file.h"
@@ -90,7 +91,10 @@ struct Version {
 Version read(const std::vector<std::string>& files, const view::Texts& texts, std::string& fault) {
     const auto start = std::chrono::steady_clock::now();
     spice::query::LoadError error;
-    Version one{view::load(files, texts, error), nullptr};
+    spice::query::LoadOptions options;
+    options.path = files.front();
+    options.stand_ins = texts;
+    Version one{view::load(std::move(options), {files.begin() + 1, files.end()}, error), nullptr};
     if (one.session == nullptr) return fault = error.message, std::move(one);
     const double loaded = ms_since(start);
     one.session->circuit();

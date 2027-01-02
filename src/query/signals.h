@@ -32,7 +32,10 @@ class Signals {
 
     const NetNames& net_names() const { return net_names_; }
 
-    // Of a line of a cell, by its number (CellPins). In lower case
+    // A name of the netlist as the answers show it: in lower case, or as it is written
+    // (LoadOptions::as_written)
+    std::string shown(std::string_view name) const;
+    // Of a line of a cell, by its number (CellPins), as it is shown
     std::string line_name(CellId id, std::uint32_t line) const;
     // `mosfet`, `resistor`, ...: of an X line that is one device, that of the device
     std::string kind_of(CellId id, std::uint32_t line) const;
@@ -84,7 +87,8 @@ class SignalQuestion {
     // The other names of the net at its home, where wires join them
     std::vector<std::string> other_names(signal::Net net) const;
 
-    // The names that the answers show: from the root, in lower case
+    // The names that the answers show: from the root, and before them the name that the session has
+    // for it (Root::name)
     std::string name_of(signal::Net net) const;
     std::string path_of(signal::Place at) const;
     // That of a node as a line of the instance names it, and not from the root

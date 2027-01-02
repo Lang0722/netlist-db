@@ -24,8 +24,8 @@ using std::string_view;
 
 constexpr size_t kMostNames = 8; // that a caveat lists
 
-string with_path(const string& path, string_view name) {
-    return path.empty() ? name_key(name) : path + "." + name_key(name);
+string with_path(const string& path, const string& name) {
+    return path.empty() ? name : path + "." + name;
 }
 
 // `nch` of the bin `nch.3`
@@ -63,11 +63,15 @@ Signals::Signals(const Session& session)
 
 // --------------------------------------------------------- the lines of a cell
 
+string Signals::shown(string_view name) const {
+    return session_.options().as_written ? string(name) : name_key(name);
+}
+
 string Signals::line_name(CellId id, std::uint32_t line) const {
     const std::uint32_t devices = tables()[id].devices;
     const Cell& cell = circuit().cells[id];
-    return name_key(line < devices ? device_at(cell, line).name()
-                                   : cell.calls[line - devices].name());
+    return shown(line < devices ? device_at(cell, line).name()
+                                : cell.calls[line - devices].name());
 }
 
 string Signals::kind_of(CellId id, std::uint32_t line) const {
@@ -92,7 +96,7 @@ string Signals::pin_name(CellId id, std::uint32_t line, std::uint32_t pin) const
         const Cell& called = circuit().cells[cell.calls[line - table.devices].cell];
         // (of a cell that is one device the pins are its ports, of another one nodes in it)
         const size_t first = kind.does == Does::Cell ? 0 : tables().shared();
-        return name_key(node_name(circuit(), called, static_cast<NodeId>(first + pin)));
+        return shown(node_name(circuit(), called, static_cast<NodeId>(first + pin)));
     }
     const Device& device = device_at(cell, line);
     if (pin >= device.nodes.size()) { // its value reads the net: `value`, `value2`, ...
@@ -195,7 +199,7 @@ void Signals::add_wires() {
     if (piece.net.empty()) return;
     caveats_.push_back("a net that the extraction cut has the name that is in those of its "
                        "pieces: " +
-                       ticked(name_key(piece.net)) + " of " + ticked(name_key(piece.node)) +
+                       ticked(shown(piece.net)) + " of " + ticked(shown(piece.node)) +
                        " (`net_summary` lists the pieces of a net)");
 }
 
@@ -227,7 +231,7 @@ bool SignalQuestion::find_net(string_view scope_path, Place scope, string_view n
     string here;
     for (const NodeId node : nodes_in(scope, net)) {
         here += (here.empty() ? "" : " and ") +
-                ticked(name_key(node_name(signals_.circuit(), flat_.cell(scope), node)));
+                ticked(signals_.shown(node_name(signals_.circuit(), flat_.cell(scope), node)));
     }
     notes.push_back(ticked(trim(name)) + " is read as a full name from the root: " +
                     (here.empty() ? "the net does not go into " : "it is " + here + " in ") +
@@ -330,18 +334,25 @@ std::vector<string> SignalQuestion::other_names(Net net) const {
     std::vector<string> names;
     for (NodeId node = 0; node < std::min(own, net_of.size()); ++node) {
         if (net_of[node] != flat_.node(net)) continue;
-        string name = with_path(path, node_name(signals_.circuit(), cell, node));
+        string name = with_path(path, signals_.shown(node_name(signals_.circuit(), cell, node)));
         if (name != shown) names.push_back(std::move(name));
     }
     return names;
 }
 
-string SignalQuestion::path_of(Place at) const { return name_key(flat_.path(at)); }
+string SignalQuestion::path_of(Place at) const {
+    const string& root = signals_.session().root_name();
+    if (at == 0) return root;
+    return with_path(root, signals_.shown(flat_.path(at)));
+}
 
 string SignalQuestion::name_of(Net net) const {
     const Place home = flat_.home(net);
     const string_view own = signals_.net_names().of(flat_.cell_id(home), flat_.node(net));
-    return own.empty() ? name_key(flat_.name(net)) : with_path(path_of(home), own);
+    if (!own.empty()) return with_path(path_of(home), signals_.shown(own));
+    const string name = signals_.shown(flat_.name(net));
+    const bool is_shared = flat_.node(net) < signals_.tables().shared();
+    return is_shared ? name : with_path(signals_.session().root_name(), name);
 }
 
 string SignalQuestion::local_name(Place at, NodeId node) {
@@ -361,7 +372,7 @@ string SignalQuestion::local_name(Place at, NodeId node) {
     const CellId id = flat_.cell_id(at);
     if (signals_.tables().wires(id).has_pieces) node = signals_.tables().net_of(id, node);
     const string_view own = signals_.net_names().of(id, node);
-    return name_key(own.empty() ? node_name(circuit, cell, node) : own);
+    return signals_.shown(own.empty() ? node_name(circuit, cell, node) : own);
 }
 
 string SignalQuestion::outer_name(Place at, NodeId node) {
