@@ -1,5 +1,5 @@
-// Whole lines of a file that was read, and what they are on the disk. The text in memory is another one: without what is encrypted, and
-// always UTF-8.
+// Whole lines of a file that was read, and what they are on the disk. The text in memory is another
+// one: without what is encrypted, and always UTF-8.
 #pragma once
 
 #include <cstddef>
@@ -19,7 +19,8 @@ struct Lines {
 };
 
 std::uint32_t breaks_in(std::string_view text, std::size_t from, std::size_t to);
-// From the statement with the byte `from`, which is in the line `line`, to the end of the line with the byte `to`
+// From the statement with the byte `from`, which is in the line `line`, to the end of the line with
+// the byte `to`
 Lines lines_between(const SourceFile& file, std::size_t from, std::uint32_t line, std::size_t to);
 // The statement with the byte `at`
 Lines statement_at(const SourceFile& file, std::size_t at, std::uint32_t line);
@@ -29,7 +30,8 @@ Lines with_comments(const SourceFile& file, Lines lines);
 class OnDisk {
   public:
     explicit OnDisk(const SourceFile& file) : file_(file) {}
-    // Adds the lines as they are on the disk, byte by byte. false: they are not those that were read
+    // Adds the lines as they are on the disk, byte by byte. false: they are not those that were
+    // read
     bool copy(const Lines& lines, std::string& to);
 
   private:

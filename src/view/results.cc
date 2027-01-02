@@ -39,14 +39,19 @@ string_view next_word(string_view text, size_t& at) {
 // `12.3456u`, `-1.0000`, `9.107e-20`, `0.`; NaN: it is no number
 double number(string_view word) {
     char text[40];
-    if (word.empty() || word.size() >= sizeof text || !(is_ascii_digit(word[0]) || (word.size() > 1 && string_view("+-.").find(word[0]) != string_view::npos))) return NAN;
+    if (word.empty() || word.size() >= sizeof text ||
+        !(is_ascii_digit(word[0]) ||
+          (word.size() > 1 && string_view("+-.").find(word[0]) != string_view::npos))) {
+        return NAN;
+    }
     *std::copy(word.begin(), word.end(), text) = 0;
     char* end = nullptr;
     const double x = std::strtod(text, &end);
     if (end == text) return NAN;
     if (*end == 0) return x;
     static constexpr string_view kUnits = "afpnumkxgt";
-    static constexpr double kFactors[] = {1e-18, 1e-15, 1e-12, 1e-9, 1e-6, 1e-3, 1e3, 1e6, 1e9, 1e12};
+    static constexpr double kFactors[] = {1e-18, 1e-15, 1e-12, 1e-9, 1e-6,
+                                          1e-3,  1e3,   1e6,   1e9,  1e12};
     const size_t unit = kUnits.find(ascii_lower(*end));
     return unit == string_view::npos || end[1] != 0 ? NAN : x * kFactors[unit];
 }
@@ -68,7 +73,9 @@ bool for_each_line(const string& path, uint64_t from, uint64_t to, F f) {
         f(string_view(clean), place);
     };
     while (is_good && at < to) {
-        const size_t size = std::fread(buffer.data(), 1, static_cast<size_t>(std::min<uint64_t>(buffer.size(), to - at)), file);
+        const size_t size =
+            std::fread(buffer.data(), 1,
+                       static_cast<size_t>(std::min<uint64_t>(buffer.size(), to - at)), file);
         if (size == 0) break;
         const string_view part(buffer.data(), size);
         size_t start = 0;
@@ -82,7 +89,9 @@ bool for_each_line(const string& path, uint64_t from, uint64_t to, F f) {
                 rest.clear();
             }
         }
-        if (rest.size() < buffer.size()) rest.append(part.substr(start)); // (a file without lines is no listing)
+        if (rest.size() < buffer.size()) {
+            rest.append(part.substr(start)); // (a file without lines is no listing)
+        }
         at += size;
     }
     if (is_good && !rest.empty()) line(rest, at - rest.size());
@@ -91,8 +100,8 @@ bool for_each_line(const string& path, uint64_t from, uint64_t to, F f) {
     return is_good;
 }
 
-// ` +0:in      = 500.0000m 0:out     =  10.7581m`: calls `f(circuit, name, value)` with each node. False: another line.
-// (The sign comes after 8 places for the name, which can hold one itself)
+// ` +0:in      = 500.0000m 0:out     =  10.7581m`: calls `f(circuit, name, value)` with each node.
+// False: another line. (The sign comes after 8 places for the name, which can hold one itself)
 template <class F>
 bool for_each_node(string_view line, F f) {
     size_t at = line.find_first_not_of(' ');
@@ -102,14 +111,17 @@ bool for_each_node(string_view line, F f) {
         const size_t colon = line.find_first_not_of("0123456789", at);
         if (colon == at || colon == string_view::npos || line[colon] != ':') break;
         const string_view circuit = line.substr(at, colon - at);
-        size_t sign = colon + 9 < line.size() && line[colon + 9] == '=' ? colon + 9 : line.find('=', colon);
+        size_t sign =
+            colon + 9 < line.size() && line[colon + 9] == '=' ? colon + 9 : line.find('=', colon);
         double x = NAN;
         for (; sign != string_view::npos; sign = line.find('=', sign + 1)) {
             at = sign + 1;
             x = number(next_word(line, at));
             if (!std::isnan(x)) break;
         }
-        const string_view name = sign == string_view::npos ? string_view() : trimmed(line.substr(colon + 1, sign - colon - 1));
+        const string_view name = sign == string_view::npos
+                                     ? string_view()
+                                     : trimmed(line.substr(colon + 1, sign - colon - 1));
         if (name.empty()) break;
         f(circuit, name, x);
         has_one = true;
@@ -127,7 +139,8 @@ std::uint32_t number_of_circuit(string_view digits) {
     return n;
 }
 
-// `*** parameter k =    1.000E+00 ***` as `k = 1`, `*** monte carlo  index = 2 ***` as `Monte Carlo 2`
+// `*** parameter k =    1.000E+00 ***` as `k = 1`, `*** monte carlo  index = 2 ***` as `Monte Carlo
+// 2`
 string sweep_text(string_view line) {
     std::vector<string_view> words;
     for (size_t at = 0;;) {
@@ -137,15 +150,20 @@ string sweep_text(string_view line) {
     }
     const auto sign = std::find(words.rbegin(), words.rend(), "=");
     if (words.size() < 3 || sign == words.rend() || sign == words.rbegin()) return "";
-    const string kind = ascii_lower(words[0]), last(*(sign - 1)), name(sign + 1 == words.rend() ? "" : *(sign + 1));
+    const string kind = ascii_lower(words[0]), last(*(sign - 1)),
+                 name(sign + 1 == words.rend() ? "" : *(sign + 1));
     const double x = number(last);
     char value[32];
     std::snprintf(value, sizeof value, "%.6g", x);
     const string text = std::isnan(x) ? last : value;
-    if (kind == "temperature" || ascii_lower(name) == "temperature") return ""; // (the heading has it)
+    if (kind == "temperature" || ascii_lower(name) == "temperature") {
+        return ""; // (the heading has it)
+    }
     if (kind == "monte") return "Monte Carlo " + text;
     if (kind == "data" && words.size() > 3) return string(words[3]) + " " + text;
-    if (kind == "parameter" || kind == "source") return (has(name, ":") ? name.substr(name.find(':') + 1) : name) + " = " + text;
+    if (kind == "parameter" || kind == "source") {
+        return (has(name, ":") ? name.substr(name.find(':') + 1) : name) + " = " + text;
+    }
     return "";
 }
 
@@ -163,7 +181,9 @@ class Results::Index {
         if (first == string_view::npos) return;
         if (want_ != Want::Nothing && directory(text)) return;
         text.remove_prefix(first);
-        if (text.size() > 1 && text[0] == '1' && text[1] == '*') text.remove_prefix(1); // (a new page)
+        if (text.size() > 1 && text[0] == '1' && text[1] == '*') {
+            text.remove_prefix(1); // (a new page)
+        }
         const size_t stars = std::min(text.find_first_not_of('*'), text.size());
         if (is_title && !(stars >= 5 && has(text, " temp="))) {
             title_ = string(trimmed(text.substr(0, 200)));
@@ -174,7 +194,8 @@ class Results::Index {
             if (is_open_) to_.points_.back().has_devices = true;
             return;
         }
-        if (stars == 3 && text.size() > 6 && text.substr(text.find_last_not_of(" \t") - 2, 3) == "***") {
+        if (stars == 3 && text.size() > 6 &&
+            text.substr(text.find_last_not_of(" \t") - 2, 3) == "***") {
             string sweep = sweep_text(text.substr(3, text.find_last_not_of(" \t") - 5));
             if (has(text, "=")) close(at), next_.sweep = std::move(sweep), is_sweep_new_ = true;
             return;
@@ -182,7 +203,9 @@ class Results::Index {
         if (stars != 0) return;
         is_sweep_new_ = false;
         if (text[0] == '+') {
-            if (!is_open_ && for_each_node(text, [](string_view, string_view, double) {})) start(at);
+            if (!is_open_ && for_each_node(text, [](string_view, string_view, double) {})) {
+                start(at);
+            }
         } else if (text[0] == '#') {
             if (text.substr(0, 7) == "# nodes") end_of_run(at);
         } else if (has(text, "circuitname") && has(text, "multiplier")) {
@@ -198,30 +221,39 @@ class Results::Index {
     }
 
   private:
-    // The instances: number, path, cell and multiplier. A word that is too long for its column puts the next one on a new line
+    // The instances: number, path, cell and multiplier. A word that is too long for its column puts
+    // the next one on a new line
     enum class Want { Nothing, Number, Path, Cell, Times };
     bool directory(string_view text) {
         for (size_t at = 0;;) {
             const string_view word = next_word(text, at);
             if (word.empty()) return true;
-            if (word[0] == '*' || (want_ == Want::Number && number_of_circuit(word) != names_.paths.size() + 1)) {
+            if (word[0] == '*' ||
+                (want_ == Want::Number && number_of_circuit(word) != names_.paths.size() + 1)) {
                 if (word == "0" && names_.paths.empty()) return true; // `0 main circuit`
                 keep_directory();
                 return false;
             }
             if (want_ == Want::Path) {
                 if (word == ".") names_.is_confused = true;
-                names_.paths.push_back(ascii_lower(word.substr(0, word.size() - (word.back() == '.' ? 1 : 0))));
+                names_.paths.push_back(
+                    ascii_lower(word.substr(0, word.size() - (word.back() == '.' ? 1 : 0))));
             }
             if (want_ == Want::Cell) names_.cells.push_back(ascii_lower(word));
-            want_ = want_ == Want::Number ? Want::Path : want_ == Want::Path ? Want::Cell : want_ == Want::Cell ? Want::Times : Want::Number;
+            want_ = want_ == Want::Number ? Want::Path
+                    : want_ == Want::Path ? Want::Cell
+                    : want_ == Want::Cell ? Want::Times
+                                          : Want::Number;
         }
     }
     void keep_directory() {
         if (want_ == Want::Nothing) return;
         want_ = Want::Nothing;
         names_.cells.resize(names_.paths.size());
-        if (to_.directories_.empty() || to_.directories_.back().paths != names_.paths || to_.directories_.back().cells != names_.cells) to_.directories_.push_back(std::move(names_));
+        if (to_.directories_.empty() || to_.directories_.back().paths != names_.paths ||
+            to_.directories_.back().cells != names_.cells) {
+            to_.directories_.push_back(std::move(names_));
+        }
     }
 
     void heading(string_view text, uint64_t at) {
@@ -286,16 +318,22 @@ bool Results::read(const string& file, string& fault) {
     file_size_ = std::filesystem::file_size(file, failed);
     if (!failed) file_time_ = std::filesystem::last_write_time(file, failed);
     Index index(*this);
-    if (failed || !for_each_line(file, 0, file_size_, [&](string_view line, uint64_t at) { index.line(line, at); })) return fault = "The file cannot be read.", false;
+    if (failed || !for_each_line(file, 0, file_size_,
+                                 [&](string_view line, uint64_t at) { index.line(line, at); })) {
+        return fault = "The file cannot be read.", false;
+    }
     index.end(file_size_);
     if (points_.empty()) return fault = "The file has no operating point.", false;
-    const auto first = std::find_if(points_.begin(), points_.end(), [](const Point& point) { return point.has_devices; });
-    if (!open(first == points_.end() ? 0 : static_cast<size_t>(first - points_.begin()), fault)) return false;
+    const auto first = std::find_if(points_.begin(), points_.end(),
+                                    [](const Point& point) { return point.has_devices; });
+    if (!open(first == points_.end() ? 0 : static_cast<size_t>(first - points_.begin()), fault)) {
+        return false;
+    }
     return fits() || (fault = "The listing is of another circuit.", false);
 }
 
-// Some names are in every netlist (`vdd`, `x1`), and a netlist can be changed after its simulation. Of a netlist of definitions,
-// only its cells count: the rest of the listing is the test bench
+// Some names are in every netlist (`vdd`, `x1`), and a netlist can be changed after its simulation.
+// Of a netlist of definitions, only its cells count: the rest of the listing is the test bench
 bool Results::fits() const {
     const size_t found = placed_ + found_nodes_, lost = unplaced_ + lost_nodes_;
     return found > 0 && (in_.session_.root_kind() == RootKind::None || 5 * found >= found + lost);
@@ -303,8 +341,13 @@ bool Results::fits() const {
 
 bool Results::open(size_t point, string& fault) {
     std::error_code failed;
-    if (std::filesystem::file_size(file_, failed) != file_size_ || failed || std::filesystem::last_write_time(file_, failed) != file_time_) return fault = "The file was changed.", false;
-    if (point >= points_.size()) return fault = "The listing does not have this operating point.", false;
+    if (std::filesystem::file_size(file_, failed) != file_size_ || failed ||
+        std::filesystem::last_write_time(file_, failed) != file_time_) {
+        return fault = "The file was changed.", false;
+    }
+    if (point >= points_.size()) {
+        return fault = "The listing does not have this operating point.", false;
+    }
     open_ = point;
     if (!parse(points_[point])) return fault = "The file cannot be read.", false;
     place_circuits();
@@ -322,7 +365,8 @@ bool Results::parse(const Point& point) {
     bool is_in_block = false;
     std::vector<size_t> columns; // where the names of the elements start
     std::vector<string_view> values;
-    const size_t circuits = point.directory == 0 ? 1 : directories_[point.directory - 1].paths.size() + 1;
+    const size_t circuits =
+        point.directory == 0 ? 1 : directories_[point.directory - 1].paths.size() + 1;
 
     auto take_names = [&](string_view text, size_t at) {
         is_in_block = false;
@@ -336,14 +380,17 @@ bool Results::parse(const Point& point) {
             const size_t colon = std::min(word.find(':'), word.size());
             const Number circuit = number_of_circuit(word.substr(0, colon));
             columns.push_back(at - word.size());
-            elements_.push_back({circuit < circuits ? circuit : kNone, static_cast<std::uint32_t>(blocks_.size()), ascii_lower(word.substr(std::min(colon + 1, word.size())))});
+            elements_.push_back({circuit < circuits ? circuit : kNone,
+                                 static_cast<std::uint32_t>(blocks_.size()),
+                                 ascii_lower(word.substr(std::min(colon + 1, word.size())))});
             ++block.count;
         }
         if (block.count == 0) return;
         blocks_.push_back(std::move(block));
         is_in_block = true;
     };
-    // The words of a row, each in the column of its element. (A value can be missing, and the label can have a blank: `r value`)
+    // The words of a row, each in the column of its element. (A value can be missing, and the label
+    // can have a blank: `r value`)
     auto take_row = [&](string_view text) {
         const size_t n = columns.size();
         string label;
@@ -352,8 +399,11 @@ bool Results::parse(const Point& point) {
         for (size_t at = 0;;) {
             const string_view word = next_word(text, at);
             if (word.empty()) break;
-            if (at <= columns[0]) label += (label.empty() ? "" : " ") + string(word);
-            else values.push_back(word), ends.push_back(at);
+            if (at <= columns[0]) {
+                label += (label.empty() ? "" : " ") + string(word);
+            } else {
+                values.push_back(word), ends.push_back(at);
+            }
         }
         if (values.size() == n || values.empty()) return label;
         std::vector<string_view> placed(n);
@@ -367,41 +417,43 @@ bool Results::parse(const Point& point) {
         return label;
     };
 
-    const bool is_good = for_each_line(file_, point.from, point.to, [&](string_view text, uint64_t) {
-        const auto add = [&](string_view circuit, string_view name, double x) {
-            const Number n = number_of_circuit(circuit);
-            if (n < circuits) nodes_.push_back({n, ascii_lower(name), x});
-        };
-        if (for_each_node(text, add)) return;
-        size_t at = 0;
-        const string_view word = next_word(text, at);
-        if (word.empty()) return;
-        if (word[0] == '*') {
-            is_in_block = false;
-            kind = word == "****" ? ascii_lower(trimmed(text.substr(at))) : "";
-        } else if (word == "total" && has(text, "power dissipation=")) {
-            at = text.find('=') + 1;
-            power_ = number(next_word(text, at));
-        } else if (kind.empty()) {
-            return;
-        } else if (word == "subckt") {
-            is_in_block = false;
-        } else if (word == "element") {
-            take_names(text, at);
-        } else if (is_in_block && word != "model") {
-            const string label = take_row(text);
-            Block& block = blocks_.back();
-            if (label.empty() || values.size() != block.count) return;
-            if (label == "region") {
-                block.regions.assign(values.begin(), values.end());
+    const bool is_good =
+        for_each_line(file_, point.from, point.to, [&](string_view text, uint64_t) {
+            const auto add = [&](string_view circuit, string_view name, double x) {
+                const Number n = number_of_circuit(circuit);
+                if (n < circuits) nodes_.push_back({n, ascii_lower(name), x});
+            };
+            if (for_each_node(text, add)) return;
+            size_t at = 0;
+            const string_view word = next_word(text, at);
+            if (word.empty()) return;
+            if (word[0] == '*') {
+                is_in_block = false;
+                kind = word == "****" ? ascii_lower(trimmed(text.substr(at))) : "";
+            } else if (word == "total" && has(text, "power dissipation=")) {
+                at = text.find('=') + 1;
+                power_ = number(next_word(text, at));
+            } else if (kind.empty()) {
                 return;
+            } else if (word == "subckt") {
+                is_in_block = false;
+            } else if (word == "element") {
+                take_names(text, at);
+            } else if (is_in_block && word != "model") {
+                const string label = take_row(text);
+                Block& block = blocks_.back();
+                if (label.empty() || values.size() != block.count) return;
+                if (label == "region") {
+                    block.regions.assign(values.begin(), values.end());
+                    return;
+                }
+                block.labels.push_back(label);
+                for (string_view value : values) block.values.push_back(number(value));
             }
-            block.labels.push_back(label);
-            for (string_view value : values) block.values.push_back(number(value));
-        }
-    });
+        });
 
-    std::stable_sort(nodes_.begin(), nodes_.end(), [](const Node& a, const Node& b) { return a.circuit < b.circuit; });
+    std::stable_sort(nodes_.begin(), nodes_.end(),
+                     [](const Node& a, const Node& b) { return a.circuit < b.circuit; });
     node_letters_ = element_letters_ = 8;
     first_node_.assign(circuits + 1, 0);
     first_element_.assign(circuits + 1, 0);
@@ -413,10 +465,16 @@ bool Results::parse(const Point& point) {
         element_letters_ = std::max(element_letters_, element.name.size());
         if (element.circuit != kNone) ++first_element_[element.circuit + 1];
     }
-    for (size_t k = 0; k < circuits; ++k) first_node_[k + 1] += first_node_[k], first_element_[k + 1] += first_element_[k];
+    for (size_t k = 0; k < circuits; ++k) {
+        first_node_[k + 1] += first_node_[k], first_element_[k + 1] += first_element_[k];
+    }
     by_circuit_.assign(first_element_.back(), 0);
     std::vector<size_t> next = first_element_;
-    for (size_t k = 0; k < elements_.size(); ++k) if (elements_[k].circuit != kNone) by_circuit_[next[elements_[k].circuit]++] = static_cast<std::uint32_t>(k);
+    for (size_t k = 0; k < elements_.size(); ++k) {
+        if (elements_[k].circuit != kNone) {
+            by_circuit_[next[elements_[k].circuit]++] = static_cast<std::uint32_t>(k);
+        }
+    }
     return is_good;
 }
 
@@ -426,12 +484,17 @@ const Results::Names& Results::names_of(const Cell& cell) {
     const auto [place, is_new] = names_.emplace(&cell, Names{});
     Names& names = place->second;
     if (!is_new) return names;
-    for (size_t k = 0; k < cell.nodes.size(); ++k) names.nets[name_key(cell.nodes[k]).substr(0, node_letters_)].push_back(static_cast<std::uint32_t>(k));
+    for (size_t k = 0; k < cell.nodes.size(); ++k) {
+        names.nets[name_key(cell.nodes[k]).substr(0, node_letters_)].push_back(
+            static_cast<std::uint32_t>(k));
+    }
     for_each_list(cell, [&](const auto& list) {
         for (const auto& device : list) {
             const auto part = static_cast<std::uint32_t>(names.lines.size());
             names.lines.push_back(device.line);
-            if (device.line->kind() != RecordKind::SubcktCall) names.parts[name_key(device.name()).substr(0, element_letters_)].push_back(part);
+            if (device.line->kind() != RecordKind::SubcktCall) {
+                names.parts[name_key(device.name()).substr(0, element_letters_)].push_back(part);
+            }
         }
     });
     names.devices = names.lines.size();
@@ -440,7 +503,8 @@ const Results::Names& Results::names_of(const Cell& cell) {
 }
 
 Results::Number Results::child(Number circuit, string_view name) const {
-    const auto one = numbers_.find((paths_[circuit].empty() ? "" : paths_[circuit] + ".") + name_key(name));
+    const auto one =
+        numbers_.find((paths_[circuit].empty() ? "" : paths_[circuit] + ".") + name_key(name));
     return one == numbers_.end() ? kNone : one->second;
 }
 
@@ -474,7 +538,8 @@ void Results::place_circuits() {
             tops_.emplace_back(paths_[n], top);
         }
     }
-    std::vector<bool> is_foreign(count); // the netlist does not have it, but the instance that it would be in
+    // the netlist does not have it, but the instance that it would be in
+    std::vector<bool> is_foreign(count);
     for (Number k = 1; k < count && !names.is_confused; ++k) {
         // (a name can hold a `.`: the longest one that is an instance, and has it, counts)
         const string& path = paths_[k];
@@ -487,7 +552,10 @@ void Results::place_circuits() {
             const Cell* cell = circuits_[parent].cell;
             if (cell == nullptr || circuits_[k].cell != nullptr) break;
             const string_view name = string_view(path).substr(end == string::npos ? 0 : end + 1);
-            const std::uint32_t call = in_.names_.calls(in_.id_of(*cell)).find(name, [&](std::uint32_t n) { return cell->calls[n].name(); });
+            const std::uint32_t call =
+                in_.names_.calls(in_.id_of(*cell)).find(name, [&](std::uint32_t n) {
+                    return cell->calls[n].name();
+                });
             if (call != NameTable::kNone) {
                 circuits_[k].parent = parent;
                 circuits_[k].call = &cell->calls[call];
@@ -495,7 +563,9 @@ void Results::place_circuits() {
                 break;
             }
             // (an instance of a cell that the netlist does not have is no surprise)
-            is_foreign[k] = std::none_of(cell->black_boxes.begin(), cell->black_boxes.end(), [&](const BlackBox& box) { return same_name(box.name(), name); });
+            is_foreign[k] =
+                std::none_of(cell->black_boxes.begin(), cell->black_boxes.end(),
+                             [&](const BlackBox& box) { return same_name(box.name(), name); });
             if (!is_foreign[k]) break;
         }
         if (circuits_[k].parent != kNone) inside_[circuits_[k].parent].push_back(k);
@@ -513,25 +583,41 @@ void Results::place_circuits() {
     ports_.clear();
     for (const auto& [path, top] : tops_) {
         const Instance& at = circuits_[numbers_.at(path)];
-        for (NodeId node : in_.port_nodes(*at.cell)) if (node != kNoId && node >= circuit_.shared_nodes.size()) ports_.insert(at.net + node - circuit_.shared_nodes.size());
+        for (NodeId node : in_.port_nodes(*at.cell)) {
+            if (node != kNoId && node >= circuit_.shared_nodes.size()) {
+                ports_.insert(at.net + node - circuit_.shared_nodes.size());
+            }
+        }
     }
     volts_.assign(nets + circuit_.shared_nodes.size(), NAN);
     volts_[shared_ + kGround] = 0;
     parts_.assign(parts, {});
     for (Number k = 0; k < count; ++k) {
-        if (circuits_[k].cell != nullptr) place_elements(k);
-        else if (is_foreign[k]) unplaced_ += first_element_[k + 1] - first_element_[k];
+        if (circuits_[k].cell != nullptr) {
+            place_elements(k);
+        } else if (is_foreign[k]) {
+            unplaced_ += first_element_[k + 1] - first_element_[k];
+        }
     }
-    for (Number k = 0; k < count; ++k) if (circuits_[k].cell != nullptr) place_devices_of_pdk(k);
-    for (Number k = 0; k < count; ++k) if (circuits_[k].cell != nullptr) find_twins(k);
-    if (!points_[open_].has_devices) silent_ = 0; // (a `.tran` without an `.op` prints the nets alone)
+    for (Number k = 0; k < count; ++k) {
+        if (circuits_[k].cell != nullptr) place_devices_of_pdk(k);
+    }
+    for (Number k = 0; k < count; ++k) {
+        if (circuits_[k].cell != nullptr) find_twins(k);
+    }
+    if (!points_[open_].has_devices) {
+        silent_ = 0; // (a `.tran` without an `.op` prints the nets alone)
+    }
     sum_currents();
 }
 
-// The elements of the tables that are devices of a cell. Those that have one name there come as in the netlist
+// The elements of the tables that are devices of a cell. Those that have one name there come as in
+// the netlist
 void Results::place_elements(Number circuit) {
     std::unordered_map<string_view, std::vector<std::uint32_t>> printed;
-    for (size_t k = first_element_[circuit]; k < first_element_[circuit + 1]; ++k) printed[elements_[by_circuit_[k]].name].push_back(by_circuit_[k]);
+    for (size_t k = first_element_[circuit]; k < first_element_[circuit + 1]; ++k) {
+        printed[elements_[by_circuit_[k]].name].push_back(by_circuit_[k]);
+    }
     const Instance& at = circuits_[circuit];
     size_t used = 0;
     for (const auto& [name, parts] : names_of(*at.cell).parts) {
@@ -544,7 +630,10 @@ void Results::place_elements(Number circuit) {
         const std::vector<std::uint32_t>& elements = one->second;
         used += elements.size();
         const string& table = blocks_[elements_[elements.front()].block].kind;
-        const bool is_sure = elements.size() == parts.size() && std::all_of(elements.begin(), elements.end(), [&](std::uint32_t k) { return blocks_[elements_[k].block].kind == table; });
+        const bool is_sure = elements.size() == parts.size() &&
+                             std::all_of(elements.begin(), elements.end(), [&](std::uint32_t k) {
+                                 return blocks_[elements_[k].block].kind == table;
+                             });
         if (!is_sure) {
             silent_ += parts.size();
             continue;
@@ -565,14 +654,20 @@ std::vector<Results::Pin> Results::pins_of(Number circuit, const std::vector<Nod
     return pins;
 }
 
-// Of a netlist of definitions: the test bench that is not known can connect two pins of a top cell to one net
+// Of a netlist of definitions: the test bench that is not known can connect two pins of a top cell
+// to one net
 bool Results::can_be_one(const std::vector<Pin>& one, const std::vector<Pin>& other) const {
     if (one.size() != other.size()) return false;
     for (size_t k = 0; k < one.size(); ++k) {
         if (one[k] == other[k]) continue;
         auto is_port = [&](const Pin& pin) { return ports_.count(pin.first) != 0; };
-        auto is_shared = [&](const Pin& pin) { return pin.first != kNoNet && pin.first >= shared_; };
-        if (!(is_port(one[k]) && (is_port(other[k]) || is_shared(other[k]))) && !(is_port(other[k]) && is_shared(one[k]))) return false;
+        auto is_shared = [&](const Pin& pin) {
+            return pin.first != kNoNet && pin.first >= shared_;
+        };
+        if (!(is_port(one[k]) && (is_port(other[k]) || is_shared(other[k]))) &&
+            !(is_port(other[k]) && is_shared(one[k]))) {
+            return false;
+        }
     }
     return true;
 }
@@ -594,41 +689,63 @@ std::uint32_t Results::only_element(Number circuit, string_view kind) const {
     return found;
 }
 
-// `X1 d g s b nch_mac` is a device: it has the values of the only transistor in it. Of several ones of the same cell on the
-// same nets the simulator makes one, and prints the sum of their currents for the first
+// `X1 d g s b nch_mac` is a device: it has the values of the only transistor in it. Of several ones
+// of the same cell on the same nets the simulator makes one, and prints the sum of their currents
+// for the first
 void Results::place_devices_of_pdk(Number circuit) {
     const Instance& at = circuits_[circuit];
     const Cell& cell = *at.cell;
     const size_t devices = names_of(cell).devices;
-    struct Device { size_t part; CellId cell; ModelId model; std::vector<Pin> pins; double m; std::vector<std::pair<string_view, double>> params; };
+    struct Device {
+        size_t part;
+        CellId cell;
+        ModelId model;
+        std::vector<Pin> pins;
+        double m;
+        std::vector<std::pair<string_view, double>> params;
+    };
     std::vector<Device> silent, printed;
-    auto place = [&](size_t part, string_view name, string_view kind, CellId callee, ModelId model, const std::vector<NodeId>& nodes, double m, const std::vector<Param>* params) {
-        const string_view table = is_transistor(kind) ? "mosfets" : kind == "npn" || kind == "pnp" ? "bipolar junction transistors" : kind == "diode" ? "diodes" : kind == "resistor" ? "resistors" : "";
+    auto place = [&](size_t part, string_view name, string_view kind, CellId callee, ModelId model,
+                     const std::vector<NodeId>& nodes, double m, const std::vector<Param>* params) {
+        const string_view table = is_transistor(kind)              ? "mosfets"
+                                  : kind == "npn" || kind == "pnp" ? "bipolar junction transistors"
+                                  : kind == "diode"                ? "diodes"
+                                  : kind == "resistor"             ? "resistors"
+                                                                   : "";
         if (table.empty()) return;
         const Number inside = child(circuit, name);
         const std::uint32_t element = inside == kNone ? kNone : only_element(inside, table);
         Device one{part, callee, model, pins_of(circuit, nodes), m, {}};
-        if (params != nullptr) for (const Param& p : *params) one.params.emplace_back(p.name, p.value);
+        if (params != nullptr) {
+            for (const Param& p : *params) one.params.emplace_back(p.name, p.value);
+        }
         if (element != kNone) parts_[at.part + part].element = element, ++placed_;
         (element == kNone ? silent : printed).push_back(std::move(one));
     };
     size_t part = devices - cell.black_boxes.size();
     for (const BlackBox& box : cell.black_boxes) {
-        place(part, box.name(), in_.devices_.kind_of(box), 0, box.model, box.nodes, box.m, &box.params);
+        place(part, box.name(), in_.devices_.kind_of(box), 0, box.model, box.nodes, box.m,
+              &box.params);
         ++part;
     }
     for (const Call& call : cell.calls) {
-        place(part, call.name(), in_.devices_.kind_of(call), call.cell, kNoId, call.nodes, call.m, nullptr);
+        place(part, call.name(), in_.devices_.kind_of(call), call.cell, kNoId, call.nodes, call.m,
+              nullptr);
         ++part;
     }
     if (silent.empty()) return;
-    std::vector<std::vector<const Device*>> merged(printed.size()); // the silent ones that each has the current of
+    // the silent ones that each has the current of
+    std::vector<std::vector<const Device*>> merged(printed.size());
     for (const Device& one : silent) {
         for (const bool is_sure : {true, false}) {
             size_t found = printed.size(), count = 0;
             for (size_t k = 0; k < printed.size(); ++k) {
                 const Device& other = printed[k];
-                if (one.cell != other.cell || one.model != other.model || one.params != other.params || !(is_sure ? one.pins == other.pins : can_be_one(one.pins, other.pins))) continue;
+                if (one.cell != other.cell || one.model != other.model ||
+                    one.params != other.params ||
+                    !(is_sure ? one.pins == other.pins : can_be_one(one.pins, other.pins))) {
+                    continue;
+                }
                 found = k;
                 ++count;
             }
@@ -653,19 +770,28 @@ void Results::place_devices_of_pdk(Number circuit) {
 void Results::find_twins(Number circuit) {
     const Cell& cell = *circuits_[circuit].cell;
     if (cell.calls.size() < 2) return;
-    struct Group { CellId cell; std::vector<Pin> pins; double m; std::vector<Number> all, with_elements, with_nodes; };
-    std::map<std::pair<CellId, std::vector<Pin>>, std::vector<const Call*>> same;
-    for (const Call& call : cell.calls) same[{call.cell, pins_of(circuit, call.nodes)}].push_back(&call);
-    auto has_some = [&](Number at, const std::vector<size_t>& first) { // elements or nodes in it or in what is below it
-        std::vector<Number> rest{at};
-        while (!rest.empty()) {
-            const Number one = rest.back();
-            rest.pop_back();
-            if (first[one] != first[one + 1]) return true;
-            rest.insert(rest.end(), inside_[one].begin(), inside_[one].end());
-        }
-        return false;
+    struct Group {
+        CellId cell;
+        std::vector<Pin> pins;
+        double m;
+        std::vector<Number> all, with_elements, with_nodes;
     };
+    std::map<std::pair<CellId, std::vector<Pin>>, std::vector<const Call*>> same;
+    for (const Call& call : cell.calls) {
+        same[{call.cell, pins_of(circuit, call.nodes)}].push_back(&call);
+    }
+    auto has_some =
+        [&](Number at,
+            const std::vector<size_t>& first) { // elements or nodes in it or in what is below it
+            std::vector<Number> rest{at};
+            while (!rest.empty()) {
+                const Number one = rest.back();
+                rest.pop_back();
+                if (first[one] != first[one + 1]) return true;
+                rest.insert(rest.end(), inside_[one].begin(), inside_[one].end());
+            }
+            return false;
+        };
     const bool is_open = in_.session_.root_kind() == RootKind::None;
     std::vector<Group> groups;
     for (const auto& [key, calls] : same) {
@@ -688,7 +814,12 @@ void Results::find_twins(Number circuit) {
             if (!one.with_elements.empty()) continue;
             Group* found = nullptr;
             size_t count = 0;
-            for (Group& other : groups) if (other.cell == one.cell && !other.with_elements.empty() && can_be_one(one.pins, other.pins)) found = &other, ++count;
+            for (Group& other : groups) {
+                if (other.cell == one.cell && !other.with_elements.empty() &&
+                    can_be_one(one.pins, other.pins)) {
+                    found = &other, ++count;
+                }
+            }
             if (count != 1 || found->with_elements.size() != 1) continue;
             found->m += one.m;
             found->all.insert(found->all.end(), one.all.begin(), one.all.end());
@@ -696,7 +827,8 @@ void Results::find_twins(Number circuit) {
         }
     }
     for (const Group& group : groups) {
-        const std::vector<Number>& printed = group.with_elements.empty() ? group.with_nodes : group.with_elements;
+        const std::vector<Number>& printed =
+            group.with_elements.empty() ? group.with_nodes : group.with_elements;
         if (group.all.size() < 2 || printed.size() != 1) continue;
         for (Number one : group.all) twins_[one] = {printed[0], group.m};
     }
@@ -704,7 +836,8 @@ void Results::find_twins(Number circuit) {
 
 // HSPICE prints the current of an inductor as 0, whatever flows there
 bool Results::is_blank(std::uint32_t element) const {
-    return blocks_[elements_[element].block].kind == "inductors" && value_of(element, "current") == 0;
+    return blocks_[elements_[element].block].kind == "inductors" &&
+           value_of(element, "current") == 0;
 }
 
 bool Results::currents_of(std::uint32_t element, std::vector<double>& into) const {
@@ -723,13 +856,15 @@ bool Results::currents_of(std::uint32_t element, std::vector<double>& into) cons
         const double ic = value_of(element, "ic"), ib = value_of(element, "ib");
         into = {ic, ib, -ic - ib};
     } else {
-        const double i = is_blank(element) ? NAN : value_of(element, kind == "diodes" ? "id" : "current");
+        const double i =
+            is_blank(element) ? NAN : value_of(element, kind == "diodes" ? "id" : "current");
         into = {i, -i};
     }
     return !std::isnan(into[0]);
 }
 
-// The currents into all instances, from the lowest level upwards (an instance has a higher number than the one that it is in)
+// The currents into all instances, from the lowest level upwards (an instance has a higher number
+// than the one that it is in)
 void Results::sum_currents() {
     const size_t count = circuits_.size(), shared = circuit_.shared_nodes.size();
     flows_.assign(count, {});
@@ -737,7 +872,8 @@ void Results::sum_currents() {
     std::vector<bool> is_silent(count); // its currents are in those of its twin
     for (Number k = 1; k < count; ++k) {
         const auto twin = twins_.find(k);
-        is_silent[k] = (twin != twins_.end() && twin->second.first != k) || (circuits_[k].parent != kNone && is_silent[circuits_[k].parent]);
+        is_silent[k] = (twin != twins_.end() && twin->second.first != k) ||
+                       (circuits_[k].parent != kNone && is_silent[circuits_[k].parent]);
     }
     std::vector<double> into;
     for (Number k = static_cast<Number>(count); k-- > 0;) {
@@ -751,17 +887,24 @@ void Results::sum_currents() {
                 if (node - shared < flow.ports.size()) flow.ports[node - shared] += x;
                 return;
             }
-            const auto one = std::find_if(flow.shared.begin(), flow.shared.end(), [&](const auto& other) { return other.first == node; });
-            if (one == flow.shared.end()) flow.shared.emplace_back(node, x);
-            else one->second += x;
+            const auto one = std::find_if(flow.shared.begin(), flow.shared.end(),
+                                          [&](const auto& other) { return other.first == node; });
+            if (one == flow.shared.end()) {
+                flow.shared.emplace_back(node, x);
+            } else {
+                one->second += x;
+            }
         };
         size_t part = at.part;
         for_each_list(*at.cell, [&](const auto& list) {
             for (const auto& device : list) {
                 const Share& share = parts_[part++];
                 if (share.element != kNone && currents_of(share.element, into)) {
-                    for (size_t n = 0; n < device.nodes.size() && n < into.size(); ++n) add(device.nodes[n], into[n] * share.of);
-                } else if (const string_view kind = in_.devices_.kind_of(device); kind != "capacitor") {
+                    for (size_t n = 0; n < device.nodes.size() && n < into.size(); ++n) {
+                        add(device.nodes[n], into[n] * share.of);
+                    }
+                } else if (const string_view kind = in_.devices_.kind_of(device);
+                           kind != "capacitor") {
                     for (NodeId node : device.nodes) add(node, NAN);
                 }
             }
@@ -772,10 +915,15 @@ void Results::sum_currents() {
                 for (NodeId node : call.nodes) add(node, NAN);
                 continue;
             }
-            double share = 1; // (of several ones that are printed as one, each has its part at its own pins)
-            if (const auto twin = twins_.find(inside); twin != twins_.end()) inside = twin->second.first, share = call.m / twin->second.second;
+            double share =
+                1; // (of several ones that are printed as one, each has its part at its own pins)
+            if (const auto twin = twins_.find(inside); twin != twins_.end()) {
+                inside = twin->second.first, share = call.m / twin->second.second;
+            }
             const Flow& below = flows_[inside];
-            for (size_t n = 0; n < below.ports.size() && n < call.nodes.size(); ++n) add(call.nodes[n], below.ports[n] * share);
+            for (size_t n = 0; n < below.ports.size() && n < call.nodes.size(); ++n) {
+                add(call.nodes[n], below.ports[n] * share);
+            }
             for (const auto& [node, x] : below.shared) add(node, x * share);
         }
     }
@@ -796,7 +944,8 @@ size_t Results::net_of(Number circuit, NodeId node) const {
         }
         k -= at.cell->ports;
         if (k < at.cell->nodes.size()) return at.net + k;
-        FlatNode place = at.cell->inner_nodes[k - at.cell->nodes.size()]; // `V1 Xb.vreg 0 1`: a net in an instance below
+        FlatNode place = at.cell->inner_nodes[k - at.cell->nodes.size()]; // `V1 Xb.vreg 0 1`: a net
+                                                                          // in an instance below
         while (place >= circuits_[circuit].cell->nodes.size()) {
             const Call& call = circuits_[circuit].cell->call_with(place, &Call::first_node);
             circuit = child(circuit, call.name());
@@ -807,21 +956,29 @@ size_t Results::net_of(Number circuit, NodeId node) const {
     }
 }
 
-// The nodes of the listing that are nets of the cells, by their names. What several nets can be is a doubt
+// The nodes of the listing that are nets of the cells, by their names. What several nets can be is
+// a doubt
 void Results::place_nets() {
     doubts_.clear();
     found_nodes_ = lost_nodes_ = 0;
     auto place = [&](const Groups& groups, Number circuit, size_t first) {
         std::unordered_map<string_view, std::vector<double>> printed;
-        for (size_t k = first_node_[circuit]; k < first_node_[circuit + 1]; ++k) printed[nodes_[k].name].push_back(nodes_[k].value);
-        for (const auto& [name, values] : printed) (groups.count(string(name)) != 0 ? found_nodes_ : lost_nodes_) += values.size();
+        for (size_t k = first_node_[circuit]; k < first_node_[circuit + 1]; ++k) {
+            printed[nodes_[k].name].push_back(nodes_[k].value);
+        }
+        for (const auto& [name, values] : printed) {
+            (groups.count(string(name)) != 0 ? found_nodes_ : lost_nodes_) += values.size();
+        }
         for (const auto& [name, nets] : groups) {
             const auto one = printed.find(name);
             if (one == printed.end()) continue;
             const std::vector<double>& values = one->second;
-            const bool are_equal = std::all_of(values.begin(), values.end(), [&](double x) { return x == values[0]; });
+            const bool are_equal =
+                std::all_of(values.begin(), values.end(), [&](double x) { return x == values[0]; });
             Doubt doubt;
-            for (std::uint32_t net : nets) if (std::isnan(volts_[first + net])) doubt.nets.push_back(first + net);
+            for (std::uint32_t net : nets) {
+                if (std::isnan(volts_[first + net])) doubt.nets.push_back(first + net);
+            }
             if (doubt.nets.empty()) continue;
             if (are_equal && values.size() == nets.size()) {
                 for (size_t net : doubt.nets) volts_[net] = values[0];
@@ -833,8 +990,15 @@ void Results::place_nets() {
     };
     // Those of the top level: its own ones and those of all levels are one list there
     Groups top;
-    if (circuits_[0].cell != nullptr) for (const auto& [name, nets] : names_of(*circuits_[0].cell).nets) for (std::uint32_t net : nets) top[name].push_back(net);
-    for (size_t k = 1; k < circuit_.shared_nodes.size(); ++k) top[name_key(circuit_.shared_nodes[k]).substr(0, node_letters_)].push_back(static_cast<std::uint32_t>(shared_ + k));
+    if (circuits_[0].cell != nullptr) {
+        for (const auto& [name, nets] : names_of(*circuits_[0].cell).nets) {
+            for (std::uint32_t net : nets) top[name].push_back(net);
+        }
+    }
+    for (size_t k = 1; k < circuit_.shared_nodes.size(); ++k) {
+        top[name_key(circuit_.shared_nodes[k]).substr(0, node_letters_)].push_back(
+            static_cast<std::uint32_t>(shared_ + k));
+    }
     place(top, 0, 0);
     for (Number k = 1; k < circuits_.size(); ++k) {
         if (circuits_[k].cell == nullptr) continue;
@@ -842,7 +1006,8 @@ void Results::place_nets() {
             place(names_of(*circuits_[k].cell).nets, k, circuits_[k].net);
             continue;
         }
-        // The top cell of a netlist of definitions: its ports are nets of the test bench, which have other names there
+        // The top cell of a netlist of definitions: its ports are nets of the test bench, which
+        // have other names there
         const Cell& cell = *circuits_[k].cell;
         const size_t first = circuit_.shared_nodes.size();
         Groups own = names_of(cell).nets;
@@ -873,9 +1038,14 @@ void Results::place_nets() {
 // Calls `f(element, net, other net, voltage)` with the voltages between the pins of the devices
 template <class F>
 void Results::for_each_voltage(F f) const {
-    struct Pair { string_view label; size_t a, b; };
-    static constexpr Pair kMos[] = {{"vgs", kGate, kSource}, {"vds", kDrain, kSource}, {"vbs", kBulk, kSource}};
-    static constexpr Pair kBipolar[] = {{"vbe", kBase, kEmitter}, {"vce", kCollector, kEmitter}, {"vbc", kBase, kCollector}};
+    struct Pair {
+        string_view label;
+        size_t a, b;
+    };
+    static constexpr Pair kMos[] = {
+        {"vgs", kGate, kSource}, {"vds", kDrain, kSource}, {"vbs", kBulk, kSource}};
+    static constexpr Pair kBipolar[] = {
+        {"vbe", kBase, kEmitter}, {"vce", kCollector, kEmitter}, {"vbc", kBase, kCollector}};
     static constexpr Pair kOther[] = {{"v drop", 0, 1}, {"volts", 0, 1}, {"vd", 0, 1}};
     for (Number k = 0; k < circuits_.size(); ++k) {
         if (circuits_[k].cell == nullptr) continue;
@@ -889,32 +1059,51 @@ void Results::for_each_voltage(F f) const {
                 for (const Pair& pair : pairs) {
                     if (pair.a >= nodes.size() || pair.b >= nodes.size()) continue;
                     const double x = value_of(element, pair.label);
-                    if (!std::isnan(x)) f(element, net_of(k, nodes[pair.a]), net_of(k, nodes[pair.b]), x);
+                    if (!std::isnan(x)) {
+                        f(element, net_of(k, nodes[pair.a]), net_of(k, nodes[pair.b]), x);
+                    }
                 }
             };
-            if (kind == "mosfets" || kind == "jfets") each(kMos);
-            else if (kind == "bipolar junction transistors") each(kBipolar);
-            else each(kOther);
+            if (kind == "mosfets" || kind == "jfets") {
+                each(kMos);
+            } else if (kind == "bipolar junction transistors") {
+                each(kBipolar);
+            } else {
+                each(kOther);
+            }
         };
-        for_each_list(cell, [&](const auto& list) { for (const auto& device : list) look(device.nodes); });
+        for_each_list(cell, [&](const auto& list) {
+            for (const auto& device : list) look(device.nodes);
+        });
         for (const Call& call : cell.calls) look(call.nodes);
     }
 }
 
-// Of nets with one name in the listing, the voltages at the devices tell which is which: from a net that is known to its
-// neighbour. The value has to be nearer than all others by far. So the ports of a top cell get their voltage as well
+// Of nets with one name in the listing, the voltages at the devices tell which is which: from a net
+// that is known to its neighbour. The value has to be nearer than all others by far. So the ports
+// of a top cell get their voltage as well
 void Results::tell_apart() {
     unsure_.clear();
     unsure_count_ = 0;
     if (doubts_.empty() && ports_.empty()) return;
     std::unordered_map<size_t, size_t> places; // of the nets in `doubts_`
-    for (size_t k = 0; k < doubts_.size(); ++k) for (size_t net : doubts_[k].nets) places.emplace(net, k);
-    struct Voltage { size_t a, b; double x; };
+    for (size_t k = 0; k < doubts_.size(); ++k) {
+        for (size_t net : doubts_[k].nets) places.emplace(net, k);
+    }
+    struct Voltage {
+        size_t a, b;
+        double x;
+    };
     std::vector<Voltage> open;
     for_each_voltage([&](std::uint32_t, size_t a, size_t b, double x) {
-        if (a != kNoNet && b != kNoNet && a != b && (std::isnan(volts_[a]) || std::isnan(volts_[b]))) open.push_back({a, b, x});
+        if (a != kNoNet && b != kNoNet && a != b &&
+            (std::isnan(volts_[a]) || std::isnan(volts_[b]))) {
+            open.push_back({a, b, x});
+        }
     });
-    struct Guess { double x, error; };
+    struct Guess {
+        double x, error;
+    };
     for (bool is_new = true; is_new;) {
         is_new = false;
         std::map<size_t, std::vector<Guess>> guesses;
@@ -922,11 +1111,15 @@ void Results::tell_apart() {
             const double a = volts_[v.a], b = volts_[v.b];
             if (std::isnan(a) == std::isnan(b)) continue;
             const double x = std::isnan(a) ? b + v.x : a - v.x;
-            guesses[std::isnan(a) ? v.a : v.b].push_back({x, 1e-4 * (std::abs(std::isnan(a) ? b : a) + std::abs(v.x))});
+            guesses[std::isnan(a) ? v.a : v.b].push_back(
+                {x, 1e-4 * (std::abs(std::isnan(a) ? b : a) + std::abs(v.x))});
         }
         auto fits = [&](size_t net, double x) { // (nothing speaks against it)
             const auto list = guesses.find(net);
-            return list == guesses.end() || std::all_of(list->second.begin(), list->second.end(), [&](const Guess& g) { return std::abs(g.x - x) < 0.02 + 2 * g.error; });
+            return list == guesses.end() ||
+                   std::all_of(list->second.begin(), list->second.end(), [&](const Guess& g) {
+                       return std::abs(g.x - x) < 0.02 + 2 * g.error;
+                   });
         };
         for (const auto& [net, list] : guesses) {
             if (ports_.count(net) != 0) {
@@ -941,10 +1134,18 @@ void Results::tell_apart() {
             size_t best = doubt.values.size();
             for (const Guess& g : list) {
                 size_t nearest = 0;
-                for (size_t k = 1; k < doubt.values.size(); ++k) if (std::abs(doubt.values[k] - g.x) < std::abs(doubt.values[nearest] - g.x)) nearest = k;
+                for (size_t k = 1; k < doubt.values.size(); ++k) {
+                    if (std::abs(doubt.values[k] - g.x) < std::abs(doubt.values[nearest] - g.x)) {
+                        nearest = k;
+                    }
+                }
                 if (doubt.values.empty()) break;
                 const double far = std::abs(doubt.values[nearest] - g.x);
-                const bool is_clear = std::all_of(doubt.values.begin(), doubt.values.end(), [&](double x) { return x == doubt.values[nearest] || std::abs(x - g.x) > 5 * far + 2 * g.error; });
+                const bool is_clear =
+                    std::all_of(doubt.values.begin(), doubt.values.end(), [&](double x) {
+                        return x == doubt.values[nearest] ||
+                               std::abs(x - g.x) > 5 * far + 2 * g.error;
+                    });
                 if (is_clear && far < 0.02 + 2 * g.error) best = nearest;
             }
             if (best == doubt.values.size() || !fits(net, doubt.values[best])) continue;
@@ -956,25 +1157,36 @@ void Results::tell_apart() {
         for (Doubt& doubt : doubts_) { // the last one of a name, or several with one value
             if (doubt.nets.empty() || doubt.nets.size() != doubt.values.size()) continue;
             const double x = doubt.values[0];
-            if (!std::all_of(doubt.values.begin(), doubt.values.end(), [&](double y) { return x == y; })) continue;
-            if (!std::all_of(doubt.nets.begin(), doubt.nets.end(), [&](size_t net) { return fits(net, x); })) continue;
+            if (!std::all_of(doubt.values.begin(), doubt.values.end(),
+                             [&](double y) { return x == y; })) {
+                continue;
+            }
+            if (!std::all_of(doubt.nets.begin(), doubt.nets.end(),
+                             [&](size_t net) { return fits(net, x); })) {
+                continue;
+            }
             for (size_t net : doubt.nets) volts_[net] = x;
             doubt.nets.clear();
             is_new = true;
         }
     }
     static constexpr size_t kMost = 50; // names in the answer
-    for (const Doubt& doubt : doubts_) for (size_t net : doubt.nets) {
-        if (++unsure_count_ > kMost) continue;
-        if (net >= shared_) {
-            unsure_.emplace_back(circuit_.shared_nodes[net - shared_]);
-            continue;
+    for (const Doubt& doubt : doubts_) {
+        for (size_t net : doubt.nets) {
+            if (++unsure_count_ > kMost) continue;
+            if (net >= shared_) {
+                unsure_.emplace_back(circuit_.shared_nodes[net - shared_]);
+                continue;
+            }
+            const auto after =
+                std::upper_bound(circuits_.begin(), circuits_.end(), net,
+                                 [](size_t n, const Instance& one) { return n < one.net; });
+            Number k = static_cast<Number>(after - circuits_.begin()) - 1;
+            while (circuits_[k].cell == nullptr || circuits_[k].cell->nodes.empty()) --k;
+            const string path = path_of(k);
+            unsure_.push_back((path.empty() ? "" : path + ".") +
+                              string(circuits_[k].cell->nodes[net - circuits_[k].net]));
         }
-        const auto after = std::upper_bound(circuits_.begin(), circuits_.end(), net, [](size_t n, const Instance& one) { return n < one.net; });
-        Number k = static_cast<Number>(after - circuits_.begin()) - 1;
-        while (circuits_[k].cell == nullptr || circuits_[k].cell->nodes.empty()) --k;
-        const string path = path_of(k);
-        unsure_.push_back((path.empty() ? "" : path + ".") + string(circuits_[k].cell->nodes[net - circuits_[k].net]));
     }
 }
 
@@ -982,14 +1194,20 @@ void Results::tell_apart() {
 
 string Results::path_of(Number circuit) const {
     string path;
-    for (; circuit != kNone && circuits_[circuit].call != nullptr; circuit = circuits_[circuit].parent) path = string(circuits_[circuit].call->name()) + (path.empty() ? "" : ".") + path;
+    for (; circuit != kNone && circuits_[circuit].call != nullptr;
+         circuit = circuits_[circuit].parent) {
+        path = string(circuits_[circuit].call->name()) + (path.empty() ? "" : ".") + path;
+    }
     if (circuit == kNone || circuit == 0) return path;
     const string top = in_.name_of(*circuits_[circuit].cell); // of a netlist of definitions
     return path.empty() ? top : top + "." + path;
 }
 
 bool Results::is_in_device(Number circuit) const {
-    for (; circuit != kNone && circuits_[circuit].call != nullptr; circuit = circuits_[circuit].parent) if (!in_.devices_.kind_of(*circuits_[circuit].call).empty()) return true;
+    for (; circuit != kNone && circuits_[circuit].call != nullptr;
+         circuit = circuits_[circuit].parent) {
+        if (!in_.devices_.kind_of(*circuits_[circuit].call).empty()) return true;
+    }
     return false;
 }
 
@@ -1001,7 +1219,8 @@ Results::Number Results::number_of(const Place& at) const {
         k = twin == twins_.end() ? next : twin->second.first;
     };
     if (!at.top.empty()) {
-        const auto top = std::find_if(tops_.begin(), tops_.end(), [&](const auto& one) { return one.second == at.start; });
+        const auto top = std::find_if(tops_.begin(), tops_.end(),
+                                      [&](const auto& one) { return one.second == at.start; });
         if (top == tops_.end()) return kNone;
         k = numbers_.at(top->first);
     }
@@ -1014,7 +1233,8 @@ Results::Number Results::number_of(const Place& at) const {
 
 double Results::copies(Number circuit) const {
     double product = 1;
-    for (; circuit != kNone && circuits_[circuit].call != nullptr; circuit = circuits_[circuit].parent) {
+    for (; circuit != kNone && circuits_[circuit].call != nullptr;
+         circuit = circuits_[circuit].parent) {
         const auto twin = twins_.find(circuit);
         product *= twin == twins_.end() ? circuits_[circuit].call->m : twin->second.second;
     }
@@ -1028,7 +1248,11 @@ size_t Results::part_of(const Cell& cell, const ElementLine& line) {
 
 double Results::value_of(std::uint32_t element, string_view label) const {
     const Block& block = blocks_[elements_[element].block];
-    for (size_t row = 0; row < block.labels.size(); ++row) if (block.labels[row] == label) return block.values[row * block.count + element - block.first];
+    for (size_t row = 0; row < block.labels.size(); ++row) {
+        if (block.labels[row] == label) {
+            return block.values[row * block.count + element - block.first];
+        }
+    }
     return NAN;
 }
 
@@ -1049,18 +1273,32 @@ void Results::write_part(JsonWriter& out, Number circuit, size_t part, bool are_
     if (element == kNone) return;
     const double share = parts_[circuits_[circuit].part + part].of;
     const Block& block = blocks_[elements_[element].block];
-    static const std::unordered_map<string_view, string_view> kNames = {{"r value", "r"}, {"l value", "l"}, {"c value", "c"}, {"v drop", "v"}, {"volts", "v"}, {"current", "i"}, {"gam eff", "gameff"}, {"ids", "id"}};
-    static const std::unordered_set<string_view> kMain = {"id", "vgs", "vds", "vbs", "vth", "vdsat", "vod", "gm", "gds", "ic", "ib", "vbe", "vce", "betad", "vd", "i", "v"};
-    static const std::unordered_set<string_view> kAlways = {"vgs", "vds", "vbs", "vth", "vdsat", "vod", "gameff", "vbe", "vce", "vbc", "vs", "betad", "betaac", "ft", "vd", "v"}; // they are not a part of a sum
+    static const std::unordered_map<string_view, string_view> kNames = {
+        {"r value", "r"}, {"l value", "l"}, {"c value", "c"},      {"v drop", "v"},
+        {"volts", "v"},   {"current", "i"}, {"gam eff", "gameff"}, {"ids", "id"}};
+    static const std::unordered_set<string_view> kMain = {
+        "id", "vgs", "vds", "vbs", "vth",   "vdsat", "vod", "gm", "gds",
+        "ic", "ib",  "vbe", "vce", "betad", "vd",    "i",   "v"};
+    static const std::unordered_set<string_view> kAlways = {
+        "vgs", "vds", "vbs",   "vth",    "vdsat", "vod", "gameff", "vbe", "vce",
+        "vbc", "vs",  "betad", "betaac", "ft",    "vd",  "v"}; // they are not a part of a sum
     out.key("op");
     out.begin_object();
-    if (!block.regions.empty() && !block.regions[element - block.first].empty()) out.string("region", ascii_lower(block.regions[element - block.first]));
+    if (!block.regions.empty() && !block.regions[element - block.first].empty()) {
+        out.string("region", ascii_lower(block.regions[element - block.first]));
+    }
     for (size_t row = 0; row < block.labels.size(); ++row) {
         const double x = block.values[row * block.count + element - block.first];
         const auto short_name = kNames.find(block.labels[row]);
-        const string_view name = short_name == kNames.end() ? string_view(block.labels[row]) : short_name->second;
-        if (!std::isfinite(x) || (!are_all && kMain.count(name) == 0) || (name == "i" && is_blank(element))) continue;
-        out.real(name, share == 1 || kAlways.count(name) != 0 ? x : name == "r" || name == "l" ? x / share : x * share);
+        const string_view name =
+            short_name == kNames.end() ? string_view(block.labels[row]) : short_name->second;
+        if (!std::isfinite(x) || (!are_all && kMain.count(name) == 0) ||
+            (name == "i" && is_blank(element))) {
+            continue;
+        }
+        out.real(name, share == 1 || kAlways.count(name) != 0 ? x
+                       : name == "r" || name == "l"           ? x / share
+                                                              : x * share);
     }
     out.end_object();
 }
@@ -1069,13 +1307,22 @@ void Results::write_block(JsonWriter& out, Number circuit, const Call& call) con
     const Number k = child(circuit, call.name());
     if (k == kNone) return;
     const auto twin = twins_.find(k);
-    if (twin == twins_.end()) write_flow(out, k, 1);
-    else write_flow(out, twin->second.first, call.m / twin->second.second);
+    if (twin == twins_.end()) {
+        write_flow(out, k, 1);
+    } else {
+        write_flow(out, twin->second.first, call.m / twin->second.second);
+    }
 }
 
 void Results::write_flow(JsonWriter& out, Number circuit, double share) const {
     const Flow& flow = flows_[circuit];
-    if (!points_[open_].has_devices || (std::none_of(flow.ports.begin(), flow.ports.end(), [](double x) { return std::isfinite(x); }) && std::none_of(flow.shared.begin(), flow.shared.end(), [](const auto& one) { return std::isfinite(one.second); }))) return;
+    if (!points_[open_].has_devices ||
+        (std::none_of(flow.ports.begin(), flow.ports.end(),
+                      [](double x) { return std::isfinite(x); }) &&
+         std::none_of(flow.shared.begin(), flow.shared.end(),
+                      [](const auto& one) { return std::isfinite(one.second); }))) {
+        return;
+    }
     auto write = [&](double x) { std::isfinite(x) ? out.real(x * share) : out.null(); };
     out.key("op");
     out.begin_object();
@@ -1116,11 +1363,12 @@ string Results::summary() const {
     out.begin_array();
     for (const string& name : unsure_) out.string(name);
     out.end_array();
-    out.number("placed", placed_);       // the devices that have values
-    out.number("silent", silent_);       // those that should have some
-    out.number("unplaced", unplaced_);   // the elements of the listing that the netlist does not have
-    out.number("checked", checked_);     // the devices whose voltages can be compared with those of their nets
-    out.number("odd", odd_);             // those where they differ
+    out.number("placed", placed_);     // the devices that have values
+    out.number("silent", silent_);     // those that should have some
+    out.number("unplaced", unplaced_); // the elements of the listing that the netlist does not have
+    // the devices whose voltages can be compared with those of their nets
+    out.number("checked", checked_);
+    out.number("odd", odd_); // those where they differ
     if (std::isfinite(power_)) out.real("power", power_);
     out.end_object();
     return out.take();

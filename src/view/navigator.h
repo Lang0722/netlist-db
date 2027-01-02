@@ -1,5 +1,5 @@
-// What a designer, or an agent, asks about a loaded netlist: a level of the hierarchy by its path, a
-// net through all levels, what has a name, and what looks like a mistake. The names are those of
+// What a designer, or an agent, asks about a loaded netlist: a level of the hierarchy by its path,
+// a net through all levels, what has a name, and what looks like a mistake. The names are those of
 // the netlist, as they are written. (The queries of src/query answer as HSPICE reads the deck.)
 //
 // A CDL export or a cell library has no instance at its top level. Its top cells,
@@ -34,10 +34,10 @@ using query::JsonWriter;
 
 // An instance, or a cell that a path starts with
 struct Place {
-    std::string path;            // `X1.X2`; below a top cell `TOP.X1.X2`
-    std::string top;             // the start of such a path: `TOP`, `(OLDCELL)`; empty below the top level
-    CellId start = 0;            // the cell where the way starts: the root, or that of `top`
-    Way way;                     // the calls that lead to it
+    std::string path; // `X1.X2`; below a top cell `TOP.X1.X2`
+    std::string top;  // the start of such a path: `TOP`, `(OLDCELL)`; empty below the top level
+    CellId start = 0; // the cell where the way starts: the root, or that of `top`
+    Way way;          // the calls that lead to it
     const Cell* cell = nullptr;
 };
 
@@ -56,8 +56,8 @@ inline void plus(Ends& sum, const Ends& more) {
 
 // A definition of the netlist. In the circuit it is one cell for each set of parameters.
 struct Definition {
-    CellId cell = 0;     // the one of the instance `path`
-    std::string path;    // its first instance, level by level
+    CellId cell = 0;      // the one of the instance `path`
+    std::string path;     // its first instance, level by level
     bool is_used = false; // false: the circuit has none of it, and the path starts with `(`
     Count copies = 0;
 };
@@ -73,44 +73,56 @@ class Navigator {
 
     // The answers. Each is a JSON text; an error is `{"error": "..."}`.
 
-    // A level; an empty path: the top level. `count` is the number of its elements, and `blocks` that of the blocks among them. A flat
-    // netlist can have millions in one level, and nobody can use an answer of 500 MB: a level with more than 100000 of them comes
-    // with its blocks alone, the first 100000 at most, and without `matches` and the voltages. Then there are fewer `elements` than
-    // `count` says, and `element` tells of the others, one by one.
+    // A level; an empty path: the top level. `count` is the number of its elements, and `blocks`
+    // that of the blocks among them. A flat netlist can have millions in one level, and nobody can
+    // use an answer of 500 MB: a level with more than 100000 of them comes with its blocks alone,
+    // the first 100000 at most, and without `matches` and the voltages. Then there are fewer
+    // `elements` than `count` says, and `element` tells of the others, one by one.
     //
-    // A block has the parameters on its line as they are written (`given`), and a level those that it is called with (`passed`) and
-    // its defaults. `calculated` has the numbers of those that are formulas.
+    // A block has the parameters on its line as they are written (`given`), and a level those that
+    // it is called with (`passed`) and its defaults. `calculated` has the numbers of those that are
+    // formulas.
     std::string children(std::string_view path);
-    std::string element(std::string_view path, std::string_view name); // with the voltages of its nets
-    // Some elements and nets of a level. `names`: those of the elements, and behind an empty one those of the nets; `missing` has the
-    // names that are not there. `elements`: as in `children`. `nets`: the ones asked for, and all that are on these elements, each with
-    // how many of them it joins (`mine`), how many other elements of the level (`others`), and the first `most` of those (`names`).
-    // `way`: its direction, if a cell had these elements alone and the net were a pin of it
-    std::string around(std::string_view path, std::size_t most, const std::vector<std::string>& names);
+    // with the voltages of its nets
+    std::string element(std::string_view path, std::string_view name);
+    // Some elements and nets of a level. `names`: those of the elements, and behind an empty one
+    // those of the nets; `missing` has the names that are not there. `elements`: as in `children`.
+    // `nets`: the ones asked for, and all that are on these elements, each with how many of them it
+    // joins (`mine`), how many other elements of the level (`others`), and the first `most` of
+    // those (`names`). `way`: its direction, if a cell had these elements alone and the net were a
+    // pin of it
+    std::string around(std::string_view path, std::size_t most,
+                       const std::vector<std::string>& names);
     std::string cells() const; // each one once; `file`: it is in an included one
     std::string ports() const; // of each cell, in their order, with the defaults of its parameters
     std::string files() const; // all that were read
-    // What is on the net `name` of a level, in it, above it and below it: at most `most` pins of a kind
+    // What is on the net `name` of a level, in it, above it and below it: at most `most` pins of a
+    // kind
     std::string net(std::string_view path, std::string_view name, std::size_t most);
-    // Blocks, devices, nets and cells by a part of the name or a path; `here`: the level that is open
+    // Blocks, devices, nets and cells by a part of the name or a path; `here`: the level that is
+    // open
     std::string find(std::string_view text, std::size_t most, std::string_view here);
     std::string uses(std::size_t definition, std::size_t most) const; // the instances of a cell
     // Where to see a cell of the text: its instance that is nearest to the level `here`. Without a
     // name: the level with the element that starts in this line, which is in no cell of this file.
     // `wanted`: its name, when the text has changes that are not saved. Then it is the one of this
     // name that is nearest to the line
-    std::string cell(std::string_view name, std::string_view file, std::uint32_t line, std::string_view here, std::string_view wanted);
-    // The devices in a level and in all below it, those of each cell once: at most `most`, behind the first `from`
+    std::string cell(std::string_view name, std::string_view file, std::uint32_t line,
+                     std::string_view here, std::string_view wanted);
+    // The devices in a level and in all below it, those of each cell once: at most `most`, behind
+    // the first `from`
     std::string devices(std::string_view path, std::size_t most, std::size_t from);
     std::string content(std::string_view path); // how many devices of each model are in it
-    // The analyses, temperatures, measures, parameters and options, and in `libraries` the sections of libraries that the netlist
-    // takes (`.lib 'models.lib' tt`): those are the corner. What such a section takes itself is not told
+    // The analyses, temperatures, measures, parameters and options, and in `libraries` the sections
+    // of libraries that the netlist takes (`.lib 'models.lib' tt`): those are the corner. What such
+    // a section takes itself is not told
     std::string simulation() const;
-    // The operating points in a listing of HSPICE (results.h). The answers of `children`, `devices` and `checks` then have the
-    // values of the one that is open. Without a name: none any more
+    // The operating points in a listing of HSPICE (results.h). The answers of `children`, `devices`
+    // and `checks` then have the values of the one that is open. Without a name: none any more
     std::string results(const std::string& file);
     std::string point(std::size_t number); // opens another one of them
-    // What looks like a mistake. `path`: only what is in this level and in those below it, with their instances there; empty: all
+    // What looks like a mistake. `path`: only what is in this level and in those below it, with
+    // their instances there; empty: all
     std::string checks(std::string_view path);
 
   private:
@@ -125,7 +137,9 @@ class Navigator {
     const Cell& cell_at(CellId start, const Way& way) const {
         return circuit_.cells[way.empty() ? start : way.back()->cell];
     }
-    CellId id_of(const Cell& cell) const { return static_cast<CellId>(&cell - circuit_.cells.data()); }
+    CellId id_of(const Cell& cell) const {
+        return static_cast<CellId>(&cell - circuit_.cells.data());
+    }
     std::string name_of(const Cell& cell) const; // of its definition; empty for the top level
 
     // ---- places and names
@@ -141,14 +155,24 @@ class Navigator {
     std::string net_name(const Cell& cell, NodeId node) const;
     std::vector<NodeId> port_nodes(const Cell& cell) const;
     std::string top_cells() const;
-    // `call`: the line of this first instance, in the cell `above` of the same list; null for a start
-    struct Below { CellId cell; std::string path; Count copies; const Call* call = nullptr; std::size_t above = 0; };
-    std::vector<Below> below(const std::vector<Below>& starts, bool are_all = false) const; // `are_all`: with the cells that stand for a device
-    bool starts_at(std::string_view path, std::vector<Below>& starts); // false: there is no such level
+    // `call`: the line of this first instance, in the cell `above` of the same list; null for a
+    // start
+    struct Below {
+        CellId cell;
+        std::string path;
+        Count copies;
+        const Call* call = nullptr;
+        std::size_t above = 0;
+    };
+    // `are_all`: with the cells that stand for a device
+    std::vector<Below> below(const std::vector<Below>& starts, bool are_all = false) const;
+    // false: there is no such level
+    bool starts_at(std::string_view path, std::vector<Below>& starts);
 
     // ---- devices
     // `callee`: the cell of an X line, if the netlist has it
-    static std::string pin_name(const ElementLine& line, std::string_view kind, std::size_t pin, std::size_t pins, const SubcktDef* callee);
+    static std::string pin_name(const ElementLine& line, std::string_view kind, std::size_t pin,
+                                std::size_t pins, const SubcktDef* callee);
 
     // ---- transistors that have to match, see match.h
     std::vector<Match> matches_in(const Cell& cell) const;
@@ -156,7 +180,8 @@ class Navigator {
 
     // ---- directions of the ports, see `reach_in`
     using Lines = std::unordered_set<const ElementLine*>;
-    std::vector<unsigned> reach_in(const Cell& cell, const Lines* only = nullptr) const; // of each node; `only`: what these elements do
+    // of each node; `only`: what these elements do
+    std::vector<unsigned> reach_in(const Cell& cell, const Lines* only = nullptr) const;
     std::vector<unsigned> reach_of(const Cell& cell) const; // of each port
     void add_written(const Cell& cell, std::vector<unsigned>& ports) const;
     static const char* direction(unsigned reach);
@@ -164,12 +189,13 @@ class Navigator {
 
     // ---- what is on the nets
     struct CellEnds {
-        std::vector<Ends> ports;                    // on each port, in an instance of the cell
-        std::vector<bool> is_unread;                // the ports that go on in an extracted cell; empty: none
+        std::vector<Ends> ports;     // on each port, in an instance of the cell
+        std::vector<bool> is_unread; // the ports that go on in an extracted cell; empty: none
         std::unordered_map<std::size_t, Ends> globals; // on the nets of all levels
     };
     void make_ends(); // at the first question about a net
-    bool is_extracted(const Cell& cell) const; // its text is a DSPF: the parasitic resistors and capacitors are not in memory
+    // its text is a DSPF: the parasitic resistors and capacitors are not in memory
+    bool is_extracted(const Cell& cell) const;
     void read_global_comments();
     // Of an own node of a cell that the comment `*.GLOBAL` of a CDL file names; else kNoGlobal
     static constexpr std::size_t kNoGlobal = ~std::size_t{0};
@@ -181,35 +207,42 @@ class Navigator {
     void write_defaults(JsonWriter& out, const Cell& cell) const;
     const std::string& usual_path(const std::string& path) const;
     void write_place(JsonWriter& out, const SourceFile* file, std::uint32_t line) const;
-    // The elements of a cell that are wanted, the X lines first. `at`: the number of the instance in `results_`; `are_all`: with all
-    // values that the simulator prints
+    // The elements of a cell that are wanted, the X lines first. `at`: the number of the instance
+    // in `results_`; `are_all`: with all values that the simulator prints
     using IsWanted = std::function<bool(const ElementLine& line, std::string_view kind)>;
-    void write_elements(JsonWriter& out, const Cell& cell, Parameters& parameters, std::uint32_t at, bool are_all, const IsWanted& is_wanted) const;
+    void write_elements(JsonWriter& out, const Cell& cell, Parameters& parameters, std::uint32_t at,
+                        bool are_all, const IsWanted& is_wanted) const;
     std::vector<NodeId> all_nodes(const Cell& cell) const;
-    void write_volts(JsonWriter& out, const Cell& cell, std::uint32_t at, const std::vector<NodeId>& nodes) const; // by the names of the nets
-    void write_element(JsonWriter& out, const Cell& cell, const ElementLine& line, std::string_view kind,
-                       const std::vector<NodeId>& nodes, const SubcktDef* callee,
-                       const std::vector<unsigned>* ways) const;
-    template <class D> void write_values(JsonWriter& out, const Cell& cell, const D& device) const;
+    void write_volts(JsonWriter& out, const Cell& cell, std::uint32_t at,
+                     const std::vector<NodeId>& nodes) const; // by the names of the nets
+    void write_element(JsonWriter& out, const Cell& cell, const ElementLine& line,
+                       std::string_view kind, const std::vector<NodeId>& nodes,
+                       const SubcktDef* callee, const std::vector<unsigned>* ways) const;
+    template <class D>
+    void write_values(JsonWriter& out, const Cell& cell, const D& device) const;
 
     const query::Session& session_;
     const Circuit& circuit_;
     CircuitNames names_;
-    Devices devices_; // what each line stands for
+    Devices devices_;          // what each line stands for
     std::vector<Count> below_; // the MOSFETs in one instance of each cell
-    std::vector<std::size_t> blocks_; // the X lines in each cell but those that stand for one device
+    // the X lines in each cell but those that stand for one device
+    std::vector<std::size_t> blocks_;
     std::vector<Count> copies_;
-    std::vector<CellId> tops_; // of a netlist of definitions alone
+    std::vector<CellId> tops_;                 // of a netlist of definitions alone
     std::vector<std::vector<unsigned>> reach_; // of each port of each cell
-    std::unordered_map<std::string, CellId> loose_; // `(oldcell)`: those that nothing uses, and no other of them
-    std::vector<Definition> definitions_; // those in use first, level by level
-    std::vector<std::size_t> definition_of_; // of each cell
-    std::vector<CellEnds> ends_; // of each cell
+    // `(oldcell)`: those that nothing uses, and no other of them
+    std::unordered_map<std::string, CellId> loose_;
+    std::vector<Definition> definitions_;      // those in use first, level by level
+    std::vector<std::size_t> definition_of_;   // of each cell
+    std::vector<CellEnds> ends_;               // of each cell
     std::vector<std::string> comment_globals_; // the names after `*.GLOBAL`
-    mutable std::unordered_map<std::string, std::string> usual_paths_; // (a disk of the network is slow)
-    std::unique_ptr<Results> results_; // null: no listing is open
+    // (a disk of the network is slow)
+    mutable std::unordered_map<std::string, std::string> usual_paths_;
+    std::unique_ptr<Results> results_;       // null: no listing is open
     std::shared_ptr<const Checker> checker_; // null: nobody has asked for the checks yet
-    std::string checks_; // all of them, with this listing and its point; empty: nobody has asked yet
+    // all of them, with this listing and its point; empty: nobody has asked yet
+    std::string checks_;
 };
 
 std::string error_text(std::string_view what);

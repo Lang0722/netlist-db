@@ -16,12 +16,16 @@ using std::size_t;
 using std::string;
 using std::string_view;
 
-// The cells in a level and below it, level by level, each one once: with the first instance, and how many there are in one
-// instance of the level. Those that stand for a device of the PDK are only among them when all are wanted.
-std::vector<Navigator::Below> Navigator::below(const std::vector<Below>& starts, bool are_all) const {
+// The cells in a level and below it, level by level, each one once: with the first instance, and
+// how many there are in one instance of the level. Those that stand for a device of the PDK are
+// only among them when all are wanted.
+std::vector<Navigator::Below> Navigator::below(const std::vector<Below>& starts,
+                                               bool are_all) const {
     std::vector<Below> all;
     std::vector<bool> is_there(circuit_.cells.size());
-    const auto is_wanted = [&](const Call& call) { return are_all || devices_.kind_of(call).empty(); };
+    const auto is_wanted = [&](const Call& call) {
+        return are_all || devices_.kind_of(call).empty();
+    };
     for (const Below& start : starts) {
         if (!is_there[start.cell]) all.push_back({start.cell, start.path, 0});
         is_there[start.cell] = true;
@@ -39,7 +43,9 @@ std::vector<Navigator::Below> Navigator::below(const std::vector<Below>& starts,
     for (const Below& start : starts) copies[start.cell] = 1;
     for (size_t k = circuit_.cells.size(); k-- > 0;) {
         if (copies[k] == 0) continue;
-        for (const Call& call : circuit_.cells[k].calls) if (is_wanted(call)) copies[call.cell] = add_counts(copies[call.cell], copies[k]);
+        for (const Call& call : circuit_.cells[k].calls) {
+            if (is_wanted(call)) copies[call.cell] = add_counts(copies[call.cell], copies[k]);
+        }
     }
     for (Below& one : all) one.copies = copies[one.cell];
     return all;
@@ -67,24 +73,30 @@ string Navigator::devices(string_view path, size_t most, size_t from) {
     for (const Below& one : below(starts)) {
         const Cell& cell = circuit_.cells[one.cell];
         size_t number = total; // of a device
-        devices_.for_each_part(cell, [&](const ElementLine&, const std::vector<NodeId>&, string_view kind) { total += !is_block(kind); });
+        devices_.for_each_part(cell, [&](const ElementLine&, const std::vector<NodeId>&,
+                                         string_view kind) { total += !is_block(kind); });
         if (total == number || total <= from || number >= from + most) continue;
         out.begin_object();
         out.string("path", one.path);
         out.string("cell", name_of(cell));
         out.number("copies", one.copies);
-        if (cell.def != nullptr) write_place(out, cell.def->file, cell.def->def->name.line);
-        else out.string("file", usual_path(session_.deck().files.front()->path));
+        if (cell.def != nullptr) {
+            write_place(out, cell.def->file, cell.def->def->name.line);
+        } else {
+            out.string("file", usual_path(session_.deck().files.front()->path));
+        }
         Place at;
         find_place(one.path, at);
         Parameters parameters(session_, circuit_, at);
         out.key("devices");
         out.begin_array();
-        write_elements(out, cell, parameters, results_ != nullptr ? results_->number_of(at) : Results::kNone, false, [&](const ElementLine&, string_view kind) {
-            if (is_block(kind)) return false;
-            ++number;
-            return number > from && number <= from + most;
-        });
+        write_elements(out, cell, parameters,
+                       results_ != nullptr ? results_->number_of(at) : Results::kNone, false,
+                       [&](const ElementLine&, string_view kind) {
+                           if (is_block(kind)) return false;
+                           ++number;
+                           return number > from && number <= from + most;
+                       });
         out.end_array();
         out.end_object();
     }
@@ -98,9 +110,13 @@ string Navigator::devices(string_view path, size_t most, size_t from) {
 string Navigator::content(string_view path) {
     std::vector<Below> starts;
     if (!starts_at(path, starts)) return error_text("no instance has this path");
-    struct Kind { string name; Count count = 0; };
+    struct Kind {
+        string name;
+        Count count = 0;
+    };
     std::map<std::pair<string_view, string>, Kind> all; // by the kind and the name in small letters
-    std::map<ModelId, std::pair<string_view, Count>> models; // (a flat netlist has millions of devices, and few models)
+    // (a flat netlist has millions of devices, and few models)
+    std::map<ModelId, std::pair<string_view, Count>> models;
     auto add = [&](string_view kind, string_view name, Count n) {
         Kind& one = all[{kind, ascii_lower(name)}];
         if (one.name.empty()) one.name = name;
@@ -121,10 +137,14 @@ string Navigator::content(string_view path) {
             }
         });
         for (const Call& call : cell.calls) {
-            if (const string_view kind = devices_.kind_of(call); !kind.empty()) add(kind, name_of(circuit_.cells[call.cell]), one.copies);
+            if (const string_view kind = devices_.kind_of(call); !kind.empty()) {
+                add(kind, name_of(circuit_.cells[call.cell]), one.copies);
+            }
         }
     }
-    for (const auto& [model, one] : models) add(one.first, without_bin(circuit_.models[model].name), one.second);
+    for (const auto& [model, one] : models) {
+        add(one.first, without_bin(circuit_.models[model].name), one.second);
+    }
     JsonWriter out;
     out.begin_object();
     out.key("rows");
@@ -142,8 +162,8 @@ string Navigator::content(string_view path) {
     return out.take();
 }
 
-// What the netlist simulates, and how: its analyses, temperatures, measures, parameters and options, and the sections of the
-// libraries that it asks for (the corners of the process)
+// What the netlist simulates, and how: its analyses, temperatures, measures, parameters and
+// options, and the sections of the libraries that it asks for (the corners of the process)
 string Navigator::simulation() const {
     static constexpr size_t kMost = 200; // of each list
     Page page;
@@ -201,7 +221,9 @@ string Navigator::simulation() const {
         const Item<Option>& option = top.options[k];
         out.begin_object();
         out.string("name", option.text(option->name));
-        if (option->value.is_set()) out.string("text", one_line(option.text(option->value.text()), false));
+        if (option->value.is_set()) {
+            out.string("text", one_line(option.text(option->value.text()), false));
+        }
         place(session_.loc(option.file, option->name.line));
         out.end_object();
     }
@@ -211,7 +233,9 @@ string Navigator::simulation() const {
     out.begin_array();
     size_t n = 0;
     for (const Item<KeyValue>& p : top.params) {
-        if (p.file != deck.files.front().get() || n++ >= kMost) continue; // (a model file has thousands)
+        if (p.file != deck.files.front().get() || n++ >= kMost) {
+            continue; // (a model file has thousands)
+        }
         out.begin_object();
         out.string("name", p.text(p->key));
         out.string("text", one_line(p.text(p->value.text()), false));

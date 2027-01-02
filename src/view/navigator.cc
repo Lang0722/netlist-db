@@ -31,9 +31,18 @@ namespace {
 // on the bulk of a transistor is a supply, unless another one of the same type, with its own
 // bulk elsewhere, has its drain there: then it is the output of a follower in its own well.
 enum Reach : unsigned {
-    kGatePin = 1, kChannel = 2, kOther = 4, kDriven = 8, kDiode = 16,
-    kInput = 32, kOutput = 64, kBoth = 128, // as the comment says
-    kWellN = 256, kWellP = 512, kDrainN = 1024, kDrainP = 2048
+    kGatePin = 1,
+    kChannel = 2,
+    kOther = 4,
+    kDriven = 8,
+    kDiode = 16,
+    kInput = 32,
+    kOutput = 64,
+    kBoth = 128, // as the comment says
+    kWellN = 256,
+    kWellP = 512,
+    kDrainN = 1024,
+    kDrainP = 2048
 };
 
 } // namespace
@@ -65,10 +74,14 @@ Navigator::Navigator(const Session& session)
     for (const Cell& cell : circuit_.cells) {
         Count n = 0;
         size_t blocks = 0;
-        devices_.for_each_part(cell, [&](const ElementLine&, const std::vector<NodeId>&, string_view kind) {
-            if (is_transistor(kind)) n = add_counts(n, 1);
-            else if (is_block(kind)) ++blocks;
-        });
+        devices_.for_each_part(
+            cell, [&](const ElementLine&, const std::vector<NodeId>&, string_view kind) {
+                if (is_transistor(kind)) {
+                    n = add_counts(n, 1);
+                } else if (is_block(kind)) {
+                    ++blocks;
+                }
+            });
         for (const Call& call : cell.calls) {
             if (!is_transistor(devices_.kind_of(call))) n = add_counts(n, below_[call.cell]);
         }
@@ -98,8 +111,11 @@ void Navigator::find_tops() {
         const SubcktDef* def = circuit_.cells[k].def;
         if (def == nullptr || called.count(def) != 0) continue;
         const auto [place, is_new] = places.emplace(ascii_lower(def_name(def)), tops_.size());
-        if (is_new) tops_.push_back(k);
-        else tops_[place->second] = k; // defined twice: the last one counts
+        if (is_new) {
+            tops_.push_back(k);
+        } else {
+            tops_[place->second] = k; // defined twice: the last one counts
+        }
     }
     // One copy of each top cell, and what is in them, from the callers down
     for (CellId k : tops_) copies_[k] = 1;
@@ -136,7 +152,8 @@ void Navigator::find_definitions() {
         add_below();
     }
     std::vector<CellId> by_size = tops_;
-    std::stable_sort(by_size.begin(), by_size.end(), [&](CellId a, CellId b) { return below_[a] > below_[b]; });
+    std::stable_sort(by_size.begin(), by_size.end(),
+                     [&](CellId a, CellId b) { return below_[a] > below_[b]; });
     for (CellId k : by_size) {
         add(k, def_name(circuit_.cells[k].def));
         add_below();
@@ -144,7 +161,9 @@ void Navigator::find_definitions() {
     const size_t used = found.size();
     std::unordered_set<const SubcktDef*> called;
     for (CellId k = 0; k < circuit_.cells.size(); ++k) {
-        for (const Call& call : circuit_.cells[k].calls) if (!is_known[k]) called.insert(circuit_.cells[call.cell].def);
+        for (const Call& call : circuit_.cells[k].calls) {
+            if (!is_known[k]) called.insert(circuit_.cells[call.cell].def);
+        }
     }
     std::unordered_set<const SubcktDef*> placed; // (it can have more cells, with other parameters)
     std::unordered_set<string> names;
@@ -155,17 +174,26 @@ void Navigator::find_definitions() {
     for (const bool is_called : {false, true}) {
         for (CellId k = 0; k < circuit_.cells.size(); ++k) {
             const SubcktDef* def = circuit_.cells[k].def;
-            if (is_known[k] || def == nullptr || placed.count(def) != 0 || (!is_called && called.count(def) != 0)) continue;
+            if (is_known[k] || def == nullptr || placed.count(def) != 0 ||
+                (!is_called && called.count(def) != 0)) {
+                continue;
+            }
             string name = def_name(def); // (the same one can be defined inside of several cells)
-            for (size_t n = 2; !names.insert(ascii_lower(name)).second; ++n) name = def_name(def) + "#" + std::to_string(n);
+            for (size_t n = 2; !names.insert(ascii_lower(name)).second; ++n) {
+                name = def_name(def) + "#" + std::to_string(n);
+            }
             loose_.emplace("(" + ascii_lower(name) + ")", k);
             const size_t first = found.size();
             add(k, "(" + name + ")");
             add_below();
-            for (size_t n = first; n < found.size(); ++n) placed.insert(circuit_.cells[found[n]].def);
+            for (size_t n = first; n < found.size(); ++n) {
+                placed.insert(circuit_.cells[found[n]].def);
+            }
         }
     }
-    for (CellId k = 0; k < circuit_.cells.size(); ++k) if (!is_known[k]) found.push_back(k); // (its definition has a path)
+    for (CellId k = 0; k < circuit_.cells.size(); ++k) {
+        if (!is_known[k]) found.push_back(k); // (its definition has a path)
+    }
 
     std::unordered_map<const SubcktDef*, size_t> places;
     definition_of_.resize(circuit_.cells.size());
@@ -179,7 +207,9 @@ void Navigator::find_definitions() {
     }
 }
 
-string Navigator::name_of(const Cell& cell) const { return cell.def == nullptr ? "" : def_name(cell.def); }
+string Navigator::name_of(const Cell& cell) const {
+    return cell.def == nullptr ? "" : def_name(cell.def);
+}
 
 bool Navigator::find_place(string_view path, Place& at) {
     if (!path.empty() && path[0] == '(') {
@@ -195,7 +225,8 @@ bool Navigator::find_place(string_view path, Place& at) {
         // (a name can hold a `.` itself)
         const auto top = std::find_if(tops_.begin(), tops_.end(), [&](CellId k) {
             const string name = def_name(circuit_.cells[k].def);
-            return equals_ignore_case(path.substr(0, name.size()), name) && (path.size() == name.size() || path[name.size()] == '.');
+            return equals_ignore_case(path.substr(0, name.size()), name) &&
+                   (path.size() == name.size() || path[name.size()] == '.');
         });
         if (top == tops_.end()) return false;
         at.start = *top;
@@ -237,7 +268,9 @@ Net Navigator::home_of(CellId start, Way way, NodeId node) const {
 
 string Navigator::full_name(CellId start, const Net& net) const {
     string name;
-    if (global_of(cell_at(start, net.way), net.node) != kNoGlobal) return net_name(cell_at(start, net.way), net.node);
+    if (global_of(cell_at(start, net.way), net.node) != kNoGlobal) {
+        return net_name(cell_at(start, net.way), net.node);
+    }
     for (const Call* call : net.way) name += string(call->name()) + ".";
     return name + net_name(cell_at(start, net.way), net.node);
 }
@@ -280,10 +313,14 @@ std::vector<NodeId> Navigator::port_nodes(const Cell& cell) const {
 
 // --------------------------------------------------------------------- devices
 
-// (The X line of a device whose cell is in the PDK has no names for its pins, but it has their order)
-string Navigator::pin_name(const ElementLine& line, string_view kind, size_t pin, size_t pins, const SubcktDef* callee) {
+// (The X line of a device whose cell is in the PDK has no names for its pins, but it has their
+// order)
+string Navigator::pin_name(const ElementLine& line, string_view kind, size_t pin, size_t pins,
+                           const SubcktDef* callee) {
     const string_view usual = usual_pin(kind, pin);
-    return callee == nullptr && line.kind() == RecordKind::SubcktCall && !usual.empty() ? string(usual) : pin_role(line, pin, pins, callee);
+    return callee == nullptr && line.kind() == RecordKind::SubcktCall && !usual.empty()
+               ? string(usual)
+               : pin_role(line, pin, pins, callee);
 }
 
 // ------------------------------------------------------ directions of the ports
@@ -295,13 +332,22 @@ std::vector<unsigned> Navigator::reach_in(const Cell& cell, const Lines* only) c
         if (node < all.size()) all[node] |= bits; // (not kNoId, nor a node of an instance)
     };
     // The other ends of the first channel at each node, of an NMOS and of a PMOS
-    std::vector<NodeId> ends[2] = {std::vector<NodeId>(all.size(), kNoId), std::vector<NodeId>(all.size(), kNoId)};
+    std::vector<NodeId> ends[2] = {std::vector<NodeId>(all.size(), kNoId),
+                                   std::vector<NodeId>(all.size(), kNoId)};
     auto add_mosfet = [&](const std::vector<NodeId>& nodes, bool is_p) {
         for (size_t k = 0; k < nodes.size(); ++k) {
-            if (k <= kBulk) add(nodes[k], k == kGate ? kGatePin : k != kBulk ? kChannel : is_p ? kWellP : kWellN); // (after it: the wells around it)
+            if (k <= kBulk) {
+                add(nodes[k], k == kGate   ? kGatePin
+                              : k != kBulk ? kChannel
+                              // (after it: the wells around it)
+                              : is_p ? kWellP
+                                     : kWellN);
+            }
         }
         const bool is_tied = nodes.size() <= kBulk || nodes[kDrain] == nodes[kBulk];
-        if (!is_tied && nodes[kDrain] != nodes[kSource]) add(nodes[kDrain], is_p ? kDrainP : kDrainN);
+        if (!is_tied && nodes[kDrain] != nodes[kSource]) {
+            add(nodes[kDrain], is_p ? kDrainP : kDrainN);
+        }
         for (const size_t k : {kDrain, kSource}) {
             const NodeId node = nodes[k], other = nodes[k == kDrain ? kSource : kDrain];
             if (node == nodes[kGate]) add(node, kDiode);
@@ -314,16 +360,26 @@ std::vector<unsigned> Navigator::reach_in(const Cell& cell, const Lines* only) c
         for (const auto& d : list) {
             if (only != nullptr && only->count(d.line) == 0) continue;
             const string_view kind = devices_.kind_of(d);
-            if (is_transistor(kind) && d.nodes.size() > kSource) add_mosfet(d.nodes, kind == "pmos");
-            else for (NodeId node : d.nodes) add(node, kOther);
+            if (is_transistor(kind) && d.nodes.size() > kSource) {
+                add_mosfet(d.nodes, kind == "pmos");
+            } else {
+                for (NodeId node : d.nodes) add(node, kOther);
+            }
         }
     });
     for (const Call& call : cell.calls) {
         if (only != nullptr && only->count(call.line) == 0) continue;
         const string_view kind = devices_.kind_of(call);
-        if (is_transistor(kind)) add_mosfet(call.nodes, kind == "pmos");
-        else for (size_t k = 0; k < call.nodes.size(); ++k) add(call.nodes[k], reach_[call.cell][k] & ~(kInput | kOutput | kBoth));
-        for (size_t k = 0; k < call.nodes.size(); ++k) if (reach_[call.cell][k] & kOutput) add(call.nodes[k], kDriven);
+        if (is_transistor(kind)) {
+            add_mosfet(call.nodes, kind == "pmos");
+        } else {
+            for (size_t k = 0; k < call.nodes.size(); ++k) {
+                add(call.nodes[k], reach_[call.cell][k] & ~(kInput | kOutput | kBoth));
+            }
+        }
+        for (size_t k = 0; k < call.nodes.size(); ++k) {
+            if (reach_[call.cell][k] & kOutput) add(call.nodes[k], kDriven);
+        }
     }
     return all;
 }
@@ -357,7 +413,9 @@ void Navigator::add_written(const Cell& cell, std::vector<unsigned>& ports) cons
             line.remove_prefix(std::min(end + 1, line.size()));
             if (word.size() < 3 || word[word.size() - 2] != ':') continue;
             const char way = word.back() | 32;
-            written[name_key(word.substr(0, word.size() - 2))] = way == 'i' ? kInput : way == 'o' ? kOutput : kBoth;
+            written[name_key(word.substr(0, word.size() - 2))] = way == 'i'   ? kInput
+                                                                 : way == 'o' ? kOutput
+                                                                              : kBoth;
         }
     }
     if (written.empty()) return;
@@ -368,7 +426,8 @@ void Navigator::add_written(const Cell& cell, std::vector<unsigned>& ports) cons
 }
 
 const char* Navigator::direction(unsigned reach) {
-    const bool is_n = (reach & (kWellN | kDrainN)) == kWellN, is_p = (reach & (kWellP | kDrainP)) == kWellP;
+    const bool is_n = (reach & (kWellN | kDrainN)) == kWellN,
+               is_p = (reach & (kWellP | kDrainP)) == kWellP;
     if ((is_n || is_p) && !(reach & kOutput)) return "supply";
     if (reach & (kInput | kOutput)) return reach & kInput ? "in" : "out";
     if (reach & (kWellN | kWellP)) return "out";
@@ -391,14 +450,17 @@ void Navigator::write_place(JsonWriter& out, const SourceFile* file, std::uint32
     out.number("line", loc.line);
 }
 
-void Navigator::write_element(JsonWriter& out, const Cell& cell, const ElementLine& line, string_view kind,
-                              const std::vector<NodeId>& nodes, const SubcktDef* callee,
-                              const std::vector<unsigned>* ways) const {
+void Navigator::write_element(JsonWriter& out, const Cell& cell, const ElementLine& line,
+                              string_view kind, const std::vector<NodeId>& nodes,
+                              const SubcktDef* callee, const std::vector<unsigned>* ways) const {
     out.string("name", line.name());
     out.string("kind", kind_name(line.kind(), line.name()));
     const Loc loc = session_.loc(line.file, line.name_span().line);
-    const SourceFile* home = cell.def != nullptr ? cell.def->file : session_.deck().files.front().get();
-    if (line.file != home && line.file->path != home->path) out.string("file", usual_path(loc.file)); // an included one
+    const SourceFile* home =
+        cell.def != nullptr ? cell.def->file : session_.deck().files.front().get();
+    if (line.file != home && line.file->path != home->path) {
+        out.string("file", usual_path(loc.file)); // an included one
+    }
     out.number("line", loc.line);
     out.key("pins");
     out.begin_array();
@@ -421,28 +483,39 @@ void Navigator::write_params(JsonWriter& out, const ElementLine& line) const {
     out.end_object();
 }
 
-// What those are that are formulas, `"calculated": {"w": 8e-7}`, if there are some. (With `parhier=global` a number can be another one, too)
+// What those are that are formulas, `"calculated": {"w": 8e-7}`, if there are some. (With
+// `parhier=global` a number can be another one, too)
 void Navigator::write_calculated(JsonWriter& out, const std::vector<Parameters::Value>& all) {
-    const auto is_calculated = [](const Parameters::Value& one) { return one.number.ok && !one.is_plain; };
+    const auto is_calculated = [](const Parameters::Value& one) {
+        return one.number.ok && !one.is_plain;
+    };
     if (std::none_of(all.begin(), all.end(), is_calculated)) return;
     out.key("calculated");
     out.begin_object();
-    for (const Parameters::Value& one : all) if (is_calculated(one)) out.real(one.name, one.number.value);
+    for (const Parameters::Value& one : all) {
+        if (is_calculated(one)) out.real(one.name, one.number.value);
+    }
     out.end_object();
 }
 
 // The values of a device: its parameters, and what stands on its line without a name
 template <class D>
 void Navigator::write_values(JsonWriter& out, const Cell& cell, const D& device) const {
-    constexpr bool is_passive = std::is_same_v<D, PassiveDevice>, is_source = std::is_same_v<D, SourceDevice>;
-    constexpr bool is_controlled = std::is_same_v<D, ControlledSourceDevice>, is_mutual = std::is_same_v<D, MutualInductorDevice>;
+    constexpr bool is_passive = std::is_same_v<D, PassiveDevice>,
+                   is_source = std::is_same_v<D, SourceDevice>;
+    constexpr bool is_controlled = std::is_same_v<D, ControlledSourceDevice>,
+                   is_mutual = std::is_same_v<D, MutualInductorDevice>;
     out.key("params");
     out.begin_object();
     for (const Param& p : device.params) out.real(p.name, p.value);
-    for (const Expression& e : device.expressions) out.string(e.name, e.text); // (`r='1k*(1+v(a))'`)
+    for (const Expression& e : device.expressions) {
+        out.string(e.name, e.text); // (`r='1k*(1+v(a))'`)
+    }
     if constexpr (is_passive) {
         const RecordKind kind = device.line->kind();
-        const char* name = kind == RecordKind::Resistor ? "r" : kind == RecordKind::Capacitor ? "c" : "l";
+        const char* name = kind == RecordKind::Resistor    ? "r"
+                           : kind == RecordKind::Capacitor ? "c"
+                                                           : "l";
         if (device.has_value) out.real(name, device.value);
     }
     if constexpr (is_source) {
@@ -451,51 +524,70 @@ void Navigator::write_values(JsonWriter& out, const Cell& cell, const D& device)
         if (device.has_ac && device.ac_phase != 0) out.real("acphase", device.ac_phase);
     }
     if constexpr (is_controlled) {
-        if (device.form == ControlledSourceDevice::Form::Linear && !device.values.empty()) out.real("gain", device.values[0]);
+        if (device.form == ControlledSourceDevice::Form::Linear && !device.values.empty()) {
+            out.real("gain", device.values[0]);
+        }
     }
     if constexpr (is_mutual) {
         if (device.coupling != 0) out.real("coupling", device.coupling);
     }
     out.end_object();
 
-    if constexpr (is_source) if (!device.function.empty()) {
-        // The function of time: its name, how many arguments it has, the first ones of them (a word
-        // is a text: the bits `b0101` of a `pat`), and the two values between which it goes
-        static constexpr size_t kMost = 24;
-        const std::vector<double>& values = device.function_values;
-        const auto& written = device.line->source().func_args;
-        out.string("wave", device.function);
-        out.number("numbers", values.size());
-        out.key("values");
-        out.begin_array();
-        for (size_t k = 0; k < values.size() && k < kMost; ++k) {
-            if (std::isnan(values[k]) && k < written.size()) out.string(device.line->text(written[k].text()));
-            else out.real(values[k]);
-        }
-        out.end_array();
-        const string name = ascii_lower(device.function);
-        double from = HUGE_VAL, to = -HUGE_VAL;
-        if ((name == "pulse" || name == "pu" || name == "exp" || name == "lfsr") && values.size() > 1) from = values[0], to = values[1];
-        if (name == "pat" && values.size() > 1) from = values[1], to = values[0];
-        const size_t first = name == "pl" ? 0 : name == "pwl" || name == "pwlz" ? 1 : values.size(); // (a `pl` has the value before the time)
-        for (size_t k = first; k < values.size(); k += 2) {
-            if (values[k] < from) from = values[k];
-            if (values[k] > to) to = values[k];
-        }
-        if (std::isfinite(from) && std::isfinite(to)) {
-            out.key("range");
+    if constexpr (is_source) {
+        if (!device.function.empty()) {
+            // The function of time: its name, how many arguments it has, the first ones of them (a
+            // word is a text: the bits `b0101` of a `pat`), and the two values between which it
+            // goes
+            static constexpr size_t kMost = 24;
+            const std::vector<double>& values = device.function_values;
+            const auto& written = device.line->source().func_args;
+            out.string("wave", device.function);
+            out.number("numbers", values.size());
+            out.key("values");
             out.begin_array();
-            out.real(from);
-            out.real(to);
+            for (size_t k = 0; k < values.size() && k < kMost; ++k) {
+                if (std::isnan(values[k]) && k < written.size()) {
+                    out.string(device.line->text(written[k].text()));
+                } else {
+                    out.real(values[k]);
+                }
+            }
             out.end_array();
+            const string name = ascii_lower(device.function);
+            double from = HUGE_VAL, to = -HUGE_VAL;
+            if ((name == "pulse" || name == "pu" || name == "exp" || name == "lfsr") &&
+                values.size() > 1) {
+                from = values[0], to = values[1];
+            }
+            if (name == "pat" && values.size() > 1) from = values[1], to = values[0];
+            const size_t first = name == "pl" ? 0
+                                 : name == "pwl" || name == "pwlz"
+                                     // (a `pl` has the value before the time)
+                                     ? 1
+                                     : values.size();
+            for (size_t k = first; k < values.size(); k += 2) {
+                if (values[k] < from) from = values[k];
+                if (values[k] > to) to = values[k];
+            }
+            if (std::isfinite(from) && std::isfinite(to)) {
+                out.key("range");
+                out.begin_array();
+                out.real(from);
+                out.real(to);
+                out.end_array();
+            }
         }
     }
     if constexpr (is_controlled) {
-        if (device.form != ControlledSourceDevice::Form::Linear) out.string("form", form_name(device.form));
+        if (device.form != ControlledSourceDevice::Form::Linear) {
+            out.string("form", form_name(device.form));
+        }
         if (!device.sources.empty()) {
             out.key("controls");
             out.begin_array();
-            for (std::uint32_t k : device.sources) if (k < cell.voltage_sources.size()) out.string(cell.voltage_sources[k].name());
+            for (std::uint32_t k : device.sources) {
+                if (k < cell.voltage_sources.size()) out.string(cell.voltage_sources[k].name());
+            }
             out.end_array();
         }
     }
@@ -567,7 +659,9 @@ string Navigator::children(string_view path) {
     out.key("elements");
     out.begin_array();
     size_t written = 0;
-    write_elements(out, cell, parameters, number, true, [&](const ElementLine&, string_view kind) { return is_whole || (is_block(kind) && written++ < kMostElements); });
+    write_elements(out, cell, parameters, number, true, [&](const ElementLine&, string_view kind) {
+        return is_whole || (is_block(kind) && written++ < kMostElements);
+    });
     out.end_array();
     if (is_whole) {
         out.key("matches"); // the transistors that have to match
@@ -575,17 +669,24 @@ string Navigator::children(string_view path) {
     }
     if (results_ != nullptr) {
         out.key("volts"); // of the nets; `null`: the simulation does not have this instance
-        if (number == Results::kNone) out.null();
-        else write_volts(out, cell, number, is_whole ? all_nodes(cell) : std::vector<NodeId>());
+        if (number == Results::kNone) {
+            out.null();
+        } else {
+            write_volts(out, cell, number, is_whole ? all_nodes(cell) : std::vector<NodeId>());
+        }
     }
     if (number != Results::kNone) {
-        if (results_->copies(number) != 1) out.real("sum_of", results_->copies(number)); // so many instances have the currents
+        if (results_->copies(number) != 1) {
+            out.real("sum_of", results_->copies(number)); // so many instances have the currents
+        }
         if (!at.way.empty()) { // the currents into its own pins
             const Call& call = *at.way.back();
             at.way.pop_back();
             at.cell = &circuit_.cells[at.way.empty() ? at.start : at.way.back()->cell];
             results_->write_block(out, results_->number_of(at), call);
-        } else if (!at.top.empty()) results_->write_flow(out, number, 1);
+        } else if (!at.top.empty()) {
+            results_->write_flow(out, number, 1);
+        }
     }
     out.end_object();
     return out.take();
@@ -600,17 +701,19 @@ string Navigator::element(string_view path, string_view name) {
     out.begin_object();
     out.key("element");
     Parameters parameters(session_, circuit_, at);
-    write_elements(out, *at.cell, parameters, number, true, [&](const ElementLine& line, string_view) {
-        if (found != nullptr || !equals_ignore_case(line.name(), name)) return false;
-        found = &line;
-        return true;
-    });
+    write_elements(out, *at.cell, parameters, number, true,
+                   [&](const ElementLine& line, string_view) {
+                       if (found != nullptr || !equals_ignore_case(line.name(), name)) return false;
+                       found = &line;
+                       return true;
+                   });
     if (found == nullptr) return error_text("this level has no such element");
     if (number != Results::kNone) {
         out.key("volts");
-        devices_.for_each_part(*at.cell, [&](const ElementLine& line, const std::vector<NodeId>& nodes, string_view) {
-            if (&line == found) write_volts(out, *at.cell, number, nodes);
-        });
+        devices_.for_each_part(
+            *at.cell, [&](const ElementLine& line, const std::vector<NodeId>& nodes, string_view) {
+                if (&line == found) write_volts(out, *at.cell, number, nodes);
+            });
     }
     out.end_object();
     return out.take();
@@ -621,18 +724,21 @@ void Navigator::write_defaults(JsonWriter& out, const Cell& cell) const {
     out.key("defaults"); // of its parameters
     out.begin_object();
     for (const KeyValue& p : cell.def->def->params) {
-        out.string(text_of(cell.def->file->text, p.key), string(text_of(cell.def->file->text, p.value.text())));
+        out.string(text_of(cell.def->file->text, p.key),
+                   string(text_of(cell.def->file->text, p.value.text())));
     }
     out.end_object();
 }
 
 std::vector<NodeId> Navigator::all_nodes(const Cell& cell) const {
-    std::vector<NodeId> nodes(circuit_.shared_nodes.size() + cell.ports + cell.nodes.size() + cell.inner_nodes.size());
+    std::vector<NodeId> nodes(circuit_.shared_nodes.size() + cell.ports + cell.nodes.size() +
+                              cell.inner_nodes.size());
     std::iota(nodes.begin(), nodes.end(), NodeId{0});
     return nodes;
 }
 
-void Navigator::write_volts(JsonWriter& out, const Cell& cell, std::uint32_t at, const std::vector<NodeId>& nodes) const {
+void Navigator::write_volts(JsonWriter& out, const Cell& cell, std::uint32_t at,
+                            const std::vector<NodeId>& nodes) const {
     out.begin_object();
     for (NodeId node : nodes) {
         const double volts = results_->volts(at, node);
@@ -658,7 +764,8 @@ string Navigator::point(size_t number) {
     return results_->open(number, fault) ? results_->summary() : error_text(fault);
 }
 
-void Navigator::write_elements(JsonWriter& out, const Cell& cell, Parameters& parameters, std::uint32_t at, bool are_all, const IsWanted& is_wanted) const {
+void Navigator::write_elements(JsonWriter& out, const Cell& cell, Parameters& parameters,
+                               std::uint32_t at, bool are_all, const IsWanted& is_wanted) const {
     size_t part = device_count(cell);
     for (const Call& call : cell.calls) {
         const size_t number = part++;
@@ -678,9 +785,12 @@ void Navigator::write_elements(JsonWriter& out, const Cell& cell, Parameters& pa
             write_params(out, *call.line);
             write_calculated(out, parameters.given(call));
         }
-        if (at == Results::kNone) {}
-        else if (kind.empty()) results_->write_block(out, at, call);
-        else results_->write_part(out, at, number, are_all);
+        if (at == Results::kNone) {
+        } else if (kind.empty()) {
+            results_->write_block(out, at, call);
+        } else {
+            results_->write_part(out, at, number, are_all);
+        }
         out.end_object();
     }
     part = 0;
@@ -691,14 +801,22 @@ void Navigator::write_elements(JsonWriter& out, const Cell& cell, Parameters& pa
             if (!is_wanted(*device.line, kind)) continue;
             out.begin_object();
             write_element(out, cell, *device.line, kind, device.nodes, nullptr, nullptr);
-            if (device.line->kind() == RecordKind::SubcktCall && !is_block(kind)) out.string("device", kind);
-            if (is_transistor(kind) || kind == "npn" || kind == "pnp") out.string("polarity", kind[0] == 'p' ? "p" : "n");
+            if (device.line->kind() == RecordKind::SubcktCall && !is_block(kind)) {
+                out.string("device", kind);
+            }
+            if (is_transistor(kind) || kind == "npn" || kind == "pnp") {
+                out.string("polarity", kind[0] == 'p' ? "p" : "n");
+            }
             if (device.model != kNoId) {
-                const spice::ModelCard& card = circuit_.models[device.model]; // (the queries have another one)
+                const spice::ModelCard& card =
+                    circuit_.models[device.model]; // (the queries have another one)
                 // (what the netlist writes; the simulator takes one bin of it, by the size)
-                const string_view name = card.card == nullptr ? string_view(card.name) : without_bin(card.name);
+                const string_view name =
+                    card.card == nullptr ? string_view(card.name) : without_bin(card.name);
                 out.string("model", name);
-                if (name.size() < card.name.size()) out.string("bin", string_view(card.name).substr(name.size() + 1));
+                if (name.size() < card.name.size()) {
+                    out.string("bin", string_view(card.name).substr(name.size() + 1));
+                }
             }
             write_values(out, cell, device);
             if (at != Results::kNone) results_->write_part(out, at, number, are_all);
@@ -762,8 +880,12 @@ string Navigator::cells() const {
         out.number("copies", one.copies);
         out.number("mosfets", below_[one.cell]);
         out.string("first", one.path);
-        if (const string_view kind = devices_.kind_of(cell); !kind.empty()) out.string("device", kind);
-        if (cell.def->file->path != session_.deck().files.front()->path) out.string("file", usual_path(cell.def->file->path)); // an included one
+        if (const string_view kind = devices_.kind_of(cell); !kind.empty()) {
+            out.string("device", kind);
+        }
+        if (cell.def->file->path != session_.deck().files.front()->path) {
+            out.string("file", usual_path(cell.def->file->path)); // an included one
+        }
         out.end_object();
     }
     out.end_array();
@@ -800,8 +922,13 @@ string Navigator::ports() const {
 string Navigator::nearest(size_t definition, string_view here) {
     Place at;
     if (!find_place(here, at)) return definitions_[definition].path;
-    struct Step { CellId cell; size_t from; const Call* call; };
-    std::vector<Step> steps; // level by level, each cell once: one that was looked at has none in it
+    struct Step {
+        CellId cell;
+        size_t from;
+        const Call* call;
+    };
+    // level by level, each cell once: one that was looked at has none in it
+    std::vector<Step> steps;
     std::vector<bool> is_seen(circuit_.cells.size());
     for (size_t depth = at.way.size() + 1; depth-- > 0;) {
         const size_t first = steps.size();
@@ -818,7 +945,9 @@ string Navigator::nearest(size_t definition, string_view here) {
                 continue;
             }
             string path;
-            for (size_t n = k; n != first; n = steps[n].from) path = "." + string(steps[n].call->name()) + path;
+            for (size_t n = k; n != first; n = steps[n].from) {
+                path = "." + string(steps[n].call->name()) + path;
+            }
             for (size_t n = depth; n-- > 0;) path = "." + string(at.way[n]->name()) + path;
             return at.top + (at.top.empty() ? path.substr(std::min<size_t>(1, path.size())) : path);
         }
@@ -826,34 +955,53 @@ string Navigator::nearest(size_t definition, string_view here) {
     return definitions_[definition].path;
 }
 
-string Navigator::cell(string_view name, string_view file, std::uint32_t line, string_view here, string_view wanted) {
+string Navigator::cell(string_view name, string_view file, std::uint32_t line, string_view here,
+                       string_view wanted) {
     size_t best = definitions_.size();
     string element;
-    const auto distance = [line](const Loc& loc) { return std::max(loc.line, line) - std::min(loc.line, line); };
+    const auto distance = [line](const Loc& loc) {
+        return std::max(loc.line, line) - std::min(loc.line, line);
+    };
     if (!name.empty()) {
-        // (the text can have been changed since it was read: so the place only tells cells of the same name apart. One that is
-        // defined in a cell has a longer name here)
+        // (the text can have been changed since it was read: so the place only tells cells of the
+        // same name apart. One that is defined in a cell has a longer name here)
         std::pair<std::uint32_t, bool> fit; // how near it is, and whether it is used
         for (size_t d = 0; d < definitions_.size(); ++d) {
             const SubcktDef* def = circuit_.cells[definitions_[d].cell].def;
-            if (def == nullptr || (!equals_ignore_case(def->name(), name) && !equals_ignore_case(def_name(def), name))) continue;
+            if (def == nullptr || (!equals_ignore_case(def->name(), name) &&
+                                   !equals_ignore_case(def_name(def), name))) {
+                continue;
+            }
             const Loc loc = session_.loc(def->file, def->def->name.line);
-            const std::pair<std::uint32_t, bool> f{usual_path(loc.file) == file ? ~distance(loc) : 0, definitions_[d].is_used};
+            const std::pair<std::uint32_t, bool> f{
+                usual_path(loc.file) == file ? ~distance(loc) : 0, definitions_[d].is_used};
             if (best == definitions_.size() || f > fit) best = d, fit = f;
         }
     } else {
         std::uint32_t off = wanted.empty() ? 1 : ~0u; // it is less than so many lines away
         for (size_t d = 0; d < definitions_.size() && off > 0; ++d) {
             const Cell& cell = circuit_.cells[definitions_[d].cell];
-            if (!wanted.empty() && cell.def != nullptr && usual_path(session_.loc(cell.def->file, cell.def->def->name.line).file) == file) continue; // (the text would say so)
-            devices_.for_each_part(cell, [&](const ElementLine& part, const std::vector<NodeId>&, string_view) {
-                if (wanted.empty() ? off == 0 || part.name_span().line > line : !equals_ignore_case(part.name(), wanted)) return;
-                const Loc loc = session_.loc(part.file, part.name_span().line);
-                if (distance(loc) < off && usual_path(loc.file) == file) best = d, off = distance(loc), element = part.name();
-            });
+            if (!wanted.empty() && cell.def != nullptr &&
+                usual_path(session_.loc(cell.def->file, cell.def->def->name.line).file) == file) {
+                continue; // (the text would say so)
+            }
+            devices_.for_each_part(
+                cell, [&](const ElementLine& part, const std::vector<NodeId>&, string_view) {
+                    if (wanted.empty() ? off == 0 || part.name_span().line > line
+                                       : !equals_ignore_case(part.name(), wanted)) {
+                        return;
+                    }
+                    const Loc loc = session_.loc(part.file, part.name_span().line);
+                    if (distance(loc) < off && usual_path(loc.file) == file) {
+                        best = d, off = distance(loc), element = part.name();
+                    }
+                });
         }
     }
-    if (best == definitions_.size()) return error_text(name.empty() ? "no element starts in this line" : "the netlist has no cell of this name");
+    if (best == definitions_.size()) {
+        return error_text(name.empty() ? "no element starts in this line"
+                                       : "the netlist has no cell of this name");
+    }
     const Definition& one = definitions_[best];
     const SubcktDef* def = circuit_.cells[one.cell].def;
     JsonWriter out;

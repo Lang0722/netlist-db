@@ -24,7 +24,8 @@ bool fits(string_view name, string_view pattern) {
         if (p < pattern.size() && pattern[p] == '*') {
             star = p++;
             from = n;
-        } else if (p < pattern.size() && (pattern[p] == '?' || ascii_lower(pattern[p]) == ascii_lower(name[n]))) {
+        } else if (p < pattern.size() &&
+                   (pattern[p] == '?' || ascii_lower(pattern[p]) == ascii_lower(name[n]))) {
             ++n, ++p;
         } else if (star != string_view::npos) {
             p = star + 1;
@@ -39,14 +40,21 @@ bool fits(string_view name, string_view pattern) {
 
 // A netlister puts the letter of the element before the name: `I3` of the schematic is `XI3` here,
 // `M1` is `MM1` or stays `M1`
-bool has_letter(string_view name) { return name.size() > 1 && string_view("xmrcdqlvieghfkj").find(ascii_lower(name[0])) != string_view::npos; }
+bool has_letter(string_view name) {
+    return name.size() > 1 &&
+           string_view("xmrcdqlvieghfkj").find(ascii_lower(name[0])) != string_view::npos;
+}
 
 constexpr int kNoFit = 99;
 
 // How well `name` fits `text` (in lower case): 0 is the name itself
 int fit(string_view name, string_view text) {
-    if (is_pattern(text)) return fits(name, text) ? 0 : has_letter(name) && fits(name.substr(1), text) ? 1 : kNoFit;
-    if (name.size() < text.size()) return has_letter(text) && same_name(name, text.substr(1)) ? 1 : kNoFit;
+    if (is_pattern(text)) {
+        return fits(name, text) ? 0 : has_letter(name) && fits(name.substr(1), text) ? 1 : kNoFit;
+    }
+    if (name.size() < text.size()) {
+        return has_letter(text) && same_name(name, text.substr(1)) ? 1 : kNoFit;
+    }
     int best = kNoFit;
     for (size_t k = 0; k + text.size() <= name.size(); ++k) {
         size_t n = 0;
@@ -54,7 +62,8 @@ int fit(string_view name, string_view text) {
         if (n < text.size()) continue;
         const bool is_end = k + n == name.size();
         if (k == 0) return is_end ? 0 : 2;
-        const bool is_start = !is_ascii_letter(name[k - 1]) || !is_ascii_letter(name[k]); // of a word
+        const bool is_start =
+            !is_ascii_letter(name[k - 1]) || !is_ascii_letter(name[k]); // of a word
         best = std::min(best, k == 1 && has_letter(name) ? (is_end ? 1 : 3) : is_start ? 4 : 5);
     }
     return best;
@@ -62,7 +71,8 @@ int fit(string_view name, string_view text) {
 
 bool is_instance(string_view name, string_view text) {
     if (is_pattern(text)) return fit(name, text) != kNoFit;
-    return same_name(name, text) || (has_letter(name) && same_name(name.substr(1), text)) || (has_letter(text) && same_name(name, text.substr(1)));
+    return same_name(name, text) || (has_letter(name) && same_name(name.substr(1), text)) ||
+           (has_letter(text) && same_name(name, text.substr(1)));
 }
 
 std::vector<string_view> parts_of(string_view text) {
@@ -72,8 +82,11 @@ std::vector<string_view> parts_of(string_view text) {
         const string_view part = text.substr(0, text.find(mark));
         is_last = part.size() == text.size();
         text.remove_prefix(std::min(text.size(), part.size() + 1));
-        if (!part.empty()) parts.push_back(part);
-        else if (is_last && !parts.empty()) parts.push_back("*"); // `x1.`: all that is in it
+        if (!part.empty()) {
+            parts.push_back(part);
+        } else if (is_last && !parts.empty()) {
+            parts.push_back("*"); // `x1.`: all that is in it
+        }
     }
     return parts;
 }
@@ -87,16 +100,20 @@ class Finder {
     void find(string text, string_view here) {
         text = ascii_lower(string(trim(text)));
         // `v(x1.out)`, as an output line or a waveform has it
-        if (const size_t open = text.find('('); open != string::npos && open > 0 && open < 6 && text.back() == ')') {
+        if (const size_t open = text.find('(');
+            open != string::npos && open > 0 && open < 6 && text.back() == ')') {
             text = text.substr(open + 1, text.size() - open - 2);
         }
         if (text.empty()) return;
         const std::vector<string_view> parts = parts_of(text);
         const bool has_mark = text.find_first_of("./") != string::npos;
-        // A path can come from a testbench around this netlist, or from a block in it: it is tried in
-        // each cell, then without its first names. (A top cell has its name as the first one here.)
-        for (size_t k = 0; has_mark && total_ == 0 && k < parts.size() && (k == 0 || k + 1 < parts.size()); ++k) {
-            const std::vector<string_view> rest(parts.begin() + static_cast<std::ptrdiff_t>(k), parts.end());
+        // A path can come from a testbench around this netlist, or from a block in it: it is tried
+        // in each cell, then without its first names. (A top cell has its name as the first one
+        // here.)
+        for (size_t k = 0;
+             has_mark && total_ == 0 && k < parts.size() && (k == 0 || k + 1 < parts.size()); ++k) {
+            const std::vector<string_view> rest(parts.begin() + static_cast<std::ptrdiff_t>(k),
+                                                parts.end());
             steps_ = 0;
             for (size_t d = 0; d < in_.definitions_.size(); ++d) {
                 const Definition& one = in_.definitions_[d];
@@ -105,13 +122,18 @@ class Finder {
                 order_ = d;
                 if (rest.size() > 1) down(one.cell, one.path, rest, 0);
                 if (is_top(one) && equals_ignore_case(rest[0], in_.name_of(cell))) {
-                    if (rest.size() == 1) add(0, Hit::CellKind, one.cell, 0, one.path);
-                    else down(one.cell, one.path, rest, 1);
+                    if (rest.size() == 1) {
+                        add(0, Hit::CellKind, one.cell, 0, one.path);
+                    } else {
+                        down(one.cell, one.path, rest, 1);
+                    }
                 }
             }
         }
         if (total_ == 0) everywhere(text, here);
-        if (total_ == 0 && has_mark && parts.size() == 1) everywhere(parts[0], here); // (`/I0` of Virtuoso: a path of one name)
+        if (total_ == 0 && has_mark && parts.size() == 1) {
+            everywhere(parts[0], here); // (`/I0` of Virtuoso: a path of one name)
+        }
     }
 
     string answer() {
@@ -142,9 +164,13 @@ class Finder {
     };
 
     // Whether paths start with the name of this cell
-    bool is_top(const Definition& one) const { return std::find(in_.tops_.begin(), in_.tops_.end(), one.cell) != in_.tops_.end() || (!one.path.empty() && one.path.back() == ')'); }
+    bool is_top(const Definition& one) const {
+        return std::find(in_.tops_.begin(), in_.tops_.end(), one.cell) != in_.tops_.end() ||
+               (!one.path.empty() && one.path.back() == ')');
+    }
 
-    void add(int fit, Hit::Kind kind, CellId cell, size_t item, const string& path, bool is_here = false) {
+    void add(int fit, Hit::Kind kind, CellId cell, size_t item, const string& path,
+             bool is_here = false) {
         ++total_;
         Hit hit{fit, is_here, kind, order_, item, cell, ""};
         if (is_full_ && !(hit < hits_.back())) return;
@@ -164,19 +190,27 @@ class Finder {
         const Cell& cell = circuit_.cells[id];
         for (size_t k = 0; k < cell.calls.size(); ++k) {
             const int f = fit(cell.calls[k].name(), text);
-            if (f != kNoFit) add(f, in_.devices_.kind_of(cell.calls[k]).empty() ? Hit::Block : Hit::DeviceKind, id, k, path, is_here);
+            if (f != kNoFit) {
+                add(f, in_.devices_.kind_of(cell.calls[k]).empty() ? Hit::Block : Hit::DeviceKind,
+                    id, k, path, is_here);
+            }
         }
         size_t number = cell.calls.size(); // (devices are counted after the calls)
         for_each_list(cell, [&](const auto& list) {
             for (const auto& device : list) {
                 const int f = fit(device.name(), text);
-                if (f != kNoFit) add(f, in_.devices_.kind_of(device) == "instance" ? Hit::Block : Hit::DeviceKind, id, number, path, is_here);
+                if (f != kNoFit) {
+                    add(f,
+                        in_.devices_.kind_of(device) == "instance" ? Hit::Block : Hit::DeviceKind,
+                        id, number, path, is_here);
+                }
                 ++number;
             }
         });
         const size_t shared = circuit_.shared_nodes.size();
         for (size_t k = 0; k < cell.ports + cell.nodes.size(); ++k) {
-            const int f = fit(k < cell.ports ? in_.port_name(cell, k) : cell.nodes[k - cell.ports], text);
+            const int f =
+                fit(k < cell.ports ? in_.port_name(cell, k) : cell.nodes[k - cell.ports], text);
             if (f != kNoFit) add(f, Hit::NetKind, id, shared + k, path, is_here);
         }
     }
@@ -184,12 +218,17 @@ class Finder {
     // The instances that the names from `k` on lead to, and what the last one fits there
     void down(CellId id, const string& path, const std::vector<string_view>& parts, size_t k) {
         if (k + 1 == parts.size()) {
-            for (size_t n = 0; n < circuit_.shared_nodes.size(); ++n) if (is_shared(n, parts[k]) && has(id, n)) add(0, Hit::NetKind, id, n, path);
+            for (size_t n = 0; n < circuit_.shared_nodes.size(); ++n) {
+                if (is_shared(n, parts[k]) && has(id, n)) add(0, Hit::NetKind, id, n, path);
+            }
             return level(id, path, parts[k], false);
         }
         for (const Call& call : circuit_.cells[id].calls) {
             if (++steps_ > 5'000'000 || total_ > 5000) return;
-            if (is_instance(call.name(), parts[k])) down(call.cell, path + (path.empty() ? "" : ".") + string(call.name()), parts, k + 1);
+            if (is_instance(call.name(), parts[k])) {
+                down(call.cell, path + (path.empty() ? "" : ".") + string(call.name()), parts,
+                     k + 1);
+            }
         }
     }
 
@@ -210,18 +249,28 @@ class Finder {
         }
         order_ = 0; // the ground and the global nets, in the first level that has them
         for (size_t k = 0; k < circuit_.shared_nodes.size(); ++k) {
-            const int f = is_shared(k, text) ? 0 : k == 0 ? kNoFit : fit(circuit_.shared_nodes[k], text);
+            const int f = is_shared(k, text) ? 0
+                          : k == 0           ? kNoFit
+                                             : fit(circuit_.shared_nodes[k], text);
             if (f == kNoFit) continue;
-            const auto one = std::find_if(in_.definitions_.begin(), in_.definitions_.end(), [&](const Definition& d) { return has(d.cell, k); });
+            const auto one = std::find_if(in_.definitions_.begin(), in_.definitions_.end(),
+                                          [&](const Definition& d) { return has(d.cell, k); });
             if (one != in_.definitions_.end()) add(f, Hit::NetKind, one->cell, k, one->path);
         }
     }
 
     // Whether this is the name of a net that all levels share: the ground has more than one
-    bool is_shared(size_t k, string_view text) const { return k == 0 ? is_ground_name(text) : same_name(circuit_.shared_nodes[k], text); }
+    bool is_shared(size_t k, string_view text) const {
+        return k == 0 ? is_ground_name(text) : same_name(circuit_.shared_nodes[k], text);
+    }
     bool has(CellId id, size_t shared) const {
         bool is_on = false;
-        in_.devices_.for_each_part(circuit_.cells[id], [&](const ElementLine&, const std::vector<NodeId>& nodes, string_view) { is_on = is_on || std::find(nodes.begin(), nodes.end(), static_cast<NodeId>(shared)) != nodes.end(); });
+        in_.devices_.for_each_part(
+            circuit_.cells[id],
+            [&](const ElementLine&, const std::vector<NodeId>& nodes, string_view) {
+                is_on = is_on || std::find(nodes.begin(), nodes.end(),
+                                           static_cast<NodeId>(shared)) != nodes.end();
+            });
         return is_on;
     }
 
@@ -250,7 +299,8 @@ class Finder {
             const string_view kind = in_.devices_.kind_of(device);
             out.string("kind", kind == "instance" ? "block" : kind);
             out.string("name", device.name());
-            out.string("of", device.model == kNoId ? "" : without_bin(circuit_.models[device.model].name));
+            out.string(
+                "of", device.model == kNoId ? "" : without_bin(circuit_.models[device.model].name));
         }
         out.end_object();
     }

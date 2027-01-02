@@ -27,7 +27,8 @@ string digest_of(string_view text) {
     Digest digest;
     digest.add(text);
     char hex[kDigits + 1];
-    std::snprintf(hex, sizeof hex, "%016llx", static_cast<unsigned long long>(digest.value().first));
+    std::snprintf(hex, sizeof hex, "%016llx",
+                  static_cast<unsigned long long>(digest.value().first));
     return hex;
 }
 
@@ -37,20 +38,27 @@ bool is_own_file(const string& path) {
     string bytes, error;
     if (!is_regular_file(path, error) || !read_file(path, bytes, error)) return false;
     const size_t from = kHeader.size(), to = from + kDigits;
-    return bytes.size() > to && bytes.compare(0, from, kHeader) == 0 && bytes[to] == ')' && bytes.compare(from, kDigits, digest_of(string_view(bytes).substr(to + 1))) == 0;
+    return bytes.size() > to && bytes.compare(0, from, kHeader) == 0 && bytes[to] == ')' &&
+           bytes.compare(from, kDigits, digest_of(string_view(bytes).substr(to + 1))) == 0;
 }
 
 string write_own_file(const string& path, const string& about, const string& text) {
     namespace fs = std::filesystem;
     std::error_code failed;
-    const string file = fs::exists(path, failed) ? fs::canonical(path, failed).string() : path; // (a link stays one)
-    fs::create_directories(fs::path(file).parent_path(), failed); // (where that fails, the file cannot be written either)
-    const string all = ": " + about + "\n\n" + text, part = file + "." + std::to_string(::getpid()) + ".part";
+    const string file = fs::exists(path, failed) ? fs::canonical(path, failed).string()
+                                                 : path; // (a link stays one)
+    // (where that fails, the file cannot be written either)
+    fs::create_directories(fs::path(file).parent_path(), failed);
+    const string all = ": " + about + "\n\n" + text,
+                 part = file + "." + std::to_string(::getpid()) + ".part";
     std::ofstream to(part, std::ios::binary);
     to << kHeader << digest_of(all) << ')' << all;
     to.close();
-    if (!to) failed.assign(errno, std::generic_category());
-    else fs::rename(part, file, failed);
+    if (!to) {
+        failed.assign(errno, std::generic_category());
+    } else {
+        fs::rename(part, file, failed);
+    }
     if (!failed) return "";
     const string why = failed.message();
     fs::remove(part, failed);

@@ -31,33 +31,46 @@ Values values_of(const ElementLine& line, const ParamScope& around, const ParamS
     Values all;
     for (const KeyValue& p : line.subckt_call().params) {
         const string_view name = line.text(p.key);
-        all.push_back(value_of(*line.file, p, is_multiplier(name) ? instance_multiplier(line, around) : inside.get(name)));
+        all.push_back(
+            value_of(*line.file, p,
+                     is_multiplier(name) ? instance_multiplier(line, around) : inside.get(name)));
     }
     return all;
 }
 
 bool has(const Values& all, string_view name) {
-    return std::any_of(all.begin(), all.end(), [&](const Parameters::Value& one) { return equals_ignore_case(one.name, name); });
+    return std::any_of(all.begin(), all.end(), [&](const Parameters::Value& one) {
+        return equals_ignore_case(one.name, name);
+    });
 }
 
 // The text of a definition, with its quotes
 string_view written_at(const Origin& at) {
     const string_view text = at.file->text;
-    const auto is_quote = [&](std::size_t k) { return k < text.size() && (text[k] == '\'' || text[k] == '"'); };
+    const auto is_quote = [&](std::size_t k) {
+        return k < text.size() && (text[k] == '\'' || text[k] == '"');
+    };
     const std::size_t start = at.value.start, end = at.value.end();
-    return start > 0 && is_quote(start - 1) && is_quote(end) ? text.substr(start - 1, end - start + 2) : text.substr(start, end - start);
+    return start > 0 && is_quote(start - 1) && is_quote(end)
+               ? text.substr(start - 1, end - start + 2)
+               : text.substr(start, end - start);
 }
-// How many levels, from the top on, a name in the text of a definition of `level` is looked for in: the line of an instance is in the
-// level above it
-std::size_t levels_for(const Origin& at, std::size_t level) { return at.kind == Origin::Kind::Override ? level : level + 1; }
+// How many levels, from the top on, a name in the text of a definition of `level` is looked for in:
+// the line of an instance is in the level above it
+std::size_t levels_for(const Origin& at, std::size_t level) {
+    return at.kind == Origin::Kind::Override ? level : level + 1;
+}
 
 } // namespace
 
 const InstancePath& Parameters::path() {
     if (!path_.empty()) return path_;
     path_.push_back(level_of(session_.top(), session_.netlist()));
-    const auto enter = [&](const SubcktDef& def, const ElementLine* line) { path_.push_back(level_of(levels_.emplace_back(instance_scope(here(), def, line)), def)); };
-    if (const SubcktDef* top = circuit_.cells[at_.start].def; top != nullptr) { // (a cell that a path starts with)
+    const auto enter = [&](const SubcktDef& def, const ElementLine* line) {
+        path_.push_back(level_of(levels_.emplace_back(instance_scope(here(), def, line)), def));
+    };
+    if (const SubcktDef* top = circuit_.cells[at_.start].def;
+        top != nullptr) { // (a cell that a path starts with)
         for (const SubcktDef* around : text_parents(*top)) enter(*around, nullptr);
         enter(*top, nullptr);
     }
@@ -79,7 +92,9 @@ Values Parameters::own() {
     Values all = own_line();
     if (const SubcktDef* def = at_.cell->def; def != nullptr) {
         for (const KeyValue& p : def->def->params) {
-            if (const string_view name = text_of(def->file->text, p.key); !has(all, name)) all.push_back(value_of(*def->file, p, here().get(name)));
+            if (const string_view name = text_of(def->file->text, p.key); !has(all, name)) {
+                all.push_back(value_of(*def->file, p, here().get(name)));
+            }
         }
     }
     return all;
@@ -90,21 +105,32 @@ std::vector<string> Parameters::read_from_above() {
     InstancePath around = path();
     around.pop_back();
     ReadFinder finder(session_.netlist().top, here().parhier());
-    if (const Reads* reads = finder.reads_on_path(*at_.cell->def, around); reads != nullptr) return reads->outside;
-    // It is not known (a function of a cell reads something, too): all that the levels around it have
+    if (const Reads* reads = finder.reads_on_path(*at_.cell->def, around); reads != nullptr) {
+        return reads->outside;
+    }
+    // It is not known (a function of a cell reads something, too): all that the levels around it
+    // have
     std::vector<string> all;
-    const auto add = [&](const SourceFile& file, const KeyValue& p) { all.push_back(ascii_lower(text_of(file.text, p.key))); };
+    const auto add = [&](const SourceFile& file, const KeyValue& p) {
+        all.push_back(ascii_lower(text_of(file.text, p.key)));
+    };
     for (std::size_t k = 1; k < around.size(); ++k) {
         const SubcktDef& def = *around[k].def;
         for (const KeyValue& p : def.def->params) add(*def.file, p);
-        for_each_branch(def.body, [&](const Level& level) { for (const Item<KeyValue>& p : level.params) add(*p.file, *p); });
+        for_each_branch(def.body, [&](const Level& level) {
+            for (const Item<KeyValue>& p : level.params) add(*p.file, *p);
+        });
     }
-    for (const Call* call : at_.way) for (const KeyValue& p : call->line->subckt_call().params) if (!is_multiplier(call->line->text(p.key))) add(*call->line->file, p);
+    for (const Call* call : at_.way) {
+        for (const KeyValue& p : call->line->subckt_call().params) {
+            if (!is_multiplier(call->line->text(p.key))) add(*call->line->file, p);
+        }
+    }
     return all;
 }
 
-// Has the cell a value of its own for this name, whatever the levels around it have? (A text that reads its own name, `.param w='w*2'`,
-// reads it there)
+// Has the cell a value of its own for this name, whatever the levels around it have? (A text that
+// reads its own name, `.param w='w*2'`, reads it there)
 bool Parameters::sets_itself(const string& name) {
     EvalResult own;
     Origin at;
@@ -112,20 +138,27 @@ bool Parameters::sets_itself(const string& name) {
     Trace trace;
     (void)here().get(name, &trace);
     const std::size_t height = path().size() - 1;
-    return std::none_of(trace.steps.begin(), trace.steps.end(), [&](const TraceStep& step) { return step.kind == TraceStep::Kind::Read && step.name == name && step.height < height; });
+    return std::none_of(trace.steps.begin(), trace.steps.end(), [&](const TraceStep& step) {
+        return step.kind == TraceStep::Kind::Read && step.name == name && step.height < height;
+    });
 }
 
 // `str(s)`, where `s` is a text of one of the first `count` levels: that text. Else it stays
 string_view Parameters::text_behind(string_view text, std::size_t count) {
     for (std::size_t most = 0; most < 100; ++most) {
-        const string_view name = starts_with_ignore_case(text, "str(") && text.back() == ')' ? trim(text.substr(4, text.size() - 5)) : string_view();
+        const string_view name = starts_with_ignore_case(text, "str(") && text.back() == ')'
+                                     ? trim(text.substr(4, text.size() - 5))
+                                     : string_view();
         if (name.empty() || name[0] == '\'' || name[0] == '"') return text;
-        const auto level = [&](std::size_t k) { return here().parhier() == ParHier::Global ? k : count - 1 - k; };
+        const auto level = [&](std::size_t k) {
+            return here().parhier() == ParHier::Global ? k : count - 1 - k;
+        };
         EvalResult value;
         Origin at;
         std::size_t k = 0;
         while (k < count && !path()[level(k)].scope->own(name, value, at)) ++k;
-        const string_view behind = k == count || at.file == nullptr ? string_view() : written_at(at);
+        const string_view behind =
+            k == count || at.file == nullptr ? string_view() : written_at(at);
         if (behind.empty()) return text; // (a number of a `.data` block has no text)
         text = behind;
         count = levels_for(at, level(k));
@@ -135,7 +168,8 @@ string_view Parameters::text_behind(string_view text, std::size_t count) {
 
 Values Parameters::alone() {
     Values all;
-    for (Value& one : own_line()) { // (of two values with one name the last one counts, and both have it here)
+    for (Value& one :
+         own_line()) { // (of two values with one name the last one counts, and both have it here)
         if (has(all, one.name)) continue;
         if (!one.number.ok) one.text = text_behind(one.text, path().size() - 1);
         all.push_back(std::move(one));
@@ -151,24 +185,32 @@ Values Parameters::alone() {
         while (from < to && !defines(from)) ++from;
         while (from < to && !defines(to - 1)) --to;
         const bool is_around = from < to, is_on_top = defines(0);
-        if (is_on_top && (is_outer_first || !is_around)) continue; // (the `.param` line is there, too)
+        if (is_on_top && (is_outer_first || !is_around)) {
+            continue; // (the `.param` line is there, too)
+        }
         const std::size_t level = !is_around ? 0 : is_outer_first ? from : to - 1;
         EvalResult own;
         Origin at;
         if (is_around ? !levels[level].scope->own(name, own, at)
-                      : !(here().origin_of(name, at) && at.kind == Origin::Kind::Sweep)) continue; // (a name that only a `.data` block has)
+                      : !(here().origin_of(name, at) && at.kind == Origin::Kind::Sweep)) {
+            continue; // (a name that only a `.data` block has)
+        }
         if (at.file == nullptr) continue;
         Value one;
         one.name = text_of(at.file->text, at.key);
         one.number = here().get(name);
-        one.text = one.number.ok ? written_at(at) : text_behind(written_at(at), levels_for(at, level));
+        one.text =
+            one.number.ok ? written_at(at) : text_behind(written_at(at), levels_for(at, level));
         all.push_back(std::move(one));
     }
     for (Value& one : all) {
         Trace trace;
         if (!is_multiplier(one.name)) (void)here().get(one.name, &trace);
         // (`opt1(…)` has a nominal value, too: an optimization starts with it)
-        for (const TraceStep& step : trace.steps) one.is_warm |= step.name == "temper", one.is_random |= step.kind == TraceStep::Kind::Nominal && is_statistical(step.name);
+        for (const TraceStep& step : trace.steps) {
+            one.is_warm |= step.name == "temper",
+                one.is_random |= step.kind == TraceStep::Kind::Nominal && is_statistical(step.name);
+        }
     }
     return all;
 }
@@ -179,7 +221,12 @@ bool Parameters::keeps_branches(const Values& alone) {
     ParamScope there = path().front().scope->child(nullptr, &def);
     (void)there.use_shared(&def); // (path() has made an instance of it)
     for (const Value& one : alone) {
-        if (!is_multiplier(one.name)) there.pass(one.name, one.number.ok ? ValueRef::of_number(one.number.value) : ValueRef::of_expr(one.text), {});
+        if (!is_multiplier(one.name)) {
+            there.pass(
+                one.name,
+                one.number.ok ? ValueRef::of_number(one.number.value) : ValueRef::of_expr(one.text),
+                {});
+        }
     }
     ActiveBranches active;
     activate(there, def.body, active);
