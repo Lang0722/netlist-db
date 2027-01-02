@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -391,65 +392,172 @@ func lab(version string) {
 	_ = s.Run(context.Background(), &mcp.StdioTransport{})
 }
 
-// The bridge starts before the window, and lives longer.
-func TestBridge(t *testing.T) {
-	t.Parallel()
+// An outsider is another agent, which has the tools from the bridge.
+type outsider struct {
+	t      *testing.T
+	ctx    context.Context
+	link   *mcp.ClientSession
+	folder string        // where it works
+	socket string        // of a window that the bridge finds
+	news   chan struct{} // the tools are others
+}
+
+func newOutsider(t *testing.T, program string) *outsider {
 	if path, err := newestWorkbench(); err == nil {
 		t.Skipf("a window is open on this machine (%s), and the bridge finds it", path)
 	}
-	root, err := os.MkdirTemp("", "r")
+	root, err := os.MkdirTemp("", "r") // (a socket's path is short)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.RemoveAll(root) })
-	folder := filepath.Join(root, fmt.Sprintf("circuit-agent-%d", os.Getuid()))
-	if err := os.Mkdir(folder, 0o700); err != nil {
+	sockets := filepath.Join(root, fmt.Sprintf("circuit-agent-%d", os.Getuid()))
+	if err := os.Mkdir(sockets, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command(os.Args[0], "mcp")
-	cmd.Dir = t.TempDir()
-	write(t, filepath.Join(cmd.Dir, "here.sp"), "* here\n")
+	o := &outsider{t: t, folder: t.TempDir(), socket: filepath.Join(sockets, "77.tools.sock"), news: make(chan struct{}, 10)}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	t.Cleanup(cancel)
+	o.ctx = ctx
+	cmd := exec.Command(program, "mcp")
+	cmd.Dir = o.folder
 	cmd.Env = append(os.Environ(), "AS_CIRCUIT_AGENT=1", "XDG_RUNTIME_DIR="+root, "TMPDIR="+root)
-	news := make(chan struct{}, 10)
-	client := mcp.NewClient(&mcp.Implementation{Name: "test"}, &mcp.ClientOptions{ToolListChangedHandler: func(context.Context, *mcp.ToolListChangedRequest) { news <- struct{}{} }})
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	link, err := client.Connect(ctx, &mcp.CommandTransport{Command: cmd}, nil)
-	if err != nil {
+	client := mcp.NewClient(&mcp.Implementation{Name: "test"}, &mcp.ClientOptions{ToolListChangedHandler: func(context.Context, *mcp.ToolListChangedRequest) { o.news <- struct{}{} }})
+	if o.link, err = client.Connect(ctx, &mcp.CommandTransport{Command: cmd}, nil); err != nil {
 		t.Fatal(err)
 	}
-	defer link.Close()
-	if tools, err := collect(link.Tools(ctx, nil)); err != nil || len(tools) != 0 {
-		t.Errorf("without a window it has %d tools (%v)", len(tools), err)
+	t.Cleanup(func() { o.link.Close() })
+	return o
+}
+
+func (o *outsider) tools() string {
+	tools, err := collect(o.link.Tools(o.ctx, nil))
+	if err != nil {
+		o.t.Error(err)
 	}
-	bench := &fakeBench{path: filepath.Join(folder, "77.tools.sock"), unsaved: map[string]string{}, info: "Netlist: ldo.sp"}
-	door := bench.listen(t)
+	var names []string
+	for _, x := range tools {
+		names = append(names, strings.TrimPrefix(x.Name, "circuit_"))
+	}
+	return strings.Join(names, " ")
+}
+
+// hears waits until the tools have changed.
+func (o *outsider) hears(what string) {
+	o.t.Helper()
 	select {
-	case <-news:
-	case <-ctx.Done():
-		t.Fatal("it does not find the window")
+	case <-o.news:
+	case <-o.ctx.Done():
+		o.t.Fatal("it does not hear that " + what)
 	}
+}
+
+func (o *outsider) call(name, argument, value string) string {
+	o.t.Helper()
+	r, err := o.link.CallTool(o.ctx, &mcp.CallToolParams{Name: "circuit_" + name, Arguments: map[string]any{argument: value}})
+	if err != nil {
+		return err.Error()
+	}
+	return fmt.Sprint(r.IsError, " ", r.Content[0].(*mcp.TextContent).Text)
+}
+
+// The bridge starts before the window, and lives longer.
+func TestBridge(t *testing.T) {
+	t.Parallel()
+	o := newOutsider(t, os.Args[0])
+	write(t, filepath.Join(o.folder, "here.sp"), "* here\n")
+	if tools := o.tools(); tools != "" {
+		t.Errorf("without a window it has the tools %s", tools)
+	}
+	bench := &fakeBench{path: o.socket, unsaved: map[string]string{}, info: "Netlist: ldo.sp"}
+	bench.listen(t)
+	o.hears("there is a window")
 	for _, c := range []struct{ name, argument, value, want string }{
-		{"circuit_net", "net", "a", `{"net":"a"}`},
-		{"circuit_open", "file", "here.sp", `{"file":"` + cmd.Dir + `/here.sp"}`},
-		{"circuit_open", "file", "in the window.sp", `{"file":"in the window.sp"}`},
-		{"circuit_save_cell", "file", "new.sp", `{"file":"` + cmd.Dir + `/new.sp"}`},
+		{"net", "net", "a", `{"net":"a"}`},
+		{"open", "file", "here.sp", `{"file":"` + o.folder + `/here.sp"}`},
+		{"open", "file", "in the window.sp", `{"file":"in the window.sp"}`},
+		{"save_cell", "file", "new.sp", `{"file":"` + o.folder + `/new.sp"}`},
 	} {
-		r, err := link.CallTool(ctx, &mcp.CallToolParams{Name: c.name, Arguments: map[string]any{c.argument: c.value}})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got := fmt.Sprint(r.IsError, " ", r.Content[0].(*mcp.TextContent).Text); got != "false asked for "+c.want {
+		if got := o.call(c.name, c.argument, c.value); got != "false asked for "+c.want {
 			t.Errorf("the tool says %s", got)
 		}
 	}
-	prompt, err := link.GetPrompt(ctx, &mcp.GetPromptParams{Name: "explain", Arguments: map[string]string{"about": "the bias"}})
+	prompt, err := o.link.GetPrompt(o.ctx, &mcp.GetPromptParams{Name: "explain", Arguments: map[string]string{"about": "the bias"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	has(t, prompt.Messages[0].Content.(*mcp.TextContent).Text, "Netlist: ldo.sp", "Explain what this does.\n\nthe bias")
-	door.Close()
-	_ = door
+	bench.close()
+	has(t, o.call("net", "net", "a"), "true no Circuit Workbench with an open agent plugin is running")
+}
+
+// While there is no window, netlist-mcp beside the bridge has the tools, and
+// reads the files.
+func TestBridgeToFiles(t *testing.T) {
+	t.Parallel()
+	programs := t.TempDir()
+	own := filepath.Join(programs, "circuit-agent")
+	raw, err := os.ReadFile(os.Args[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(os.WriteFile(own, raw, 0o755), os.WriteFile(filepath.Join(programs, "netlist-mcp"), []byte("#!/bin/sh\nunset AS_CIRCUIT_AGENT; AS_READER=1 exec '"+own+"'\n"), 0o755)); err != nil {
+		t.Fatal(err)
+	}
+	o := newOutsider(t, own)
+	has(t, o.link.InitializeResult().Instructions, "It reads files.", "When the person opens the Circuit Workbench")
+	if tools := o.tools(); tools != "end net open trace" {
+		t.Errorf("without a window it has the tools %s", tools)
+	}
+	says := func(want, name, argument, value string) {
+		t.Helper()
+		if got := o.call(name, argument, value); got != want {
+			t.Errorf("the tool says %s, not %s", got, want)
+		}
+	}
+	says(`false read {"net":"a"}`, "net", "net", "a")
+	says("true no such net", "net", "net", "none")
+	says("true netlist-mcp has ended. The next call starts it again: open the netlist once more.", "end", "net", "a")
+	says(`false read {"net":"b"}`, "net", "net", "b")
+
+	bench := &fakeBench{path: o.socket, unsaved: map[string]string{}, info: "Netlist: ldo.sp"}
+	bench.listen(t)
+	o.hears("there is a window")
+	if tools := o.tools(); tools != "net open save_cell" {
+		t.Errorf("with the window it has the tools %s", tools)
+	}
+	says("false "+nowWindow+`asked for {"net":"a"}`, "net", "net", "a")
+	says(`false asked for {"net":"a"}`, "net", "net", "a")
+
+	bench.close()
+	says("false "+nowFiles+`read {"net":"a"}`, "net", "net", "a")
+	says(`false read {"net":"a"}`, "net", "net", "a")
+	has(t, o.call("save_cell", "file", "new.sp"), `unknown tool "circuit_save_cell"`)
+	o.hears("the window is closed")
+	if tools := o.tools(); tools != "end net open trace" {
+		t.Errorf("behind the window it has the tools %s", tools)
+	}
+	if prompts, err := o.link.ListPrompts(o.ctx, nil); err != nil || len(prompts.Prompts) != 0 {
+		t.Errorf("without a window it has %d prompts (%v)", len(prompts.Prompts), err)
+	}
+}
+
+// likeReader stands in for netlist-mcp.
+func likeReader() {
+	s := mcp.NewServer(&mcp.Implementation{Name: "netlist-db", Version: "1"}, &mcp.ServerOptions{Instructions: "It reads files."})
+	for _, name := range []string{"open", "net", "trace", "end"} {
+		s.AddTool(&mcp.Tool{Name: "circuit_" + name, InputSchema: json.RawMessage(`{"type":"object"}`), Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}, func(ctx context.Context, q *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+			if name == "end" {
+				os.Exit(3)
+			}
+			text, isError := "read "+string(q.Params.Arguments), strings.Contains(string(q.Params.Arguments), "none")
+			if isError {
+				text = "no such net"
+			}
+			return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}, IsError: isError}, nil
+		})
+	}
+	_ = s.Run(context.Background(), &mcp.StdioTransport{})
 }
 
 func TestRelay(t *testing.T) {

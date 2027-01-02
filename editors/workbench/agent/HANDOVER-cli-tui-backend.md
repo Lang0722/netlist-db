@@ -38,7 +38,7 @@ the terminal -- agenttui -- relay --- the plugin ----- your backend
 | Your backend | The model, the turns, the tools, the approvals, the saved sessions: what cli-tui expects of every backend. It needs to know nothing about the editor. |
 | agenttui | Draws the conversation, as in any other terminal. The plugin sits between it and the backend (`circuit-agent relay`), so agenttui does not start the backend here. Only edits look different: [one line for each, and all of them in one go at the end](#what-the-terminal-shows-of-edits). |
 | The plugin | Starts the backend for each conversation, and ends it. Shows a proposed change in the schematic and beside the text, and at the end of a turn all that is different from before the question. Tells the history of the netlist who has changed it, why, and for which question. Sends the messages of its commands ("Explain", "Go Through the Checks", …). |
-| `circuit-agent mcp` | Gives an agent the tools for the circuit, over MCP. |
+| `circuit-agent mcp` | Gives an agent the tools for the circuit, over MCP: those of this window. An agent that runs elsewhere gets the same ones from `netlist-mcp` beside it while no window is open; that program reads the files. |
 | `srp-mcp` | Reads the results of simulations, a server on MCP of its own: [SPICEResultParser](https://github.com/Lang0722/SPICEResultParser), with the Python that it needs. |
 
 ## Where things are
@@ -57,9 +57,9 @@ In this folder, `editors/workbench/agent`:
 | `setup.js`, `connect.js` | `ownCommand` (which agent runs), `agentEnvironment`, the settings, and the way to the model of the built-in agent. |
 | `answers.js` | What the backend can ask the window, and `write` (step 5). |
 | `commands.js` | `run` and `say`: the messages that the commands of the menu make. |
-| `tools.js`, `changes.js`, `about.js` | The tools for the circuit; those about its history and about another version of it. What the model has to know about them (`ABOUT`), and the texts of the commands (`PROMPTS`). |
+| `../../../src/agent/` | The tools for the circuit, in netlist-db: what an agent can ask about any netlist, what it is told of each, and the answers. The engine of the window and `netlist-mcp` both have them from there. |
+| `tools.js`, `changes.js`, `about.js` | What only this window adds to them: what the person has selected and sees, the history, and an earlier version. What the model has to know about the window (`aboutOf`), and the texts of the commands (`PROMPTS`). |
 | `names.js`, `links.js` | What a name in an answer means, and where a click on it leads: into the drawing, to a file or a line of it, or to a picture. |
-| `../circuit/results.js` | Which results of simulations lie beside the netlist. `circuit_overview` tells them. |
 | `skills/` | The skills that come with the program: how a kind of work is done (step 3). |
 | `harness/` | The built-in agent, `circuit-agent`: a complete backend in Go. |
 | `harness/workbench.go` | A client for the socket of the window, to copy from. Its first comment lists the questions. |
@@ -227,16 +227,25 @@ tool_timeout_sec = 300
   `readOnlyHint`. So ask the person before it, as before each change. It
   puts its file nowhere but where the model says, and takes the place of
   no file that it has not written itself. The built-in agent also asks where
-  `circuit_compare` or `circuit_open` names a file outside of the folder,
-  as for every file that it reads there.
+  an argument (`netlist`, or the `file` of `circuit_compare` and
+  `circuit_open`) names a file outside of the folder, as for every file that
+  it reads there.
+- **An agent that runs elsewhere** leaves `CIRCUIT_WORKBENCH` out. It gets the
+  tools of the window that was opened last. While there is none, `netlist-mcp`
+  answers, which stands beside `circuit-agent` and reads the files: then
+  `circuit_open` opens a netlist for the agent alone, and there is no
+  `circuit_show` and no `circuit_history`. When a window is opened or closed,
+  the list of the tools changes, and the next answer says so.
 
 | Tool | Gives |
 |---|---|
 | `circuit_overview` | The files, the top level, the cells with their sizes, and what is simulated: analyses, corner, options, parameters, measurements, and which operating point is shown. The one to begin with. |
 | `circuit_level` | One level: its ports, each element with its nets and calculated values, its mirrors and pairs, its checks. "How does this amplifier work?" With `selected`, only the part that the person has selected, and how it is connected with the rest. |
-| `circuit_net` | All that is on a net, through the whole hierarchy, with the sizes of the devices. "What drives this gate?" |
+| `circuit_net` | All that is on a net, through the whole hierarchy, with the sizes of the devices; of a supply or a clock, how many of what are on it, and in which blocks. "What loads this net?" |
+| `circuit_trace` | What decides a signal, what follows it, or the way from one net to another: step by step through gates, registers and blocks. "Where does this enable come from?" |
 | `circuit_find` | Devices, nets and cells by a part of their name, and where a cell is used. |
-| `circuit_devices` | The devices below a level that fit a filter, with their operating points, and how often there is each size. "Which are not in saturation?" |
+| `circuit_devices` | The devices below a level that fit a filter, also by the nets that they are on, with their operating points, and how often there is each size. "Which are not in saturation?" |
+| `circuit_values` | Where a value comes from, through all definitions, and the model card of a device. "Why is this width 800n?" |
 | `circuit_checks` | What looks like a mistake, in the whole netlist or in one block with all that is below it. |
 | `circuit_text` | The lines of a cell, or those around a device, as they are written: comments, formulas, values of the layout. |
 | `circuit_history` | The versions of the netlist: when, who, why, for which question, and what each has changed in the circuit. With `version`, one of them with its text; with `name`, what has happened to one device or block. "Who has made M5 wider, and when?" |
@@ -244,6 +253,12 @@ tool_timeout_sec = 300
 | `circuit_save_cell` | Writes a cell, or several for one testbench, to a file of its own, with all that it needs: its cells, parameters, options, models. A testbench includes that file. The answer has the line of each instance with its parameters, the ports, and what they are on in the circuit. |
 | `circuit_show` | Shows a device, a net or a block to the person, or several of one level at once, lit in the drawing. With `alone`, nothing else is drawn. |
 | `circuit_open` | Opens another netlist in the window. |
+
+`circuit_history`, `circuit_show` and `circuit_open` are those of the window.
+The others are about the netlist that is open, or about another one that the
+call names with `netlist`: a testbench, or the netlist of another block. The
+person goes on with theirs. `docs/TOOLS.md` at the root of the repository has
+more about these tools.
 
 An answer has at most 30,000 letters, however large the netlist is. Where
 there is more, it counts all, begins with what tells most, and says how to
