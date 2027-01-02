@@ -385,7 +385,10 @@ func TestWriteProtected(t *testing.T) {
 }
 
 // A netlist that does not fit on the disk any more stays as it was.
-func TestWriteOnAFullDisk(t *testing.T) { // (the limit holds for the whole program: not beside others)
+func TestWriteOnAFullDisk(t *testing.T) {
+	if !alone(t) {
+		return
+	}
 	folder := t.TempDir()
 	path := filepath.Join(folder, "ldo.sp")
 	write(t, path, "* ldo\n")
