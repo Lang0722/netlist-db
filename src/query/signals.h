@@ -82,6 +82,14 @@ class SignalQuestion {
     // The nodes of the net in an instance: those that its lines and its ports have there. More than
     // one when two ports lead to it
     std::vector<NodeId> nodes_in(signal::Place at, signal::Net net);
+    struct Level {
+        signal::Place at = 0;
+        std::vector<NodeId> nodes;
+    };
+    // Where the net is in the instance `scope` and below: at its home, and in the instances above
+    // whose lines name it there (`V1 Xb.vreg 0 1`). A net that comes in from outside is at its
+    // nodes in `scope`.
+    std::vector<Level> levels_in(signal::Net net, signal::Place scope);
     // Whether the instance is `above` or one in it
     bool is_in(signal::Place at, signal::Place above) const;
     // The other names of the net at its home, where wires join them

@@ -114,6 +114,16 @@ class Navigator {
     // What is on the net `name` of a level, in it, above it and below it: at most `most` pins of a
     // kind
     std::string net(std::string_view path, std::string_view name, std::size_t most);
+    // An extraction cuts a net into pieces, and `net` tells of one of them. This tells what is on
+    // all pieces, but for the wires: at most `most` pins (`isMore`: there are more, and the numbers
+    // are too small). `cuts`: the levels where pieces are, with the name of the net and those of
+    // its other pieces; `wires`: the resistors and the capacitors of wires that are in memory.
+    // `{}`: the net has no wires
+    std::string whole_net(std::string_view path, std::string_view name, std::size_t most);
+    // A net whose name only its pieces tell (`N_out_M1_d`), or a DSPF: the path of its level, and
+    // its name there
+    bool find_cut_net(std::string_view path, std::string_view name, std::string& at,
+                      std::string& own);
     // Blocks, devices, nets and cells by a part of the name or a path; `here`: the level that is
     // open
     std::string find(std::string_view text, std::size_t most, std::string_view here);
@@ -148,6 +158,7 @@ class Navigator {
     friend class Checker;
     friend class DeviceSearch;
     friend class NetWalk;
+    friend class PieceWalk;
     friend class CellFile;
     friend class CellNeeds;
     friend class NameReader;
@@ -206,6 +217,18 @@ class Navigator {
     static char bulks_of(unsigned reach); // 'n' or 'p': a port with bulks of that type only; else 0
 
     // ---- what is on the nets
+    // A pin of a device on a net
+    struct PinRow {
+        std::string path; // of the instance with the device
+        const Cell* cell = nullptr;
+        const ElementLine* line = nullptr;
+        const SubcktDef* callee = nullptr; // of a device of a PDK that is an X line
+        std::string_view kind;
+        std::size_t pin = 0, pins = 0; // the place on the line, and how many there are
+        NodeId node = kNoId;
+    };
+    using PinRows = std::array<std::vector<PinRow>, kEnds>;
+    void write_ends(JsonWriter& out, const Ends& counts, const PinRows& rows) const;
     struct CellEnds {
         std::vector<Ends> ports;     // on each port, in an instance of the cell
         std::vector<bool> is_unread; // the ports that go on in an extracted cell; empty: none

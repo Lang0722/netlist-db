@@ -70,8 +70,7 @@ string Signals::shown(string_view name) const {
 string Signals::line_name(CellId id, std::uint32_t line) const {
     const std::uint32_t devices = tables()[id].devices;
     const Cell& cell = circuit().cells[id];
-    return shown(line < devices ? device_at(cell, line).name()
-                                : cell.calls[line - devices].name());
+    return shown(line < devices ? device_at(cell, line).name() : cell.calls[line - devices].name());
 }
 
 string Signals::kind_of(CellId id, std::uint32_t line) const {
@@ -115,8 +114,9 @@ string Signals::pin_name(CellId id, std::uint32_t line, std::uint32_t pin) const
 
 void Signals::find_caveats() {
     if (session_.root_kind() == RootKind::None) {
-        caveats_.push_back("the deck has definitions alone: load it with `top` set to a subckt "
-                           "name to ask about the nets of that subckt");
+        caveats_.push_back(
+            "the deck has definitions alone: load it with `top` set to a subckt "
+            "name to ask about the nets of that subckt");
     }
     size_t hidden = 0;
     for (const ElabProblem& problem : circuit().problems) {
@@ -172,10 +172,10 @@ void Signals::add_wires() {
         resistors += wires.resistors;
         capacitors += wires.capacitors;
         const std::vector<Call>& calls = circuit().cells[id].calls;
-        const bool has_wires =
-            wires.resistors + wires.capacitors > 0 ||
-            std::any_of(calls.begin(), calls.end(),
-                        [&](const Call& call) { return tables().wires(call.cell).is_net; });
+        const bool has_wires = wires.resistors + wires.capacitors > 0 ||
+                               std::any_of(calls.begin(), calls.end(), [&](const Call& call) {
+                                   return tables().wires(call.cell).is_net;
+                               });
         if (has_wires && !wires.is_net) cells.push_back(ticked(def_name(circuit().cells[id].def)));
     }
     if (resistors + capacitors == 0) return;
@@ -197,10 +197,11 @@ void Signals::add_wires() {
     caveats_.push_back(std::move(text));
     const NetNames::Piece& piece = net_names_.first_piece();
     if (piece.net.empty()) return;
-    caveats_.push_back("a net that the extraction cut has the name that is in those of its "
-                       "pieces: " +
-                       ticked(shown(piece.net)) + " of " + ticked(shown(piece.node)) +
-                       " (`net_summary` lists the pieces of a net)");
+    caveats_.push_back(
+        "a net that the extraction cut has the name that is in those of its "
+        "pieces: " +
+        ticked(shown(piece.net)) + " of " + ticked(shown(piece.node)) +
+        " (`net_summary` lists the pieces of a net)");
 }
 
 // ------------------------------------------------------------ of one question
@@ -276,8 +277,8 @@ void SignalQuestion::find_in_pieces(string_view path, Place& at, NodeId& node) {
 }
 
 // A net that only the DSPF files name, or none: then `error` has the names that are close
-bool SignalQuestion::find_written(string_view scope_path, string_view name, Place& at,
-                                  NodeId& node, std::vector<string>& notes, QueryError& error) {
+bool SignalQuestion::find_written(string_view scope_path, string_view name, Place& at, NodeId& node,
+                                  std::vector<string>& notes, QueryError& error) {
     const Session& session = signals_.session();
     string path;
     std::vector<string> nodes;
@@ -317,6 +318,15 @@ std::vector<NodeId> SignalQuestion::nodes_in(Place at, Net net) {
         if (flat_.net(at, node) == net) add(node);
     }
     return nodes;
+}
+
+std::vector<SignalQuestion::Level> SignalQuestion::levels_in(Net net, Place scope) {
+    if (!is_in(flat_.home(net), scope)) return {Level{scope, nodes_in(scope, net)}};
+    std::vector<Level> levels;
+    flat_.for_each_level(net, [&](Place at, NodeId node) {
+        if (is_in(at, scope)) levels.push_back(Level{at, {node}});
+    });
+    return levels;
 }
 
 bool SignalQuestion::is_in(Place at, Place above) const {

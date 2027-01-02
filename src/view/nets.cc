@@ -151,15 +151,7 @@ class NetWalk {
   public:
     NetWalk(Navigator& in, size_t global) : in_(in), global_(global) {}
 
-    struct Row {
-        string path; // of the instance with the device
-        CellId cell = 0;
-        const ElementLine* line = nullptr;
-        const SubcktDef* callee = nullptr; // of a device of a PDK that is an X line
-        string_view kind;
-        size_t pin = 0, pins = 0; // the place on the line, and how many there are
-        NodeId node = kNoId;
-    };
+    using Row = Navigator::PinRow;
 
     // At most `most` pins of the kind `end` on `nodes` in the cell `id` and below
     void add(CellId id, const string& path, const std::vector<NodeId>& nodes, End end, size_t most,
@@ -179,7 +171,7 @@ class NetWalk {
             if (!kind.empty()) {
                 if (end_of(kind, pin.place) != end) continue;
                 const std::vector<NodeId>& all = is_call ? call->nodes : device->nodes;
-                rows.push_back(Row{path, id, is_call ? call->line : device->line,
+                rows.push_back(Row{path, &cell, is_call ? call->line : device->line,
                                    is_call ? in_.circuit_.cells[call->cell].def : nullptr, kind,
                                    pin.place, all.size(), all[pin.place]});
             } else if (in_.ends_[call->cell].ports[pin.place][end] != 0) {
@@ -332,6 +324,19 @@ string Navigator::net(string_view path, string_view name, size_t most) {
             results_->volts(results_->number_of({"", at.top, at.start, net.way, &home}), net.node);
         if (!std::isnan(volts)) out.real("volts", volts);
     }
+    PinRows rows;
+    for (size_t k = 0; k < kEnds; ++k) {
+        if (counts[k] == 0) continue;
+        for (const Start& start : starts) {
+            walk.add(start.cell, start.path, start.nodes, static_cast<End>(k), most, rows[k]);
+        }
+    }
+    write_ends(out, counts, rows);
+    out.end_object();
+    return out.take();
+}
+
+void Navigator::write_ends(JsonWriter& out, const Ends& counts, const PinRows& rows) const {
     static constexpr const char* kNames[] = {"drives", "gates", "passives", "bulks", "unknowns"};
     out.key("counts");
     out.begin_object();
@@ -340,32 +345,23 @@ string Navigator::net(string_view path, string_view name, size_t most) {
     out.key("ends");
     out.begin_object();
     for (size_t k = 0; k < kEnds; ++k) {
-        std::vector<NetWalk::Row> rows;
-        if (counts[k] != 0) {
-            for (const Start& start : starts) {
-                walk.add(start.cell, start.path, start.nodes, static_cast<End>(k), most, rows);
-            }
-        }
         out.key(kNames[k]);
         out.begin_array();
-        for (const NetWalk::Row& row : rows) {
-            const Cell& cell = circuit_.cells[row.cell];
+        for (const PinRow& row : rows[k]) {
             out.begin_object();
             out.string("path", row.path);
-            out.string("cell", name_of(cell));
+            out.string("cell", name_of(*row.cell));
             out.string("name", row.line->name());
             out.string("kind", row.kind);
             out.string("pin",
                        Navigator::pin_name(*row.line, row.kind, row.pin, row.pins, row.callee));
             out.number("place", row.pin);
-            out.string("net", net_name(cell, row.node));
+            out.string("net", net_name(*row.cell, row.node));
             out.end_object();
         }
         out.end_array();
     }
     out.end_object();
-    out.end_object();
-    return out.take();
 }
 
 // (a level can have millions of elements: it is read as often for a thousand names as for one)

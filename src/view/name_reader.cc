@@ -281,6 +281,13 @@ bool NameReader::as_drawn(string_view name, const Levels& here, Named& found) {
 
 bool NameReader::find(string_view name, const string& here, Named& found, string& fault) {
     if (read(name, {here}, found)) return true;
+    if (string at, own; wants_net_ && in_.find_cut_net(here, bare(name), at, own)) {
+        found = Named();
+        found.what = Named::What::Net;
+        found.at = at;
+        found.name = own;
+        return true;
+    }
     const size_t mark = name.find_last_of("./");
     const string_view last = mark == string_view::npos ? name : name.substr(mark + 1);
     Value answer;
@@ -301,6 +308,12 @@ bool NameReader::read_path(string_view path, string& whole) {
     if (!enter(path, level)) return false;
     whole = level.place.path;
     return true;
+}
+
+bool NameReader::read_cell(string_view cell, string& path) const {
+    const Definition* one = cell_named(cell);
+    if (one != nullptr) path = one->path;
+    return one != nullptr;
 }
 
 bool NameReader::is_element_or_cell(string_view name, const std::vector<string>& here) {

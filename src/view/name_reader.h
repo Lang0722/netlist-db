@@ -43,6 +43,8 @@ class NameReader {
     // The level with this path, as the netlist writes it: `xldo.xamp` is `XLDO.XAMP`. False: there
     // is none
     bool read_path(std::string_view path, std::string& whole);
+    // The path of the first copy of a cell. False: there is no cell with this name
+    bool read_cell(std::string_view cell, std::string& path) const;
     // Whether it is the name of an element in one of these levels, or of a cell
     bool is_element_or_cell(std::string_view name, const std::vector<std::string>& here);
 
