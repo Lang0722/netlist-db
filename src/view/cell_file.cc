@@ -268,7 +268,7 @@ class CellFile {
         found.has_secrets |= is_extracted(file);
         return contents_[&file] = found;
     }
-    // `is_more`: a file that is only read for what the netlist lacks (load.h)
+    // `is_more`: a file that is only read for what the netlist lacks (LoadOptions::more)
     void add_file(const SourceFile& file, bool is_more) {
         const Contents has = contents_of(file);
         const bool is_whole = !file.section.empty() ||

@@ -7,6 +7,12 @@
 // up or add an entry; a file itself belongs to its task until the pool is
 // idle. The claim order depends on thread timing and is undone by
 // put_in_deck_order.
+//
+// From ParseOptions::before, a file is taken over when its text is the same:
+// that alone makes its tree (parse/file_parser.h). Nothing else is taken over.
+// Where its include lines lead is worked out again, for this depends on other
+// files: one can have come or gone, an override can name another section, and
+// another file can set the folders of `.option search`.
 #include <algorithm>
 #include <deque>
 #include <filesystem>
@@ -22,6 +28,8 @@
 
 #include "deck/deck_order.h"
 #include "deck/file_read.h"
+#include "deck/file_stamp.h"
+#include "deck/include_lines.h"
 #include "deck/lib_file.h"
 #include "deck/paths.h"
 #include "deck/task_pool.h"
@@ -46,20 +54,41 @@ struct WaitingLine {
     LoadedInclude& to() const { return file->includes[line]; }
 };
 
-// A library file, read once for all the sections that are loaded from it
+// A library file, for all the sections that are loaded from it: one look at the
+// disk tells whether it has changed, and its text is read once, for the first
+// section that needs it
 struct Library {
-    std::once_flag was_read;
+    std::once_flag stamped, was_read;
+    FileStamp stamp;               // from before the text
     std::unique_ptr<LibFile> file; // null when it cannot be read: see `error`
     std::string error;
 };
 
-// A file by its name (FileNames) and its section
+// A file by its name (FileRead::name) and its section
 using FileKey = std::pair<std::string, std::string>;
+
+// A file of ParseOptions::before, and how it was read
+struct Earlier {
+    std::shared_ptr<const SourceFile> file; // null: there is none
+    std::shared_ptr<const FileRead> read;   // null: a top file that could not be read
+};
 
 unsigned thread_count(const ParseOptions& options) {
     if (options.threads != 0) return options.threads;
     unsigned processors = std::thread::hardware_concurrency();
     return processors == 0 ? 1 : processors;
+}
+
+// Of two files that are read in the same way: then the parser makes the same of
+// both
+bool has_same_text(const SourceFile& a, const SourceFile& b) {
+    return a.first_line == b.first_line &&
+           static_cast<const DecodedText&>(a) == static_cast<const DecodedText&>(b);
+}
+
+// Of two top files that cannot be read: the error is all that they have
+bool has_same_error(const SourceFile& a, const SourceFile& b) {
+    return a.root.diagnostics.front().message == b.root.diagnostics.front().message;
 }
 
 // False: there is no text, and `failure` says why
@@ -108,12 +137,13 @@ class Loader {
     void load(LoadedFile& file);
     bool load_source(LoadedFile& file, ReadFailure& failure);
     std::shared_ptr<SourceFile> without_text(const LoadedFile& file) const;
+    Earlier earlier(const std::string& name, const SourceFile& now) const;
     // The text that the file `path` has on the disk: all of it, or the section
     bool read_whole(const std::string& path, SourceFile& now, FileRead& read,
                     ReadFailure& failure) const;
     static bool read_section(Library& library, const std::string& path, SourceFile& now,
                              ReadFailure& failure);
-    Library& library_at(const std::string& name);
+    Library& library_at(const std::string& name, const std::string& path);
     // Finds the file that an include line of `file` names
     void follow(LoadedFile& file, const Include& line);
 
@@ -131,6 +161,7 @@ class Loader {
     // Where a relative include is looked for after the including file's
     // folder: the folders of the top files, then the working folder
     std::vector<std::string> roots_;
+    std::map<FileKey, Earlier> before_;
     FileNames names_;
 
     std::mutex mutex_;             // guards every member below
@@ -139,7 +170,7 @@ class Loader {
     std::vector<LoadedFile*> top_files_;
     // Includes not found so far, waiting for the folders of `.option search`
     std::vector<WaitingLine> waiting_;
-    std::map<std::string, std::unique_ptr<Library>> libraries_; // by LoadedFile::name
+    std::map<std::string, std::unique_ptr<Library>> libraries_; // by FileRead::name
     std::vector<bool> override_matched_;
 
     TaskPool pool_; // the last member: its threads stop first
@@ -158,6 +189,15 @@ Loader::Loader(const std::vector<TopFile>& tops, const ParseOptions& options)
     std::error_code no_working_folder;
     std::string working_folder = std::filesystem::current_path(no_working_folder).string();
     if (!no_working_folder) roots_.push_back(working_folder);
+
+    if (options.before == nullptr) return;
+    const Deck& before = *options.before;
+    for (std::size_t k = 0; k < before.files.size(); ++k) {
+        const SourceFile& file = *before.files[k];
+        const FileRead* read = before.reads[k].get();
+        before_.emplace(FileKey(read == nullptr ? names_.of(file.path) : read->name, file.section),
+                        Earlier{before.files[k], before.reads[k]});
+    }
 }
 
 Deck Loader::load() {
@@ -215,10 +255,18 @@ void Loader::load(LoadedFile& file) {
     file.failure = std::move(failure);
     if (!file.is_top) return;
     // It keeps its place in the deck, with the error
-    file.source = without_text(file);
-    file.source->root.diagnostics.push_back(file.error(file.path));
+    file.parsed = without_text(file);
+    file.parsed->root.diagnostics.push_back(file.error(file.path));
+    const Earlier before = earlier(file.name, *file.parsed);
+    if (before.file == nullptr || before.read != nullptr) return;
+    if (!has_same_error(*before.file, *file.parsed)) return;
+    file.parsed = nullptr;
+    file.kept = before.file;
 }
 
+// The file is taken over from ParseOptions::before when its text is the same,
+// else it is parsed. The text is read to see that, unless the stamp of the file
+// proves that nobody has written it since.
 bool Loader::load_source(LoadedFile& file, ReadFailure& failure) {
     const bool is_whole = file.section.empty();
     const std::string& path = stand_ins_.file_for(file.path); // of the file with the text
@@ -227,14 +275,33 @@ bool Loader::load_source(LoadedFile& file, ReadFailure& failure) {
 
     const std::shared_ptr<SourceFile> now = without_text(file);
     const auto read = std::make_shared<FileRead>();
+    read->name = file.name;
+    const Earlier before = earlier(file.name, *now);
+    const auto take_over = [&](const std::shared_ptr<const FileRead>& how) {
+        file.kept = before.file;
+        file.read = how;
+        for_each_include(file.kept->root, [&](const Include& line) { follow(file, line); });
+        return true;
+    };
+
     SuppliedText given;
     if (is_whole && options_.supply && options_.supply(file.path, given)) {
         if (!take_text(std::move(given), *now, *read, failure)) return false;
-    } else if (!(is_whole ? read_whole(path, *now, *read, failure)
-                          : read_section(library_at(file.name), path, *now, failure))) {
-        return false;
+    } else {
+        Library* const library = is_whole ? nullptr : &library_at(file.name, path);
+        read->stamp = is_whole ? FileStamp::of(path) : library->stamp;
+        // (one that is not there, as before, was made after that look at the disk)
+        if (before.read != nullptr && read->stamp.is_there &&
+            before.read->stamp.changed(read->stamp) == Changed::No) {
+            return take_over(before.read);
+        }
+        if (!(is_whole ? read_whole(path, *now, *read, failure)
+                       : read_section(*library, path, *now, failure))) {
+            return false;
+        }
     }
-    file.source = now;
+    if (before.read != nullptr && has_same_text(*before.file, *now)) return take_over(read);
+    file.parsed = now;
     file.read = read;
     parse_file(*now, [&](const Include& line) { follow(file, line); });
     return true;
@@ -248,6 +315,16 @@ std::shared_ptr<SourceFile> Loader::without_text(const LoadedFile& file) const {
     // Only a top file that is a whole file has a title line
     if (file.is_top && file.section.empty()) source->title_line = options_.title_line;
     return source;
+}
+
+// The file of ParseOptions::before that was read in the same way as `now` is
+Earlier Loader::earlier(const std::string& name, const SourceFile& now) const {
+    const auto found = before_.find({name, now.section});
+    if (found == before_.end() || found->second.file->is_top != now.is_top ||
+        found->second.file->title_line != now.title_line) {
+        return Earlier{};
+    }
+    return found->second;
 }
 
 bool Loader::read_whole(const std::string& path, SourceFile& now, FileRead& read,
@@ -303,15 +380,20 @@ bool Loader::read_section(Library& library, const std::string& path, SourceFile&
     return true;
 }
 
-Library& Loader::library_at(const std::string& name) {
-    std::lock_guard<std::mutex> lock(mutex_);
-    std::unique_ptr<Library>& entry = libraries_[name];
-    if (!entry) entry = std::make_unique<Library>();
-    return *entry;
+Library& Loader::library_at(const std::string& name, const std::string& path) {
+    Library* library = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        std::unique_ptr<Library>& entry = libraries_[name];
+        if (!entry) entry = std::make_unique<Library>();
+        library = entry.get();
+    }
+    std::call_once(library->stamped, [&] { library->stamp = FileStamp::of(path); });
+    return *library;
 }
 
 void Loader::follow(LoadedFile& file, const Include& line) {
-    const string_view text = file.source->text;
+    const string_view text = file.source().text;
     std::string file_name(text_of(text, line.file));
     std::string section;
     if (line.section.is_set()) { // an override can choose another one
@@ -389,7 +471,7 @@ std::vector<std::string> Loader::search_folders() const {
     std::vector<Open> open;
     const auto open_file = [&](const LoadedFile* file) {
         if (file == nullptr || file->failure || !lines.emplace(file, 0).second) return;
-        open.push_back({&file->source->root, file});
+        open.push_back({&file->source().root, file});
     };
     for (const LoadedFile* top : top_files_) {
         open_file(top);
@@ -403,7 +485,7 @@ std::vector<std::string> Loader::search_folders() const {
             const Record record = scope->order[next];
             if (record.kind == RecordKind::Option) {
                 const Option& option = scope->options[record.index];
-                const string_view text = file->source->text;
+                const string_view text = file->source().text;
                 if (equals_ignore_case(text_of(text, option.name), "search") &&
                     option.value.is_expr()) {
                     folders.emplace_back(text_of(text, option.value.text()));

@@ -62,12 +62,13 @@ std::unique_ptr<LanguageDeck> LanguageDeck::load(const DeckOptions& options) {
     // for its sections and its parse
     SuppliedText root;
     bool supplied = options.supply && options.supply(options.path, root);
-    std::vector<std::string> sections = !supplied            ? defined_sections(options.path)
-                                        : root.error.empty() ? defined_sections(root.text)
-                                                             : std::vector<std::string>();
     std::atomic<bool> taken{!supplied};
     query::LoadOptions asked;
     asked.path = options.path;
+    asked.sections = !supplied            ? defined_sections(options.path)
+                     : root.error.empty() ? defined_sections(root.text)
+                                          : std::vector<std::string>();
+    asked.before = options.before;
     asked.texts = [&](const std::string& path, SuppliedText& text) {
         if (path == options.path && !taken.exchange(true)) {
             text = std::move(root);
@@ -76,28 +77,20 @@ std::unique_ptr<LanguageDeck> LanguageDeck::load(const DeckOptions& options) {
         return options.supply && options.supply(path, text);
     };
     query::LoadError error;
-    loaded->parsed_ = query::Session::parse(asked, sections, error);
+    loaded->parsed_ = query::Session::parse(asked, error);
     if (loaded->parsed_ == nullptr) {
         loaded->document_ = unread(options.path, error.message);
         return loaded;
     }
-    const Deck& deck = loaded->parsed_->deck;
-    std::vector<const Netlist*> netlists = {&loaded->parsed_->netlist};
-    loaded->sections_.reserve(deck.top_files.size());
-    for (std::size_t k = 1; k < deck.top_files.size(); ++k) {
-        loaded->sections_.push_back(build_netlist(deck, k));
-    }
-    for (const Netlist& section : loaded->sections_) netlists.push_back(&section);
+    std::vector<const Netlist*> netlists;
+    for (const auto& netlist : loaded->parsed_->netlists) netlists.push_back(netlist.get());
     loaded->session_ = query::Session::of_parse(loaded->parsed_, asked, error);
-    loaded->document_ = editor::read_document(deck, netlists, loaded->session_->line_maps());
+    loaded->document_ =
+        editor::read_document(loaded->parsed_->deck, netlists, loaded->session_->line_maps());
     return loaded;
 }
 
 LanguageDeck::~LanguageDeck() = default;
-
-const Netlist& LanguageDeck::netlist(std::size_t k) const {
-    return k == 0 ? parsed_->netlist : sections_[k - 1];
-}
 
 void LanguageDeck::evaluate() const {
     if (session_ == nullptr) return;

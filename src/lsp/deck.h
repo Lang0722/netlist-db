@@ -52,7 +52,7 @@ struct Deck {
     // The URI of the file of the document of the deck; null when it has none
     const std::string* root_uri() const;
     // The text that the parse holds of its document, when it is `text`; else
-    // null. It lives as long as the parse.
+    // null
     std::shared_ptr<const std::string> own_text(const std::string& text) const;
 };
 
@@ -64,8 +64,10 @@ void free_deck(Deck deck);
 // with the `.lib` sections it defines; the texts of `buffers` stand for their
 // files. `uris` names the open documents: the deck is read under the name
 // that the editor has for `root`, so the files it includes are named under
-// the same folder.
+// the same folder. `before`: an earlier parse of it, or null
+// (LoadOptions::before).
 Deck load_deck(const std::string& root, const std::shared_ptr<const Buffers>& buffers,
-               const Uris& uris, std::uint64_t revision);
+               const Uris& uris, std::uint64_t revision,
+               std::shared_ptr<const query::Parsed> before);
 
 } // namespace spice::lsp

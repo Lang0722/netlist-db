@@ -2,8 +2,9 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
-#include "view/load.h"
+#include "spice/parser.h"
 #include "view/navigator.h"
 
 namespace spice::view {
@@ -41,6 +42,7 @@ namespace spice::view {
 // What is in a `.lib` section does not count: it is that of the PDK, which can be another one
 // there. `texts`: one of the two was read with these in place of files. So these files are written
 // by the person, and their sections count
-std::string changes(const Navigator& was, const Navigator& now, const Texts& texts = {});
+std::string changes(const Navigator& was, const Navigator& now,
+                    const std::vector<StandIn>& texts = {});
 
 } // namespace spice::view

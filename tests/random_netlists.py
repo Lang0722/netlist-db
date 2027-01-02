@@ -15,6 +15,9 @@ written out (`Flat`), and the pins and the devices are counted.
              is one; `circuit_save_cell`: the saved cell has the same devices in a testbench
   sharing    `circuit_checks` of a cell that is used n times: n times what it has when each
              instance has a cell of its own
+  again      the files change while `netlist-mcp` is open: it answers as one that was started
+             just now. So does `circuit-engine` about the netlist with older texts in place of
+             files: as one that was started with them
 
     python3 tests/random_netlists.py                    # as ctest runs it
     python3 tests/random_netlists.py --seeds 0 2000     # many more, by hand
@@ -45,8 +48,8 @@ PINS = {"n": "dgsb", "p": "dgsb", "r": "12", "c": "12", "v": "12", "z": "12"}
 class Server:
     """A tool that answers each line with a line."""
 
-    def __init__(self, name, netlist):
-        self.process = subprocess.Popen([tool(name), netlist], stdin=subprocess.PIPE,
+    def __init__(self, name, *arguments):
+        self.process = subprocess.Popen([tool(name), *arguments], stdin=subprocess.PIPE,
                                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                         text=True, encoding="utf-8")
 
@@ -560,7 +563,86 @@ def sharing(run, rng):
                   shared - own)
 
 
-CHECKS = [nets, filters, widths, gates, versions, sharing]
+def again(run, rng):
+    def files_of(cells, threshold, corner):
+        """{name: text}: the cells and the models are in files of their own."""
+        lines = text_of(cells).splitlines()
+        first = next((k for k, line in enumerate(lines) if line.startswith(".subckt")), 2)
+        end = max((k + 1 for k, line in enumerate(lines) if line == ".ends"), default=2)
+        models = [line for line in lines if line.startswith(".model")]
+        top = [line for line in lines[end:] if line not in models]
+        section = "\n".join([".lib {}", *models, ".endl", ""])
+        return {"deck.sp": "\n".join([*lines[:first], ".include 'cells.inc'",
+                                      f".lib 'models.lib' {corner}", *top, ""]),
+                "cells.inc": "\n".join([*lines[first:end], ""]),
+                "models.lib": section.format("tt").replace("0.4", threshold) + section.format("ff")}
+
+    def write(files):
+        for name in ("deck.sp", "cells.inc", "models.lib"):
+            if name in files:
+                run.write(files[name], name)
+            elif os.path.exists(path := os.path.join(run.folder, name)):
+                os.remove(path)
+
+    cells, threshold, corner = random_cells(rng), "0.4", "tt"
+    files = files_of(cells, threshold, corner)
+    write(files)
+    netlist = os.path.join(run.folder, "deck.sp")
+    with Agent(netlist) as agent:
+        for _ in range(4):
+            was = files
+            change = rng.choice(["value", "value", "cells", "models", "corner", "gone", "nothing"])
+            if change == "value":
+                name = rng.choice([name for name in cells if cells[name].devices])
+                device, kind, ends, _ = cells[name].devices[-1]
+                value = f"{rng.randint(1, 9)}u"
+                cells = {**cells, name: cells[name]._replace(
+                    devices=[*cells[name].devices[:-1], (device, kind, ends, value)])}
+            elif change == "cells":
+                cells = random_cells(rng)
+            elif change == "models":
+                threshold = f"0.{rng.randint(1, 9)}"
+            elif change == "corner":
+                corner = rng.choice(["tt", "ff", "ss"])  # (there is no ss)
+            files = files_of(cells, threshold, corner)
+            if change == "gone":
+                del files[rng.choice(["cells.inc", "models.lib"])]
+            write(files)
+
+            flat = Flat(cells)
+            level = rng.choice(list(flat.names))
+            net = rng.choice([*flat.names[level], *SHARED])
+            with Agent(netlist) as fresh:
+                for question, given in [("overview", {}), ("level", {"path": level}),
+                                        ("net", {"net": net, "path": level}), ("checks", {}),
+                                        ("devices", {"where": "w>=2u"})]:
+                    text, is_error = agent.ask(question, **given)
+                    text = re.sub(r"^\(The files of .* have changed since .*\)\n", "", text)
+                    right = fresh.ask(question, **given)
+                    run.check((text, is_error) == right, f"{question} after {change}", text,
+                              right[0])
+
+            older = [field for k, name in enumerate(name for name in was
+                                                    if was[name] != files.get(name))
+                     for field in (os.path.join(run.folder, name),
+                                   run.write(was[name], f"older{k}.txt"))]
+            if not older:
+                continue
+            texts = [word for k in range(0, len(older), 2) for word in ("--text", *older[k:k + 2])]
+            with Server("circuit-engine", netlist) as now, \
+                    Server("circuit-engine", *texts, netlist) as then:
+                changes = now.line("\t".join(["before", *older]))
+                run.check(changes == now.line("\t".join(["since", *older])),
+                          f"before and since with {older}", changes)
+                now.line("\t".join(["propose", *older]))
+                for question in ("cells", f"children\t{level}", "checks", "devices\t\t1000\t0"):
+                    right = then.line(question)
+                    for version in ("was", "would"):
+                        said = now.line(f"{version}\t{question}")
+                        run.check(said == right, f"{version} {question} with {older}", said, right)
+
+
+CHECKS = [nets, filters, widths, gates, versions, sharing, again]
 
 
 def main():

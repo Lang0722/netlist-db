@@ -294,6 +294,17 @@ std::string to_utf8(std::string bytes) {
     return utf8_of(std::move(bytes), lossy);
 }
 
+bool TextJoins::Piece::operator==(const Piece& other) const {
+    return joined == other.joined && len == other.len && line == other.line &&
+           column == other.column && written == other.written;
+}
+
+bool DecodedText::operator==(const DecodedText& other) const {
+    return is_binary == other.is_binary && first_non_utf8 == other.first_non_utf8 &&
+           lone_cr == other.lone_cr && semicolon == other.semicolon &&
+           joins.pieces == other.joins.pieces && text == other.text;
+}
+
 DecodedText decode_bytes(std::string bytes) {
     DecodedText decoded;
     decoded.is_binary = is_binary(bytes);

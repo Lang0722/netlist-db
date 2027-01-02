@@ -284,7 +284,7 @@ void write(JsonWriter& out, const char* name, const std::vector<Row>& rows) {
 
 class Changes {
   public:
-    Changes(const Navigator& was, const Navigator& now, const Texts& texts)
+    Changes(const Navigator& was, const Navigator& now, const std::vector<StandIn>& texts)
         : was_(was), now_(now),
           has_same_globals_(are_same(was.circuit_.shared_nodes, now.circuit_.shared_nodes)) {
         for (const auto& one : texts) written_.insert(one_spelling(one.path));
@@ -1473,7 +1473,7 @@ string Changes::answer() {
     return out.take();
 }
 
-string changes(const Navigator& was, const Navigator& now, const Texts& texts) {
+string changes(const Navigator& was, const Navigator& now, const std::vector<StandIn>& texts) {
     return Changes(was, now, texts).answer();
 }
 

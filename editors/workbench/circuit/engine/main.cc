@@ -2,10 +2,10 @@
 // circuit-engine --others < QUESTIONS
 // circuit-engine --tools
 //
-// The files have cells or models that the netlist uses and does not hold (load.h). `--text`: the
-// file PATH is read as if it had the text of the file TEXT. `--others`: answers only `tool`, about
-// the netlists that the calls name themselves. `--tools`: prints the tools that an agent can call
-// (src/agent/tools.h), and what it is told about them.
+// The files have cells or models that the netlist uses and does not hold (LoadOptions::more).
+// `--text`: the file PATH is read as if it had the text of the file TEXT. `--others`: answers only
+// `tool`, about the netlists that the calls name themselves. `--tools`: prints the tools that an
+// agent can call (src/agent/tools.h), and what it is told about them.
 //
 // Answers the circuit view: one question a line, its fields between tabs, and one JSON answer a
 // line (navigator.h says what each one tells). Here a `|` stands for a tab, and `...` for more of
@@ -75,7 +75,6 @@
 #include "agent/tools.h"
 #include "view/cell_file.h"
 #include "view/changes.h"
-#include "view/load.h"
 #include "view/name_reader.h"
 #include "view/navigator.h"
 
@@ -103,9 +102,12 @@ std::vector<std::string> fields_of(const std::string& line) {
     return fields;
 }
 
+// Texts that are read in place of files
+using Texts = std::vector<spice::StandIn>;
+
 // The pairs PATH TEXT behind a question, from the field `first` on
-view::Texts texts_of(const std::vector<std::string>& field, std::size_t first = 1) {
-    view::Texts texts;
+Texts texts_of(const std::vector<std::string>& field, std::size_t first = 1) {
+    Texts texts;
     for (std::size_t k = first; k + 1 < field.size(); k += 2)
         if (!field[k].empty()) texts.push_back({field[k], field[k + 1]});
     return texts;
@@ -121,12 +123,11 @@ std::vector<std::string> paths_of(const std::vector<std::string>& field) {
 
 using Version = std::unique_ptr<agent::Netlist>; // null: there is none
 
-Version read(const std::vector<std::string>& files, const view::Texts& texts, std::string& fault) {
+// `load()`, and how long that takes for who runs this by hand
+template <class Load>
+Version timed(const Load& load) {
     const auto start = std::chrono::steady_clock::now();
-    spice::query::LoadOptions options;
-    options.path = files.front();
-    options.stand_ins = texts;
-    Version one = agent::Netlist::load(std::move(options), {files.begin() + 1, files.end()}, fault);
+    Version one = load();
     if (one != nullptr)
         std::fprintf(stderr, "read in %.0f ms; %zu cells\n", ms_since(start),
                      one->session().circuit().cells.size());
@@ -227,7 +228,7 @@ std::string selected(agent::Netlist& of, const std::vector<std::string>& field) 
 }
 
 // `was`: with the texts that it was read with in place of files
-std::string told(agent::Netlist& of, const agent::Netlist& was, const view::Texts& texts,
+std::string told(agent::Netlist& of, const agent::Netlist& was, const Texts& texts,
                  const std::vector<std::string>& field) {
     agent::Bench bench(of, field[2], "");
     agent::Answer told;
@@ -309,15 +310,21 @@ int main(int argc, char** argv) {
     std::vector<std::string> files{argv + 1, argv + argc};
     if (files.size() == 1 && files[0] == "--tools") return print_tools(), 0;
     if (files.size() == 1 && files[0] == "--others") return answer_others(), 0;
-    view::Texts texts;
+    spice::query::LoadOptions options;
     for (; files.size() > 3 && files[0] == "--text"; files.erase(files.begin(), files.begin() + 3))
-        texts.push_back({files[1], files[2]});
+        options.stand_ins.push_back({files[1], files[2]});
     if (files.empty()) return 2;
+    options.path = files.front();
+    options.more.assign(files.begin() + 1, files.end());
     std::string fault;
-    const Version now = read(files, texts, fault);
+    const Version now = timed([&] { return agent::Netlist::load(options, fault); });
     if (now == nullptr) return std::cerr << fault << "\n", 1;
     Version was, would; // the one that is compared with it, and the one that is proposed
-    view::Texts was_texts;
+    Texts was_texts;
+    // The netlist when its files had these texts
+    const auto with = [&](const Texts& texts) {
+        return timed([&] { return now->with_texts(texts, fault); });
+    };
     std::string line;
     while (std::getline(std::cin, line)) {
         std::vector<std::string> field = fields_of(line);
@@ -329,30 +336,31 @@ int main(int argc, char** argv) {
         std::string text;
         if (field[0] == "compare" || field[0] == "before") {
             const bool is_file = field[0] == "compare";
-            std::vector<std::string> earlier = files; // (the further files are for both)
-            if (is_file) earlier.front() = field[1];
             was = nullptr;
-            was_texts = is_file ? view::Texts{} : texts_of(field);
-            if (!field[1].empty()) was = read(earlier, is_file ? texts : was_texts, fault);
+            was_texts = is_file ? Texts() : texts_of(field);
+            if (!field[1].empty()) {
+                was =
+                    is_file ? timed([&] { return now->other(field[1], fault); }) : with(was_texts);
+            }
             text = field[1].empty() ? "{}"
                    : was == nullptr ? view::error_text(fault)
                                     : view::changes(was->navigator(), now->navigator(), was_texts);
         } else if (field[0] == "propose") {
-            const view::Texts proposed = texts_of(field);
+            const Texts proposed = texts_of(field);
             would = nullptr;
-            if (!proposed.empty()) would = read(files, proposed, fault);
+            if (!proposed.empty()) would = with(proposed);
             text = proposed.empty() ? "{}"
                    : would == nullptr
                        ? view::error_text(fault)
                        : view::changes(now->navigator(), would->navigator(), proposed);
         } else if (field[0] == "since") {
-            const view::Texts had = texts_of(field);
-            const Version earlier = read(files, had, fault);
+            const Texts had = texts_of(field);
+            const Version earlier = with(had);
             text = earlier == nullptr ? view::error_text(fault)
                                       : view::changes(earlier->navigator(), now->navigator(), had);
         } else if (field[0] == "told") {
-            const view::Texts had = texts_of(field, 5);
-            const Version earlier = had.empty() ? nullptr : read(files, had, fault);
+            const Texts had = texts_of(field, 5);
+            const Version earlier = had.empty() ? nullptr : with(had);
             const agent::Netlist* than = had.empty() ? was.get() : earlier.get();
             text = than == nullptr
                        ? as_json({had.empty() ? "No other version is open." : fault, true})

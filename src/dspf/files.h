@@ -9,6 +9,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "deck/file_stamp.h"
 #include "dspf/back_annotated.h"
 #include "dspf/included.h"
 #include "spice/levels.h"
@@ -48,6 +49,9 @@ class DspfFiles {
 
     // `.option sim_dspf`, in the order of the options
     const std::vector<BackAnnotated>& back_annotated();
+    // Whether one of the files that `back_annotated` has read has changed since.
+    // (An included one is a file of the deck: src/deck/same_deck.h)
+    Changed changed() const;
 
   private:
     struct Lines {

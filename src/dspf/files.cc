@@ -126,4 +126,12 @@ const std::vector<BackAnnotated>& DspfFiles::back_annotated() {
     return back_annotated_;
 }
 
+Changed DspfFiles::changed() const {
+    Changed all = Changed::No;
+    for (const BackAnnotated& one : back_annotated_) {
+        all = std::max(all, one.source.stamp.changed(FileStamp::of(one.source.path)));
+    }
+    return all;
+}
+
 } // namespace spice::dspf

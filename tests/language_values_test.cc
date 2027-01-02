@@ -195,7 +195,7 @@ TEST(LanguageHover, AParasiticLineGivesTheValuesOfItsElement) {
                                 "C1 A:1 VSS 1e-16\n"
                                 "R9 A:1 Y 1\n"
                                 ".ENDS\n");
-    d.deck = language::LanguageDeck::load({d.folder.file("deck.sp"), {}});
+    d.deck = language::LanguageDeck::load({d.folder.file("deck.sp"), {}, nullptr});
     d.deck->evaluate();
     std::uint32_t dspf = 0;
     while (d.deck->document().files[dspf].path.find("cell.dspf") == string::npos) ++dspf;

@@ -329,12 +329,17 @@ void Session::start_parse(const std::string& root) {
         return;
     }
     auto buffers = std::make_shared<const Buffers>(texts());
-    std::thread([root, buffers, uris = uris_, revision = clock_, events = events_] {
+    std::shared_ptr<const query::Parsed> before;
+    if (const auto deck = decks_.find(root); deck != decks_.end()) {
+        before = deck->second.language->parsed();
+    }
+    std::thread([root, buffers, uris = uris_, revision = clock_, before = std::move(before),
+                 events = events_]() mutable {
         Event parsed;
         parsed.kind = Event::Kind::Parsed;
         // (a parse that fails leaves the deck that was there)
         try {
-            parsed.deck = load_deck(root, buffers, uris, revision);
+            parsed.deck = load_deck(root, buffers, uris, revision, std::move(before));
         } catch (const std::exception& error) {
             report_failure("the parse of " + root, error);
             parsed.deck = Deck();

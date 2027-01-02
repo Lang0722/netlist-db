@@ -61,6 +61,7 @@ What makes it fast, and must stay so:
   byte from 0x80 up takes the slow Unicode path.
 - A file is parsed once, a `.lib` file is read once, and files are parsed
   in parallel.
+- A later read of the deck parses only the files that have changed (below).
 - The text of an expression is parsed once for a netlist, however many
   instances evaluate it, and a value is computed once for a level.
 - All the instances of a subckt share its `.param` statements
@@ -72,6 +73,27 @@ What makes it fast, and must stay so:
 
 Before a change in `src/text/`, `src/scan/`, `src/hier/walk.cc` or
 `src/models/`, measure; after it, measure again.
+
+## Reading a netlist again
+
+The workbench compares a netlist with an older version of it, an agent asks
+after an edit, a letter is typed in an editor: the netlist is read again, and
+most often its models are the same. They are not parsed again
+(ARCHITECTURE.md, "How a deck is read again"). The gate has a netlist of a few
+lines with 30 MB of model cards, and a change of one line of the netlist. The
+numbers are from 2027-01-02, on the cloud machine with 4 cores that is named
+below:
+
+| What is read | Time |
+| --- | --- |
+| all of it, the first time | 0.38 s |
+| the text of each file, to compare it: the models were written just now | 0.07 s |
+| only the netlist: the disk shows that nobody has written the models since | 5 ms |
+
+With 100 MB of models in five corners, of which the netlist takes one, the
+workbench finds what is different from an older version in 0.18 s. It was 0.73 s
+when each comparison parsed them. What is left is the circuit of the cells in
+the models that nobody uses.
 
 ## The load of a query session
 

@@ -1,6 +1,6 @@
-// The netlists that an agent names by their files. Each is read once, and again when one of its
-// files has changed since: who has edited a netlist asks about the new one. The listing beside one
-// gives its operating point.
+// The netlists that an agent names by their files. Each question reads the files again that have
+// changed since the last one: who has edited a netlist asks about the new one. The listing beside
+// one gives its operating point.
 #pragma once
 
 #include <cstddef>
@@ -37,19 +37,17 @@ class Netlists {
                 const Value& arguments);
 
   private:
-    using Stamps = std::vector<std::pair<std::string, FileStamp>>;
     struct One {
         Reading how;
         std::unique_ptr<Netlist> netlist; // null: it is not in memory
-        Stamps files; // that it was read from, and where one that is missing could come
-        Stamps listings;
+        std::vector<std::pair<std::string, FileStamp>> listings;
     };
 
     One& one_of(const std::string& file);
-    static Stamps stamps_of(const std::vector<std::string>& files);
-    static Changed changed(const Stamps& all); // one of them
-    bool read(One& one, std::string& fault);
+    // null: `fault`
+    std::unique_ptr<Netlist> read(const Reading& how, std::string& fault);
     static void read_results(One& one, std::string& fault);
+    static bool has_new_results(const One& one);
 
     std::list<One> all_; // the one that was asked about last is the last
 };

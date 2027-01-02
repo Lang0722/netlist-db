@@ -22,6 +22,8 @@ struct TextJoins {
         std::uint32_t line = 0;
         std::size_t column = 0;
         std::string written; // the line as written, without its line break
+
+        bool operator==(const Piece& other) const;
     };
     std::vector<Piece> pieces; // in text order, one per line of a join
 };
@@ -38,6 +40,9 @@ struct DecodedText {
     std::vector<std::uint32_t> semicolon;
     // Where the lines that `decode_text` joins are written
     TextJoins joins;
+
+    // All of it is the same: then the parser makes the same of both
+    bool operator==(const DecodedText& other) const;
 };
 
 // `bytes` as the parser reads them:

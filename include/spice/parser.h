@@ -64,6 +64,11 @@ struct ParseOptions {
     // the file that `supply` gives no text for, and with the path of its
     // stand-in
     SupplyText reader;
+    // An earlier deck, which was read with the same `reader`. A file of it is
+    // taken over as it is, and not parsed again, when its text is still the
+    // same: it is read again to see that, unless the disk shows that nobody
+    // has written it since. The result is the same as without it
+    const Deck* before = nullptr;
 };
 
 // A top file of a parse: a whole file, or one `.lib` section of a library read

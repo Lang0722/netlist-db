@@ -4,7 +4,7 @@
 //
 // A SourceFile holds what its own text says, and nothing else. What depends on
 // the other files belongs to the Deck: where an include line leads. So a file
-// never changes once it is read.
+// never changes once it is read, and decks share it (ParseOptions::before).
 #pragma once
 
 #include <cstddef>
@@ -674,7 +674,7 @@ struct Deck {
     std::unordered_map<const Include*, std::uint32_t> include_index; // in `includes`
     // For each ParseOptions::lib_overrides entry: whether it changed a call
     std::vector<bool> lib_override_matched;
-    // How each of `files` was read
+    // How each of `files` was read, for a later read of the deck
     std::vector<std::shared_ptr<const FileRead>> reads;
 
     // Where an include line of one of the files leads

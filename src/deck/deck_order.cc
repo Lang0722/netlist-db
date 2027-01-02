@@ -18,6 +18,17 @@ struct Visit {
     std::string path;
 };
 
+// The file with the path that the deck shows it with. Another deck has the one
+// that was taken over, so this deck gets a copy when the path is not the same.
+std::shared_ptr<const SourceFile> shown_as(LoadedFile& file, std::string path) {
+    if (file.parsed == nullptr) {
+        if (file.kept->path == path) return file.kept;
+        file.parsed = std::make_shared<SourceFile>(*file.kept);
+    }
+    file.parsed->path = std::move(path);
+    return file.parsed;
+}
+
 } // namespace
 
 Diagnostic LoadedFile::error(const std::string& shown) const {
@@ -43,11 +54,10 @@ Deck put_in_deck_order(const std::vector<LoadedFile*>& top_files) {
         LoadedFile& file = *visit.file;
         if (file.place != kNoFile) continue; // visited already
         file.place = static_cast<std::uint32_t>(deck.files.size());
-        file.source->path = std::move(visit.path);
-        deck.files.push_back(file.source);
+        deck.files.push_back(shown_as(file, std::move(visit.path)));
         deck.reads.push_back(file.read);
 
-        const SourceFile& source = *file.source;
+        const SourceFile& source = *deck.files.back();
         const std::string folder = folder_of(source.path);
         included.clear();
         auto next = file.includes.begin();

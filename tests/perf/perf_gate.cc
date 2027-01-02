@@ -19,6 +19,7 @@
 #include <sstream>
 #include <string>
 #include <system_error>
+#include <thread>
 #include <vector>
 
 #ifdef __APPLE__
@@ -423,4 +424,49 @@ TEST(PerfGate, LibLines) {
         std::printf("PERF load of 40,000 `.lib` lines (%s) %.3f s\n", name.c_str(), took);
         EXPECT_LT(took, 1.0) << name;
     }
+}
+
+// A netlist of a few lines with 30 MB of model cards, read again after a change of one line (docs/
+// ARCHITECTURE.md, "How a deck is read again"). The cards are not parsed again: their text is
+// compared, and not even read when nobody can have written it since.
+TEST(PerfGate, ReadAgain) {
+    if (!release_build()) return;
+    string cards = ".lib tt\n";
+    for (int k = 0; cards.size() < 30'000'000; ++k) {
+        cards += ".model n" + std::to_string(k) + " nmos level=54";
+        for (int p = 0; p < 80; ++p) {
+            cards += (p % 8 == 0 ? "\n+ p" : " p") + std::to_string(p) + "='" +
+                     std::to_string(k + p) + "e-9+d*1.5e-3'";
+        }
+        cards += "\n";
+    }
+    cards += ".endl\n";
+    const auto netlist = [](const string& width) {
+        return "* deck\n.lib 'models.lib' tt\n.param d=0\nm1 a b 0 0 n7 l=1u w=" + width +
+               "\nv1 a 0 1\n.end\n";
+    };
+    TempFolder folder;
+    LoadOptions options = options_for(
+        write_deck(folder, "deck", {{"main.sp", netlist("1u")}, {"models.lib", cards}}));
+    const auto timed = [&](double& took) {
+        LoadError error;
+        const Clock::time_point start = Clock::now();
+        options.before = Session::parse(options, error);
+        took = seconds_since(start);
+        ASSERT_NE(options.before, nullptr) << error.message;
+        EXPECT_EQ(options.before->deck.files.size(), 2u);
+    };
+    double first = 0, compared = 0, unread = 0;
+    timed(first);
+    folder.write("deck/main.sp", netlist("2u"));
+    timed(compared); // (the cards were written just now, too)
+    std::this_thread::sleep_for(std::chrono::milliseconds(2100));
+    timed(unread); // (that is the first time that the stamp of the cards is a certain one)
+    folder.write("deck/main.sp", netlist("3u"));
+    timed(unread);
+    std::printf("PERF a netlist with 30 MB of model cards: read %.3f s, again with each text "
+                "compared %.3f s, with the cards not read %.3f s\n",
+                first, compared, unread);
+    EXPECT_LT(compared, first / 2);
+    EXPECT_LT(unread, first / 10);
 }
