@@ -453,7 +453,10 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
   }
   const isOld = !what && ((isAgain && next.what !== inView) || (isBack && earlier && next.what === earlier.selection));
   const isNew = at.version !== version || idOf(at.result) !== idOf(result); // it was read, or read again
-  const like = isAgain && draft && draft.past ? (at.draft && at.draft.past && likeNow()) || placesHere(way.nameIn) : undefined; // (all earlier versions like the first one of them, and that like the netlist)
+  // All earlier versions like the first one of them, and that like the netlist. And where only values are different, nothing moves: it is like the
+  // drawing that is there. (That can still be on its way: then it is as that one will be. And without any difference it is that one)
+  const isPast = draft && draft.past, isSameDrawing = () => Schematic.keyOf(left, Boolean(left.volts)) === Schematic.keyOf(level, Boolean(level.volts));
+  const like = !isAgain ? undefined : isPast ? (at.draft && at.draft.past && likeNow()) || placesHere(way.nameIn) : !isSameCircuit(left, level) ? undefined : isSameDrawing() ? likeNow() : placesHere(way.nameIn) || likeNow();
   Object.assign(at, { level, deck, file, version, extra, result, from, draft, like, drawing: undefined, only: next.only, copied: undefined, content: undefined, now: undefined, ...NOTHING });
   if (changes !== undefined) at.changes = changes || undefined;
   if (since !== undefined) at.since = since || undefined;
@@ -553,6 +556,9 @@ function placesIn(drawing, nameIn) {
   return { ...places, parts: places.parts.map(([name, one]) => [nameIn(name), one]).filter(([name]) => name) };
 }
 const placesHere = (nameIn) => placesIn(at.drawing, nameIn);
+// The same elements are on the same nets in both, whatever their values are, and in whatever order the netlist has them
+const wiringOf = ({ ports, elements }) => JSON.stringify([ports, elements.map(({ name, kind, polarity, cell, pins }) => JSON.stringify([name, kind, polarity, cell, pins])).sort()]);
+const isSameCircuit = (one, other) => one.elements.length === other.elements.length && wiringOf(one) === wiringOf(other);
 // (when both versions were seen only as in Virtuoso until now, the one of the netlist is drawn first, as the other one is like that)
 async function inOwnWay(shown, only) {
   const { now, left, level } = at;

@@ -19,6 +19,33 @@ const asNetlist = async (document) => {
   return vscode.languages.setTextDocumentLanguage(document, "spice").then((d) => d, () => document);
 };
 
+// The layout of the editors, `{ orientation, groups }` as VS Code tells it, with the text on another side of the drawing: `orientation` 0 beside it, 1 below it, and `part`
+// of the room of both. They are the groups `drawing` and `text`, counted from 0. All others stay, as VS Code keeps the order of the groups. So these two
+// have to follow each other: undefined if they do not
+function turned({ orientation: outer, groups }, { drawing, text, orientation, part }) {
+  if (Math.abs(drawing - text) !== 1) return undefined;
+  let count = 0;
+  const isSame = (way) => way === orientation;
+  const walk = (list, way) => { // (what is within a group of a list stands the other way)
+    const all = list.map((one) => (one.groups ? { size: one.size, groups: walk(one.groups, 1 - way) } : { size: one.size, number: count++ })), isBoth = all.some(({ number }) => number === drawing) && all.some(({ number }) => number === text);
+    return all.flatMap((one) => {
+      if (one.number === text) return [];
+      if (one.number === drawing) {
+        const size = one.size + (isBoth ? all.find(({ number }) => number === text).size : 0), both = [{ size: size * (1 - part) }, { size: size * part }];
+        if (text < drawing) both.reverse();
+        return isSame(way) ? both : [{ size, groups: both.map((half, k) => ({ size: [1 - part, part][text < drawing ? 1 - k : k] })) }];
+      }
+      if (!one.groups) return [{ size: one.size }];
+      if (one.groups.length !== 1) return one.groups.length ? [one] : [];
+      const [{ size, groups: inner }] = one.groups, sum = inner && inner.reduce((n, each) => n + each.size, 0); // (nothing divides this one any more)
+      return inner ? inner.map((each) => ({ ...each, size: (one.size * each.size) / sum })) : [{ size: one.size ?? size }];
+    });
+  };
+  const all = walk(groups, outer);
+  if (count <= Math.max(drawing, text)) return undefined;
+  return all.length === 1 && all[0].groups ? { orientation: 1 - outer, groups: all[0].groups } : { orientation: outer, groups: all };
+}
+
 function editorsOf({ context, now, view, cursor }) {
   const marks = LOOKS.map((look) => vscode.window.createTextEditorDecorationType(look));
   let turn = 0; // what was asked for last counts: something else can take longer
@@ -27,7 +54,9 @@ function editorsOf({ context, now, view, cursor }) {
 
   // The text is below the drawing, or beside it, as the person likes it. How much of the height or of the width it has is kept for each of the two
   const wayOf = (isBeside) => (isBeside ? { orientation: 0, key: "beside", usual: 0.43 } : { orientation: 1, key: "below", usual: 0.42 });
-  const place = (isBeside, least = 0) => { const { orientation, key, usual } = wayOf(isBeside), part = Math.max(least, (view.look.parts || {})[key] || usual); return vscode.commands.executeCommand("vscode.setEditorLayout", { orientation, groups: [{ size: 1 - part }, { size: part }] }); };
+  const keptPart = (isBeside) => { const { key, usual } = wayOf(isBeside); return (view.look.parts || {})[key] || usual; };
+  let lastPart; // the one that the text got here, or that the person gave it after that
+  const place = (isBeside, least = 0) => { lastPart = Math.max(least, keptPart(isBeside)); return vscode.commands.executeCommand("vscode.setEditorLayout", { orientation: wayOf(isBeside).orientation, groups: [{ size: 1 - lastPart }, { size: lastPart }] }); };
   // The part that the text has now; undefined: there is none, or the user has put it elsewhere
   async function partOfText(isBeside = Boolean(view.look.isBeside)) {
     const { orientation, groups } = await vscode.commands.executeCommand("vscode.getEditorLayout"), [drawing, text] = groups.map(({ size }) => size);
@@ -35,16 +64,37 @@ function editorsOf({ context, now, view, cursor }) {
   }
   const keepPart = (isBeside, part) => view.keepLook({ parts: { ...view.look.parts, [wayOf(isBeside).key]: Math.min(0.85, Math.max(0.1, part)) } });
   const hasPicture = () => vscode.window.tabGroups.all.some((group) => group.viewColumn !== view.column && group.tabs.some(({ input }) => input instanceof vscode.TabInputCustom)); // (it has its own size)
+  // The drawing has another size. When the person closes the text by its tab it is gone at once: so its part is kept as soon as they have changed it
+  async function resized() {
+    const { isBeside } = view.look, hasText = () => !showing && view.isOpen && !hasPicture() && groupsOfText().length > 0;
+    if (!hasText()) return;
+    const part = await partOfText(Boolean(isBeside));
+    if (part === undefined || !hasText() || (lastPart !== undefined && Math.abs(part - lastPart) < 0.01)) return;
+    lastPart = part;
+    await keepPart(Boolean(isBeside), part);
+  }
+  const groupsOfText = () => vscode.window.tabGroups.all.filter((group) => group.viewColumn !== view.column && group.tabs.some(isText));
   // The person wants it on the other side now
   async function turnText() {
+    if (vscode.window.tabGroups.all.length > 2) return turnAmongOthers();
     const { isBeside } = view.look, part = !hasPicture() && (await partOfText(!isBeside));
     if (part) await keepPart(!isBeside, part);
     if (vscode.window.tabGroups.all.length === 2) await ours(() => place(isBeside));
+  }
+  async function turnAmongOthers() {
+    const { isBeside } = view.look, [group] = groupsOfText();
+    if (!group) return;
+    const layout = turned(await vscode.commands.executeCommand("vscode.getEditorLayout"), { drawing: view.column - 1, text: group.viewColumn - 1, orientation: wayOf(isBeside).orientation, part: keptPart(isBeside) });
+    if (layout) return void (await ours(() => vscode.commands.executeCommand("vscode.setEditorLayout", layout)));
+    view.setLook({ isBeside: !isBeside });
+    view.report("Other editors are between the drawing and the netlist. Drag the tab of the netlist to where you want it.");
   }
   // The column for a text. If there are two groups of editors already, they stay where the user has put them. Without a drawing
   // the text has all the room. `least`: something that needs more room than a text has it, such as a picture
   async function columnOfText(least = 0) {
     if (!view.isOpen) return vscode.ViewColumn.Active;
+    const [text] = groupsOfText();
+    if (vscode.window.tabGroups.all.length > 2 && text && !least) return text.viewColumn;
     if (vscode.window.tabGroups.all.length < 2 || (least && (await partOfText()) < least)) await place(view.look.isBeside, least);
     return vscode.ViewColumn.Two;
   }
@@ -144,9 +194,9 @@ function editorsOf({ context, now, view, cursor }) {
 
   context.subscriptions.push(...marks, vscode.window.tabGroups.onDidChangeTabs(tabsChanged), vscode.workspace.onDidOpenTextDocument((document) => now.files.has(document.uri.fsPath) && asNetlist(document)));
   return {
-    column: columnOfText, show: showText, settle, showShown: textOfShown, hide: hideText, close, lineOf, linesOf, find,
+    column: columnOfText, show: showText, settle, showShown: textOfShown, hide: hideText, close, lineOf, linesOf, find, resized,
     unmark: (editor) => markIn(editor, LOOKS.map(() => [])),
   };
 }
 
-module.exports = { editorsOf, asNetlist };
+module.exports = { editorsOf, asNetlist, turned };
