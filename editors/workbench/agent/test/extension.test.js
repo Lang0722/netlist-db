@@ -67,7 +67,11 @@ async function start(
   });
   await before(w);
   await w.start("circuit", { programs });
-  if (first) await w.circuit.open(at(first));
+  if (first) {
+    await w.circuit.open(at(first));
+    // (what an agent changes before that would be in it)
+    await until(async () => (await w.circuit.history.list(1)).length, "its first version");
+  }
   await w.start("agent", { programs: { ...programs, "srp-mcp": parser }, secrets });
   const show = () => {
     w.showView("agent.page", { size: [90, 30] });
