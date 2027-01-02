@@ -7,9 +7,9 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
-#include <utility>
 #include <vector>
 
+#include "deck/file_stamp.h"
 #include "dspf/back_annotated.h"
 #include "dspf/included.h"
 #include "spice/levels.h"
@@ -20,11 +20,9 @@ namespace spice::dspf {
 
 class DspfFiles {
   public:
-    // `netlist` and `top` must outlive this. `root`: where instance paths
-    // start (null: the top level). `reads` (IncludedReads::take) must outlive
-    // this too.
-    DspfFiles(const Netlist& netlist, const TopLevel& top, const SubcktDef* root,
-              const std::vector<std::pair<std::string, IncludedRead>>& reads);
+    // `deck`, its `netlist` and `top` must outlive this. `root`: where
+    // instance paths start (null: the top level).
+    DspfFiles(const Deck& deck, const Netlist& netlist, const TopLevel& top, const SubcktDef* root);
 
     // The DSPF files that the first run includes, each once, in netlist order
     const std::vector<IncludedFile>& included_files() const { return files_; }
@@ -40,8 +38,7 @@ class DspfFiles {
     const IncludedDspf* flattening(const SubcktDef* def, std::string_view prefix);
 
     // Read on first use and held; null with `error` when the file is not the
-    // one that the load read (its size or modification time, checked at each
-    // call), or cannot be read
+    // one that the load read (checked at each call), or cannot be read
     const ParasiticLines* parasitics(const IncludedFile& file, ReadError& error);
 
     // The first parasitic line named `name` (any letter case) of the included
@@ -52,6 +49,9 @@ class DspfFiles {
 
     // `.option sim_dspf`, in the order of the options
     const std::vector<BackAnnotated>& back_annotated();
+    // Whether one of the files that `back_annotated` has read has changed since.
+    // (An included one is a file of the deck: src/deck/same_deck.h)
+    Changed changed() const;
 
   private:
     struct Lines {

@@ -44,13 +44,6 @@ string_view unquoted_value(const Item<Option>& option) {
     return text;
 }
 
-bool can_open(const string& path) {
-    std::FILE* file = std::fopen(path.c_str(), "rb");
-    if (file == nullptr) return false;
-    std::fclose(file);
-    return true;
-}
-
 // The instances below a scope that the names of a file reach, each found
 // once (a file has millions of names that share their instances)
 class NamesBelow {
@@ -335,13 +328,12 @@ string net_entry(string_view instance, string_view net) {
 // Reads the names of the blocks and fits them, then the blocks
 void back_annotate(const Netlist& netlist, const TopLevel& top, const SubcktDef* root,
                    BackAnnotated& out) {
+    Source& source = out.source;
     Heads heads;
-    if (!read_facts(out.path, WantWords::No, heads, out.error.message)) {
+    if (!read_facts(source.path, WantWords::No, heads, out.error.message)) {
         out.status = BackAnnotated::Status::ReadFailed;
         return;
     }
-    Source& source = out.source;
-    source.path = out.path;
     source.facts = std::move(heads.facts);
     NamesBelow names(netlist, top, root, out.target, source.facts.chars.divider);
     out.fits.reserve(heads.names.size());
@@ -349,7 +341,7 @@ void back_annotate(const Netlist& netlist, const TopLevel& top, const SubcktDef*
     out.blocks.reserve(heads.names.size());
 
     Lines lines;
-    if (lines.open(out.path, LineStart{}, Ahead::Thread, out.error.message)) {
+    if (lines.open(source.path, LineStart{}, Ahead::Thread, out.error.message)) {
         Scanner scanner(lines, source.facts, false);
         while (const BlockBuf* block = scanner.next()) {
             for (const InstPin& pin : block->inst_pins) {
@@ -365,7 +357,7 @@ void back_annotate(const Netlist& netlist, const TopLevel& top, const SubcktDef*
         return;
     }
     // the names of the first pass are those of the blocks of the second
-    if (!source.stamp.check(out.path, out.error) || out.blocks.size() != out.fits.size()) {
+    if (!source.check(out.error) || out.blocks.size() != out.fits.size()) {
         out.error.changed = true;
         out.status = BackAnnotated::Status::ReadFailed;
         return;
@@ -429,11 +421,11 @@ std::vector<BackAnnotated> read_back_annotated(const Netlist& netlist, const Top
     const bool rail = sim_dspf_rail(netlist);
     for (SimDspfOption& option : sim_dspf_options(netlist)) {
         BackAnnotated dspf;
-        dspf.path = join_path(folder_of(option.in->path), option.file);
+        dspf.source.path = join_path(folder_of(option.in->path), option.file);
+        dspf.source.stamp = FileStamp::of(dspf.source.path);
         dspf.option = std::move(option);
         dspf.rail = rail;
-        string ignored;
-        if (!Stamp::of(dspf.path, dspf.source.stamp, ignored) || !can_open(dspf.path)) {
+        if (!dspf.source.stamp.is_there) {
             dspf.status = BackAnnotated::Status::FileMissing;
         } else if (!find_target(netlist, top, root, dspf.option.scope, dspf.target)) {
             dspf.status = BackAnnotated::Status::ScopeUnknown;

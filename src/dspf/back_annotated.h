@@ -101,18 +101,17 @@ struct RecordMiss {
 struct BackAnnotated {
     enum class Status : std::uint8_t {
         Read,
-        FileMissing,  // no file at `path`
+        FileMissing,  // no file at `source.path` that can be read
         ScopeUnknown, // the scope names no instance and no definition
         ReadFailed,   // `error`
     };
     SimDspfOption option;
-    std::string path; // the file, next to the file of the option
     Status status = Status::Read;
     ReadError error;
     Target target;
     bool rail = false; // `.option sim_dspf_rail` is on
 
-    Source source;
+    Source source;               // its path is next to the file of the option
     std::vector<DspfNet> blocks; // in file order
     std::vector<BlockFit> fits;  // by block
     std::vector<NameMiss> misses;

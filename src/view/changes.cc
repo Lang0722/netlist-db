@@ -284,7 +284,7 @@ void write(JsonWriter& out, const char* name, const std::vector<Row>& rows) {
 
 class Changes {
   public:
-    Changes(const Navigator& was, const Navigator& now, const Texts& texts)
+    Changes(const Navigator& was, const Navigator& now, const std::vector<StandIn>& texts)
         : was_(was), now_(now),
           has_same_globals_(are_same(was.circuit_.shared_nodes, now.circuit_.shared_nodes)) {
         for (const auto& one : texts) written_.insert(one_spelling(one.path));
@@ -1192,7 +1192,7 @@ void Changes::write_lines(JsonWriter& out) const {
         std::unordered_set<const SourceFile*> own{files.front()};
         for (size_t k = 0; k < files.size(); ++k) {
             for (const Include& one : files[k]->root.includes) {
-                const IncludeResult& to = session.deck().includes[one.request];
+                const IncludeResult& to = session.deck().included(one);
                 const SourceFile* file = to.ok() ? session.deck().files[to.file].get() : nullptr;
                 const string path = file != nullptr ? file->path : to.path,
                              section = file != nullptr ? file->section : to.section;
@@ -1473,7 +1473,7 @@ string Changes::answer() {
     return out.take();
 }
 
-string changes(const Navigator& was, const Navigator& now, const Texts& texts) {
+string changes(const Navigator& was, const Navigator& now, const std::vector<StandIn>& texts) {
     return Changes(was, now, texts).answer();
 }
 

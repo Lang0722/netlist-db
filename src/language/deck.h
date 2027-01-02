@@ -44,6 +44,9 @@ struct DeckOptions {
     std::string path; // the document
     // The texts of the open documents, in place of their files
     SupplyText supply;
+    // An earlier parse of the document: the files that are still the same are
+    // not parsed again (LoadOptions::before)
+    std::shared_ptr<const query::Parsed> before;
 };
 
 class LanguageDeck {
@@ -54,9 +57,10 @@ class LanguageDeck {
 
     const editor::Document& document() const { return document_; }
     // Null when the document cannot be read
+    const std::shared_ptr<const query::Parsed>& parsed() const { return parsed_; }
     const Deck* deck() const { return parsed_ ? &parsed_->deck : nullptr; }
     // The Netlist of top file `k`: 0 is the document, the others its sections
-    const Netlist& netlist(std::size_t k) const;
+    const Netlist& netlist(std::size_t k) const { return *parsed_->netlists[k]; }
     // Null when the document cannot be read
     const query::Session* session() const { return session_.get(); }
 
@@ -78,8 +82,7 @@ class LanguageDeck {
     LanguageDeck() = default;
     Rooted rooted(std::string_view top) const;
 
-    std::shared_ptr<query::Parsed> parsed_;
-    std::vector<Netlist> sections_;
+    std::shared_ptr<const query::Parsed> parsed_;
     editor::Document document_;
     std::unique_ptr<query::Session> session_;
     mutable std::atomic<bool> evaluated_{false};

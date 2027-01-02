@@ -1,10 +1,6 @@
 #include "dspf/format/source.h"
 
-#include <system_error>
-
 namespace spice::dspf {
-
-namespace fs = std::filesystem;
 
 DspfNet held_net(const BlockBuf& b) {
     const RcSums sums = b.sums();
@@ -23,45 +19,16 @@ DspfNet held_net(const BlockBuf& b) {
 }
 
 std::string ReadError::text() const {
-    return changed ? "the file changed while the loader read it (its size or its modification "
-                     "time)"
-                   : message;
+    return changed ? "the file changed while the loader read it" : message;
 }
 
-namespace {
-
-// The stamp of `path`; else the error of the system.
-bool read_stamp(const std::string& path, Stamp& stamp, std::error_code& failed) {
-    stamp.size = fs::file_size(path, failed);
-    if (failed) return false;
-    stamp.modified = fs::last_write_time(path, failed);
-    return !failed;
-}
-
-} // namespace
-
-bool Stamp::of(const std::string& path, Stamp& stamp, std::string& error) {
-    std::error_code failed;
-    if (read_stamp(path, stamp, failed)) return true;
-    error = failed.message();
-    return false;
-}
-
-bool Stamp::check(const std::string& path, ReadError& error) const {
-    Stamp now;
-    std::error_code failed;
-    if (read_stamp(path, now, failed)) {
-        error.changed = now.size != size || now.modified != modified;
-        return !error.changed;
-    }
-    error.changed = failed == std::errc::no_such_file_or_directory;
-    error.message = failed.message();
-    return false;
+bool Source::check(ReadError& error) const {
+    error.changed = stamp.changed(FileStamp::of(path)) == Changed::Yes;
+    return !error.changed;
 }
 
 bool Source::lines_at(LineStart at, Ahead ahead, Lines& lines, ReadError& error) const {
-    if (!stamp.check(path, error)) return false;
-    return lines.open(path, at, ahead, error.message);
+    return check(error) && lines.open(path, at, ahead, error.message);
 }
 
 } // namespace spice::dspf

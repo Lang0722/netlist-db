@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "deck/file_stamp.h"
 #include "dspf/files.h"
 #include "elab/analysis_plans.h"
 #include "elab/card_finder.h"
@@ -31,8 +32,16 @@
 
 namespace spice::query {
 
+struct Parsed;
+
 struct LoadOptions {
     std::string path; // the top file of the deck
+    // Files with cells and models that the netlist uses and does not have
+    // (netlist/complete.h)
+    std::vector<std::string> more;
+    // `.lib` sections of the top file that are read beside it, each as a
+    // netlist of its own
+    std::vector<std::string> sections;
     // The root definition for a deck of definitions alone, as
     // `find_definition` (hier/roots.h) reads it: `cell`, `outer>cell`
     bool has_top = false;
@@ -41,11 +50,16 @@ struct LoadOptions {
     TitleLine title_line = TitleLine::Auto; // how line 1 of the top file is read
     // Texts in place of files (an editor's open documents); empty: read the
     // disk. `.lib` sections and included DSPF files are read from the disk.
-    // Asked during `Session::load` only.
+    // Asked during `Session::parse` only.
     SupplyText texts;
     // Files that are read in place of others, `.lib` files too: the deck as it
     // was or as it could be. `texts` is asked before them.
     std::vector<StandIn> stand_ins;
+    // An earlier parse of this netlist, or of another one with files of it:
+    // what is the same in both is taken from it (ParseOptions::before), and the
+    // result is the one of a parse without it. Used during `Session::parse`
+    // only.
+    std::shared_ptr<const Parsed> before;
     // The names in the answers about signals (signals.h) as they are written, and not in lower
     // case: for a program that shows the netlist as its designer wrote it
     bool as_written = false;
@@ -80,12 +94,12 @@ struct Diag {
     Loc loc;
 };
 
-// A parse that sessions share: the deck, the Netlist of its top file, and
-// the DSPF reads of the load
+// A parse that sessions share: the deck, and the Netlists that are made of it
+// alone. The first is that of the top file, with what it lacks from the files
+// of LoadOptions::more; the others are those of LoadOptions::sections, in order.
 struct Parsed {
     Deck deck;
-    Netlist netlist;
-    std::vector<std::pair<std::string, dspf::IncludedRead>> dspf_reads;
+    std::vector<std::shared_ptr<const Netlist>> netlists; // the first is always there
 };
 
 // The readers of the engine that keep what they read: the answers about
@@ -119,11 +133,11 @@ class Session {
     // Null with `error` when the top file cannot be read, or `top` names no
     // definition. Every other problem is a diagnostic.
     static std::unique_ptr<Session> load(const LoadOptions& options, LoadError& error);
-    // The parse of `load`, with the `.lib` sections `sections` of the top file
-    // read as top files after it (their statements are not in the Netlist).
-    static std::shared_ptr<Parsed> parse(const LoadOptions& options,
-                                         const std::vector<std::string>& sections,
-                                         LoadError& error);
+    // The parse of `load`
+    static std::shared_ptr<const Parsed> parse(const LoadOptions& options, LoadError& error);
+    // Whether it would find something else now than LoadOptions::before: `changed` of
+    // deck/same_deck.h
+    static Changed changed(const LoadOptions& options);
     // A session on a parse of `options.path`, rooted as `options` says
     static std::unique_ptr<Session> of_parse(std::shared_ptr<const Parsed> parsed,
                                              const LoadOptions& options, LoadError& error);
@@ -131,9 +145,11 @@ class Session {
     std::unique_ptr<Session> rooted_at(Root root) const;
     ~Session();
 
+    // (without `texts` and `before`, which only a parse uses)
     const LoadOptions& options() const { return options_; }
+    const std::shared_ptr<const Parsed>& parsed() const { return parsed_; }
     const Deck& deck() const { return parsed_->deck; }
-    const Netlist& netlist() const { return parsed_->netlist; }
+    const Netlist& netlist() const { return *parsed_->netlists.front(); }
     const TopLevel& top() const { return *top_; }
     RootKind root_kind() const { return root_kind_; }
     // Null: the top level

@@ -1,13 +1,14 @@
 #include "agent/bench.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <utility>
 
 #include "agent/words.h"
+#include "deck/same_deck.h"
 #include "text/chars.h"
-#include "view/load.h"
 
 namespace spice::agent {
 
@@ -18,24 +19,63 @@ using view::Named;
 
 // -------------------------------------------------------------------- the netlist
 
-std::unique_ptr<Netlist> Netlist::load(query::LoadOptions options, std::vector<string> more,
-                                       string& fault) {
-    std::unique_ptr<Netlist> netlist(new Netlist);
+std::unique_ptr<Netlist> Netlist::load(query::LoadOptions options, string& fault) {
+    options.as_written = true;
     query::LoadError error;
-    netlist->session_ = view::load(std::move(options), more, error);
-    if (netlist->session_ == nullptr) {
-        fault = error.message;
-        return nullptr;
-    }
-    netlist->more_ = std::move(more);
-    netlist->navigator_ = std::make_unique<view::Navigator>(*netlist->session_);
+    std::shared_ptr<const query::Parsed> parsed = query::Session::parse(options, error);
+    if (parsed == nullptr) return fault = error.message, nullptr;
+    std::unique_ptr<Netlist> netlist(new Netlist);
+    if (!netlist->take(std::move(parsed), options, fault)) netlist.reset();
     return netlist;
 }
 
-std::unique_ptr<Netlist> Netlist::other(const string& file, string& fault) const {
+query::LoadOptions Netlist::again() const {
     query::LoadOptions options = session_->options();
+    options.before = parsed_;
+    return options;
+}
+
+std::unique_ptr<Netlist> Netlist::other(const string& file, string& fault) const {
+    query::LoadOptions options = again();
     options.path = file;
-    return load(std::move(options), more_, fault);
+    return load(std::move(options), fault);
+}
+
+std::unique_ptr<Netlist> Netlist::with_texts(std::vector<StandIn> texts, string& fault) const {
+    query::LoadOptions options = again();
+    options.stand_ins = std::move(texts);
+    return load(std::move(options), fault);
+}
+
+bool Netlist::read_again(Changed& files, string& fault) {
+    const query::LoadOptions options = again();
+    query::LoadError error;
+    std::shared_ptr<const query::Parsed> parsed = query::Session::parse(options, error);
+    if (parsed == nullptr) return fault = error.message, false;
+    files = std::max(spice::changed(parsed_->deck, parsed->deck), changed_wires());
+    if (files != Changed::No) return take(std::move(parsed), options, fault);
+    parsed_ = std::move(parsed);
+    return true;
+}
+
+Changed Netlist::changed() const {
+    return std::max(query::Session::changed(again()), changed_wires());
+}
+
+Changed Netlist::changed_wires() const {
+    return session_->with_dspf([](const auto& dspf) { return dspf.changed(); });
+}
+
+bool Netlist::take(std::shared_ptr<const query::Parsed> parsed, const query::LoadOptions& options,
+                   string& fault) {
+    query::LoadError error;
+    std::unique_ptr<query::Session> session = query::Session::of_parse(parsed, options, error);
+    if (session == nullptr) return fault = error.message, false;
+    parsed_ = std::move(parsed);
+    navigator_.reset(); // (it is about the session of before)
+    session_ = std::move(session);
+    navigator_ = std::make_unique<view::Navigator>(*session_);
+    return true;
 }
 
 // -------------------------------------------------------------------------- files

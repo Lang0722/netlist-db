@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "deck/lib_file.h"
+#include "deck/paths.h"
 #include "deck/task_pool.h"
 #include "scan/number.h"
 #include "spice/parser.h"
@@ -346,14 +347,14 @@ TEST(Loader, ReadsEachFileOnce) {
         EXPECT_TRUE(root.diagnostics.empty());
         // Deck::includes is in the order of the deck: the lines of the
         // top file, then the line of `a.sp`, then the lines of `b.sp`.
-        EXPECT_EQ(root.includes[0].request, 0u);
-        EXPECT_EQ(root.includes[2].request, 2u);
-        EXPECT_EQ(deck.files[1]->root.includes[0].request, 3u);
+        EXPECT_EQ(&deck.included(root.includes[0]), &deck.includes[0]);
+        EXPECT_EQ(&deck.included(root.includes[2]), &deck.includes[2]);
+        EXPECT_EQ(&deck.included(deck.files[1]->root.includes[0]), &deck.includes[3]);
         // Both lines of `shared.sp` name one file, and the cycle ends at
         // the top file.
         const Scope& b = deck.files[3]->root;
-        EXPECT_EQ(deck.includes[b.includes[0].request].file, 2u);
-        EXPECT_EQ(deck.includes[b.includes[1].request].file, 0u);
+        EXPECT_EQ(deck.included(b.includes[0]).file, 2u);
+        EXPECT_EQ(deck.included(b.includes[1]).file, 0u);
         EXPECT_EQ(deck.files[4]->root.params.size(), 1u);
     }
 }
@@ -758,6 +759,38 @@ TEST(StandIn, IsReadInPlaceOfAFile) {
 
     // without them the disk is read
     EXPECT_EQ(parse_deck({folder.file("top.sp")}).files.size(), 1u);
+}
+
+// It is one file, also where a line names it through a folder that is not there:
+// `sub/sub/../a.sp`. (Each round would be a new file, without an end)
+TEST(StandIn, IsOneFileHoweverItsPathIsSpelled) {
+    TempFolder folder;
+    folder.write("top.sp", "title\n.inc 'sub/a.sp'\n");
+    folder.write("sub/a.sp", "r1 a b 1\n");
+    ParseOptions options;
+    options.stand_ins = {
+        {folder.file("sub/a.sp"), folder.write("then", "r1 a b 2\n.inc 'sub/../a.sp'\n").string()}};
+    EXPECT_EQ(files_of(parse_deck({folder.file("top.sp")}, options)),
+              (std::vector<std::string>{folder.file("top.sp"), folder.file("sub/a.sp")}));
+}
+
+TEST(FileNames, DoNotDependOnTheSpelling) {
+    namespace fs = std::filesystem;
+    const TempFolder folder;
+    folder.write("sub/a.sp", "");
+    fs::create_directory_symlink(folder.file("sub"), folder.file("link"));
+    fs::create_symlink("a.sp", folder.file("sub/b.sp"));
+    FileNames names;
+    const std::string name = names.of(folder.file("sub/a.sp"));
+    for (const char* spelled : {"sub/../sub/a.sp", "link/a.sp", "./sub//a.sp"}) {
+        EXPECT_EQ(names.of(folder.file(spelled)), name) << spelled;
+    }
+    // a file that is a link includes the files beside itself: it is another one
+    EXPECT_NE(names.of(folder.file("sub/b.sp")), name);
+    // in a folder that is not there, also from the working folder
+    EXPECT_EQ(names.of(folder.file("none/more/../a.sp")), names.of(folder.file("none/a.sp")));
+    EXPECT_EQ(names.of("./none/a.sp"), names.of("none/a.sp"));
+    EXPECT_EQ(names.of("./a.sp"), names.of("a.sp"));
 }
 
 // HSPICE reads line 1 of the top file as the title in all cases (decks

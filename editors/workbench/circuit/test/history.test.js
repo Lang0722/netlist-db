@@ -29,7 +29,12 @@ const changed = (text, ...all) =>
 const WIDER = ["pch w=50u l=0.2u m=16", "pch w=60u l=0.2u m=20"];
 const LOWER = ["R2 vfb vss 120k", "R2 vfb vss 100k"];
 const MORE = ["CFF vout vfb 2p\n", "CFF vout vfb 3p\nRZ vout nz 1k\nCZ nz gate 1p\n"];
+const NO_TEXT = "\x00\x01\x02\x03".repeat(100);
 const DRIVEN = ["MPD2 mirror pd_n", "MPD2 mirror pdb"];
+
+// A program that is Git, and does this before and after it
+const gitWith = (before, after = "") =>
+  `#!/bin/sh\n${before}\nGIT_EXEC_PATH="${path.isAbsolute(GIT) ? path.dirname(GIT) : ""}" "${GIT}" "$@"\nis=$?\n${after}\nexit $is\n`;
 
 // A folder with these files: `{ name: text }`. `window()`: one that opens the first of them; all of
 // them have the same history. `state`: what the plugin has kept in another one
@@ -431,7 +436,7 @@ it("a netlist that nobody can read is a version as well, and the next one tells 
   const { put, textOf, window } = desk(t);
   const { w, has, versions, agent } = await window();
   const good = textOf();
-  put("ldo.sp", "\x00\x01\x02\x03".repeat(100));
+  put("ldo.sp", NO_TEXT);
   assert.match(await w.circuit.read(), /it is not a text/);
   await until(() => versions().length === 2 && versions()[0].words, "the one that is broken");
   assert.deepEqual(
@@ -444,6 +449,41 @@ it("a netlist that nobody can read is a version as well, and the next one tells 
   // the agent corrects what it has broken: that is compared with the good one, too
   await agent("ldo.sp", { title: "More", turn: "1" }, LOWER);
   assert.deepEqual((await has(4))[0].words, ["ldo: R2 R 120 → 100 kΩ"]);
+});
+
+it("one that is written again in the moment when nobody could read it: what was wrong is not said of the new text", async (t) => {
+  const { top, at, put, textOf, window } = desk(t);
+  const [git, next] = ["git", "next.sp"].map((name) => path.join(top, name));
+  // (another program writes it just before Git gets the text)
+  put("../git", gitWith(`case "$*" in *"hash-object -w"*) mv "${next}" "${at("ldo.sp")}";; esac`));
+  fs.chmodSync(git, 0o755);
+  const good = textOf();
+  const { w, has } = await window({ settings: { "circuit.git": git } });
+  put("../next.sp", changed(good, WIDER));
+  put("ldo.sp", NO_TEXT);
+  assert.equal(await w.circuit.read(), "it is not a text");
+  assert.equal(await w.circuit.read(), undefined);
+  assert.deepEqual((await has(2))[0].words, ["ldo: MPASS W 50 → 60 µm, M 16 → 20"]);
+});
+
+it("the window is closed while it finds out whether the netlist has changed: no program is left", async (t) => {
+  const { at, put, textOf, window } = desk(t);
+  put("../engine", `#!/bin/sh\necho $$ >> "${at("../begun")}"\nexec "${ENGINE}" "$@"\n`);
+  fs.chmodSync(at("../engine"), 0o755);
+  const { w } = await window({ settings: { "circuit.engine": at("../engine") } });
+  put("ldo.sp", changed(textOf(), WIDER));
+  w.circuit.history.command({ title: "make" })(true);
+  w.close();
+  await new Promise((done) => setTimeout(done, 300)); // (time enough to begin another one)
+  const begun = fs.readFileSync(at("../begun"), "utf8").trim().split("\n").map(Number);
+  const runs = begun.filter((one) => {
+    try {
+      return process.kill(one, 0);
+    } catch {
+      return false;
+    }
+  });
+  assert.deepEqual([begun.length, runs], [1, []]);
 });
 
 it("all files of the netlist that a designer changes, and no models", async (t) => {
@@ -1009,7 +1049,7 @@ it("the agent writes with commands, breaks the netlist on its way, and changes o
     write("ldo.sp", ["CLOAD clk_div 0 50f", ".include 'load.inc'"]);
   });
   assert.deepEqual([since()[1], w.circuit.state().since.isWork], [["With a command"], true]);
-  await command(() => put("ldo.sp", "\x00\x01\x02\x03".repeat(100)));
+  await command(() => put("ldo.sp", NO_TEXT));
   assert.deepEqual(w.boxes, []); // (it hears of that itself)
   const text = changed(good, WIDER, ["CLOAD clk_div 0 50f", ".include 'load.inc'"]);
   const { place } = page.last("history");
@@ -1060,7 +1100,7 @@ it("the agent writes with commands, breaks the netlist on its way, and changes o
   // what nobody can read at the end is told
   const last = history.turn({ turn: "2" });
   await history.begin(at("other.sp"), { by: "agent", title: "Spoiled", turn: "2" });
-  put("other.sp", "\x00\x01\x02\x03".repeat(100));
+  put("other.sp", NO_TEXT);
   await history.end(at("other.sp"));
   assert.deepEqual(Object.entries(await last()).slice(0, 1), [["fault", "it is not a text"]]);
   assert.deepEqual(
@@ -1072,19 +1112,15 @@ it("the agent writes with commands, breaks the netlist on its way, and changes o
 it("the end of an answer tells what nobody can read, also while that is still being read, and so does the history of a netlist that was only just opened", async (t) => {
   const { top, at, put, window } = desk(t, { "ldo.sp": LDO, "other.sp": LDO });
   const [engine, git, asked] = ["engine", "git", "asked"].map((name) => path.join(top, name));
-  const noText = "\x00\x01\x02\x03".repeat(100);
   put("../engine", `#!/bin/sh\nsleep 0.1\nexec "${ENGINE}" "$@"\n`);
-  put(
-    "../git",
-    `#!/bin/sh\necho "$@" >> "${asked}"\nGIT_EXEC_PATH="${path.isAbsolute(GIT) ? path.dirname(GIT) : ""}" "${GIT}" "$@"\nis=$?\nsleep 0.05\nexit $is\n`,
-  );
+  put("../git", gitWith(`echo "$@" >> "${asked}"`, "sleep 0.05"));
   for (const one of [engine, git]) fs.chmodSync(one, 0o755);
   const { w, page, history, versions } = await window({
     settings: { "circuit.engine": engine, "circuit.git": git },
   });
   const over = history.turn({ turn: "1" });
   const end = history.command({ text: "python3 change.py", turn: "1" });
-  put("ldo.sp", noText);
+  put("ldo.sp", NO_TEXT);
   end();
   await new Promise((done) => setTimeout(done, 50)); // (now it is being read)
   const { fault, texts } = await over();
@@ -1095,7 +1131,7 @@ it("the end of an answer tells what nobody can read, also while that is still be
     () => /write-tree/.test(fs.readFileSync(asked, "utf8")),
     "the first version of the other one",
   ); // (it has the text now, and is not done yet)
-  put("other.sp", noText);
+  put("other.sp", NO_TEXT);
   assert.equal(await w.circuit.read(), "it is not a text");
   assert.deepEqual(
     [page.last("history").file, versions().map(({ isBroken }) => isBroken)],
@@ -1351,7 +1387,7 @@ it("a version that nobody can read is shown as its text", async (t) => {
   const { w, page, has, versions, tell } = await window();
   const good = textOf();
   const tabs = () => w.groups.flatMap((group) => group.tabs).map(({ input }) => input);
-  put("ldo.sp", `* cut off\n${"\x00\x01\x02\x03".repeat(100)}`);
+  put("ldo.sp", `* cut off\n${NO_TEXT}`);
   await w.circuit.read();
   await until(() => versions().length === 2 && versions()[0].words, "the one that is broken");
   put("ldo.sp", good);
@@ -1557,6 +1593,27 @@ it("hundreds of versions that came at once: each entry of the list says what was
   assert.deepEqual([found.length, unknown], [121, 0]);
 });
 
+it("a netlist with a large library: each save, and each version that is shown, is read by one of two programs", async (t) => {
+  const { at, put, window } = desk(t, {
+    "ldo.sp": LDO.replace(/^(\.model.*\n)/m, ".include 'models.inc'\n$1"),
+    "models.inc": Array.from({ length: 2000 }, (_, k) => `.model n${k} nmos vth0=0.4\n`).join(""),
+  });
+  const begun = () => fs.readFileSync(at("../begun"), "utf8").split("\n").length - 1;
+  put("../engine", `#!/bin/sh\necho begun >> "${at("../begun")}"\nexec "${ENGINE}" "$@"\n`);
+  fs.chmodSync(at("../engine"), 0o755);
+  const { edit, has, tell, shown, marks, versions } = await window({
+    settings: { "circuit.engine": at("../engine") },
+  });
+  for (const [k, one] of [WIDER, LOWER, DRIVEN].entries()) {
+    await edit("ldo.sp", one);
+    await has(k + 2); // (the words come last: then the program has nothing more to do)
+  }
+  tell("show", { id: versions()[1].id });
+  const then = await shown(({ draft }) => draft && draft.past);
+  assert.deepEqual(marks(then), ["ldo R2 changed"]);
+  assert.equal(begun(), 2);
+});
+
 it("quick clicks on several versions of a netlist that takes long to be read: only the last one is read to its end", async (t) => {
   const { at, put, window } = desk(t);
   const slow = at("../slow");
@@ -1580,7 +1637,8 @@ it("quick clicks on several versions of a netlist that takes long to be read: on
 
 // ------------------------------------------------------------------ the list on the left
 
-// The page on the left: `front()`, what it was told last of the version that is in front
+// The page on the left: `front()`, what it knows of the version that is in front. Something can
+// happen in the same moment, and then it is told again, but not the changes: those it has already
 async function besides({ w }) {
   await w.run("circuit.history");
   const side = w.pages["circuit.history"];
@@ -1589,8 +1647,11 @@ async function besides({ w }) {
     side,
     front: (is) =>
       until(() => {
-        const one = side.last("front");
-        return one && is(one) && one;
+        const all = side.all("front");
+        if (!all.length) return undefined;
+        const { changes } = all.findLast(({ isSame }) => !isSame);
+        const one = { ...all.at(-1), changes };
+        return is(one) && one;
       }, "the version in front"),
   };
 }
@@ -1703,7 +1764,8 @@ it("a version of a large netlist that is clicked on is in front in the list, als
   });
   // what is different is told once, and not at each step in the drawing
   page.tells("picked", { at: "", parts: ["R2"] });
-  await front(({ isSame, changes }) => isSame && !changes);
+  await front(({ parts }) => parts.includes("R2"));
+  assert.deepEqual([side.last("front").isSame, side.last("front").changes], [true, undefined]);
   // its new name is there at once
   tell("close");
   await front((one) => !one.front);

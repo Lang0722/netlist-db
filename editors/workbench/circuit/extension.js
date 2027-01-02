@@ -42,7 +42,7 @@ const { Base } = require("./base");
 const { beginOf } = require("./begin");
 const { inform } = require("./boxes");
 const { buttonOf } = require("./button");
-const { othersOf, toolsIn } = require("./client");
+const { enginesOf, othersOf, toolsIn } = require("./client");
 const { commandsOf } = require("./commands");
 const { comparisonOf } = require("./comparison");
 const { connectOf } = require("./connect");
@@ -115,6 +115,7 @@ function activate(context) {
     }, // what the page has in front: the netlist, or what is proposed
   };
   const offers = [];
+  const engines = enginesOf(tool);
   const others = othersOf(tool);
   // for other plugins: what they do with it, `{ title, key, run, isButton }`; the user goes
   // elsewhere
@@ -155,7 +156,7 @@ function activate(context) {
     isAsked = false;
     if (width < NARROW) await lists.fold(true);
   }
-  context.subscriptions.push(moved, others);
+  context.subscriptions.push(moved, engines, others);
 
   const take = {
     // what the page asks for
@@ -281,12 +282,21 @@ function activate(context) {
   const history = historyOf({
     context,
     now,
-    tool,
+    engines,
     kept,
     view,
     elsewhere: (deck) => comparison.wait(deck),
   });
-  const proposals = proposalsOf({ context, now, tool, view, lists, drawing, recent, openNetlist });
+  const proposals = proposalsOf({
+    context,
+    now,
+    engines,
+    view,
+    lists,
+    drawing,
+    recent,
+    openNetlist,
+  });
   const simulation = simulationOf({
     context,
     now,
@@ -344,11 +354,11 @@ function activate(context) {
     read: (...given) => netlist.read(...given),
     readNow: () => netlist.readNow(),
   });
-  const ahead = aheadOf({ context, now, tool, view, connection, jump, base, origins, restore });
+  const ahead = aheadOf({ context, now, engines, view, connection, jump, base, origins, restore });
   const netlist = netlistOf({
     context,
     now,
-    tool,
+    engines,
     kept,
     view,
     lists,

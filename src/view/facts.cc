@@ -207,7 +207,7 @@ string Navigator::simulation() const {
     for (const auto& file : deck.files) {
         if (!file->section.empty()) continue; // (a section asks for others)
         for (const Include& line : file->root.includes) {
-            const IncludeResult& read = deck.includes[line.request];
+            const IncludeResult& read = deck.included(line);
             const SourceFile* library = read.ok() ? deck.files[read.file].get() : nullptr;
             const string& name = library != nullptr ? library->section : read.section;
             if (name.empty()) continue; // `.include`

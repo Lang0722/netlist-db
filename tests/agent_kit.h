@@ -31,7 +31,7 @@ class Desk {
         spice::query::LoadOptions options;
         options.path = file;
         std::string fault;
-        netlist_ = spice::agent::Netlist::load(options, {}, fault);
+        netlist_ = spice::agent::Netlist::load(options, fault);
         EXPECT_NE(netlist_, nullptr) << fault;
         if (!listing.empty()) netlist_->navigator().results(listing);
     }

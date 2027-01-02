@@ -4,18 +4,18 @@
 
 #include <cstddef>
 #include <string>
+#include <vector>
 
 #include "agent/bench.h"
 #include "agent/words.h"
-#include "view/load.h"
 
 namespace spice::agent {
 
 // What the netlist that is open is compared with
 struct Earlier {
     const Netlist& netlist;
-    std::string name;  // what it is called in the answer: `the older ldo_v1.sp`
-    view::Texts texts; // those that it was read with in place of files
+    std::string name;           // what it is called in the answer: `the older ldo_v1.sp`
+    std::vector<StandIn> texts; // those that it was read with in place of files
 };
 
 // Which part of it

@@ -4,19 +4,9 @@ const vscode = require("vscode");
 const fs = require("fs");
 const path = require("path");
 const { inform } = require("./boxes");
-const { Engine } = require("./client");
 const { homeOf } = require("./drawing");
 const { asNetlist } = require("./editors");
-const {
-  ENDINGS,
-  isListing,
-  nearFirst,
-  stampOf,
-  stampsOf,
-  startOf,
-  watcher,
-  whyNot,
-} = require("./files");
+const { ENDINGS, isListing, nearFirst, stampOf, startOf, watcher, whyNot } = require("./files");
 
 // ms that a netlist takes to be read: then what is different in it comes with the drawing, and not
 // after it
@@ -25,7 +15,7 @@ const QUICK = 400;
 function netlistOf({
   context,
   now,
-  tool,
+  engines,
   kept,
   view,
   lists,
@@ -40,6 +30,7 @@ function netlistOf({
   lens,
 }) {
   let failing; // the last time that nobody could read it: a promise, until the history has that
+  let isOver = false; // the window is closed
 
   async function openNetlist(file, at = "") {
     if (!file) {
@@ -61,19 +52,18 @@ function netlistOf({
   // `again`: after a change of the one that is open; then the place stays, and so do the view and
   // the cursor
   async function read(file, at, again) {
+    if (isOver) return;
     if (now.coming && again && !now.coming.again) return; // another netlist is on its way
     if (now.coming) now.coming.dispose(); // (its answer is not used)
     const name = path.basename(file);
     const more = kept.moreOf(file).filter((one) => fs.existsSync(one));
     const began = Date.now();
     const stamp = stampOf(file).catch(() => undefined);
-    const next = (now.coming = new Engine(
-      tool,
-      file,
-      (why) => next === now.engine && lost(why),
+    const next = (now.coming = engines.read(file, {
       more,
-    ));
-    Object.assign(next, { again, name, more, stamps: stampsOf(again ? watched() : [file]) });
+      lost: (why) => next === now.engine && lost(why),
+    }));
+    Object.assign(next, { again, name });
     if (!again) {
       view.open();
       view.tell({ type: "reading", name });
@@ -89,20 +79,11 @@ function netlistOf({
     ]);
     if (next !== now.coming) return;
     next.took = Date.now() - began;
-    // (nobody knew which files it includes before they were read. One that is older than that is
-    // still the same)
-    if (!files.error) {
-      next.stamps = Promise.all([next.stamps, stampsOf(files)]).then(
-        ([had, is]) =>
-          new Map([...[...is].filter(([, stamp]) => parseFloat(stamp) < began), ...had]),
-      );
-    }
     const said = all.error || top.error;
     const why = said ? [said] : whyNot(text, !top.count);
     if (why) {
       now.coming = undefined;
-      next.dispose();
-      return (failing = failed(file, again, ...why));
+      return (failing = failed(file, again && next, ...why).finally(() => next.dispose()));
     }
     if (!again) await editors.hide(); // of the netlist that was open
     if (next !== now.coming) return;
@@ -175,6 +156,7 @@ function netlistOf({
     });
   }
 
+  // `again`: the engine that has tried to read it again
   async function failed(file, again, why, more = "") {
     const name = path.basename(file);
     if (!now.engine) {
@@ -187,7 +169,7 @@ function netlistOf({
       now.unread = why;
       await isFollowed(); // (the history can still be at the version before this one)
       if (now.unread !== why) return undefined;
-      const { by } = (await history.broken(why).catch(() => {})) || {};
+      const { by } = (await history.broken(why, () => isReadBy(again)).catch(() => {})) || {};
       // (it hears of that, and has not done yet)
       if (comparison.isAtWork && (by === "agent" || !fs.existsSync(file))) return undefined;
       if (now.unread !== why) return undefined; // (it was read meanwhile)
@@ -283,7 +265,8 @@ function netlistOf({
   // All that was written until now is read. (Nobody waits for another netlist that is just being
   // opened)
   async function upToDate() {
-    if (now.engine && !(await isRead())) await readAgain();
+    const isOther = now.coming && !now.coming.again;
+    if (now.engine && !isOther && !(await isRead())) await readAgain();
     while (now.coming && now.coming.again) await pause();
   }
   // The same, and the history has it
@@ -300,13 +283,16 @@ function netlistOf({
   // Is it read already as it is on the disk now, or just being read? The disk tells of a change
   // some seconds after VS Code does, and a large netlist takes that long to be read
   async function isRead() {
-    const had = await (now.coming || now.engine || {}).stamps;
-    const is = await stampsOf(watched());
-    return (
-      had !== undefined &&
-      [...is].every(([file, stamp]) => stamp !== undefined && stamp === had.get(file))
-    );
+    const newest = () => now.coming || now.engine;
+    const one = newest();
+    if (!one || (one === now.engine && now.unread)) return false;
+    // (the version that it is compared with is read after it)
+    const is = await isReadBy(one, one.isFollowed ? now.other : undefined);
+    return one === newest() ? is : isRead();
   }
+  // Would this engine find the same if it read the files now? `other`: and the version that it has
+  // compared them with
+  const isReadBy = async (one, other) => (await one.ask("changed", other)).changed === false;
   // (a program that writes the netlist anew can delete it first, and write what it includes before
   // it: it is read when it is back)
   const watchAll = watcher(
@@ -315,6 +301,7 @@ function netlistOf({
   );
   const watch = () => watchAll(watched());
   function end() {
+    isOver = true;
     watchAll([]);
     for (const one of [now.engine, now.coming]) if (one) one.dispose();
     now.coming = undefined; // (its answer is not used)

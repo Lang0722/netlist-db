@@ -65,15 +65,6 @@ bool find_in_folder(const std::string& folder, const std::string& file_name, Inc
     return true;
 }
 
-std::string canonical_path(const std::string& path) {
-    fs::path spelled(path);
-    fs::path folder = spelled.parent_path();
-    std::error_code not_found;
-    fs::path real_folder = fs::canonical(folder.empty() ? fs::path(".") : folder, not_found);
-    if (not_found) return "";
-    return (real_folder / spelled.filename()).string();
-}
-
 std::string real_path(const std::string& path) {
     std::error_code error;
     fs::path found = fs::canonical(path, error);
@@ -82,8 +73,23 @@ std::string real_path(const std::string& path) {
 
 std::string one_spelling(const std::string& path) {
     std::error_code error;
-    fs::path found = fs::weakly_canonical(path, error);
+    fs::path found = fs::absolute(path, error); // (one that is not there would stay relative)
+    if (!error) found = fs::weakly_canonical(found, error);
     return error ? path : found.string();
+}
+
+std::string FileNames::of(const std::string& path) {
+    const fs::path spelled(path);
+    const std::string folder = spelled.parent_path().string();
+    std::unique_lock<std::mutex> lock(mutex_);
+    auto known = folders_.find(folder);
+    if (known == folders_.end()) {
+        lock.unlock(); // (the disk can be slow)
+        std::string one = one_spelling(folder.empty() ? "." : folder);
+        lock.lock();
+        known = folders_.emplace(folder, std::move(one)).first;
+    }
+    return (fs::path(known->second) / spelled.filename()).string();
 }
 
 std::string last_error() { return std::generic_category().message(errno); }

@@ -1,11 +1,11 @@
 // What the load holds of a `*|NET` block (`DspfNet`), and of a file to
-// read it again (`Source`, `Stamp`).
+// read it again (`Source`).
 #pragma once
 
 #include <cstdint>
-#include <filesystem>
 #include <string>
 
+#include "deck/file_stamp.h"
 #include "dspf/format/block.h"
 #include "dspf/format/facts.h"
 #include "dspf/format/lines.h"
@@ -41,26 +41,16 @@ struct ReadError {
     std::string text() const;
 };
 
-// What tells a file apart from a later version of it, between the two
-// passes of the load and the reads again on demand. A rewrite of the same
-// size within the file system's time resolution is not seen.
-struct Stamp {
-    std::uint64_t size = 0;
-    std::filesystem::file_time_type modified;
-
-    static bool of(const std::string& path, Stamp& stamp, std::string& error);
-
-    // A file that is gone changed
-    bool check(const std::string& path, ReadError& error) const;
-};
-
 // A DSPF file as the load read it, to read it again
 struct Source {
     std::string path;
-    Stamp stamp;
+    FileStamp stamp; // from before the first pass of the load
     FileFacts facts;
 
-    // Fails when the file is not the one the load read
+    // Fails when the file is not the one the load read, or is gone. Asked between the two passes
+    // of the load and for each read again: the places that the load holds are of that file alone
+    bool check(ReadError& error) const;
+    // The same, and then its lines
     bool lines_at(LineStart at, Ahead ahead, Lines& lines, ReadError& error) const;
 };
 

@@ -86,7 +86,8 @@ class ReadFinder {
                     std::vector<Lookup>& lookups) const;
     const Names* names(ValueRef value);
     const Names* text_names(std::string_view text, bool can_vary = false);
-    const Names* card_names(const Level& level);
+    template <class F>
+    bool all_cards(const Level& level, const F& is_so);
 
     const ParHier parhier_;
     // The `.param f(x)` functions that a subckt defines. (The body of one that
@@ -98,10 +99,10 @@ class ReadFinder {
     std::unordered_map<const SubcktDef*, std::vector<Found>> found_;
     std::size_t depth_ = 0; // the subckts being read
     // The parameters that an expression, by `can_vary` (parse_expr) and its
-    // text, and the cards of a level read; null when not known.
+    // text, reads; null when not known.
     std::unordered_map<std::string_view, std::unique_ptr<Names>> names_[2];
-    std::unordered_map<const Level*, std::unique_ptr<Names>> card_names_;
-    const Names no_names_; // those of a number
+    std::unordered_map<const Level*, bool> cards_read_; // the answers so far
+    const Names no_names_;                              // those of a number
 };
 
 } // namespace spice

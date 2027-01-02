@@ -61,7 +61,7 @@ std::shared_ptr<const std::string> Deck::own_text(const std::string& text) const
     // (the document is the first file of its parse)
     if (parsed == nullptr || parsed->files.empty() || parsed->files[0]->text != text)
         return nullptr;
-    return {language, &parsed->files[0]->text};
+    return {parsed->files[0], &parsed->files[0]->text};
 }
 
 void free_deck(Deck deck) {
@@ -76,9 +76,11 @@ void free_deck(Deck deck) {
 }
 
 Deck load_deck(const std::string& root, const std::shared_ptr<const Buffers>& buffers,
-               const Uris& uris, std::uint64_t revision) {
+               const Uris& uris, std::uint64_t revision,
+               std::shared_ptr<const query::Parsed> before) {
     language::DeckOptions options;
     options.path = root;
+    options.before = std::move(before);
     auto named = uris.find(root);
     if (named != uris.end()) path_of_uri(named->second, options.path);
     options.supply = [buffers](const std::string& path, SuppliedText& supplied) {

@@ -11,7 +11,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <functional>
 #include <string>
 #include <string_view>
@@ -20,6 +19,7 @@
 #include <utility>
 #include <vector>
 
+#include "deck/file_stamp.h"
 #include "view/navigator.h"
 
 namespace spice::view {
@@ -160,8 +160,7 @@ class Results {
     const Circuit& circuit_;
 
     std::string file_;
-    std::uint64_t file_size_ = 0;
-    std::filesystem::file_time_type file_time_;
+    FileStamp stamp_; // of when its points were found: `Point` says where each one is in it
     std::vector<Point> points_;
     std::vector<Directory> directories_;
     std::size_t open_ = 0;

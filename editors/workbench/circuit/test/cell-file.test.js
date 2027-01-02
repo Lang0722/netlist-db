@@ -4,8 +4,7 @@
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
-const { it, asker } = require("./asker");
-const { Engine } = require("../client");
+const { it, asker, enginesFor } = require("./asker");
 
 const DECKS = path.join(__dirname, "../../../../tests/decks");
 const LDO = path.join(__dirname, "../example/ldo.sp");
@@ -446,8 +445,7 @@ it("an encrypted text and the letters of other languages stay as they are, byte 
   const ask = await asker(t, { "a.sp": "* a\n.end\n" });
   const file = ask.file("b.sp");
   fs.writeFileSync(file, text, "latin1");
-  const engine = new Engine(process.env.CIRCUIT_ENGINE, file, () => {});
-  t.after(() => engine.dispose());
+  const engine = enginesFor(t).read(file);
   const own = Object.assign((...question) => engine.ask(...question), { file: ask.file });
   assert.equal(
     (await write(own, "x1")).text,
@@ -666,13 +664,7 @@ it("a file that a cell includes and that cannot be read here: the simulator can 
 // The netlist `top` with more files, for what it lacks
 async function withMore(t, files, ...more) {
   const ask = await asker(t, files);
-  const engine = new Engine(
-    process.env.CIRCUIT_ENGINE,
-    ask.file("top.sp"),
-    () => {},
-    more.map(ask.file),
-  );
-  t.after(() => engine.dispose());
+  const engine = enginesFor(t).read(ask.file("top.sp"), { more: more.map(ask.file) });
   return Object.assign((...question) => engine.ask(...question), { file: ask.file });
 }
 
@@ -961,8 +953,7 @@ it("a file that it has written is not replaced any more once somebody has change
   fs.writeFileSync(one.file, was);
   fs.symlinkSync(one.file, ask.file("link.sp"));
   const open = Object.assign((...question) => itself.ask(...question), { file: ask.file });
-  const itself = new Engine(process.env.CIRCUIT_ENGINE, one.file, () => {}, []);
-  t.after(() => itself.dispose());
+  const itself = enginesFor(t).read(one.file);
   assert.match(
     (await open("write", one.file, "a")).error ?? "",
     /cell\.sp belongs to the netlist that is open: take another name/,

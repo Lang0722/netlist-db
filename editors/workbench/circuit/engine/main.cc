@@ -1,16 +1,23 @@
-// circuit-engine [--text PATH TEXT]... NETLIST [FILE...] < QUESTIONS
+// circuit-engine [[--text PATH TEXT]... NETLIST [FILE...]] < QUESTIONS
 // circuit-engine --others < QUESTIONS
 // circuit-engine --tools
 //
-// The files have cells or models that the netlist uses and does not hold (load.h). `--text`: the
-// file PATH is read as if it had the text of the file TEXT. `--others`: answers only `tool`, about
-// the netlists that the calls name themselves. `--tools`: prints the tools that an agent can call
-// (src/agent/tools.h), and what it is told about them.
+// The files have cells or models that the netlist uses and does not hold (LoadOptions::more).
+// `--text`: the file PATH is read as if it had the text of the file TEXT. `--others`: answers only
+// `tool`, about the netlists that the calls name themselves. `--tools`: prints the tools that an
+// agent can call (src/agent/tools.h), and what it is told about them.
 //
 // Answers the circuit view: one question a line, its fields between tabs, and one JSON answer a
 // line (navigator.h says what each one tells). Here a `|` stands for a tab, and `...` for more of
 // the same:
 //
+// - `read|NETLIST|FILE|...||PATH|TEXT|...`: reads this netlist in place of the one before, as the
+//   program does it with its arguments. Nothing is known of the one before then, but what it has
+//   read and nobody has written since is not read again. The answer is `{"own", "included"}`: how
+//   many letters the netlist itself has, and how many the files with it. One that cannot be read:
+//   an error, and so is each answer until the next `read`
+// - `changed|FILE`: would a read find something else now than this program has read? FILE: the
+//   netlist that `compare` was asked for counts, too. The answer is `{"changed": true}` or `false`
 // - `children|PATH`: a level of the hierarchy; no path: the top level
 // - `element|PATH|NAME`: one element of a level: `children` leaves most of them out of a very large
 //   one
@@ -58,8 +65,6 @@
 // - `since|PATH|TEXT|...`: what has changed since files of the netlist had these texts; none of it
 //   is kept
 #include <algorithm>
-#include <chrono>
-#include <cstdio>
 #include <cstdlib>
 #include <iostream>
 #include <memory>
@@ -75,7 +80,6 @@
 #include "agent/tools.h"
 #include "view/cell_file.h"
 #include "view/changes.h"
-#include "view/load.h"
 #include "view/name_reader.h"
 #include "view/navigator.h"
 
@@ -84,11 +88,6 @@ namespace view = spice::view;
 using spice::query::JsonWriter;
 
 namespace {
-
-double ms_since(std::chrono::steady_clock::time_point start) {
-    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start)
-        .count();
-}
 
 std::vector<std::string> fields_of(const std::string& line) {
     std::vector<std::string> fields;
@@ -103,12 +102,25 @@ std::vector<std::string> fields_of(const std::string& line) {
     return fields;
 }
 
+// Texts that are read in place of files
+using Texts = std::vector<spice::StandIn>;
+
 // The pairs PATH TEXT behind a question, from the field `first` on
-view::Texts texts_of(const std::vector<std::string>& field, std::size_t first = 1) {
-    view::Texts texts;
+Texts texts_of(const std::vector<std::string>& field, std::size_t first = 1) {
+    Texts texts;
     for (std::size_t k = first; k + 1 < field.size(); k += 2)
         if (!field[k].empty()) texts.push_back({field[k], field[k + 1]});
     return texts;
+}
+
+// What `read` asks for
+spice::query::LoadOptions options_of(const std::vector<std::string>& field) {
+    const auto middle = std::find(field.begin() + 2, field.end(), std::string());
+    spice::query::LoadOptions options;
+    options.path = field[1];
+    options.more.assign(field.begin() + 2, middle);
+    options.stand_ins = texts_of(field, static_cast<std::size_t>(middle - field.begin()) + 1);
+    return options;
 }
 
 // Those behind the first field of a question. An empty one is the top level, but fields that nobody
@@ -120,18 +132,7 @@ std::vector<std::string> paths_of(const std::vector<std::string>& field) {
 }
 
 using Version = std::unique_ptr<agent::Netlist>; // null: there is none
-
-Version read(const std::vector<std::string>& files, const view::Texts& texts, std::string& fault) {
-    const auto start = std::chrono::steady_clock::now();
-    spice::query::LoadOptions options;
-    options.path = files.front();
-    options.stand_ins = texts;
-    Version one = agent::Netlist::load(std::move(options), {files.begin() + 1, files.end()}, fault);
-    if (one != nullptr)
-        std::fprintf(stderr, "read in %.0f ms; %zu cells\n", ms_since(start),
-                     one->session().circuit().cells.size());
-    return one;
-}
+constexpr const char* kNone = "no netlist is open";
 
 // ---- for an agent
 
@@ -197,7 +198,7 @@ void answer_others() {
     for (std::string line; std::getline(std::cin, line);) {
         const std::vector<std::string> field = fields_of(line);
         std::cout << (field[0] != "tool"
-                          ? view::error_text("no netlist is open")
+                          ? view::error_text(kNone)
                           : call_tool(field,
                                       [&](const agent::Tool& tool, const agent::Value& arguments) {
                                           return netlists.call(
@@ -227,7 +228,7 @@ std::string selected(agent::Netlist& of, const std::vector<std::string>& field) 
 }
 
 // `was`: with the texts that it was read with in place of files
-std::string told(agent::Netlist& of, const agent::Netlist& was, const view::Texts& texts,
+std::string told(agent::Netlist& of, const agent::Netlist& was, const Texts& texts,
                  const std::vector<std::string>& field) {
     agent::Bench bench(of, field[2], "");
     agent::Answer told;
@@ -303,68 +304,133 @@ std::string answer(agent::Netlist& netlist, const std::vector<std::string>& fiel
                                       : view::error_text("no such question");
 }
 
+// The netlist that is open, and those that are compared with it
+class Desk {
+  public:
+    // False: `fault()` says why it cannot be read
+    bool read(spice::query::LoadOptions options);
+    const std::string& fault() const { return fault_; }
+    std::string reply(std::vector<std::string> field); // to a question
+
+  private:
+    std::string sizes() const;
+    std::string changed(const std::string& other) const;
+    std::string compare(const std::vector<std::string>& field);
+    std::string propose(const Texts& texts);
+    std::string since(const Texts& texts);
+    std::string tell(const std::vector<std::string>& field);
+
+    // What the last netlist was made of (LoadOptions::before)
+    std::shared_ptr<const spice::query::Parsed> parsed_;
+    Version now_, was_, would_; // the open one, the one it is compared with, the one proposed
+    Texts was_texts_;
+    std::string fault_ = kNone;
+};
+
+bool Desk::read(spice::query::LoadOptions options) {
+    now_.reset();
+    was_.reset();
+    would_.reset();
+    was_texts_.clear();
+    options.before = parsed_;
+    now_ = agent::Netlist::load(std::move(options), fault_);
+    if (now_ != nullptr) parsed_ = now_->parsed();
+    return now_ != nullptr;
+}
+
+std::string Desk::reply(std::vector<std::string> field) {
+    const std::string question = field[0];
+    if (question == "read") return read(options_of(field)) ? sizes() : view::error_text(fault_);
+    if (now_ == nullptr) return view::error_text(fault_);
+    if (question == "changed") return changed(field[1]);
+    if (question == "compare" || question == "before") return compare(field);
+    if (question == "propose") return propose(texts_of(field));
+    if (question == "since") return since(texts_of(field));
+    if (question == "told") return tell(field);
+    if (question != "was" && question != "would") return answer(*now_, field);
+    const Version& one = question == "was" ? was_ : would_;
+    if (one == nullptr)
+        return view::error_text(question == "was" ? "no other version is open"
+                                                  : "nothing is proposed");
+    field.erase(field.begin());
+    field.emplace_back();
+    return answer(*one, field);
+}
+
+std::string Desk::sizes() const {
+    const spice::Deck& deck = now_->parsed()->deck;
+    const std::size_t own = deck.files[deck.top_files.front()]->text.size();
+    std::size_t all = 0;
+    for (const auto& file : deck.files) all += file->text.size();
+    JsonWriter out;
+    out.begin_object();
+    out.number("own", own);
+    out.number("included", all - own);
+    out.end_object();
+    return out.take();
+}
+
+std::string Desk::changed(const std::string& other) const {
+    const auto is_same = [](const Version& one) { return one->changed() == spice::Changed::No; };
+    const bool has_other =
+        other.empty() || (was_ != nullptr && was_->file() == other && is_same(was_));
+    JsonWriter out;
+    out.begin_object();
+    out.boolean("changed", !has_other || !is_same(now_));
+    out.end_object();
+    return out.take();
+}
+
+std::string Desk::compare(const std::vector<std::string>& field) {
+    was_.reset();
+    was_texts_ = field[0] == "before" ? texts_of(field) : Texts();
+    if (field[1].empty()) return "{}";
+    was_ =
+        field[0] == "before" ? now_->with_texts(was_texts_, fault_) : now_->other(field[1], fault_);
+    return was_ == nullptr ? view::error_text(fault_)
+                           : view::changes(was_->navigator(), now_->navigator(), was_texts_);
+}
+
+std::string Desk::propose(const Texts& texts) {
+    would_.reset();
+    if (texts.empty()) return "{}";
+    would_ = now_->with_texts(texts, fault_);
+    return would_ == nullptr ? view::error_text(fault_)
+                             : view::changes(now_->navigator(), would_->navigator(), texts);
+}
+
+std::string Desk::since(const Texts& texts) {
+    const Version earlier = now_->with_texts(texts, fault_);
+    return earlier == nullptr ? view::error_text(fault_)
+                              : view::changes(earlier->navigator(), now_->navigator(), texts);
+}
+
+std::string Desk::tell(const std::vector<std::string>& field) {
+    const Texts texts = texts_of(field, 5);
+    if (texts.empty())
+        return was_ == nullptr ? as_json({"No other version is open.", true})
+                               : told(*now_, *was_, was_texts_, field);
+    const Version earlier = now_->with_texts(texts, fault_);
+    return earlier == nullptr ? as_json({fault_, true}) : told(*now_, *earlier, texts, field);
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
     std::vector<std::string> files{argv + 1, argv + argc};
     if (files.size() == 1 && files[0] == "--tools") return print_tools(), 0;
     if (files.size() == 1 && files[0] == "--others") return answer_others(), 0;
-    view::Texts texts;
-    for (; files.size() > 3 && files[0] == "--text"; files.erase(files.begin(), files.begin() + 3))
-        texts.push_back({files[1], files[2]});
-    if (files.empty()) return 2;
-    std::string fault;
-    const Version now = read(files, texts, fault);
-    if (now == nullptr) return std::cerr << fault << "\n", 1;
-    Version was, would; // the one that is compared with it, and the one that is proposed
-    view::Texts was_texts;
-    std::string line;
-    while (std::getline(std::cin, line)) {
-        std::vector<std::string> field = fields_of(line);
-        const auto other = [&](const Version& one, const char* none) {
-            field.erase(field.begin());
-            field.emplace_back();
-            return one == nullptr ? view::error_text(none) : answer(*one, field);
-        };
-        std::string text;
-        if (field[0] == "compare" || field[0] == "before") {
-            const bool is_file = field[0] == "compare";
-            std::vector<std::string> earlier = files; // (the further files are for both)
-            if (is_file) earlier.front() = field[1];
-            was = nullptr;
-            was_texts = is_file ? view::Texts{} : texts_of(field);
-            if (!field[1].empty()) was = read(earlier, is_file ? texts : was_texts, fault);
-            text = field[1].empty() ? "{}"
-                   : was == nullptr ? view::error_text(fault)
-                                    : view::changes(was->navigator(), now->navigator(), was_texts);
-        } else if (field[0] == "propose") {
-            const view::Texts proposed = texts_of(field);
-            would = nullptr;
-            if (!proposed.empty()) would = read(files, proposed, fault);
-            text = proposed.empty() ? "{}"
-                   : would == nullptr
-                       ? view::error_text(fault)
-                       : view::changes(now->navigator(), would->navigator(), proposed);
-        } else if (field[0] == "since") {
-            const view::Texts had = texts_of(field);
-            const Version earlier = read(files, had, fault);
-            text = earlier == nullptr ? view::error_text(fault)
-                                      : view::changes(earlier->navigator(), now->navigator(), had);
-        } else if (field[0] == "told") {
-            const view::Texts had = texts_of(field, 5);
-            const Version earlier = had.empty() ? nullptr : read(files, had, fault);
-            const agent::Netlist* than = had.empty() ? was.get() : earlier.get();
-            text = than == nullptr
-                       ? as_json({had.empty() ? "No other version is open." : fault, true})
-                       : told(*now, *than, had.empty() ? was_texts : had, field);
-        } else if (field[0] == "was") {
-            text = other(was, "no other version is open");
-        } else if (field[0] == "would") {
-            text = other(would, "nothing is proposed");
-        } else {
-            text = answer(*now, field);
-        }
-        std::cout << text << "\n" << std::flush;
+    Desk desk;
+    if (!files.empty()) {
+        spice::query::LoadOptions options;
+        for (; files.size() > 3 && files[0] == "--text";
+             files.erase(files.begin(), files.begin() + 3))
+            options.stand_ins.push_back({files[1], files[2]});
+        options.path = files.front();
+        options.more.assign(files.begin() + 1, files.end());
+        if (!desk.read(std::move(options))) return std::cerr << desk.fault() << "\n", 1;
     }
+    for (std::string line; std::getline(std::cin, line);)
+        std::cout << desk.reply(fields_of(line)) << "\n" << std::flush;
     return 0;
 }

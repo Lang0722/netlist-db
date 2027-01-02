@@ -1,8 +1,8 @@
 // The netlist: the statements of a parsed deck level by level (the top level,
 // a `.subckt` body or an `.if` branch), with includes expanded in place, and
 // the statements of each `.alter` run. Items point into the parse tree: the
-// Deck must outlive the Netlist, and a Netlist must not move while its levels
-// are used.
+// files of the Deck must outlive the Netlist (another Deck can have them, too),
+// and a Netlist must not move while its levels are used.
 #pragma once
 
 #include <cstddef>

@@ -35,15 +35,17 @@ void names_at(const Level& level, std::vector<std::string_view>& out) {
 
 } // namespace
 
-DspfFiles::DspfFiles(const Netlist& netlist, const TopLevel& top, const SubcktDef* root,
-                     const std::vector<std::pair<std::string, IncludedRead>>& reads)
+DspfFiles::DspfFiles(const Deck& deck, const Netlist& netlist, const TopLevel& top,
+                     const SubcktDef* root)
     : netlist_(netlist), top_(top), root_(root) {
+    const std::vector<IncludedFile> all = dspf::included_files(deck);
+    if (all.empty()) return;
     std::vector<const SourceFile*> files;
     included_at(netlist_.top, files);
     for (const SourceFile* file : files) {
-        const auto read = std::find_if(reads.begin(), reads.end(),
-                                       [&](const auto& r) { return r.first == file->path; });
-        if (file->section.empty() && read != reads.end()) files_.push_back({file, &read->second});
+        const auto read = std::find_if(all.begin(), all.end(),
+                                       [&](const IncludedFile& one) { return one.file == file; });
+        if (read != all.end()) files_.push_back(*read);
     }
 }
 
@@ -92,8 +94,7 @@ const ParasiticLines* DspfFiles::parasitics(const IncludedFile& file, ReadError&
         if (!read_parasitics(file, lines.lines, lines.error)) lines.lines = ParasiticLines{};
     } else if (!lines.failed()) {
         error = ReadError{};
-        const Source& source = file.read->source;
-        return source.stamp.check(source.path, error) ? &lines.lines : nullptr;
+        return file.read->source.check(error) ? &lines.lines : nullptr;
     }
     error = lines.error;
     return lines.failed() ? nullptr : &lines.lines;
@@ -123,6 +124,14 @@ const std::vector<BackAnnotated>& DspfFiles::back_annotated() {
         back_annotated_ = read_back_annotated(netlist_, top_, root_);
     }
     return back_annotated_;
+}
+
+Changed DspfFiles::changed() const {
+    Changed all = Changed::No;
+    for (const BackAnnotated& one : back_annotated_) {
+        all = std::max(all, one.source.stamp.changed(FileStamp::of(one.source.path)));
+    }
+    return all;
 }
 
 } // namespace spice::dspf

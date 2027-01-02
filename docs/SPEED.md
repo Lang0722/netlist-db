@@ -61,6 +61,7 @@ What makes it fast, and must stay so:
   byte from 0x80 up takes the slow Unicode path.
 - A file is parsed once, a `.lib` file is read once, and files are parsed
   in parallel.
+- A later read of the deck parses only the files that have changed (below).
 - The text of an expression is parsed once for a netlist, however many
   instances evaluate it, and a value is computed once for a level.
 - All the instances of a subckt share its `.param` statements
@@ -69,9 +70,41 @@ What makes it fast, and must stay so:
 - Each different cell is read once, however many instances it has
   (`src/hier/cells.h`), and the models of a level are looked up once
   (`src/models/selector.h`).
+- Whether the cards of a cell read its parameters is known from the first value
+  that does (`src/hier/reads.h`). A transistor of a PDK has dozens of cards, and a
+  netlist uses a few of the transistors. The gate has 50 that nobody uses, with
+  256,000 expressions in their cards: the circuit takes 4 ms, and it took 0.3 s
+  when each of them was parsed for that.
 
 Before a change in `src/text/`, `src/scan/`, `src/hier/walk.cc` or
 `src/models/`, measure; after it, measure again.
+
+## Reading a netlist again
+
+The workbench compares a netlist with an older version of it, an agent asks
+after an edit, a letter is typed in an editor: the netlist is read again, and
+most often its models are the same. They are not parsed again
+(ARCHITECTURE.md, "How a deck is read again"). The gate has a netlist of a few
+lines with 30 MB of model cards, and a change of one line of the netlist. The
+numbers are from 2027-01-02, on the cloud machine with 4 cores that is named
+below:
+
+| What is read | Time |
+| --- | --- |
+| all of it, the first time | 0.38 s |
+| the text of each file, to compare it: the models were written just now | 0.07 s |
+| only the netlist: the disk shows that nobody has written the models since | 5 ms |
+
+With 100 MB of models in five corners, of which the netlist takes one, the
+workbench finds what is different from an older version in 0.02 s. It was 0.73 s
+when each comparison parsed them. A netlist that is saved is drawn anew after
+0.16 s, with what is different in it, and it was 2.2 s. Only the first save after
+the netlist is opened takes 0.6 s: the second of the two programs that take turns
+reads the models then.
+
+Whether a netlist has to be read again is known in 1 ms. In a flat one of 30 MB,
+with 600,000 transistors, it takes 30 ms when it was written just now, as its text
+is compared then.
 
 ## The load of a query session
 

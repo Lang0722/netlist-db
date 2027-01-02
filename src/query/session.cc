@@ -1,14 +1,16 @@
-// The load of a deck for the queries: parse with the DSPF supply, build the
-// Netlist, find the root.
+// The load of a deck for the queries: parse with the DSPF files read in their
+// own way, build the Netlists, find the root.
 #include "query/session.h"
 
 #include <filesystem>
 #include <system_error>
 #include <utility>
 
+#include "deck/same_deck.h"
 #include "dspf/read.h"
 #include "elab/elaborator.h"
 #include "hier/roots.h"
+#include "netlist/complete.h"
 #include "netlist/level_nets.h"
 #include "query/diagnostics.h"
 #include "query/signals.h"
@@ -43,23 +45,37 @@ const Diagnostic* top_io_error(const Deck& deck) {
     return nullptr;
 }
 
-bool parse(const LoadOptions& options, const std::vector<string>& sections,
-           dspf::IncludedReads& reads, Deck& deck, LoadError& error) {
+// The top files of a deck
+std::vector<TopFile> tops_of(const LoadOptions& options) {
+    std::vector<TopFile> tops = {{options.path, ""}};
+    for (const string& file : options.more) tops.push_back({file, ""});
+    for (const string& section : options.sections) tops.push_back({options.path, section});
+    return tops;
+}
+
+// How the parser reads them, for as long as `options` is there
+ParseOptions parse_options(const LoadOptions& options) {
+    ParseOptions parse;
+    parse.title_line = options.title_line;
+    parse.lib_overrides = options.lib_overrides;
+    parse.reader = dspf::read_for_parser;
+    if (options.texts) {
+        parse.supply = [&](const string& path, SuppliedText& supplied) {
+            return options.texts(path, supplied) && !dspf::is_dspf_file(path);
+        };
+    }
+    parse.stand_ins = options.stand_ins;
+    if (options.before != nullptr) parse.before = &options.before->deck;
+    return parse;
+}
+
+bool read_deck(const LoadOptions& options, Deck& deck, LoadError& error) {
     const string shown = "\"" + options.path + "\"";
     std::error_code not_found; // the parser reports a missing file
     if (fs::is_directory(options.path, not_found)) {
         return io_error(error, shown + " is a directory, not a netlist file");
     }
-    ParseOptions parse;
-    parse.title_line = options.title_line;
-    parse.lib_overrides = options.lib_overrides;
-    parse.supply = [&](const string& path, SuppliedText& supplied) {
-        return reads.supply(path, supplied) || (options.texts && options.texts(path, supplied));
-    };
-    parse.stand_ins = options.stand_ins;
-    std::vector<TopFile> tops = {{options.path, ""}};
-    for (const string& section : sections) tops.push_back({options.path, section});
-    deck = parse_top_files(tops, parse);
+    deck = parse_top_files(tops_of(options), parse_options(options));
     if (const Diagnostic* failed = top_io_error(deck)) {
         return io_error(error, failed->message);
     }
@@ -70,6 +86,25 @@ bool parse(const LoadOptions& options, const std::vector<string>& sections,
         }
     }
     return true;
+}
+
+// Parsed::netlists
+std::vector<std::shared_ptr<const Netlist>> netlists_of(const Deck& deck) {
+    std::vector<std::shared_ptr<const Netlist>> sections;
+    std::vector<Netlist> more;
+    for (std::size_t top = 1; top < deck.top_files.size(); ++top) {
+        Netlist netlist = build_netlist(deck, top);
+        if (deck.files[deck.top_files[top]]->section.empty()) {
+            more.push_back(std::move(netlist));
+        } else {
+            sections.push_back(std::make_shared<const Netlist>(std::move(netlist)));
+        }
+    }
+    auto netlist = std::make_shared<Netlist>(build_netlist(deck, 0));
+    complete(*netlist, std::move(more));
+    std::vector<std::shared_ptr<const Netlist>> all{std::move(netlist)};
+    all.insert(all.end(), sections.begin(), sections.end());
+    return all;
 }
 
 bool find_root(const Netlist& netlist, const LoadOptions& options, const SubcktDef*& root,
@@ -94,29 +129,32 @@ bool find_root(const Netlist& netlist, const LoadOptions& options, const SubcktD
 } // namespace
 
 std::unique_ptr<Session> Session::load(const LoadOptions& options, LoadError& error) {
-    std::shared_ptr<Parsed> parsed = parse(options, {}, error);
+    std::shared_ptr<const Parsed> parsed = parse(options, error);
     if (parsed == nullptr) return nullptr;
     return of_parse(std::move(parsed), options, error);
 }
 
-std::shared_ptr<Parsed> Session::parse(const LoadOptions& options,
-                                       const std::vector<std::string>& sections, LoadError& error) {
+std::shared_ptr<const Parsed> Session::parse(const LoadOptions& options, LoadError& error) {
     auto parsed = std::make_shared<Parsed>();
-    dspf::IncludedReads reads;
-    if (!spice::query::parse(options, sections, reads, parsed->deck, error)) {
-        return nullptr;
-    }
-    parsed->netlist = build_netlist(parsed->deck, 0);
-    parsed->dspf_reads = reads.take();
+    if (!read_deck(options, parsed->deck, error)) return nullptr;
+    const Parsed* before = options.before.get();
+    const bool is_same =
+        before != nullptr && spice::changed(before->deck, parsed->deck) == Changed::No;
+    parsed->netlists = is_same ? before->netlists : netlists_of(parsed->deck);
     return parsed;
+}
+
+Changed Session::changed(const LoadOptions& options) {
+    return spice::changed(tops_of(options), parse_options(options));
 }
 
 std::unique_ptr<Session> Session::of_parse(std::shared_ptr<const Parsed> parsed,
                                            const LoadOptions& options, LoadError& error) {
+    const Netlist& netlist = *parsed->netlists.front();
     Root root;
-    RootKind kind = is_library(parsed->netlist.top) ? RootKind::None : RootKind::TopLevel;
+    RootKind kind = is_library(netlist.top) ? RootKind::None : RootKind::TopLevel;
     if (options.has_top) {
-        if (!find_root(parsed->netlist, options, root.def, error)) return nullptr;
+        if (!find_root(netlist, options, root.def, error)) return nullptr;
         kind = RootKind::Subckt;
     }
     return made(std::move(parsed), options, kind, std::move(root));
@@ -131,8 +169,10 @@ std::unique_ptr<Session> Session::made(std::shared_ptr<const Parsed> parsed,
                                        const LoadOptions& options, RootKind kind, Root root) {
     std::unique_ptr<Session> session(new Session);
     session->options_ = options;
-    // The caller's supply is not asked after the load
+    // The caller's texts are not asked after the load, and an earlier parse is
+    // let go
     session->options_.texts = nullptr;
+    session->options_.before = nullptr;
     session->parsed_ = std::move(parsed);
     session->root_kind_ = kind;
     session->root_ = std::move(root);
@@ -141,16 +181,12 @@ std::unique_ptr<Session> Session::made(std::shared_ptr<const Parsed> parsed,
     session->order_ = std::make_unique<InstanceOrder>(netlist, session->top_->scope.parhier());
     if (session->order_->any()) session->top_->scope.set_creation_order(session->order_.get());
 
-    const std::vector<std::pair<string, dspf::IncludedRead>>& reads = session->parsed_->dspf_reads;
-    for (const auto& file : session->deck().files) {
-        for (const auto& read : reads) {
-            if (file->section.empty() && file->path == read.first) {
-                session->dspf_lines_.emplace(file.get(), read.second.lines);
-            }
-        }
+    const Deck& deck = session->deck();
+    for (const dspf::IncludedFile& dspf : dspf::included_files(deck)) {
+        session->dspf_lines_.emplace(dspf.file, dspf.read->lines);
     }
     session->dspf_ =
-        std::make_unique<dspf::DspfFiles>(netlist, *session->top_, session->root(), reads);
+        std::make_unique<dspf::DspfFiles>(deck, netlist, *session->top_, session->root());
     session->readers_ = std::make_unique<Readers>(netlist, *session->top_, *session->dspf_);
     return session;
 }

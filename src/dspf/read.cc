@@ -1,9 +1,10 @@
-// The read of an included DSPF for the parser, and the reads of a parse.
+// The read of an included DSPF for the parser, and those of a deck.
 #include "dspf/read.h"
 
-#include <mutex>
+#include <memory>
 #include <utility>
 
+#include "deck/file_read.h"
 #include "dspf/format/scanner.h"
 #include "text/chars.h"
 
@@ -101,7 +102,7 @@ void add_prefixes(string_view name, string_view divider, NameSet& out) {
 bool read_included(const string& path, DecodedText& text, IncludedRead& read, string& error) {
     Source& source = read.source;
     source.path = path;
-    if (!Stamp::of(path, source.stamp, error)) return false;
+    source.stamp = FileStamp::of(path);
     Heads heads;
     if (!read_facts(path, WantWords::Yes, heads, error)) return false;
     Lines lines;
@@ -117,7 +118,7 @@ bool read_included(const string& path, DecodedText& text, IncludedRead& read, st
     }
     // both passes must read the same file
     ReadError changed;
-    if (!source.stamp.check(path, changed)) {
+    if (!source.check(changed)) {
         error = changed.text() + ": load the deck again";
         return false;
     }
@@ -125,21 +126,22 @@ bool read_included(const string& path, DecodedText& text, IncludedRead& read, st
     return true;
 }
 
-bool IncludedReads::supply(const string& path, SuppliedText& supplied) {
+bool read_for_parser(const string& path, SuppliedText& supplied) {
     if (!is_dspf_file(path)) return false;
-    IncludedRead read;
-    if (read_included(path, supplied.text, read, supplied.error)) {
-        const std::lock_guard<std::mutex> held(lock_);
-        reads_.emplace_back(path, std::move(read));
-    }
+    auto read = std::make_shared<IncludedRead>();
+    if (read_included(path, supplied.text, *read, supplied.error)) supplied.notes = std::move(read);
     return true;
 }
 
-std::vector<std::pair<string, IncludedRead>> IncludedReads::take() {
-    std::vector<std::pair<string, IncludedRead>> taken;
-    const std::lock_guard<std::mutex> held(lock_);
-    taken.swap(reads_);
-    return taken;
+std::vector<IncludedFile> included_files(const Deck& deck) {
+    std::vector<IncludedFile> files;
+    for (std::size_t k = 0; k < deck.files.size(); ++k) {
+        // (only `read_for_parser` gives notes: FileRead::notes)
+        const void* notes = deck.reads[k] != nullptr ? deck.reads[k]->notes.get() : nullptr;
+        if (notes == nullptr) continue;
+        files.push_back({deck.files[k].get(), static_cast<const IncludedRead*>(notes)});
+    }
+    return files;
 }
 
 } // namespace spice::dspf

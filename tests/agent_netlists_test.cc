@@ -98,6 +98,33 @@ TEST(AgentNetlists, AMissingFileCanCome) {
                  "\n2 r1 a b r=1k");
 }
 
+// The files have changed when they were written, and not when they are only so new that nobody can
+// know it. (The simulator puts the wires of the first DSPF into the netlist. The second one is the
+// netlist of the cell, and the parser reads it without its wires)
+TEST(AgentNetlists, AnExtractionThatHasChanged) {
+    Folder at;
+    const string wires = "*|DSPF 1.5\n*|DIVIDER /\n.SUBCKT top a b\n*|NET a 1e-15\nR1 a a:1 10\n"
+                         "M1 b a b b nch\n.ENDS\n";
+    const string rest = "x1 1 0 top\nv1 1 0 1\n.end\n";
+    at.write("beside.sp", "* t\n.option sim_dspf=\"top a.dspf\"\n.subckt top a b\nm1 b a b b nch\n"
+                          ".ends\n" +
+                              rest);
+    at.write("with.sp", "* t\n.include 'a.dspf'\n" + rest);
+    at.write("a.dspf", wires);
+    std::vector<string> was;
+    const auto net = [&](const string& file) { return at.say(file, "net", R"({"net":"1"})"); };
+    for (const string file : {"beside.sp", "with.sp"}) {
+        was.push_back(net(file));
+        EXPECT_PARTS(was.back(),
+                     "Its wires in a.dspf, as a of x1: ", "1 resistor with 10 Ohm together");
+        EXPECT_EQ(net(file), was.back());
+    }
+    at.write("a.dspf", replaced(wires, "a:1 10", "a:1 25"), 50);
+    for (const string file : {"beside.sp", "with.sp"}) {
+        EXPECT_PARTS(net(file), "have changed since", "1 resistor with 25 Ohm together");
+    }
+}
+
 TEST(AgentNetlists, WhenItCannotBeRead) {
     Folder at;
     const Answer none = at.ask("none.sp", "overview", "{}");

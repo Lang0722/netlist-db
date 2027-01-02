@@ -258,7 +258,7 @@ void Names::includes(const Scope& scope, std::uint32_t file) {
         }
         if (record.kind != RecordKind::Include) continue;
         const Include& include = scope.includes[record.index];
-        const IncludeResult& result = deck_.includes[include.request];
+        const IncludeResult& result = deck_.included(include);
         std::uint32_t target = result.ok() ? result.file : kNone;
         if (include.pos.is_set()) {
             document_.files[file].includes.push_back({include.pos.line, target});

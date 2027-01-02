@@ -32,22 +32,17 @@ struct Built {
     Deck deck;
     Netlist netlist;
     std::unique_ptr<TopLevel> top;
-    std::vector<std::pair<std::string, IncludedRead>> reads;
     std::unique_ptr<DspfFiles> dspf;
 };
 
 std::unique_ptr<Built> build(const std::string& path) {
     auto built = std::make_unique<Built>();
-    IncludedReads reads;
     ParseOptions options;
-    options.supply = [&](const std::string& file, SuppliedText& text) {
-        return reads.supply(file, text);
-    };
+    options.reader = read_for_parser;
     built->deck = parse_deck({path}, options);
     built->netlist = build_netlist(built->deck);
     built->top = std::make_unique<TopLevel>(top_level(built->netlist));
-    built->reads = reads.take();
-    built->dspf = std::make_unique<DspfFiles>(built->netlist, *built->top, nullptr, built->reads);
+    built->dspf = std::make_unique<DspfFiles>(built->deck, built->netlist, *built->top, nullptr);
     return built;
 }
 

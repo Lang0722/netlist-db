@@ -105,8 +105,13 @@ const Reads* ReadFinder::reads_on_path(const SubcktDef& def, const InstancePath&
 }
 
 bool ReadFinder::cards_read(const Level& level) {
-    const Names* names = card_names(level);
-    return names == nullptr || !names->empty();
+    const auto [known, is_new] = cards_read_.try_emplace(&level, false);
+    if (is_new) {
+        // (a transistor of a PDK has dozens of cards: the first value that reads one tells it)
+        known->second =
+            !all_cards(level, [](const Names* read) { return read != nullptr && read->empty(); });
+    }
+    return known->second;
 }
 
 // The reads found for lines that make the same lookups from `on_path`, or
@@ -148,7 +153,7 @@ std::unique_ptr<Reads> ReadFinder::find_reads(const SubcktDef& def, const Defini
     for (const Definition& definition : definitions) {
         if (!all.add(names(definition.value))) return nullptr;
     }
-    if (!all.add(card_names(def.body))) return nullptr;
+    if (!all_cards(def.body, [&](const Names* read) { return all.add(read); })) return nullptr;
     Definitions inner = on_path;
     inner.push_back(&def.body);
     if (!lines_read(def.body, inner, all, lookups)) return nullptr;
@@ -273,23 +278,21 @@ const ReadFinder::Names* ReadFinder::text_names(string_view text, bool can_vary)
     return (texts[text] = std::move(read)).get();
 }
 
-// What the model cards of `level` and of its branches read. Null when not
-// known.
-const ReadFinder::Names* ReadFinder::card_names(const Level& level) {
-    auto known = card_names_.find(&level);
-    if (known != card_names_.end()) return known->second.get();
-    NameList all;
-    bool all_known = true;
+// Whether `is_so(names)` holds for what each value in the cards of `level` and of its branches
+// reads (null: not known). The first one for which it does not hold is the last one that is looked
+// at.
+template <class F>
+bool ReadFinder::all_cards(const Level& level, const F& is_so) {
+    bool all = true;
     for_each_branch(level, [&](const Level& branch) {
         for (const Item<Model>& card : branch.models) {
             for (const KeyValue& kv : card->params) {
-                all_known = all_known && all.add(names(value_ref(*card.file, kv.value)));
+                if (!all) return;
+                all = is_so(names(value_ref(*card.file, kv.value)));
             }
         }
     });
-    std::unique_ptr<Names>& read = card_names_[&level];
-    if (all_known) read = std::make_unique<Names>(std::move(all.order));
-    return read.get();
+    return all;
 }
 
 } // namespace spice

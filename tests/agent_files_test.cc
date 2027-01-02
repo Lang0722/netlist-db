@@ -262,7 +262,7 @@ TEST(AgentCompare, WithTextsInPlaceOfTheFiles) {
     options.path = example();
     options.stand_ins = {{example(), folder.file("text")}};
     string fault, text;
-    const auto was = spice::agent::Netlist::load(options, {}, fault);
+    const auto was = spice::agent::Netlist::load(options, fault);
     ASSERT_NE(was, nullptr) << fault;
     Desk desk(example());
     spice::agent::Bench bench = desk.bench();

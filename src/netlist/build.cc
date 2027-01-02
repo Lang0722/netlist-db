@@ -355,17 +355,6 @@ class Builder {
         }
     }
 
-    // Sets the parent of each definition of `level` and of the levels in it
-    static void link_parents(Level& level, const SubcktDef* parent) {
-        for (SubcktDef& def : level.subckts) {
-            def.parent = parent;
-            link_parents(def.body, &def);
-        }
-        for (IfBlock& block : level.blocks) {
-            for (IfBranch& branch : block.branches) link_parents(branch.level, parent);
-        }
-    }
-
     static BlockPlace place_after(const Level& level) {
         BlockPlace at;
         at.params = level.params.size();
@@ -393,7 +382,7 @@ class Builder {
     // The file that an include line brings in, now the last of `reading_`; null
     // when it is not read, with the error
     const SourceFile* include(const SourceFile& file, const Include& line, Target& to) {
-        const IncludeResult& result = deck_.includes[line.request];
+        const IncludeResult& result = deck_.included(line);
         if (!result.ok()) {
             report(file, result.error);
             return nullptr;

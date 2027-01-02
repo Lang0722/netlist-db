@@ -5,6 +5,8 @@
 #include <iterator>
 #include <limits>
 
+#include "deck/include_lines.h"
+
 namespace spice::query {
 
 DocOrder::DocOrder(const Deck& deck) : deck_(deck) {
@@ -16,22 +18,12 @@ void DocOrder::read(std::uint32_t file) {
     // The first read only: also ends a cycle of includes
     if (parts_.count(f) != 0) return;
     parts_[f].push_back({0, next_++});
-    scope(f, f->root);
-}
-
-void DocOrder::scope(const SourceFile* file, const Scope& scope) {
-    for (Record record : scope.order) {
-        if (record.kind == RecordKind::Subckt) {
-            this->scope(file, scope.subckts[record.index].body);
-            continue;
-        }
-        if (record.kind != RecordKind::Include) continue;
-        const Include& line = scope.includes[record.index];
-        const IncludeResult& result = deck_.includes[line.request];
-        if (!result.ok()) continue;
+    for_each_include(f->root, [&](const Include& line) {
+        const IncludeResult& result = deck_.included(line);
+        if (!result.ok()) return;
         read(result.file);
-        parts_[file].push_back({line.pos.line + 1, next_++});
-    }
+        parts_[f].push_back({line.pos.line + 1, next_++});
+    });
 }
 
 DocOrder::Key DocOrder::key(const SourceFile* file, std::uint32_t line) const {

@@ -18,6 +18,7 @@
 #include "parse/prot.h"
 #include "parse/records.h"
 #include "parse/simulator_lang.h"
+#include "parse/text_notes.h"
 #include "parse/title.h"
 #include "parse/unread_block.h"
 #include "parse/value_faults.h"
@@ -70,10 +71,8 @@ std::size_t closing_paren(string_view line) {
 class FileParser {
   public:
     // `c`: after the title line
-    FileParser(const Cursor& c, SourceFile& file, const FileParseOptions& options,
-               IncludeSink& includes)
-        : file_(file), options_(options), includes_(includes), blocks_(c, options.top),
-          scope_(&file.root) {}
+    FileParser(const Cursor& c, SourceFile& file, const OnInclude& on_include)
+        : file_(file), on_include_(on_include), blocks_(c, file.is_top), scope_(&file.root) {}
 
     void run(const Cursor& c);
 
@@ -128,13 +127,12 @@ class FileParser {
     Cursor recover(const Cursor& start);
 
     void add_diagnostic(Scope& scope, Diagnostic d, Pos pos);
-    void add_include(string_view file_name, std::string section, Pos pos);
+    void add_include(const Include& line);
     // Ends the innermost open body, whose definition ends at byte `end`
     void close_body(std::size_t end);
 
     SourceFile& file_;
-    const FileParseOptions& options_;
-    IncludeSink& includes_;
+    const OnInclude& on_include_;
     Blocks blocks_;
 
     // The open `.subckt` bodies, innermost last: a list, not the call stack,
@@ -232,11 +230,9 @@ void FileParser::add_diagnostic(Scope& scope, Diagnostic d, Pos pos) {
     scope.diagnostics.push_back(std::move(d));
 }
 
-void FileParser::add_include(string_view file_name, std::string section, Pos pos) {
-    Include include;
-    include.pos = pos;
-    include.request = includes_.request_include(file_name, std::move(section), pos);
-    scope_->add(RecordKind::Include, scope_->includes, include);
+void FileParser::add_include(const Include& line) {
+    scope_->add(RecordKind::Include, scope_->includes, line);
+    on_include_(line);
 }
 
 void FileParser::close_body(std::size_t end) {
@@ -340,7 +336,7 @@ bool FileParser::dot_lib(const Cursor& start, Cursor& c) {
     Cursor next = c;
     if (!end_statement(next)) return false;
     // `c` stays at the end of the line: the place of the include
-    add_include(line.file, std::move(line.section), c.pos());
+    add_include(Include{line.file, line.section, c.pos()});
     return true;
 }
 
@@ -351,7 +347,7 @@ bool FileParser::dot_include(Cursor& c) {
     if (!read_path(c, path)) return failure_.syntax(c);
     Cursor next = c;
     if (!end_statement(next)) return false;
-    add_include(text_at(c, path), "", c.pos());
+    add_include(Include{path, Span::none(), c.pos()});
     return true;
 }
 
@@ -658,7 +654,7 @@ std::uint32_t FileParser::unread_lines(Cursor c) {
 // with a warning.
 bool FileParser::dot_end(const Cursor& start, Cursor& c) {
     skip_statement(c);
-    if (!options_.top) {
+    if (!file_.is_top) {
         scope_->add(RecordKind::IgnoredEnd, scope_->ignored_ends, start.line);
         return true;
     }
@@ -673,12 +669,16 @@ bool FileParser::dot_end(const Cursor& start, Cursor& c) {
 
 } // namespace
 
-void parse_file(SourceFile& file, const FileParseOptions& options, IncludeSink& includes) {
+void parse_file(SourceFile& file, const OnInclude& on_include) {
+    file.has_backslash = file.text.find('\\') != std::string::npos;
+    note_bytes(file);
     Cursor c;
     c.text = file.text;
-    c.line = options.first_line;
-    read_title(c, options.title_line, file);
-    FileParser(c, file, options, includes).run(c);
+    c.line = file.first_line;
+    read_title(c, file);
+    FileParser(c, file, on_include).run(c);
+    note_comments(file);
+    note_encrypted(file);
 }
 
 } // namespace spice

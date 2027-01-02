@@ -28,7 +28,7 @@ struct Loaded {
     const Document& tables;
 
     explicit Loaded(const string& path, spice::SupplyText supply = nullptr)
-        : deck(spice::language::LanguageDeck::load({path, std::move(supply)})),
+        : deck(spice::language::LanguageDeck::load({path, std::move(supply), nullptr})),
           tables(deck->document()) {}
 
     const File& file(std::size_t number) const { return tables.files[number]; }

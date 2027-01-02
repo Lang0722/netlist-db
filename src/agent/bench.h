@@ -20,21 +20,36 @@ using query::Value;
 // A loaded netlist, with what answers about it
 class Netlist {
   public:
-    // `more`: files with the cells and models that it uses and does not have (view/load.h). null:
-    // `fault` says why it cannot be read
-    static std::unique_ptr<Netlist> load(query::LoadOptions options, std::vector<std::string> more,
-                                         std::string& fault);
+    // null: `fault` says why it cannot be read
+    static std::unique_ptr<Netlist> load(query::LoadOptions options, std::string& fault);
     // The one in another file, read in the same way
     std::unique_ptr<Netlist> other(const std::string& file, std::string& fault) const;
+    // This one with other texts in place of its files
+    std::unique_ptr<Netlist> with_texts(std::vector<StandIn> texts, std::string& fault) const;
+    // Reads its files again, and tells whether they have changed. All that is known about it stays
+    // when they have not. False: `fault` says why it cannot be read now, and it is as it was
+    bool read_again(Changed& files, std::string& fault);
+    // Whether that would find something else, for whoever then reads them in another place
+    Changed changed() const;
 
     const query::Session& session() const { return *session_; }
     view::Navigator& navigator() const { return *navigator_; }
     const std::string& file() const { return session_->options().path; }
+    // For a netlist with files of this one (LoadOptions::before)
+    const std::shared_ptr<const query::Parsed>& parsed() const { return parsed_; }
 
   private:
     Netlist() = default;
+    // For a read of its files as they are now
+    query::LoadOptions again() const;
+    // From now on it is about `parsed`. False: `fault` says why not, and it is as it was
+    bool take(std::shared_ptr<const query::Parsed> parsed, const query::LoadOptions& options,
+              std::string& fault);
+    // The files that `.option sim_dspf` names: they are read on first use, and not with the others
+    Changed changed_wires() const;
 
-    std::vector<std::string> more_;
+    // The newest read of its files: the one of `session_`, or one that found the same later
+    std::shared_ptr<const query::Parsed> parsed_;
     std::unique_ptr<query::Session> session_;
     std::unique_ptr<view::Navigator> navigator_;
 };

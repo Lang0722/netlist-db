@@ -191,6 +191,22 @@ TEST(IncludedDspf, TextOfADefinition) {
     EXPECT_EQ(text.lines.items[2], "* a comment");
 }
 
+// An older text is read in its place, as in that of each other file
+TEST(IncludedDspf, AnOlderText) {
+    const TempDeck deck(chain_dspf(4));
+    const string older = deck.folder.write("older.txt", chain_dspf(2)).string();
+    LoadOptions options;
+    options.path = deck.folder.file("main.sp");
+    options.stand_ins = {{deck.dspf_path(), older}};
+    LoadError error;
+    const auto session = Session::load(options, error);
+    ASSERT_NE(session, nullptr);
+    const auto resistors = session->with_dspf([](const dspf::DspfFiles& files) {
+        return files.included_files().front().read->blocks.front().net.r.count;
+    });
+    EXPECT_EQ(resistors, 2u);
+}
+
 // A read after the file changed is an error that says so; a file that is
 // gone changed. The net answers read the parasitic lines once, at their
 // first question: what that read kept still answers.

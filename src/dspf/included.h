@@ -22,13 +22,6 @@
 
 namespace spice::dspf {
 
-// A DSPF file that the deck includes, which the parser read without its
-// parasitic lines (IncludedReads)
-struct IncludedFile {
-    const SourceFile* file = nullptr; // of the deck
-    const IncludedRead* read = nullptr;
-};
-
 // The blocks of one included file that belong to one definition
 class IncludedDspf {
   public:
@@ -36,7 +29,7 @@ class IncludedDspf {
 
     const SubcktDef* def() const { return def_; } // null: the top level
     const IncludedFile& file() const { return *file_; }
-    const std::string& path() const { return file_->read->source.path; }
+    const std::string& path() const { return file_->file->path; }
     // `*|DIVIDER` and `*|DELIMITER`
     const Chars& chars() const { return file_->read->source.facts.chars; }
 

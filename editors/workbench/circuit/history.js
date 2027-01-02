@@ -12,7 +12,6 @@ const os = require("os");
 const path = require("path");
 const { madeIn } = require("./base");
 const { warn } = require("./boxes");
-const { Engine } = require("./client");
 const { isCalledNetlist, isNetlist, short, stampOf, startOf } = require("./files");
 const Words = require("./media/words");
 const { Versions } = require("./versions");
@@ -102,7 +101,7 @@ const isBroken = ({ words }) => Boolean(words && words[0].startsWith(BROKEN));
 const isIn = (folder, file) => !path.relative(folder, file).startsWith("..");
 
 // `elsewhere`: the agent has changed this netlist, which is not open
-function historyOf({ context, now, tool, kept, view, elsewhere }) {
+function historyOf({ context, now, engines, kept, view, elsewhere }) {
   const setting = (name) => vscode.workspace.getConfiguration("circuit").get(name);
   const own = context.asAbsolutePath("bin/git");
   const versions = new Versions(
@@ -319,7 +318,8 @@ function historyOf({ context, now, tool, kept, view, elsewhere }) {
     sinceThen(
       id,
       async (all) => {
-        const one = new Engine(tool, of.deck, () => {}, now.engine && now.engine.more, all);
+        const { more } = now.engine || {};
+        const one = engines.read(of.deck, { more, texts: all });
         begun(one);
         const { error } = await one.ask("cells");
         if (!error) return one;
@@ -586,13 +586,14 @@ function historyOf({ context, now, tool, kept, view, elsewhere }) {
       fill();
     },
     // It was changed, and nobody can read it now. The answer is that version. (There is none while
-    // the netlist is away)
-    async broken(why) {
+    // the netlist is away). `isStill`: has it still the text that nobody could read? If not, this
+    // version is a later one, and what is wrong with it has to be read from its own text
+    async broken(why, isStill) {
       const told =
         open && open.deck === now.deck && fs.existsSync(now.deck) && (await record(open));
       if (!told) return undefined;
       Object.assign(open, told);
-      if (told.before && !told.version.words) {
+      if (told.before && !told.version.words && (await isStill())) {
         await told.repository.note(told.version.id, [`${BROKEN}: ${why}`], {});
         await send();
       }

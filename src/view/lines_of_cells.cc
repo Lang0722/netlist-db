@@ -17,7 +17,7 @@ LinesOfCells::LinesOfCells(const Session& session) : session_(session) {
 void LinesOfCells::find_includes(const SourceFile& file, const Scope& scope, const Subckt* cell) {
     const Deck& deck = session_.deck();
     for (const Include& line : scope.includes) {
-        if (const IncludeResult& read = deck.includes[line.request]; read.ok()) {
+        if (const IncludeResult& read = deck.included(line); read.ok()) {
             includers_[deck.files[read.file].get()].push_back({&file, cell});
         }
     }
