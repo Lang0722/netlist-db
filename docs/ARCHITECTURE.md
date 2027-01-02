@@ -7,7 +7,8 @@ that states its one job; this file says how they
 fit together.
 
 The engine is C++ and lives at the root of the repository. The language
-server, the Python module and the command-line tools are built on it.
+server, the MCP server, the Python module and the command-line tools are
+built on it.
 
 ## The parts
 
@@ -16,11 +17,12 @@ server, the Python module and the command-line tools are built on it.
 | `spice` | `include/spice/`, `src/`, `tools/`, `tests/`, `CMakeLists.txt` | The engine: a C++17 library that reads an HSPICE deck (the top files and every file they include) into a parse tree, in parallel, computes its parameters, tells which model each MOSFET uses, elaborates the circuit for a simulator, and answers the queries of the tools below. Written by hand: no lex, no yacc, no other library, no exceptions. Its tests use GoogleTest (`third_party/`). | the C++ standard library |
 | `netlist-lsp` | `src/lsp/`, `tools/netlist_lsp.cc` | A language server for editors (the VS Code extension is in `editors/vscode/`): outline, folds, diagnostics, go to definition, references, call trees, hover, and the values of parameters and elements in the text. It holds the protocol only: JSON-RPC, the loop and its threads, URIs, UTF-16 columns. The rules of the language are the engine's (`src/language/`). `netlist-lsp split` writes a copy of a long file in parts that an editor takes. | `spice` |
 | `pybind` | `pybind/` | The Python module `netlist_db`: every query of the query engine (`src/query/`), answers as the JSON that the engine writes. One C++ file over the limited API of CPython 3.10, built by CMake (`SPICE_PYTHON`), which pip runs (scikit-build-core). | `spice` |
-| `netlist_mcp` | `mcp_server/` | An MCP server (Python) over the Python module. It alone shortens a long answer for a model, and gives the rest through its tool `more`. | `pybind` |
+| `netlist-mcp` | `src/agent/`, `src/mcp/`, `tools/netlist_mcp.cc` | The tools with which an agent asks about a netlist (`docs/TOOLS.md`), and the MCP server that offers them. They are defined once, in `src/agent/`. The Circuit Workbench gives its agent the same ones. | `spice` |
 
 Dependencies point one way: a part never reaches into the internals of
-the part it uses. The language server and the Python module are built
-with the engine and call its C++.
+the part it uses. The two servers and the Python module are built with the
+engine and call its C++. So does the engine of the Circuit Workbench
+(`editors/workbench/circuit/engine/`).
 
 ## From a file to an answer
 
@@ -45,12 +47,15 @@ with the engine and call its C++.
             └──────────────┬──────────────┘
                            │
            src/query: the answers about a deck
-            │                             │
-  pybind → mcp_server          src/editor, src/language:
-  spice_query                  the answers about a text
-                                          │
-                               src/lsp: the protocol
-                                    netlist-lsp
+            │              │                  │
+  pybind        src/view: as a           src/editor, src/language:
+  spice_query   designer looks at it     the answers about a text
+                           │                  │
+                src/agent: the tools     src/lsp: the protocol
+                of an agent              netlist-lsp
+                           │
+                src/mcp: the protocol
+                netlist-mcp
 ```
 
 One parser reads a deck, and every stage below it uses the tree:
@@ -87,6 +92,13 @@ One parser reads a deck, and every stage below it uses the tree:
 - **The Python module** (`pybind/`). Each method of `Netlist` asks one query
   without the GIL and gives the JSON that `query/json.h` writes, which
   `netlist_db/__init__.py` reads into a `dict`.
+- **An agent** (`src/agent/`). A language model has little room and no use for
+  JSON: a tool asks the queries and the `Navigator` (`src/view/`), and puts
+  what they answer into a few lines that look like a netlist. A name is read
+  as a designer writes it, or as another program does (`name_reader`). The
+  tools know nothing of a protocol or a window. The MCP server holds the
+  netlists that are open and passes the questions on. The workbench does the
+  same with the one that its window shows.
 
 ## The engine
 
@@ -157,9 +169,9 @@ it in this table (`tests/layers.py` checks this).
 | `src/dspf/format/` | The DSPF format and its reader: a file read as a stream, a `*\|NET` block at a time, so memory follows one block and not the file. `lines` (the lines of a file in chunks of whole lines, decoded as the parser decodes a file, the next chunk read on a thread), `syntax` (the kind of a line, the `*\|` records, the words and the value of an R or C line), `edges` (where a block starts and ends: the one rule of both passes), `facts` (the first pass: the block names, the ports of the first `.SUBCKT`, the header characters; and the detection of a DSPF), `block` (a block while it is read: its node names are interned in the block), `classify` (which R and C lines of a block are parasitics: a union-find over the nodes of its resistors), `scanner` (the second pass: each block held until it ends, classified, given to the caller and dropped; a block over 256 MiB is counted, not held), `source` (what the load holds of a block and of a file to read it again) |
 | `src/dspf/` | The DSPF files of a netlist (`files`), each read once, on first use: the read of an included DSPF that gives the parser the file without its parasitic lines (`read`), its blocks given to the definitions whose netlist it is (`included`), how blocks and `.connect` make the net of a node (`logical`), the files of `.option sim_dspf` with their scope and names (`back_annotated`), the default terminal names of a pin (`terminal`), a path through the levels that an included DSPF flattens (`flat_path`) |
 | `src/signal/` | The way of a signal through the transistors of the circuit, as an engineer reads a schematic (docs/QUERIES.md, "Following a signal"). What a device does to its nets (`kinds`: by its line, and by its name where the deck does not have the PDK), what its value reads (`reads`), the nodes that are one net through a wire (`wires`), and for each cell its pins, its supplies and whether it is only one device (`cell_tables`). A flat circuit made where a question goes (`flat`), and what is on a net of it (`ties`). The transistors between a net and the supplies (`stages`), the loops that hold a state (`states`), which levels come together (`levels`), which way a signal goes through a switch (`feeds`), what makes a supply (`supplies`), and from these what decides a net and what follows it (`drivers`). The small cells as one step, computed once for all their instances (`blocks`), and the ports of a cell by what they do (`port_roles`). The walk back, forward or between two nets (`trace`) |
-| `src/query/` | The answers about a deck. `session` is the load: the deck with the texts an editor supplies, the `Netlist`, the DSPF files, the root (also another one on the same parse), and on first use the circuit, the facts of the hierarchy, what the analysis lines run and what the output lines read. One file for each answer (`summary`, `diagnostics` with those of the DSPF files in `dspf_diagnostics`, `analyses`, `subckts` for `list_subckts`, `subckt_info` and `subckt_text`, `instances_of`, `devices`, `element_info`, `resolve_param`, `resolve_element`, `resolve_model`, `net_info`, `trace_net`, `trace_signal`, `net_summary`, `level_info`). What they share: the instance paths in words, with their caveats (`paths`), the element line of a path (`element`), the values with their chains (`values`), why a value has none (`reasons`), the nets of an instance path and their parasitics (`nets`, `net_parasitics`), what the `.alter` blocks and the sweeps change (`other_runs`), the reading order of the lines (`doc_order`), the statements of a level as written (`written`), pages (`page`), the closest names (`suggest`), places and names (`show`), a device with its values (`device_row`). For the questions about signals: the signal layer of the session with the names that the answers show (`signals`), the nets that an extraction cut into pieces (`net_names`), the pins of a net counted cell by cell (`net_tally`), the devices on some nets (`devices_on`), and the rows that stand for many (`patterns`, over `number_blocks`). `answers` and `json` are the answers and their JSON, and `json_value` is a strict reader of the JSON that a program sends |
+| `src/query/` | The answers about a deck. `session` is the load: the deck with the texts an editor supplies, the `Netlist`, the DSPF files, the root (also another one on the same parse), and on first use the circuit, the facts of the hierarchy, what the analysis lines run and what the output lines read. One file for each answer (`summary`, `diagnostics` with those of the DSPF files in `dspf_diagnostics`, `analyses`, `subckts` for `list_subckts`, `subckt_info` and `subckt_text`, `instances_of`, `devices`, `element_info`, `resolve_param`, `resolve_element`, `resolve_model`, `net_info`, `trace_net`, `trace_signal`, `net_summary`, `level_info`). What they share: the instance paths in words, with their caveats (`paths`), the element line of a path (`element`), the values with their chains (`values`), why a value has none (`reasons`), the nets of an instance path and their parasitics (`nets`, `net_parasitics`), what the `.alter` blocks and the sweeps change (`other_runs`), the reading order of the lines (`doc_order`), the statements of a level as written (`written`), pages (`page`), the closest names (`suggest`), places and names (`show`), a device with its values (`device_row`). For the questions about signals: the signal layer of the session with the names that the answers show (`signals`), the nets that an extraction cut into pieces (`net_names`), the pins of a net counted cell by cell (`net_tally`), the devices on some nets (`devices_on`), and the rows that stand for many (`patterns`, over `number_blocks`). `answers` and `json` are the answers and their JSON, `json_value` is a strict reader of the JSON that a program sends, and `json_rpc` has the envelopes of its messages for both servers |
 | `src/view/` | A loaded netlist as a designer looks at it: level by level, with the names as they are written, and also where the netlist has no top level (a CDL export, a cell library: there its top cells start the paths). `navigator` has the questions and the way to a place (`Place`, `Net`); `load` reads a netlist with the files that hold what it lacks; `devices` and `kinds` tell which device a line stands for (in a PDK, a transistor is an X line). `name_reader` knows what a name means that a person, a model or another tool wrote. Then one file for each subject: `nets` (what is on a net, through all levels), `find`, `facts` (what a block is made of, what is simulated), `parameters` (the number of a formula in one instance), `match` (mirrors and pairs), `checks` with `message_text` and `lines_of_cells`, `results` (the operating points of a listing), `result_files` (what simulations have left beside a netlist), `device_search` (the devices below a level that fit a filter, also by the real nets that they are on) with `device_filter`, `device_values` and `pattern`, `changes` (what is different in two versions), `cell_file` with `cell_needs`, `named_files`, `file_lines` and `own_file` (a cell as a netlist of its own) |
-| `src/agent/` | The tools of an agent, for a program in which a language model asks about a netlist. They are defined here once: `tools` has each one with its name, its description and its arguments (`given` reads those of a call), and `about` what a model is told about them. Each tool is one file, `circuit_level` is `level`, and its answer is a text that a model reads: short, close to a netlist, in parts when it is long. What they share: what a call is about, the open netlist, its level and the folder of the agent (`bench`), numbers and lists in words (`words`), an element, a check and a mirror as a line (`lines`), a row that stands for many (`rows`), some elements and nets as one part of a circuit (`part`), and what is different in two versions (`difference`) |
+| `src/agent/` | The tools of an agent, for a program in which a language model asks about a netlist. They are defined here once: `tools` has each one with its name, its description and its arguments (`given` reads those of a call), and `about` what a model is told about them. Each tool is one file, `circuit_level` is `level`, and its answer is a text that a model reads: short, close to a netlist, in parts when it is long. What they share: what a call is about, the open netlist, its level and the folder of the agent (`bench`), numbers and lists in words (`words`), an element, a check and a mirror as a line (`lines`), a row or a bus that stands for many (`rows`), some elements and nets as one part of a circuit (`part`), what is simulated (`simulated`), and what is different in two versions (`difference`). `netlists` keeps those that were asked about last, and reads one again when its files have changed |
 | `src/mcp/` | The MCP server `netlist-mcp` (`tools/netlist_mcp.cc` is its `main`): `server` has the protocol, one message of JSON-RPC a line, and the tool `circuit_open`, which opens a netlist. All other tools are those of `src/agent/` |
 | `src/editor/` | The tables of a document for an editor (the language server `src/lsp/` reads them), made from the parse and the Netlists of its deck (`src/language/deck`). `document` (the files, the tables), `names` (the levels, which are the Netlists', the definitions, and what each word of a file was read as), `outline` (the tree of the outline: the subckts of a level, then its other statements, with their names and details, and each `.lib` section of the document), `places` (a byte of a text as a line and a column of the file as written: the pieces of the lines that a `\` joins, which `src/text/decode` records), `faults` (the diagnostics, each with the text that it marks), `tables` (the rows of the tables) |
 | `src/language/` | The language of an editor. Without a parse: `statements` (the statements of a text by the scanner's lines and the parser's block rules), `folds` (the regions an editor folds), `split` (the plan of the copy of a long file in parts). On the deck of a document: `deck` (one parse, its Netlists, the tables and the query session), `contexts` (the instance paths that reach a level, else where it is written), `reader` (what the lookups of a deck share), `asked` (what the word at a place asks for), `lookup` (where it is defined in a context), then one file for each answer (`definition`, `references`, `highlights`, `calls`, `nets`, `hover`, `hints`) as the plain values of `answers`, and `values` (what a hover and the hints share) |
@@ -614,6 +626,7 @@ a text, a folder that goes away.
 | `patterns` | the rows that stand for many: written out again, they are the rows that were given (`unfold.h`) |
 | `dspf`, `dspf_engine`, `included` | the DSPF format, the DSPF files of a netlist, and a DSPF that the deck includes |
 | `query_*` | the answers of the query engine, one file for each subject |
+| `agent_*`, `mcp_server` | the answers of the tools of an agent, as a model reads them (`agent_kit.h`), and sessions of the MCP server. What the Navigator finds for them (`src/view/`) has more tests in the Circuit Workbench, in `editors/workbench/circuit/test/` |
 | `editor`, `language*`, `lsp_*` | the tables of a document, the answers about the names and the values in a text, and sessions of the language server |
 
 The scripts are in `tests/`:
@@ -668,18 +681,15 @@ SPICE_BUILD=build-asan python3 tests/expected.py
 server use threads, and a caller can ask one session from several threads:
 the test `QueryLoad.ThreadsShareASession`.)
 
-The Python code:
+The Python module has its tests in `pybind/tests/`: `pytest pybind/tests`, with
+the module installed (see the README).
 
-| What | Where | Run |
-|---|---|---|
-| Python API, MCP server | `pybind/tests/`, `mcp_server/tests/` | `pytest pybind/tests mcp_server/tests`, with the module installed (see the README) |
-
-CI (`.github/workflows/build.yml`) has three jobs. Its job for
-the engine builds it (with the language server), runs `ctest`, and has a short
-session with the server (`.github/scripts/lsp-smoke.js`). Its job for Python installs the module and runs the
-tests of the module and of the MCP server. Its job for coverage builds the
-engine with `--coverage`, runs `ctest` and measures the lines of `src/` and
-`tools/` with gcovr.
+CI (`.github/workflows/build.yml`) has three jobs. Its job for the engine
+builds it with the two servers, runs `ctest`, and has a short session with
+each server (`.github/scripts/lsp-smoke.js`, `mcp-smoke.js`). Its job for
+Python installs the module and runs its tests. Its job for coverage builds
+the engine with `--coverage`, runs `ctest` and measures the lines of `src/`
+and `tools/` with gcovr.
 
 ## Known design debts
 

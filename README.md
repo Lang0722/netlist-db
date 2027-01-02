@@ -20,9 +20,11 @@ it.
 | `include/spice/`, `src/` | the engine: the library `spice` |
 | `tools/` | its command-line tools |
 | `tests/` | its tests, with the decks that HSPICE ran (`tests/hspice/`), other decks (`tests/decks/`) and the kept outputs (`tests/expected/`) |
-| `pybind/`, `mcp_server/` | the Python module `netlist_db` and the MCP server |
+| `pybind/` | the Python module `netlist_db` |
+| `src/agent/`, `src/mcp/` | the tools with which an agent reads a netlist, and the MCP server that offers them |
 | `src/lsp/`, `editors/vscode/` | the language server and the VS Code extension |
-| `docs/` | the architecture, what HSPICE does, the queries, the speed, the known issues |
+| `editors/workbench/` | the Circuit Workbench, a program for circuit designers |
+| `docs/` | the architecture, what HSPICE does, the queries, the tools of an agent, the speed, the known issues |
 
 ## What it does
 
@@ -37,8 +39,10 @@ it.
   and what the deck simulates, prints and measures. Each different cell is kept
   once: a chip of 300 million MOSFETs takes a quarter of a second and 120 MB.
 - **Reads the parasitics** of a DSPF, included or back-annotated.
-- **Answers small questions** about a large deck, in JSON: on the command line,
-  in Python and for an LLM (MCP).
+- **Answers small questions** about a large deck, in JSON: on the command line
+  and in Python.
+- **Gives an agent its tools** (MCP): a language model follows signals and goes
+  through the hierarchy, in place of a search in the text.
 - **Serves an editor**: a language server, and an extension for VS Code.
 
 ## Build
@@ -177,17 +181,16 @@ in JSON:
 - what the deck simulates, prints and measures: `analyses`;
 - what is wrong in it: `diagnostics`.
 
-The queries are the same on the command line (`spice_query`), in Python
-(`pybind/`, module `netlist_db`) and in an MCP server (`mcp_server/`).
-`docs/QUERIES.md` says how to read an answer, and what the limits are.
+The queries are the same on the command line (`spice_query`) and in Python
+(`pybind/`, module `netlist_db`). The tools of an agent are made from them
+("MCP" below). `docs/QUERIES.md` says how to read an answer, and what the limits
+are.
 
 ### Python
 
 ```sh
 python3 -m venv .venv
-.venv/bin/pip install pytest "mcp>=2,<3"
 .venv/bin/pip install ./pybind      # compiles the engine and the module
-.venv/bin/pip install -e mcp_server
 ```
 
 ```python
@@ -241,16 +244,31 @@ caveats) holds all its items.
 
 ### MCP
 
+The build makes the MCP server `netlist-mcp`. It needs no Python. An agent
+starts it, for example Claude Code:
+
 ```sh
-claude mcp add netlist-db -- /path/to/netlist-db/.venv/bin/python -m netlist_mcp
+claude mcp add netlist-db -- /path/to/netlist-db/build/netlist-mcp
 ```
 
-Other clients start the same command on stdio. `load_netlist` returns a
-handle, and the other tools take it first.
+Other programs start the same command and speak with it on stdio. It offers
+twelve tools. `circuit_open` opens a netlist, and the others answer questions
+about it, or about another file that they name:
 
-An LLM has little room, so the MCP server, and only it, shortens a long
-list of an answer; its tool `more` then gives the rest, to the last item
-(see `mcp_server/README.md`).
+| To ask | Tool |
+|---|---|
+| what this netlist is | `circuit_overview` |
+| what is in a block | `circuit_level`, `circuit_text` |
+| what drives a signal, and what follows it | `circuit_trace` |
+| what is on a net, a clock or a supply | `circuit_net` |
+| where a name or a kind of device is | `circuit_find`, `circuit_devices` |
+| where a value comes from | `circuit_values` |
+| what looks wrong, and what is different from before | `circuit_checks`, `circuit_compare` |
+| a block alone, for a testbench | `circuit_save_cell` |
+
+The answers are short texts for a language model, and a long one comes in
+parts. The agent of the Circuit Workbench has the same tools. `docs/TOOLS.md`
+has more about them.
 
 ### Speed and memory
 
@@ -278,6 +296,7 @@ starts with a comment that states its one job.
 |---|---|
 | What HSPICE does, the decks that show it, and how to run a deck in HSPICE | `docs/HSPICE.md`, `tests/hspice/` |
 | How to read an answer of the query engine, and its limits | `docs/QUERIES.md` |
+| The tools of an agent, and how to change them | `docs/TOOLS.md` |
 | The measured speed and memory | `docs/SPEED.md` |
 | What is wrong or missing, and known | `docs/KNOWN_ISSUES.md` |
 | Voltages and rule checks on the circuit | `docs/HANDOVER.md` |
@@ -300,7 +319,6 @@ compiler, Go and the npm modules. The Go modules of its agent are in
 `editors/workbench/agent/harness/vendor`. Its `build.sh` downloads nothing either.
 
 The Python packages are not vendored: `scikit-build-core` builds the
-module (pip fetches it), and `mcp` is the one dependency of `mcp_server`.
-With CMake alone, `cmake -B build -DSPICE_PYTHON=ON` and
+module (pip fetches it). With CMake alone, `cmake -B build -DSPICE_PYTHON=ON` and
 `cmake --build build --target netlist_db` build `build/netlist_db.abi3.so`
 (it needs the headers of Python, 3.10 or later).
