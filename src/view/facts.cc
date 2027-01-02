@@ -24,9 +24,7 @@ std::vector<Navigator::Below> Navigator::below(const std::vector<Below>& starts,
                                                bool are_all) const {
     std::vector<Below> all;
     std::vector<bool> is_there(circuit_.cells.size());
-    const auto is_wanted = [&](const Call& call) {
-        return are_all || devices_.kind_of(call).empty();
-    };
+    const auto is_wanted = [&](const Call& call) { return are_all || kinds_.of(call).is_block(); };
     for (const Below& start : starts) {
         if (!is_there[start.cell]) all.push_back({start.cell, start.path, 0});
         is_there[start.cell] = true;
@@ -74,8 +72,8 @@ string Navigator::devices(string_view path, size_t most, size_t from) {
     for (const Below& one : below(starts)) {
         const Cell& cell = circuit_.cells[one.cell];
         size_t number = total; // of a device
-        devices_.for_each_part(cell, [&](const ElementLine&, const std::vector<NodeId>&,
-                                         string_view kind) { total += !is_block(kind); });
+        kinds_.for_each_line(cell, [&](const ElementLine&, const std::vector<NodeId>&,
+                                       const DeviceKind& kind) { total += !kind.is_block(); });
         if (total == number || total <= from || number >= from + most) continue;
         out.begin_object();
         out.string("path", one.path);
@@ -93,8 +91,8 @@ string Navigator::devices(string_view path, size_t most, size_t from) {
         out.begin_array();
         write_elements(out, cell, parameters,
                        results_ != nullptr ? results_->number_of(at) : Results::kNone, false,
-                       [&](const ElementLine&, string_view kind) {
-                           if (is_block(kind)) return false;
+                       [&](const ElementLine&, const DeviceKind& kind) {
+                           if (kind.is_block()) return false;
                            ++number;
                            return number > from && number <= from + most;
                        });
@@ -129,22 +127,22 @@ string Navigator::content(string_view path) {
         for_each_list(cell, [&](const auto& list) {
             for (const auto& d : list) {
                 if (d.model == kNoId) {
-                    add(devices_.kind_of(d), "", one.copies);
+                    add(word_of(kinds_.of(d), d.name()), "", one.copies);
                     continue;
                 }
                 auto& [kind, n] = models[d.model];
-                if (kind.empty()) kind = devices_.kind_of(d);
+                if (kind.empty()) kind = word_of(kinds_.of(d), d.name());
                 n = add_counts(n, one.copies);
             }
         });
         for (const Call& call : cell.calls) {
-            if (const string_view kind = devices_.kind_of(call); !kind.empty()) {
-                add(kind, name_of(circuit_.cells[call.cell]), one.copies);
+            if (const DeviceKind& kind = kinds_.of(call); !kind.is_block()) {
+                add(word_of(kind, call.name()), name_of(circuit_.cells[call.cell]), one.copies);
             }
         }
     }
     for (const auto& [model, one] : models) {
-        add(one.first, without_bin(circuit_.models[model].name), one.second);
+        add(one.first, signal::without_bin(circuit_.models[model].name), one.second);
     }
     JsonWriter out;
     out.begin_object();

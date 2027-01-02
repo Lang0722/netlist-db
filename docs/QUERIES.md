@@ -235,13 +235,39 @@ The engine looks at connections, and never at sizes or voltages:
 - **Inputs.** A net that gates read and nothing drives is an input, and an end
   of the kind `undriven`. This is also what a slip in a net name looks like.
 
-The name of a model or a subckt tells what a device is when the deck does not
-have the PDK: `nmos`, `pfet`, `nch_mac`, `pmos_lvt` and `npn` are transistors,
-`cap`, `mom`, `mim` and `nvar` capacitors, `res`, `rppoly` and `rm1` resistors,
-`dio` and `dnw` diodes, `ind` and `spiral` inductors. A word that only starts
-like one of them (`capture_ff`, `reset`) is none. A subckt that a PDK has
-around one transistor is that transistor. `caveats` lists the names that were
-read so.
+### The devices of a PDK
+
+In a PDK a transistor is often a cell, `X1 d g s b nch_mac w=1u l=28n`. The
+designer has placed a transistor, so these queries have one there, and not a
+block with something in it. The same holds for its resistors, capacitors,
+inductors, diodes and bipolar transistors. One rule (`src/signal/kinds.h`)
+decides it for these queries, for the tools of an agent and for the drawing of
+the Circuit Workbench:
+
+- **The deck does not have the cell**, or its text is encrypted: the name tells
+  it. `nmos`, `pfet`, `nch_mac`, `pmos_lvt` and `npn` are transistors, `cap`,
+  `mom`, `mim` and `nvar` capacitors, `res`, `rppoly` and `rm1` resistors, `dio`
+  and `dnw` diodes, `ind` and `spiral` inductors. A word that only starts like
+  one of them (`capture_ff`, `reset`) is none. A name that other cells can have
+  too (`n18`, `io_p`) needs the size of a transistor on the line, and four pins.
+  `caveats` lists the names that were read so.
+- **The cell has one MOSFET in it**: it is this transistor if the cell has a
+  sign that those of a designer do not have. That is the size of a transistor
+  (`w` and `l`, `nf` or `nfin`) on one of its X lines or as its defaults, the
+  ports `d g s b`, a model or encrypted text in it, a place in a section of a
+  `.lib` file, or the name of a transistor. With anything beside the MOSFET, such
+  as its parasitics, it needs two of them. Several MOSFETs are one transistor
+  only in a cell of a PDK.
+- **The cell has the name of another device**: it is this device, unless its
+  inside shows that a designer has drawn it. That is another block in it, a
+  MOSFET or two bipolar transistors, and for a resistor, an inductor or a diode
+  a part that leads to a third port. So `.subckt res_divider top mid bot` is a
+  block.
+- **Any other cell is a block**, also one that has a single transistor in it
+  (`.subckt switch a b en vss`) or a single resistor.
+
+The card of its model tells whether a transistor is N or P. Without the card its
+name does, else the supplies that the bulks with this model are on.
 
 ### Netlists after the layout
 

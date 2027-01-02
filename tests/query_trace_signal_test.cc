@@ -470,20 +470,21 @@ TEST(QueryTraceSignal, ASourceThatIsSwept) {
         fixed.trace_signal("", "d", {}, all_page()).failed_with(QueryError::Kind::BadArgument));
 }
 
-// A cell of a transistor and its load is no transistor.
+// A cell of a transistor and its load is no transistor. One with its wells is, if it has the name
+// of one.
 TEST(QueryTraceSignal, ALoadToAGlobalNetInACell) {
     TempFolder folder;
     const Net net = load_lines(folder, "load",
                                ".global vb\n"
                                ".subckt sense in out\nm1 out in 0 0 nch w=1u l=1u\n"
                                "r1 out vb 10k\n.ends\n"
-                               ".subckt rf d g s b\nm1 d g s bi nch w=1u l=1u\nr1 b bi 50\n"
+                               ".subckt nfet_rf d g s b\nm1 d g s bi nch w=1u l=1u\nr1 b bi 50\n"
                                "r2 bi 0 1k\n.ends\n"
-                               "x1 i o sense\nx2 o2 i 0 0 rf\nvb vb 0 1\n");
+                               "x1 i o sense\nx2 o2 i 0 0 nfet_rf\nvb vb 0 1\n");
     EXPECT_EQ(net.net_summary("", "vb", all_page()).get().pins, 2u);
     const Texts rows = texts_of(net.level_info("", all_page()).get().lines.items);
     EXPECT_NE(std::find(rows.begin(), rows.end(), "x1 sense: in in=i; out out=o"), rows.end());
-    EXPECT_NE(std::find(rows.begin(), rows.end(), "x2 mosfet rf: pins d=o2, g=i, s=0, b=0"),
+    EXPECT_NE(std::find(rows.begin(), rows.end(), "x2 mosfet nfet_rf: pins d=o2, g=i, s=0, b=0"),
               rows.end());
 }
 

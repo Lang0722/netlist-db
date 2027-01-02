@@ -20,6 +20,10 @@ written out (`Flat`), and the pins and the devices are counted.
     python3 tests/random_netlists.py --seeds 0 2000     # many more, by hand
     python3 tests/random_netlists.py nets --seeds 17 18 # one netlist again
 
+Some of the netlists have a design kit: their transistors are X lines, `xm3 d g s b nch_mac
+w=1u`, and the cell around the transistor is in the netlist, or is missing. It is one device all
+the same, so the right answers stay as they are.
+
 A wrong answer is printed with its seed, and the netlist of the first one is kept in the
 folder given by --keep.
 """
@@ -38,6 +42,11 @@ from repo import tool
 
 SHARED = ["0", "vdd!"]  # the nets of all levels
 PINS = {"n": "dgsb", "p": "dgsb", "r": "12", "c": "12", "v": "12", "z": "12"}
+# The cells of a design kit around a transistor
+KIT = [f""".subckt {model}_mac d g s b w=1u l=100n
+m0 d gi s b {model} w=w l=l
+rg g gi 10
+.ends""" for model in ("nch", "pch")]
 
 
 # ------------------------------------------------------------------ the tools
@@ -94,9 +103,11 @@ class Query(Server):
 Cell = collections.namedtuple("Cell", "ports devices calls")
 
 
-def random_cells(rng, zero_volt=False):
-    """{name: Cell}, "" for the top level. A cell only uses those before it."""
+def random_cells(rng, zero_volt=False, has_kit=False):
+    """{name: Cell}, "" for the top level. A cell only uses those before it. `has_kit`: the
+    transistors are X lines, `xm3`."""
     cells = {}
+    x = "x" if has_kit else ""
 
     def devices(local, count):
         found = []
@@ -104,14 +115,14 @@ def random_cells(rng, zero_volt=False):
             what = rng.random()
             if what < 0.35:  # an inverter, or nearly one
                 out, gate = rng.choice(local), rng.choice(local)
-                found.append((f"mp{k}", "p", [out, gate, "vdd!", "vdd!"],
+                found.append((f"{x}mp{k}", "p", [out, gate, "vdd!", "vdd!"],
                               rng.choice(["1u", "2u", "'2*wn'"])))
-                found.append((f"mn{k}", "n", [out, gate, "0", "0"],
+                found.append((f"{x}mn{k}", "n", [out, gate, "0", "0"],
                               rng.choice(["1u", "wn", "'wn*3'"])))
             elif what < 0.65:
                 nets = [rng.choice(local) for _ in range(3)]
                 body = rng.choice(["0", "0", rng.choice(local)])
-                found.append((f"m{k}", "n", nets + [body], rng.choice(["1u", "2u", "wn"])))
+                found.append((f"{x}m{k}", "n", nets + [body], rng.choice(["1u", "2u", "wn"])))
             elif what < 0.85:
                 found.append((f"r{k}", "r", [rng.choice(local) for _ in range(2)], "1k"))
             else:
@@ -168,11 +179,15 @@ def text_of(cells, top_name="wt", order=None):
     """The netlist. Each cell has a parameter `wn`; `top_name`: how the formulas of the top level
     call theirs. `order`: puts the lines of each level in another one"""
     out = ["* random", ".global vdd!"]
-    shape = {"n": "nch w={} l=100n", "p": "pch w={} l=100n"}
+
+    def values(device, kind, value):
+        if kind not in "np":
+            return [value]
+        return [kind + "ch" + ("_mac" if device[0] == "x" else ""), f"w={value}", "l=100n"]
 
     def lines(name):
         _, devices, calls = cells[name]
-        found = [" ".join([device, *nets, shape.get(kind, "{}").format(value)])
+        found = [" ".join([device, *nets, *values(device, kind, value)])
                  for device, kind, nets, value in devices]
         found += [" ".join([call, *nets, cell, *([f"wn={width}"] if width else [])])
                   for call, cell, nets, width in calls]
@@ -274,13 +289,8 @@ def fitting(text):
 
 
 def nets(run, rng):
-    has_zero = rng.random() < 0.3
-    cells = random_cells(rng, has_zero)
-    # (a cell around one device counts as the device, with the pins of the cell: docs/QUERIES.md.
-    # With this transistor between nets of its own no cell is one)
-    for name, cell in cells.items():
-        if name:
-            cell.devices.append(("mz", "n", ["nz0", cell.ports[0], "nz1", "0"], "1u"))
+    has_zero, has_kit = rng.random() < 0.3, rng.random() < 0.3
+    cells = random_cells(rng, has_zero, has_kit)
     flat = Flat(cells)
     netlist = run.write(text_of(cells))
     # A source of 0 V is a wire for the library, which reads through it. (circuit_net stops there.
@@ -336,10 +346,21 @@ def nets(run, rng):
                       f"devices on {wanted} in {level!r}", str(answer), right)
 
 
+def random_kit(rng):
+    """Whether a netlist has a design kit, and the text of it."""
+    return rng.choice([(False, ""), (False, ""), (True, ""), (True, "\n".join(KIT) + "\n")])
+
+
+def with_kit(text, kit):
+    title, rest = text.split("\n", 1)
+    return f"{title}\n{kit}{rest}"
+
+
 def filters(run, rng):
-    cells = random_cells(rng, rng.random() < 0.3)
+    has_kit, kit = random_kit(rng)
+    cells = random_cells(rng, rng.random() < 0.3, has_kit)
     flat = Flat(cells)
-    with Agent(run.write(text_of(cells))) as agent:
+    with Agent(run.write(with_kit(text_of(cells), kit))) as agent:
         for _ in range(15):
             level = rng.choice(list(flat.names))
             words, tests = [], []
@@ -463,10 +484,12 @@ def gates(run, rng):
     top = body(inputs, "", rng.randint(3, 8))
 
     lines = ["* gates", ".global vdd!"]
+    has_kit, kit = random_kit(rng)
+    form = "x{}_mac w=1u l=100n" if has_kit else "{} w=1u l=100n"
     for name, (ports, calls) in blocks.items():
         lines.append(" ".join([".subckt", name, *ports]))
         lines += ([" ".join([call, *nets, cell]) for call, cell, nets in calls] if calls
-                  else [f"{line} w=1u l=100n" for line in GATES[name][1]])
+                  else [form.format(line) for line in GATES[name][1]])
         lines.append(".ends")
     lines += [" ".join([call, *nets, cell]) for call, cell, nets in top]
     lines += ["v0 vdd! 0 1", ".model nch nmos level=1", ".model pch pmos level=1", ".end"]
@@ -481,7 +504,7 @@ def gates(run, rng):
             return set().union(*(decided_by(calls, nets[ports.index(port)]) for port in read))
         return {net}
 
-    with Agent(run.write("\n".join(lines) + "\n")) as agent:
+    with Agent(run.write(with_kit("\n".join(lines) + "\n", kit))) as agent:
         for _, _, (net, *_) in top:
             text, _ = agent.ask("trace", net=net, path="", depth=100)
             # (`in{0,2}` and `in{0..2}` are several)

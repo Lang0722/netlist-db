@@ -29,6 +29,10 @@
 #include "text/line_map.h"
 #include "text/name_set.h"
 
+namespace spice::signal {
+class Kinds; // signal/kinds.h
+}
+
 namespace spice::query {
 
 struct LoadOptions {
@@ -146,6 +150,8 @@ class Session {
     // The circuit from the root, with the cells of the subckts that the root
     // does not reach (ElabOptions::unreached)
     const Circuit& circuit() const;
+    // Which device each line and each cell of it stands for
+    const signal::Kinds& kinds() const;
     // The facts of the hierarchy, read from it
     const HierFacts& facts() const;
     // What the analysis lines of the first run do
@@ -232,6 +238,8 @@ class Session {
 
     mutable std::once_flag circuit_once_;
     mutable Circuit circuit_;
+    mutable std::once_flag kinds_once_;
+    mutable std::unique_ptr<signal::Kinds> kinds_;
     mutable std::once_flag facts_once_;
     mutable HierFacts facts_;
     mutable std::once_flag analyses_once_;

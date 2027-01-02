@@ -40,7 +40,7 @@ Conn device_conn(const InstanceView& view, LinePin pin, NetView in_view, PinNote
                      "; its pins are listed as n1, n2, …");
         }
     }
-    conn.pin_role = pin_role(line, pin.pin, nodes.size(), bound);
+    conn.pin_role = pin_role(line, line.kind(), pin.pin, nodes.size(), bound);
     if (in_view == NetView::Physical) conn.node = string(nodes[pin.pin]);
     return conn;
 }

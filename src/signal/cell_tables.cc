@@ -15,8 +15,6 @@ using std::string_view;
 
 namespace {
 
-// A cell of more lines is no wrapper around one device.
-constexpr size_t kMostWrapperLines = 200;
 // So many transistors have their source on a net that is a supply by its pins alone
 constexpr Count kManySources = 16;
 
@@ -29,62 +27,6 @@ bool is_read_only(const Uses& uses, char type) {
     const size_t t = index_of(type);
     return uses.all_gates() > 0 && uses.sources[t] == 0 && uses.bodies[t] == 0;
 }
-
-// Joins the nodes of a small cell that its resistors join. Two ends stay apart, which are the ports
-// and the shared nodes: what is between two ports is a resistor of the cell.
-class Joined {
-  public:
-    // The shared nodes come first, and then the ports.
-    Joined(size_t nodes, size_t shared, size_t ports)
-        : above_(nodes), shared_(static_cast<NodeId>(shared)),
-          ends_(static_cast<NodeId>(shared + ports)) {
-        std::iota(above_.begin(), above_.end(), 0u);
-    }
-
-    // The end that `node` leads to, or another node that stands for the joined ones
-    NodeId find(NodeId node) {
-        while (above_[node] != node) node = above_[node] = above_[above_[node]];
-        return node;
-    }
-    // The port that `node` leads to, by its place among the ports; or kNoId
-    NodeId port(NodeId node) {
-        node = find(node);
-        return node >= shared_ && node < ends_ ? node - shared_ : kNoId;
-    }
-    bool is_shared(NodeId node) { return find(node) < shared_; }
-    // False when two ends meet
-    bool join(NodeId a, NodeId b) {
-        a = find(a), b = find(b);
-        if (a == b) return true;
-        if (a < ends_ && b < ends_) return false;
-        if (b < ends_) std::swap(a, b);
-        above_[b] = a;
-        return true;
-    }
-
-  private:
-    std::vector<NodeId> above_;
-    NodeId shared_ = 0;
-    NodeId ends_ = 0;
-};
-
-// The two ports that the devices of one kind in a wrapper lead to
-struct TwoPorts {
-    NodeId first = kNoId;
-    NodeId second = kNoId;
-    size_t count = 0;                         // of the devices that lead to two ports
-    bool is_one = true;                       // they are the same two for all
-    RecordKind line = RecordKind::SubcktCall; // of the first one
-    void add(NodeId a, NodeId b, const DeviceKind& kind) {
-        if (a == kNoId || b == kNoId || a == b) return;
-        if (a > b) std::swap(a, b);
-        if (count++ == 0) {
-            first = a, second = b, line = kind.line;
-        } else if (first != a || second != b) {
-            is_one = false;
-        }
-    }
-};
 
 } // namespace
 
@@ -111,14 +53,14 @@ size_t CellTable::read_count(std::uint32_t line) const {
     return static_cast<size_t>(last - first);
 }
 
-CellTables::CellTables(const Circuit& circuit, const std::vector<std::vector<NodeId>>& joined,
-                       bool has_meters)
+CellTables::CellTables(const Circuit& circuit, const Kinds& kinds,
+                       const std::vector<std::vector<NodeId>>& joined, bool has_meters)
     : circuit_(circuit), root_ports_(ports_of(circuit, circuit.root_cell)) {
     tables_.resize(circuit.cells.size());
     wires_.resize(circuit.cells.size());
     inner_places_.resize(circuit.cells.size());
     for (CellId id = 0; id < circuit.cells.size(); ++id) {
-        read(id, id < joined.size() ? joined[id] : std::vector<NodeId>{}, has_meters);
+        read(id, kinds, id < joined.size() ? joined[id] : std::vector<NodeId>{}, has_meters);
     }
     find_shared_supplies();
     // A cell comes after those that it calls, so this goes from the callers down.
@@ -151,12 +93,13 @@ bool CellTables::is_stray(CellId id, std::uint32_t line) const {
     return device.model == kNoId && static_cast<const PassiveDevice&>(device).has_value;
 }
 
-void CellTables::read(CellId id, const std::vector<NodeId>& joined, bool has_meters) {
+void CellTables::read(CellId id, const Kinds& kinds, const std::vector<NodeId>& joined,
+                      bool has_meters) {
     const Cell& cell = circuit_.cells[id];
     CellTable& table = tables_[id];
     for_each_list(cell, [&](const auto& list) {
         for (const Device& device : list) {
-            const DeviceKind kind = kind_of(circuit_, device);
+            const DeviceKind kind = kinds.of(device);
             if (kind.does == Does::Switch) add_to(table.transistors, 1);
             if (kind.does == Does::Unknown) table.has_unknown = true;
             table.kinds.push_back(kind);
@@ -165,9 +108,10 @@ void CellTables::read(CellId id, const std::vector<NodeId>& joined, bool has_met
     table.devices = static_cast<std::uint32_t>(table.kinds.size());
     for (const Call& call : cell.calls) {
         const CellTable& below = tables_[call.cell];
-        add_to(table.transistors, below.transistors);
-        if (below.has_unknown && below.kind.does == Does::Cell) table.has_unknown = true;
-        table.kinds.push_back(below.kind);
+        const DeviceKind& kind = kinds.of(call);
+        add_to(table.transistors, kind.does == Does::Switch ? 1 : below.transistors);
+        if (below.has_unknown && kind.does == Does::Cell) table.has_unknown = true;
+        table.kinds.push_back(kind);
     }
     // (The cells that a cell calls come before it.)
     wires_[id] = find_wires(circuit_, id, table.kinds, wires_, joined, has_meters);
@@ -186,8 +130,6 @@ void CellTables::read(CellId id, const std::vector<NodeId>& joined, bool has_met
             std::any_of(cell.calls.begin(), cell.calls.end(),
                         [&](const Call& call) { return tables_[call.cell].has_shared[node]; });
     }
-    table.kind = kind_of_cell(cell, table);
-    if (table.kind.does == Does::Switch) table.transistors = 1;
     for (NodeId node = 0; node < shared() + cell.ports; ++node) {
         table.uses.push_back(uses_of(id, node));
     }
@@ -274,107 +216,6 @@ NodeId CellTables::inner_node(CellId id, FlatNode place) const {
     const std::vector<std::pair<FlatNode, NodeId>>& places = inner_places_[id];
     const auto named = std::lower_bound(places.begin(), places.end(), std::pair{place, NodeId{0}});
     return named == places.end() || named->first != place ? kNoId : named->second;
-}
-
-// One transistor, or several in parallel, with the resistors of their terminals; a resistor of some
-// parts; a capacitor; a diode
-DeviceKind CellTables::kind_of_cell(const Cell& cell, const CellTable& table) const {
-    DeviceKind cell_kind;
-    cell_kind.does = Does::Cell;
-    if (table.kinds.empty() || table.kinds.size() > kMostWrapperLines || cell.ports < 2) {
-        return cell_kind;
-    }
-    Joined joined(node_count(circuit_, cell), shared(), cell.ports);
-    const auto for_each_line = [&](auto f) {
-        for (std::uint32_t line = 0; line < table.devices; ++line) {
-            f(table.kinds[line], device_at(cell, line).nodes);
-        }
-        for (size_t k = 0; k < cell.calls.size(); ++k) {
-            f(table.kinds[table.devices + k], cell.calls[k].nodes);
-        }
-    };
-    TwoPorts resistor, capacitor, diode, channel;
-    NodeId gate = kNoId, body = kNoId;
-    char type = 0;
-    bool is_one = true, has_pull = false;
-    std::vector<NodeId> pulled; // the ports that a resistor joins to a shared net
-    for_each_line([&](const DeviceKind& kind, const std::vector<NodeId>& nodes) {
-        // (a source of 0 V in a terminal measures its current)
-        if (kind.does != Does::Join && kind.does != Does::Hold) return;
-        const NodeId first = nodes[kind.first], second = nodes[kind.second];
-        if (joined.join(first, second)) return;
-        for (const auto& [end, other] : {std::pair{first, second}, std::pair{second, first}}) {
-            if (!joined.is_shared(end)) continue;
-            has_pull = true;
-            pulled.push_back(joined.port(other));
-        }
-        resistor.add(joined.port(first), joined.port(second), kind);
-    });
-    for_each_line([&](const DeviceKind& kind, const std::vector<NodeId>& nodes) {
-        const auto port_at = [&](std::uint8_t place) {
-            return place < nodes.size() ? joined.port(nodes[place]) : kNoId; // (a K line has none)
-        };
-        const NodeId first = port_at(kind.first), second = port_at(kind.second);
-        switch (kind.does) {
-        case Does::Couple: capacitor.add(first, second, kind); break;
-        case Does::Clamp: diode.add(first, second, kind); break;
-        case Does::Switch: {
-            if (joined.find(nodes[kind.first]) == joined.find(nodes[kind.second])) break;
-            const NodeId at_gate = port_at(kind.gate);
-            if (first == kNoId || second == kNoId || at_gate == kNoId) is_one = false;
-            if (channel.count > 0 && (at_gate != gate || kind.type != type)) is_one = false;
-            channel.add(first, second, kind);
-            gate = at_gate, type = kind.type;
-            if (body == kNoId) body = port_at(kind.body);
-            break;
-        }
-        case Does::Unknown:
-        case Does::Cell: is_one = false; break;
-        default: break; // (the sources of a leakage)
-        }
-    });
-    if (!is_one) return cell_kind;
-    DeviceKind kind;
-    const auto two = [&kind](Does does, const TwoPorts& ports) {
-        kind.does = does;
-        kind.line = ports.line;
-        kind.first = static_cast<std::uint8_t>(ports.first);
-        kind.second = static_cast<std::uint8_t>(ports.second);
-    };
-    if (cell.ports >= DeviceKind::kNone) return cell_kind;
-    if (channel.count > 0) {
-        // (A load is no part of a transistor. That of the body is: the substrate.)
-        const auto has_load = [&](NodeId port) {
-            return std::find(pulled.begin(), pulled.end(), port) != pulled.end();
-        };
-        if (!channel.is_one || has_load(channel.first) || has_load(channel.second) ||
-            has_load(gate)) {
-            return cell_kind;
-        }
-        two(Does::Switch, channel);
-        kind.type = type;
-        kind.gate = static_cast<std::uint8_t>(gate);
-        if (body != kNoId) kind.body = static_cast<std::uint8_t>(body);
-        return kind;
-    }
-    // (an E or a V line: something that gives a voltage)
-    const bool has_source =
-        std::any_of(table.kinds.begin(), table.kinds.end(), [](const DeviceKind& k) {
-            return k.does == Does::Hold || k.does == Does::Feed || k.does == Does::Follow;
-        });
-    // (also two resistors from the ports to the ground)
-    if (has_source || has_pull) return cell_kind;
-    if (resistor.count > 0) {
-        if (!resistor.is_one) return cell_kind;
-        two(Does::Join, resistor);
-    } else if (diode.count > 0 && diode.is_one) {
-        two(Does::Clamp, diode);
-    } else if (capacitor.count > 0 && capacitor.is_one) {
-        two(Does::Couple, capacitor);
-    } else {
-        return cell_kind;
-    }
-    return kind;
 }
 
 Uses CellTables::uses_of(CellId id, NodeId node) const {

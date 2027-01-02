@@ -11,7 +11,9 @@
 #include <utility>
 
 #include "deck/paths.h"
+#include "elab/element_values.h"
 #include "query/analyses.h"
+#include "query/element.h"
 #include "query/show.h"
 #include "query/subckts.h"
 #include "spice/netlist.h"
@@ -53,8 +55,9 @@ bool is_in(string_view name, std::initializer_list<const char*> names) {
 }
 bool is_one(const string& name) { return is_in(name, {"m", "nf", "ng", "multi", "mult", "mf"}); }
 
-// The values on a line by their names. What has none there has the one of the answers to `children`
-std::vector<Written> values_of(const ElementLine& line, string_view model) {
+// The values on a line by their names. What has none there has the one of the answers to
+// `children`. `is_width_first`: `.option wl`
+std::vector<Written> values_of(const ElementLine& line, string_view model, bool is_width_first) {
     std::vector<Written> all;
     auto add = [&](string_view name, const Value& value) {
         if (!value.is_set()) return;
@@ -115,10 +118,10 @@ std::vector<Written> values_of(const ElementLine& line, string_view model) {
         break;
     }
     case RecordKind::Mosfet: {
-        static constexpr const char* kPlaces[] = {"l", "w", "ad", "as", "pd", "ps", "nrd", "nrs"};
         const Mosfet& m = line.mosfet();
-        for (size_t k = 0; k < m.positional.size() && k < std::size(kPlaces); ++k) {
-            add(kPlaces[k], m.positional[k]);
+        for (size_t k = 0; k < m.positional.size(); ++k) {
+            const string_view name = mosfet_value_name(k, is_width_first);
+            if (!name.empty()) add(name, m.positional[k]);
         }
         add_params(m.params);
         break;
@@ -255,7 +258,7 @@ std::vector<Row> differences(const std::vector<Written>& was, const std::vector<
             const Written* b = find(now, one.name);
             const string none = is_one(one.name) ? "1" : "";
             if ((a == nullptr ? none : a->key) == (b == nullptr ? none : b->key)) continue;
-            if (is_layout(one.name)) {
+            if (signal::is_layout(one.name)) {
                 with_layout = true;
             } else {
                 rows.push_back(
@@ -294,12 +297,18 @@ class Changes {
   private:
     struct Element {
         const ElementLine* line;
-        string_view kind; // `nmos`, ..., `block`
-        string of;        // its model, or the cell of a block
+        DeviceKind kind;
+        string of; // its model, or the cell of a block
         const std::vector<NodeId>* nodes;
         const SubcktDef* callee;
+        bool is_width_first;    // see values_of
         size_t partner = kNone; // in the other version
         std::uint64_t look = 0; // see look_of
+
+        string_view word() const { // `nmos`, ..., `block`
+            return kind.is_block() ? "block" : word_of(kind, line->name());
+        }
+        std::vector<Written> values() const { return values_of(*line, of, is_width_first); }
     };
     // One version of a cell
     struct Side {
@@ -328,18 +337,23 @@ class Changes {
     }
     static std::vector<std::pair<size_t, size_t>> pins(const Element& a, const Element& b);
     static bool can_turn(const Element& e) {
-        return (e.nodes->size() > kSource && is_transistor(e.kind)) ||
-               (e.nodes->size() == 2 && (e.kind == "resistor" || e.kind == "capacitor"));
+        return (e.nodes->size() > kSource && e.kind.is_mosfet()) ||
+               (e.nodes->size() == 2 &&
+                (e.kind.line == RecordKind::Resistor || e.kind.line == RecordKind::Capacitor));
     }
     static size_t end_of_channel(const Element& e) {
-        return is_transistor(e.kind) ? kSource : 1;
+        return e.kind.is_mosfet() ? kSource : 1;
     } // the pin that is like pin 0
     void pair_ports(Side& a, Side& b);
     static void pair(Side& a, size_t j, Side& b, size_t k);
     static void pair_by_name(Side& a, Side& b);
-    static bool is_same_text(const ElementLine& a, const ElementLine& b);
+    static bool is_same_text(const Element& x, const Element& y);
     bool has_same_pins(const SubcktDef* was, const SubcktDef* now);
     bool is_untouched(const Side& a, const Side& b);
+    // Of one kind, and of one model or cell
+    static bool is_one_kind(const Element& x, const Element& y) {
+        return x.word() == y.word() && equals_ignore_case(x.of, y.of);
+    }
     static bool is_same_device(const Element& x, const Element& y);
     static std::uint64_t look_of(const Element& e);
     static void make_looks(Side& a, Side& b);
@@ -384,19 +398,19 @@ class Changes {
 
 Changes::Side Changes::read(const Navigator& in, const Cell& cell) const {
     Side side{in, cell, {}, in.port_nodes(cell), {}, {}};
+    const bool is_width_first = in.session_.with_readers(
+        [](query::Readers& readers) { return readers.models.options().wl; });
     for (const Call& call : cell.calls) {
         const SubcktDef* callee = in.circuit_.cells[call.cell].def;
-        const string_view kind = in.devices_.kind_of(call);
         side.all.push_back(
-            {call.line, kind.empty() ? "block" : kind, def_name(callee), &call.nodes, callee});
+            {call.line, in.kinds_.of(call), def_name(callee), &call.nodes, callee, is_width_first});
     }
     for_each_list(cell, [&](const auto& list) {
         for (const auto& d : list) {
-            const string_view kind = in.devices_.kind_of(d);
+            const string_view model =
+                d.model == kNoId ? "" : signal::without_bin(in.circuit_.models[d.model].name);
             side.all.push_back(
-                {d.line, kind == "instance" ? "block" : kind,
-                 d.model == kNoId ? "" : string(without_bin(in.circuit_.models[d.model].name)),
-                 &d.nodes, nullptr});
+                {d.line, in.kinds_.of(d), string(model), &d.nodes, nullptr, is_width_first});
         }
     });
     side.fixed.insert(side.ports.begin(), side.ports.end());
@@ -439,32 +453,32 @@ void Changes::pair_ports(Side& a, Side& b) {
 // ------------------------------------------------------------------------- elements and nets that
 // belong together
 
-// Whether two elements are written in the same way, up to the next statement. (false: it may be the
-// same circuit all the same)
-bool Changes::is_same_text(const ElementLine& a, const ElementLine& b) {
-    const auto rest = [](const ElementLine& line) {
-        return string_view(line.file->text).substr(line.name_span().start);
+// Whether two elements are written in the same way, up to the next statement, and mean the same.
+// (false: it may be the same circuit all the same)
+bool Changes::is_same_text(const Element& x, const Element& y) {
+    if (x.kind.is_mosfet() && x.is_width_first != y.is_width_first) return false;
+    const auto rest = [](const Element& e) {
+        return string_view(e.line->file->text).substr(e.line->name_span().start);
     };
     const auto ends = [](string_view text,
                          size_t line) { // (a `+` goes on, and one can stand behind a comment)
         const size_t first = text.find_first_not_of(" \t\r", line);
         return first == string_view::npos || std::strchr("+*$/\n", text[first]) == nullptr;
     };
-    const string_view x = rest(a), y = rest(b);
+    const string_view a = rest(x), b = rest(y);
     for (size_t k = 0;; ++k) {
-        const bool is_end = k == x.size(), is_other_end = k == y.size();
+        const bool is_end = k == a.size(), is_other_end = k == b.size();
         if (is_end || is_other_end) return is_end && is_other_end;
-        if (x[k] != y[k]) return false;
-        if (x[k] == '\n' && ends(x, k + 1) && ends(y, k + 1)) return true;
+        if (a[k] != b[k]) return false;
+        if (a[k] == '\n' && ends(a, k + 1) && ends(b, k + 1)) return true;
     }
 }
 
 // Whether they are the same but for their names and what is on their pins
 bool Changes::is_same_device(const Element& x, const Element& y) {
-    if (x.kind != y.kind || !equals_ignore_case(x.of, y.of)) return false;
+    if (!is_one_kind(x, y)) return false;
     bool with_layout = false;
-    return is_same_text(*x.line, *y.line) ||
-           differences(values_of(*x.line, x.of), values_of(*y.line, y.of), with_layout).empty();
+    return is_same_text(x, y) || differences(x.values(), y.values(), with_layout).empty();
 }
 
 void Changes::pair(Side& a, size_t j, Side& b, size_t k) {
@@ -601,7 +615,7 @@ Changes::Nets Changes::match_nets(Side& a, Side& b, bool by_pins, bool by_names)
                  vote_places() == 0)) { // nothing else tells it: the names, or as they are written,
                                         // one at a time if there is time for that
                 std::stable_partition(left.begin(), left.end(),
-                                      [&](size_t n) { return is_transistor(b.all[n].kind); });
+                                      [&](size_t n) { return b.all[n].kind.is_mosfet(); });
                 const size_t most = round * votes.size() < 2'000'000 ? 1 : left.size();
                 for (size_t k = 0; k < most; ++k) {
                     const Element& y = b.all[left[k]];
@@ -642,10 +656,10 @@ Changes::Nets Changes::match_nets(Side& a, Side& b, bool by_pins, bool by_names)
 
 // A number for all that is the same in two elements that are the same but for their names and nets
 std::uint64_t Changes::look_of(const Element& e) {
-    std::uint64_t look = mix(hash(e.kind), hash(ascii_lower(e.of)));
+    std::uint64_t look = mix(hash(e.word()), hash(ascii_lower(e.of)));
     std::set<string> values;
-    for (const Written& w : values_of(*e.line, e.of)) {
-        if (!is_layout(w.name) && !(is_one(w.name) && w.key == "1")) {
+    for (const Written& w : e.values()) {
+        if (!signal::is_layout(w.name) && !(is_one(w.name) && w.key == "1")) {
             values.insert(w.name + "=" + w.key);
         }
     }
@@ -798,7 +812,7 @@ void Changes::pair_by_nets(Side& a, Side& b, const Nets& nets) {
         } else if (can_turn(e) && pins[0] > pins[end_of_channel(e)]) {
             std::swap(pins[0], pins[end_of_channel(e)]);
         }
-        string place(e.kind);
+        string place(e.word());
         for (std::uint64_t pin : pins) place += " " + std::to_string(pin);
         return place;
     };
@@ -883,7 +897,7 @@ Changes::Nets Changes::match(Side& a, Side& b) const {
 }
 
 string Changes::pin_name(const Element& e, size_t pin) {
-    return Navigator::pin_name(*e.line, e.kind, pin, e.nodes->size(), e.callee);
+    return pin_role(*e.line, e.kind.line, pin, e.nodes->size(), e.callee);
 }
 
 std::vector<PinRow> Changes::pin_differences(Side& a, Side& b, const Element& x, const Element& y,
@@ -921,8 +935,8 @@ std::vector<PinRow> Changes::pin_differences(Side& a, Side& b, const Element& x,
 string Changes::about(const Element& e) {
     string text = e.of;
     size_t n = 0;
-    for (const Written& w : values_of(*e.line, e.of)) {
-        if (!is_layout(w.name) && !(is_one(w.name) && w.key == "1") && n++ < 8) {
+    for (const Written& w : e.values()) {
+        if (!signal::is_layout(w.name) && !(is_one(w.name) && w.key == "1") && n++ < 8) {
             text += (text.empty() ? "" : " ") + w.name + "=" + w.text;
         }
     }
@@ -943,12 +957,12 @@ void Changes::write_change(JsonWriter& out, const Change& row, Side& in) const {
     out.begin_object();
     out.string("is", row.is);
     out.string("element", e.line->name());
-    out.string("kind", e.kind);
+    out.string("kind", e.word());
     out.string("about", about(e));
     if (row.now != nullptr) now_.write_place(out, e.line->file, e.line->name_span().line);
     if (row.now != nullptr && row.was != nullptr) {
         if (row.was->line->name() != e.line->name()) out.string("was", row.was->line->name());
-        if (!equals_ignore_case(row.was->of, e.of) || row.was->kind != e.kind) {
+        if (!is_one_kind(*row.was, e)) {
             out.key("of");
             out.begin_array();
             out.string(row.was->of);
@@ -986,8 +1000,8 @@ void Changes::write_change(JsonWriter& out, const Change& row, Side& in) const {
     if (row.was == nullptr) {
         out.key("given");
         out.begin_object();
-        for (const Written& w : values_of(*e.line, e.of)) {
-            if (!is_layout(w.name)) out.string(w.name, w.text);
+        for (const Written& w : e.values()) {
+            if (!signal::is_layout(w.name)) out.string(w.name, w.text);
         }
         out.end_object();
     }
@@ -1035,8 +1049,8 @@ bool Changes::is_untouched(const Side& a, const Side& b) {
     }
     for (size_t k = 0; k < a.all.size(); ++k) {
         const Element &x = a.all[k], &y = b.all[k];
-        if (x.kind != y.kind || *x.nodes != *y.nodes || !equals_ignore_case(x.of, y.of) ||
-            !has_same_pins(x.callee, y.callee) || !is_same_text(*x.line, *y.line)) {
+        if (!is_one_kind(x, y) || *x.nodes != *y.nodes || !has_same_pins(x.callee, y.callee) ||
+            !is_same_text(x, y)) {
             return false;
         }
     }
@@ -1058,11 +1072,11 @@ bool Changes::compare(size_t was, size_t now, JsonWriter& out) {
         }
         const Element& x = a.all[y.partner];
         const bool is_renamed = !equals_ignore_case(x.line->name(), y.line->name()),
-                   is_other = !equals_ignore_case(x.of, y.of) || x.kind != y.kind;
+                   is_other = !is_one_kind(x, y);
         bool with_layout = false;
         std::vector<Row> values;
-        if (!is_same_text(*x.line, *y.line)) {
-            values = differences(values_of(*x.line, x.of), values_of(*y.line, y.of), with_layout);
+        if (!is_same_text(x, y)) {
+            values = differences(x.values(), y.values(), with_layout);
         }
         const std::vector<PinRow> ends = pin_differences(a, b, x, y, nets);
         if (is_other && x.callee != nullptr && y.callee != nullptr) find_renamed(x.of, y.of);
@@ -1109,7 +1123,7 @@ bool Changes::compare(size_t was, size_t now, JsonWriter& out) {
                 !row.pins.empty()) {
                 return true;
             }
-            return !equals_ignore_case(row.was->of, row.now->of) || row.was->kind != row.now->kind;
+            return !is_one_kind(*row.was, *row.now);
         };
     const bool is_itself =
         !added.empty() || !gone.empty() || !renamed.empty() || is_order_new || !defaults.empty();

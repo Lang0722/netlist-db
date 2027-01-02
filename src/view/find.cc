@@ -173,8 +173,8 @@ class Finder {
         for (size_t k = 0; k < cell.calls.size(); ++k) {
             const int f = fit(cell.calls[k].name(), text);
             if (f != kNoFit) {
-                add(f, in_.devices_.kind_of(cell.calls[k]).empty() ? Hit::Block : Hit::DeviceKind,
-                    id, k, path, is_here);
+                add(f, in_.kinds_.of(cell.calls[k]).is_block() ? Hit::Block : Hit::DeviceKind, id,
+                    k, path, is_here);
             }
         }
         size_t number = cell.calls.size(); // (devices are counted after the calls)
@@ -182,9 +182,8 @@ class Finder {
             for (const auto& device : list) {
                 const int f = fit(device.name(), text);
                 if (f != kNoFit) {
-                    add(f,
-                        in_.devices_.kind_of(device) == "instance" ? Hit::Block : Hit::DeviceKind,
-                        id, number, path, is_here);
+                    add(f, in_.kinds_.of(device).is_block() ? Hit::Block : Hit::DeviceKind, id,
+                        number, path, is_here);
                 }
                 ++number;
             }
@@ -247,9 +246,9 @@ class Finder {
     }
     bool has(CellId id, size_t shared) const {
         bool is_on = false;
-        in_.devices_.for_each_part(circuit_.cells[id], [&](const ElementLine&,
-                                                           const std::vector<NodeId>& nodes,
-                                                           string_view) {
+        in_.kinds_.for_each_line(circuit_.cells[id], [&](const ElementLine&,
+                                                         const std::vector<NodeId>& nodes,
+                                                         const DeviceKind&) {
             is_on = is_on || std::find(nodes.begin(), nodes.end(), static_cast<NodeId>(shared)) !=
                                  nodes.end();
         });
@@ -272,17 +271,18 @@ class Finder {
             out.string("name", in_.net_name(cell, static_cast<NodeId>(hit.item)));
         } else if (hit.item < cell.calls.size()) {
             const Call& call = cell.calls[hit.item];
-            const string_view kind = in_.devices_.kind_of(call);
-            out.string("kind", kind.empty() ? "block" : kind);
+            const DeviceKind& kind = in_.kinds_.of(call);
+            out.string("kind", kind.is_block() ? "block" : word_of(kind, call.name()));
             out.string("name", call.name());
             out.string("of", in_.name_of(circuit_.cells[call.cell]));
         } else {
             const Device& device = device_at(cell, hit.item - cell.calls.size());
-            const string_view kind = in_.devices_.kind_of(device);
-            out.string("kind", kind == "instance" ? "block" : kind);
+            const DeviceKind kind = in_.kinds_.of(device);
+            out.string("kind", kind.is_block() ? "block" : word_of(kind, device.name()));
             out.string("name", device.name());
-            out.string(
-                "of", device.model == kNoId ? "" : without_bin(circuit_.models[device.model].name));
+            out.string("of", device.model == kNoId
+                                 ? ""
+                                 : signal::without_bin(circuit_.models[device.model].name));
         }
         out.end_object();
     }

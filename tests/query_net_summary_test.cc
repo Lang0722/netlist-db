@@ -174,13 +174,14 @@ TEST(QueryNetSummary, AsWritten) {
     EXPECT_EQ(summary_of(net, "", "vss").net, "0");
 }
 
-// A subckt that is one device has the pins of one for what is around it, whatever is in it. And
+// A subckt of a PDK that is one device has the pins of one for what is around it, whatever is in
+// it. And
 // what is between two pins of a net is on it, unless it is a wire of an extraction
 TEST(QueryNetSummary, OutsideOfASubcktThatIsOneDevice) {
     TempFolder folder;
     const Net net = load_lines(folder, "fingers",
                                ".subckt nwrap d g s b\nm1 d g s b nch\nm2 d g s b nch\n"
-                               "m3 d g s b nch\nrdummy d d 1k\n.ends\n"
+                               "m3 d g s b nch\nrdummy d d 1k\n.model nch nmos level=1\n.ends\n"
                                ".subckt twice a\nx1 a a 0 0 nwrap\n.ends\n"
                                "x1 out in 0 0 nwrap\nx2 out twice\nr1 out 0 1k\n");
     const auto pins = [&](const string& scope, const string& name) {

@@ -165,7 +165,7 @@ struct Point {
     std::map<string_view, double> numbers; // by the names that a filter has for them
 };
 
-Point point_of(const Results& results, Results::Number circuit, size_t part, string_view kind) {
+Point point_of(const Results& results, Results::Number circuit, size_t part, bool is_pmos) {
     Point point;
     std::map<string, double, std::less<>> all;
     string region;
@@ -184,7 +184,7 @@ Point point_of(const Results& results, Results::Number circuit, size_t part, str
     const double vgs = at("vgs"), vds = at("vds"), vth = at("vth"), vdsat = at("vdsat"),
                  gm = at("gm");
     point.region = region_word(region);
-    const double vov = (kind == "pmos" ? -1 : 1) * (vgs - vth),
+    const double vov = (is_pmos ? -1 : 1) * (vgs - vth),
                  margin = point.region == "off" ? NAN : std::abs(vds) - std::abs(vdsat),
                  gmid = gm > 0 && id > 1e-12 ? gm / id : NAN;
     point.numbers = {{"id", id},
@@ -218,7 +218,8 @@ class DeviceSearch {
     // A device in the cell of a site
     struct Seen {
         const ElementLine& line;
-        string_view kind, model;
+        const DeviceKind kind;
+        const string_view word, model; // `nmos`, `nch_mac`
         const std::vector<NodeId>& nodes;
         const SubcktDef* callee;
         size_t part;
@@ -276,27 +277,27 @@ class DeviceSearch {
 template <class F>
 void DeviceSearch::for_each_device(const Cell& cell, F f) const {
     for (const Call& call : cell.calls) {
-        const string_view kind = in_.devices_.kind_of(call);
-        if (!is_block(kind)) f(*call.line, call.nodes, kind, in_.circuit_.cells[call.cell].def);
+        const DeviceKind& kind = in_.kinds_.of(call);
+        if (!kind.is_block()) f(*call.line, call.nodes, kind, in_.circuit_.cells[call.cell].def);
     }
     for_each_list(cell, [&](const auto& list) {
         for (const auto& device : list) {
-            const string_view kind = in_.devices_.kind_of(device);
-            if (!is_block(kind)) f(*device.line, device.nodes, kind, nullptr);
+            const DeviceKind kind = in_.kinds_.of(device);
+            if (!kind.is_block()) f(*device.line, device.nodes, kind, nullptr);
         }
     });
 }
 
 bool DeviceSearch::has_pin(const string& name) const {
     // (a million transistors have four names)
-    std::set<std::tuple<RecordKind, string_view, size_t, const SubcktDef*>> seen;
+    std::set<std::tuple<RecordKind, RecordKind, size_t, const SubcktDef*>> seen;
     bool has = false;
     for (const Navigator::Below& one : cells_) {
         for_each_device(in_.circuit_.cells[one.cell], [&](const ElementLine& line,
                                                           const std::vector<NodeId>& nodes,
-                                                          string_view kind,
+                                                          const DeviceKind& kind,
                                                           const SubcktDef* callee) {
-            if (has || !seen.insert({line.kind(), kind, nodes.size(), callee}).second) {
+            if (has || !seen.insert({line.kind(), kind.line, nodes.size(), callee}).second) {
                 return;
             }
             for (size_t k = 0; k < nodes.size(); ++k) {
@@ -314,7 +315,7 @@ bool DeviceSearch::has_value(const string& name) const {
         const Cell& cell = in_.circuit_.cells[one.cell];
         bool has = false;
         for (const Call& call : cell.calls) {
-            if (is_block(in_.devices_.kind_of(call))) continue;
+            if (in_.kinds_.of(call).is_block()) continue;
             for (const KeyValue& p : call.line->subckt_call().params) {
                 has = has || equals_ignore_case(call.line->text(p.key), name);
             }
@@ -356,7 +357,7 @@ const Sizes& DeviceSearch::sizes_of_(Seen& one) const {
     if (!one.has_sizes) {
         const bool is_line =
             one.line.kind() == RecordKind::Inductor || one.line.kind() == RecordKind::Capacitor;
-        one.sizes = sizes_of(one.values, one.kind, is_line);
+        one.sizes = sizes_of(one.values, one.word, is_line);
         one.has_sizes = true;
     }
     return one.sizes;
@@ -364,15 +365,15 @@ const Sizes& DeviceSearch::sizes_of_(Seen& one) const {
 
 const Point& DeviceSearch::point_of_(Seen& one) const {
     if (!one.has_point && number_ != Results::kNone) {
-        one.point = point_of(*in_.results_, number_, one.part, one.kind);
+        one.point = point_of(*in_.results_, number_, one.part, one.kind.is_pmos());
     }
     one.has_point = true;
     return one.point;
 }
 
 bool DeviceSearch::is_word_of(const Condition& c, Seen& one) {
-    return c.is_part_of(one.line.name()) || c.is_part_of(one.model) || c.is_part_of(one.kind) ||
-           c.is_part_of(words_for(one.kind)) || c.is_part_of(cell_name_) ||
+    return c.is_part_of(one.line.name()) || c.is_part_of(one.model) || c.is_part_of(one.word) ||
+           c.is_part_of(words_for(one.word)) || c.is_part_of(cell_name_) ||
            (found_.is_by_instance && is_region(c.value) &&
             point_of_(one).region == region_word(c.value));
 }
@@ -448,7 +449,7 @@ bool DeviceSearch::holds(size_t k, Seen& one) {
     case About::Name: return is(c.is_same(one.line.name()));
     case About::Model: return is(c.is_same(one.model));
     case About::Cell: return is(c.is_same(cell_name_));
-    case About::Type: return is(c.is_same(one.kind) || c.is_same(words_for(one.kind)));
+    case About::Type: return is(c.is_same(one.word) || c.is_same(words_for(one.word)));
     case About::Path: return true; // (the sites are those with such a path)
     case About::Net: return is(is_on(k, one));
     case About::Size: return holds_size(c, one);
@@ -475,7 +476,7 @@ bool DeviceSearch::fits(Seen& one) {
 
 void DeviceSearch::count_size(Seen& one) {
     const Sizes& sizes = sizes_of_(one);
-    const string_view model = one.model.empty() ? words_for(one.kind) : one.model;
+    const string_view model = one.model.empty() ? words_for(one.word) : one.model;
     string key(model);
     std::array<double, kSizes> numbers{};
     for (size_t k = 0; k < kSizes; ++k) {
@@ -530,25 +531,28 @@ void DeviceSearch::look(const Site& site, size_t first, size_t most) {
     size_t part = device_count(*cell_);
     for (const Call& call : cell_->calls) {
         const size_t number = part++;
-        const string_view kind = in_.devices_.kind_of(call);
-        if (is_block(kind)) continue;
+        const DeviceKind& kind = in_.kinds_.of(call);
+        if (kind.is_block()) continue;
         const SubcktDef* def = in_.circuit_.cells[call.cell].def;
         OfCall values(call, parameters, is_plain);
-        add({*call.line, kind, def->name(), call.nodes, def, number, values});
+        add({*call.line, kind, word_of(kind, call.name()), def->name(), call.nodes, def, number,
+             values});
     }
     part = 0;
     for_each_list(*cell_, [&](const auto& list) {
         for (const auto& device : list) {
             const size_t number = part++;
-            const string_view kind = in_.devices_.kind_of(device);
-            if (is_block(kind)) continue;
+            const DeviceKind kind = in_.kinds_.of(device);
+            if (kind.is_block()) continue;
             string_view model;
             if (device.model != kNoId) {
                 const spice::ModelCard& card = in_.circuit_.models[device.model];
-                model = card.card == nullptr ? string_view(card.name) : without_bin(card.name);
+                model =
+                    card.card == nullptr ? string_view(card.name) : signal::without_bin(card.name);
             }
             OfDevice values(device);
-            add({*device.line, kind, model, device.nodes, nullptr, number, values});
+            add({*device.line, kind, word_of(kind, device.name()), model, device.nodes, nullptr,
+                 number, values});
         }
     });
     if (shown.empty()) return;
@@ -566,7 +570,7 @@ void DeviceSearch::look(const Site& site, size_t first, size_t most) {
     out.begin_array();
     in_.write_elements(
         out, *cell_, parameters, number_, false,
-        [&](const ElementLine& line, string_view) { return shown.count(&line) != 0; });
+        [&](const ElementLine& line, const DeviceKind&) { return shown.count(&line) != 0; });
     out.end_array();
     out.end_object();
     found_.part += (found_.part.empty() ? "" : ",") + out.take();
@@ -582,7 +586,7 @@ bool DeviceSearch::run(string_view path, size_t first, size_t most, string& faul
     for (const Navigator::Below& one : cells_) {
         size_t n = 0;
         for_each_device(in_.circuit_.cells[one.cell],
-                        [&](const ElementLine&, const std::vector<NodeId>&, string_view,
+                        [&](const ElementLine&, const std::vector<NodeId>&, const DeviceKind&,
                             const SubcktDef*) { ++n; });
         found_.all += n;
         found_.all_copies = add_counts(found_.all_copies, multiply_counts(n, one.copies));

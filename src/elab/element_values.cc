@@ -201,17 +201,20 @@ bool is_length(string_view name) {
 
 } // namespace
 
-void mosfet_values(const MosLine& mos, bool wl, ElementValues& out) {
+string_view mosfet_value_name(std::size_t place, bool wl) {
     static constexpr string_view kPlaces[] = {"l", "w", "ad", "as", "pd", "ps", "nrd", "nrs"};
+    if (wl && place < 2) return kPlaces[1 - place]; // W first, then L
+    return place < std::size(kPlaces) ? kPlaces[place] : string_view();
+}
+
+void mosfet_values(const MosLine& mos, bool wl, ElementValues& out) {
     const ElementLine& line = mos.line();
     clear(out);
     out.model = mos.model_name();
-    std::size_t places = std::min<std::size_t>(mos.places(), 8);
-    for (std::size_t k = 0; k < places; ++k) {
+    for (std::size_t k = 0; k < mos.places(); ++k) {
+        const string_view name = mosfet_value_name(k, wl);
         ValueRef value;
-        if (!mos.value_at(k, value)) continue;
-        // `.option wl`: W first, then L.
-        string_view name = wl && k < 2 ? kPlaces[1 - k] : kPlaces[k];
+        if (name.empty() || !mos.value_at(k, value)) continue;
         out.values.push_back(ElementValue{name, value, mos.place_text(k), Form::Place});
     }
     add_keys(line, line.mosfet().params, out);

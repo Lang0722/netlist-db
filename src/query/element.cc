@@ -6,6 +6,7 @@
 
 #include "models/instance_nodes.h"
 #include "query/show.h"
+#include "signal/names.h"
 #include "text/chars.h"
 
 namespace spice::query {
@@ -42,39 +43,16 @@ void keep_last(std::vector<ElementValue>& values) {
 
 } // namespace
 
-string pin_role(const ElementLine& line, std::size_t pin, std::size_t nodes,
+string pin_role(const ElementLine& line, RecordKind device, std::size_t pin, std::size_t nodes,
                 const SubcktDef* binds_to) {
-    static constexpr const char* kMosfet[] = {"d", "g", "s", "b"};
-    static constexpr const char* kBjt[] = {"c", "b", "e", "s"};
-    static constexpr const char* kDiode[] = {"p", "n"};
-    static constexpr const char* kTwoPins[] = {"1", "2"};
-    switch (line.kind()) {
-    case RecordKind::Mosfet:
-    case RecordKind::Jfet:
-        if (pin < 4) return kMosfet[pin];
-        return "e" + std::to_string(pin - 3);
-    case RecordKind::Bjt:
-        if (pin < 4) return kBjt[pin];
-        break;
-    case RecordKind::Diode:
-        if (pin < 2) return kDiode[pin];
-        break;
-    case RecordKind::Resistor:
-    case RecordKind::Capacitor:
-    case RecordKind::Inductor:
-    case RecordKind::VoltageSource:
-    case RecordKind::CurrentSource:
-    case RecordKind::Port:
-        if (pin < 2) return kTwoPins[pin];
-        break;
-    case RecordKind::SubcktCall:
-        if (binds_to != nullptr && binds_to->def->ports.size() == nodes) {
-            return string(text_of(binds_to->file->text, binds_to->def->ports[pin]));
-        }
-        break;
-    default: break;
+    if (line.kind() == RecordKind::SubcktCall && binds_to != nullptr &&
+        binds_to->def->ports.size() == nodes) {
+        return string(text_of(binds_to->file->text, binds_to->def->ports[pin]));
     }
-    return "n" + std::to_string(pin + 1);
+    const string_view usual = signal::usual_pin(device, pin);
+    if (!usual.empty()) return string(usual);
+    const bool has_extra = line.kind() == RecordKind::Mosfet || line.kind() == RecordKind::Jfet;
+    return has_extra ? "e" + std::to_string(pin - 3) : "n" + std::to_string(pin + 1);
 }
 
 string no_instance(const string& shown, string_view subckt, const CallError& why) {
@@ -122,7 +100,7 @@ void read_element(Readers& readers, const FoundPath& found, PathElement& out) {
     instance_nodes(line, out.path, readers.models, out.nodes);
     out.roles.clear();
     for (std::size_t k = 0; k < out.nodes.size(); ++k) {
-        out.roles.push_back(pin_role(line, k, out.nodes.size(), found.binds_to));
+        out.roles.push_back(pin_role(line, line.kind(), k, out.nodes.size(), found.binds_to));
     }
 }
 

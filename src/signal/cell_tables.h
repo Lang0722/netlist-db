@@ -1,6 +1,5 @@
-// What the cells of a circuit are to a signal: the pins on their nodes, the cells that are only
-// one device (the subckt that a PDK has around a transistor), and the nodes that are supplies.
-// Each cell is read once, so this follows the cells and not the instances.
+// What the cells of a circuit are to a signal: the pins on their nodes, and the nodes that are
+// supplies. Each cell is read once, so this follows the cells and not the instances.
 #pragma once
 
 #include <cstddef>
@@ -36,7 +35,7 @@ struct Uses {
 struct CellTable {
     CellPins pins;
     std::vector<Read> reads;       // what the values of its lines follow with no pin, by line
-    std::vector<DeviceKind> kinds; // by line; of a call, that of its cell (`kind`)
+    std::vector<DeviceKind> kinds; // by line
     std::vector<char> supplies;    // by node: 'p' for a power supply, 'n' for a ground, else 0
     // Of the ports, here and below, and of the shared nodes: what the lines of the cell have on
     // them
@@ -47,9 +46,6 @@ struct CellTable {
     std::uint32_t devices = 0; // the lines before the calls
     Count transistors = 0;     // here and below; a cell that is a transistor is one
     bool has_unknown = false;  // here or below: a line that a signal cannot be followed through
-    // What an instance of it is for the cell above: Does::Cell, or one device whose pins are its
-    // ports
-    DeviceKind kind;
 
     // Those of one line: the first one of them, and how many
     const Read* reads_of(std::uint32_t line) const;
@@ -58,10 +54,11 @@ struct CellTable {
 
 class CellTables {
   public:
-    // `joined`: by CellId and node the node that stands for its net, as the DSPF of a cell joins
-    // them. Empty for a cell, or for all: there is none. `has_meters`: as in find_wires
-    explicit CellTables(const Circuit& circuit, const std::vector<std::vector<NodeId>>& joined = {},
-                        bool has_meters = true);
+    // `kinds`: of the same circuit, and only read here. `joined`: by CellId and node the node that
+    // stands for its net, as the DSPF of a cell joins them. Empty for a cell, or for all: there is
+    // none. `has_meters`: as in find_wires
+    CellTables(const Circuit& circuit, const Kinds& kinds,
+               const std::vector<std::vector<NodeId>>& joined = {}, bool has_meters = true);
 
     const Circuit& circuit() const { return circuit_; }
     const CellTable& operator[](CellId id) const { return tables_[id]; }
@@ -96,9 +93,8 @@ class CellTables {
     char supply(CellId id, NodeId node) const { return tables_[id].supplies[net_of(id, node)]; }
 
   private:
-    void read(CellId id, const std::vector<NodeId>& joined, bool has_meters);
+    void read(CellId id, const Kinds& kinds, const std::vector<NodeId>& joined, bool has_meters);
     void join_inner_nodes(CellId id);
-    DeviceKind kind_of_cell(const Cell& cell, const CellTable& table) const;
     void find_shared_supplies();
     void find_supplies(CellId id, std::vector<std::vector<char>>& given);
     void guess_rails(CellId id);

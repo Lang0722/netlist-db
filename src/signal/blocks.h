@@ -71,14 +71,14 @@ struct BlockModel {
 
 class Blocks {
   public:
-    // `joined`, `has_meters`: as CellTables takes them
-    explicit Blocks(const Circuit& circuit, const std::vector<std::vector<NodeId>>& joined = {},
-                    bool has_meters = true);
+    // As CellTables takes them
+    Blocks(const Circuit& circuit, const Kinds& kinds,
+           const std::vector<std::vector<NodeId>>& joined = {}, bool has_meters = true);
     ~Blocks();
 
     const CellTables& tables() const { return tables_; }
-    // Null for a cell that is not one step: the steps are in it. One step is a cell of at most 200
-    // transistors, when no cell in it holds a state by itself.
+    // Of a cell that is no device. Null for one that is not one step: the steps are in it. One step
+    // is a cell of at most 200 transistors, when no cell in it holds a state by itself.
     const BlockModel* model(CellId id);
 
   private:

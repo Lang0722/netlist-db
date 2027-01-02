@@ -4,6 +4,7 @@
 #include <map>
 #include <unordered_set>
 
+#include "query/element.h"
 #include "spice/netlist.h"
 #include "text/chars.h"
 #include "view/navigator.h"
@@ -12,6 +13,8 @@
 
 namespace spice::view {
 
+using query::pin_role;
+using signal::Does;
 using std::size_t;
 using std::string;
 using std::string_view;
@@ -89,7 +92,7 @@ bool Navigator::find_global(CellId start, size_t global, Net& net) {
         if (net.node != kNoId) return true;
         const std::vector<Call>& calls = circuit_.cells[id].calls;
         const auto call = std::find_if(calls.begin(), calls.end(), [&](const Call& one) {
-            return devices_.kind_of(one).empty() && has(one.cell);
+            return kinds_.of(one).is_block() && has(one.cell);
         });
         if (call == calls.end()) return false;
         net.way.push_back(&*call);
@@ -116,17 +119,17 @@ void Navigator::make_ends() {
                 plus(mine.globals[global[k]], more);
             }
         };
-        devices_.for_each_part(
-            cell, [&](const ElementLine&, const std::vector<NodeId>& nodes, string_view kind) {
-                if (kind.empty()) return;
-                for (size_t k = 0; k < nodes.size(); ++k) {
-                    Ends one{};
-                    one[end_of(kind, k)] = 1;
-                    add(nodes[k], one);
-                }
-            });
+        kinds_.for_each_line(cell, [&](const ElementLine&, const std::vector<NodeId>& nodes,
+                                       const DeviceKind& kind) {
+            if (kind.does == Does::Cell) return;
+            for (size_t k = 0; k < nodes.size(); ++k) {
+                Ends one{};
+                one[end_of(kind, k)] = 1;
+                add(nodes[k], one);
+            }
+        });
         for (const Call& call : cell.calls) {
-            if (!devices_.kind_of(call).empty()) continue;
+            if (!kinds_.of(call).is_block()) continue;
             const CellEnds& inner = ends_[call.cell];
             for (size_t k = 0; k < call.nodes.size(); ++k) add(call.nodes[k], inner.ports[k]);
             for (const auto& [id, ends] : inner.globals) plus(mine.globals[id], ends);
@@ -155,8 +158,9 @@ bool Navigator::is_extracted(const Cell& cell) const {
     if (files.empty()) return false;
     bool is = cell.def != nullptr && files.count(cell.def->file) != 0;
     if (!is) {
-        devices_.for_each_part(cell, [&](const ElementLine& line, const std::vector<NodeId>&,
-                                         string_view) { is = is || files.count(line.file) != 0; });
+        kinds_.for_each_line(cell,
+                             [&](const ElementLine& line, const std::vector<NodeId>&,
+                                 const DeviceKind&) { is = is || files.count(line.file) != 0; });
     }
     return is;
 }
@@ -193,9 +197,8 @@ class NetWalk {
             const bool is_call = pin.part >= devices;
             const Call* call = is_call ? &cell.calls[pin.part - devices] : nullptr;
             const Device* device = is_call ? nullptr : &device_at(cell, pin.part);
-            const string_view kind =
-                is_call ? in_.devices_.kind_of(*call) : in_.devices_.kind_of(*device);
-            if (!kind.empty()) {
+            const DeviceKind kind = in_.kinds_.of(cell, pin.part);
+            if (kind.does != Does::Cell) {
                 if (end_of(kind, pin.place) != end) continue;
                 const std::vector<NodeId>& all = is_call ? call->nodes : device->nodes;
                 rows.push_back(Row{path, &cell, is_call ? call->line : device->line,
@@ -207,7 +210,7 @@ class NetWalk {
         }
         if (global_ != Navigator::kNoGlobal) {
             for (size_t k = 0; k < cell.calls.size(); ++k) {
-                if (!in_.devices_.kind_of(cell.calls[k]).empty()) continue;
+                if (!in_.kinds_.of(cell.calls[k]).is_block()) continue;
                 const auto& globals = in_.ends_[cell.calls[k].cell].globals;
                 const auto one = globals.find(global_);
                 if (one == globals.end() || one->second[end] == 0) continue;
@@ -231,10 +234,8 @@ class NetWalk {
         const size_t devices = device_count(cell);
         Ends sum{};
         for (const Pin& pin : pins_on(id, nodes)) {
-            const bool is_call = pin.part >= devices;
-            const string_view kind = is_call ? in_.devices_.kind_of(cell.calls[pin.part - devices])
-                                             : in_.devices_.kind_of(device_at(cell, pin.part));
-            if (!kind.empty()) {
+            const DeviceKind kind = in_.kinds_.of(cell, pin.part);
+            if (kind.does != Does::Cell) {
                 sum[end_of(kind, pin.place)] = add_counts(sum[end_of(kind, pin.place)], 1);
             } else {
                 plus(sum, in_.ends_[cell.calls[pin.part - devices].cell].ports[pin.place]);
@@ -379,9 +380,8 @@ void Navigator::write_ends(JsonWriter& out, const Ends& counts, const PinRows& r
             out.string("path", row.path);
             out.string("cell", name_of(*row.cell));
             out.string("name", row.line->name());
-            out.string("kind", row.kind);
-            out.string("pin",
-                       Navigator::pin_name(*row.line, row.kind, row.pin, row.pins, row.callee));
+            out.string("kind", word_of(row.kind, row.line->name()));
+            out.string("pin", pin_role(*row.line, row.kind.line, row.pin, row.pins, row.callee));
             out.number("place", row.pin);
             out.string("net", net_name(*row.cell, row.node));
             out.end_object();
@@ -428,8 +428,8 @@ string Navigator::around(string_view path, size_t most, const std::vector<string
     }
     Lines chosen;
     string key;
-    devices_.for_each_part(
-        cell, [&](const ElementLine& line, const std::vector<NodeId>& nodes, string_view) {
+    kinds_.for_each_line(
+        cell, [&](const ElementLine& line, const std::vector<NodeId>& nodes, const DeviceKind&) {
             name_key(line.name(), key);
             const auto one = wanted.find(key);
             if (one == wanted.end() || one->second) return;
@@ -437,8 +437,8 @@ string Navigator::around(string_view path, size_t most, const std::vector<string
             chosen.insert(&line);
             for (NodeId node : nodes) add(node, "");
         });
-    devices_.for_each_part(
-        cell, [&](const ElementLine& line, const std::vector<NodeId>& nodes, string_view) {
+    kinds_.for_each_line(
+        cell, [&](const ElementLine& line, const std::vector<NodeId>& nodes, const DeviceKind&) {
             const bool is_mine = chosen.count(&line) != 0;
             for (NodeId node : nodes) {
                 if (node >= places.size() || places[node] == kNoId) continue;
@@ -470,8 +470,9 @@ string Navigator::around(string_view path, size_t most, const std::vector<string
     out.key("elements");
     out.begin_array();
     Parameters parameters(session_, circuit_, at);
-    write_elements(out, cell, parameters, number, true,
-                   [&](const ElementLine& line, string_view) { return chosen.count(&line) != 0; });
+    write_elements(
+        out, cell, parameters, number, true,
+        [&](const ElementLine& line, const DeviceKind&) { return chosen.count(&line) != 0; });
     out.end_array();
     out.key("missing");
     out.begin_array();

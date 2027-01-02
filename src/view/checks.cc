@@ -26,6 +26,7 @@
 namespace spice::view {
 
 using namespace query;
+using signal::Does;
 using std::size_t;
 using std::string;
 using std::string_view;
@@ -344,7 +345,7 @@ class Checker {
     // for it
     void to_line_of_device(const Block& block, size_t& at, const ElementLine*& line) const {
         for (size_t k = at; block.cells[k].call != nullptr; k = block.cells[k].above) {
-            if (!in_.devices_.kind_of(*block.cells[k].call).empty()) {
+            if (!in_.kinds_.of(*block.cells[k].call).is_block()) {
                 at = block.cells[k].above, line = block.cells[k].call->line;
             }
         }
@@ -440,7 +441,7 @@ class Checker {
     // other pins than its cell; or that is missing
     enum class Lack { Device, Module, Pins, Cell };
     Lack lack_of(const BlackBox& box) const {
-        if (in_.devices_.kind_of(box) != "instance") return Lack::Device;
+        if (!in_.kinds_.of(box).is_block()) return Lack::Device;
         if (box.model != kNoId && circuit_.models[box.model].card != nullptr) return Lack::Module;
         return box.def != nullptr && box.def->def->ports.size() != box.nodes.size() ? Lack::Pins
                                                                                     : Lack::Cell;
@@ -630,15 +631,15 @@ class Checker {
         std::vector<Use> uses(cell.nodes.size());
         std::uint32_t part = 0;
         const size_t devices = device_count(cell);
-        in_.devices_.for_each_part(cell, [&](const ElementLine&, const std::vector<NodeId>& nodes,
-                                             string_view kind) {
+        in_.kinds_.for_each_line(cell, [&](const ElementLine&, const std::vector<NodeId>& nodes,
+                                           const DeviceKind& kind) {
             for (size_t k = 0; k < nodes.size(); ++k) {
                 if (nodes[k] < first || nodes[k] - first >= uses.size()) continue;
                 Use& use = uses[nodes[k] - first];
                 if (use.pins == 0) use.part = part, use.place = static_cast<std::uint16_t>(k);
                 if (use.pins < 2) ++use.pins;
                 Ends ends{};
-                if (kind.empty()) {
+                if (kind.does == Does::Cell) {
                     const Navigator::CellEnds& inner = in_.ends_[cell.calls[part - devices].cell];
                     ends = inner.ports[k];
                     if (!inner.is_unread.empty() && inner.is_unread[k]) ends[Unknowns] = 1;
@@ -705,9 +706,8 @@ class Checker {
         set_line(check, line);
         check.more = "Its net " + check.net + " has no other connection.";
         const Call* call = part < devices ? nullptr : &cell.calls[part - devices];
-        const string_view kind = call != nullptr ? in_.devices_.kind_of(*call)
-                                                 : in_.devices_.kind_of(device_at(cell, part));
-        if (kind.empty()) {
+        const DeviceKind kind = in_.kinds_.of(cell, part);
+        if (kind.does == Does::Cell) {
             if (!is_driven && !ends[Gates] && !ends[Bulks]) {
                 return check.title.clear(); // (nothing inside uses the pin)
             }
@@ -726,8 +726,7 @@ class Checker {
             return;
         }
         const End end = end_of(kind, place);
-        const bool is_bipolar = kind == "npn" || kind == "pnp" || kind == "bjt",
-                   is_mos = is_transistor(kind);
+        const bool is_bipolar = kind.line == RecordKind::Bjt, is_mos = kind.is_mosfet();
         if (end == Gates || end == Bulks) {
             check.kind = end == Gates ? OpenGate : OpenBulk;
             check.title = "The " +
@@ -755,29 +754,34 @@ class Checker {
     void bulks(size_t d, const Cell& cell, Found& found) const {
         const size_t devices = device_count(cell);
         std::uint32_t part = 0;
-        in_.devices_.for_each_part(cell, [&](const ElementLine& line,
-                                             const std::vector<NodeId>& nodes, string_view kind) {
+        in_.kinds_.for_each_line(cell, [&](const ElementLine& line,
+                                           const std::vector<NodeId>& nodes,
+                                           const DeviceKind& kind) {
             const size_t at = part++;
-            if (is_transistor(kind) && nodes.size() > kBulk && nodes[kDrain] != nodes[kBulk]) {
+            if (kind.is_mosfet() && nodes.size() > kBulk && nodes[kDrain] != nodes[kBulk]) {
                 const string net = in_.net_name(cell, nodes[kBulk]);
-                const char rail = rail_in(net);
-                if (rail == (kind == "nmos" ? 'p' : 'n') &&
-                    rail_in(in_.net_name(cell, nodes[kDrain])) != rail) {
-                    found.add(wrong_bulk(
-                        d, line, net, "The bulk of " + string(line.name()),
-                        string(line.name()) +
-                            (kind == "nmos" ? " is an NMOS: its bulk belongs on the ground side."
+                const char rail = signal::supply_type(net);
+                // (a bulk on a supply is right when nothing tells the type)
+                if (rail != 0 && kind.type != 0 && rail != kind.type &&
+                    signal::supply_type(in_.net_name(cell, nodes[kDrain])) != rail) {
+                    found.add(
+                        wrong_bulk(d, line, net, "The bulk of " + string(line.name()),
+                                   string(line.name()) +
+                                       (kind.type == 'n'
+                                            ? " is an NMOS: its bulk belongs on the ground side."
                                             : " is a PMOS: its bulk belongs on the supply side.")));
                 }
-            } else if (kind.empty()) {
+            } else if (kind.does == Does::Cell) {
                 const Cell& callee = circuit_.cells[cell.calls[at - devices].cell];
                 for (size_t k = 0; k < nodes.size(); ++k) {
                     const char type =
                         Navigator::bulks_of(in_.reach_[cell.calls[at - devices].cell][k]);
                     if (type == 0) continue;
                     const string net = in_.net_name(cell, nodes[k]);
-                    const char rail = rail_in(net), wrong = type == 'n' ? 'p' : 'n';
-                    if (rail != wrong || rail_in(in_.port_name(callee, k)) == wrong) continue;
+                    const char rail = signal::supply_type(net), wrong = type == 'n' ? 'p' : 'n';
+                    if (rail != wrong || signal::supply_type(in_.port_name(callee, k)) == wrong) {
+                        continue;
+                    }
                     found.add(wrong_bulk(d, line, net,
                                          "The " + string(type == 'n' ? "NMOS" : "PMOS") +
                                              " bulks in " + string(line.name()),
@@ -944,14 +948,14 @@ class Checker {
             std::vector<Part>& transistors = place->second;
             if (is_new) {
                 size_t part = 0;
-                in_.devices_.for_each_part(
-                    *cell,
-                    [&](const ElementLine& line, const std::vector<NodeId>&, string_view kind) {
-                        if (kind == "nmos" || kind == "pmos") {
-                            transistors.push_back({part, kind == "pmos", &line});
-                        }
-                        ++part;
-                    });
+                in_.kinds_.for_each_line(*cell, [&](const ElementLine& line,
+                                                    const std::vector<NodeId>&,
+                                                    const DeviceKind& kind) {
+                    if (kind.is_mosfet()) {
+                        transistors.push_back({part, kind.is_pmos(), &line});
+                    }
+                    ++part;
+                });
             }
             bool has_values = false;
             for (const Part& one : transistors) {
