@@ -1637,7 +1637,8 @@ it("quick clicks on several versions of a netlist that takes long to be read: on
 
 // ------------------------------------------------------------------ the list on the left
 
-// The page on the left: `front()`, what it was told last of the version that is in front
+// The page on the left: `front()`, what it knows of the version that is in front. Something can
+// happen in the same moment, and then it is told again, but not the changes: those it has already
 async function besides({ w }) {
   await w.run("circuit.history");
   const side = w.pages["circuit.history"];
@@ -1646,8 +1647,11 @@ async function besides({ w }) {
     side,
     front: (is) =>
       until(() => {
-        const one = side.last("front");
-        return one && is(one) && one;
+        const all = side.all("front");
+        if (!all.length) return undefined;
+        const { changes } = all.findLast(({ isSame }) => !isSame);
+        const one = { ...all.at(-1), changes };
+        return is(one) && one;
       }, "the version in front"),
   };
 }
@@ -1760,7 +1764,8 @@ it("a version of a large netlist that is clicked on is in front in the list, als
   });
   // what is different is told once, and not at each step in the drawing
   page.tells("picked", { at: "", parts: ["R2"] });
-  await front(({ isSame, changes }) => isSame && !changes);
+  await front(({ parts }) => parts.includes("R2"));
+  assert.deepEqual([side.last("front").isSame, side.last("front").changes], [true, undefined]);
   // its new name is there at once
   tell("close");
   await front((one) => !one.front);
