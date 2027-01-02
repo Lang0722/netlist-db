@@ -66,6 +66,18 @@ TEST(AgentOverview, TheCornerAndTheFilesOfAPdk) {
                  "\nOptions: post, scale=1\n", "\nTemperature: 85 °C\n", "\nParameters: wn=400n\n");
 }
 
+TEST(AgentOverview, AsManyAsTheNetlistHas) {
+    const auto lines = [](const string& start, const string& end) {
+        return many(300, [&](const string& k, const string&) { return start + k + end; });
+    };
+    const Written deck("v1 a 0 1\n" + lines(".param p", "=1") + lines(".option o", "=1") +
+                       ".tran 1n 10n\n" + lines(".meas tran m", " avg v(a)") + ".end\n");
+    const spice::agent::Value all = json_of(Desk(deck.path).netlist().navigator().simulation());
+    for (const char* list : {"params", "options", "measures"}) {
+        EXPECT_EQ(all[list].elements().size(), 300u) << list;
+    }
+}
+
 // Each analysis with the numbers that its line does not show itself
 TEST(AgentOverview, WhatTheAnalysesRunMeasureAndWrite) {
     const Written deck(
@@ -247,6 +259,21 @@ TEST(AgentLevel, FormulasAndTheValuesOfTheLayoutOfAPdk) {
                  "as they are written.)");
     EXPECT_PARTS(desk.say("level", R"({"path": "xi1"})"), "\nParameters: wp=3u, sa=2\n",
                  " w='wp*1.5'=4.5u multi=2\n");
+}
+
+// The one closest to the top wins, also over the value on the line (`parhier=global`)
+TEST(AgentLevel, AParameterThatALevelAboveHasToo) {
+    const Written deck(
+        ".subckt inv a y wn=1u\nm1 y a 0 0 nch w=wn l=100n\n.ends\n"
+        ".subckt buf a y wn=2u\nx1 a n inv wn=4u\nx2 n y inv\n.ends\n"
+        "xb in out buf\nv1 in 0 1\n.model nch nmos\n.end\n");
+    Desk desk(deck.path);
+    EXPECT_PARTS(desk.say("level", R"({"path": "xb.x1"})"),
+                 "\nParameters: wn=2u (written as 4u)\n", " nch w=2u l=100n");
+    EXPECT_PARTS(desk.say("level", R"({"path": "xb.x2"})"),
+                 "\nParameters: wn=2u (written as 1u) (default)\n");
+    EXPECT_PARTS(desk.say("level", R"({"path": "xb"})"), "\nParameters: wn=2u (default)\n",
+                 " x1 a=a y=n inv wn=2u (written as 4u)\n");
 }
 
 // The level above a block finds what is wrong with its pins, and the block tells it, too

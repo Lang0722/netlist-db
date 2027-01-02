@@ -143,9 +143,11 @@ target_compile_definitions(spice_perf PRIVATE ${SPICE_TEST_FOLDERS}
 # build. expected: the outputs of the tools on the decks of the repository
 # against tests/expected/. hspice: the circuits of the decks of tests/hspice/
 # against what HSPICE printed. tools_cli: what the tools tell their user.
-# lsp_stdio: the frames that the language server writes while the editor writes
-# to it. layers: a file of src/ includes only what is above it.
-foreach(test expected hspice tools_cli lsp_stdio layers)
+# random_netlists: what the tools of an agent say about small random netlists
+# against a count of its own. lsp_stdio: the frames that the language server
+# writes while the editor writes to it. layers: a file of src/ includes only
+# what is above it.
+foreach(test expected hspice tools_cli random_netlists lsp_stdio layers)
   add_test(NAME ${test}
            COMMAND ${CMAKE_COMMAND} -E env SPICE_BUILD=$<TARGET_FILE_DIR:spice_dump>
                    ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/${test}.py)

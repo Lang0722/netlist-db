@@ -70,6 +70,21 @@ TEST(AgentCompare, CellByCellAndWhatItDidToTheChecks) {
 }
 
 // The name of a cell in which nothing is different, and why
+// (one of them is different, and it is the last one)
+TEST(AgentCompare, VeryManyMeasures) {
+    const auto text = [](const string& last) {
+        return "* many\nv1 a 0 1\nr1 a 0 1k\n.tran 1n 10n\n" +
+               many(1500, [](const string& k, const string&) {
+                   return ".meas tran m" + k + " avg v(a)";
+               }) + last + "\n.end\n";
+    };
+    TempFolder folder;
+    folder.write("old.sp", text(".meas tran last avg v(a)"));
+    folder.write("new.sp", text(".meas tran last max v(a)"));
+    EXPECT_PARTS(Desk(folder.file("new.sp")).say("compare", file_is("old.sp")),
+                 ".meas tran last avg v(a) → .meas tran last max v(a)");
+}
+
 TEST(AgentCompare, ACellWithoutADifference) {
     const string cell = ".subckt buf a y\nr1 a y 1k\n.ends\n", use = "x1 in out buf\nv1 in 0 1\n";
     TempFolder folder;

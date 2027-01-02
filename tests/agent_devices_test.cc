@@ -308,6 +308,18 @@ TEST(AgentChecks, OfAllOrOfALevel) {
     EXPECT_EQ(desk.refuse("checks", R"({"first":5})"), "The list has only 4 entries.");
 }
 
+// What has to match is also looked for in a level with very many elements
+TEST(AgentChecks, AMirrorAmongVeryManyElements) {
+    const Written deck("ib vdd b 1u\nm1 b b 0 0 nch w=1u l=1u\n"
+                       "m2 o b 0 0 nch w=1u l=2u\nro vdd o 1\n" +
+                       many(25000, [](const string& k, const string& next) {
+                           return "r" + k + " n" + k + " n" + next + " 1";
+                       }) +
+                       "v1 vdd 0 1\n.model nch nmos\n.end\n");
+    EXPECT_PARTS(Desk(deck.path).say("checks", of_kind("matching")),
+                 "\nwarning: The current mirror m1, m2 has two lengths. ");
+}
+
 TEST(AgentChecks, OfOneKind) {
     Desk desk(example(), example_listing());
     EXPECT_EQ(lines_of(desk.say("checks", R"({"kind":"open gate"})")).size(), 2u);
