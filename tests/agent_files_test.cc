@@ -171,6 +171,28 @@ TEST(AgentCompare, ManyDifferencesInParts) {
               "The list has only 150 entries.");
 }
 
+// An array whose transistors all got another width, and with it what the checks find new
+TEST(AgentCompare, DifferencesThatAreAlike) {
+    string was, now;
+    for (int k = 0; k < 64; ++k) {
+        const string number = std::to_string(k);
+        const string line = "mn" + number + " bl" + number + " ";
+        was += line + "wl 0 0 nch l=0.1u w=1u\n";
+        now += line + "open" + number + " 0 0 nch l=0.1u w=2u\n";
+    }
+    const string end = "v1 wl 0 1\nr1 wl 0 1k\n.model nch nmos\n.end\n";
+    TempFolder folder;
+    folder.write("old.sp", "* old\n" + was + end);
+    folder.write("new.sp", "* new\n" + now + end);
+    EXPECT_EQ(Desk(folder.file("new.sp")).say("compare", file_is("old.sp")),
+              "new.sp, compared with the older old.sp (was → now):\n"
+              "The top level: 64 differences\n"
+              "  changed mn{i} (line {i+2}): w 1u → 2u; g wl → open{i} for i=0..63 (64 of them)\n"
+              "The checks find 64 new:\n"
+              "- warning: The gate of mn{i} is open. Its net open{i} has no other connection. "
+              "[mn{i}, new.sp:{i+2}] for i=0..63 (64 of them)");
+}
+
 // What only the operating point of one of them tells is no difference
 TEST(AgentCompare, WithAnOperatingPoint) {
     Desk desk(example(), example_listing());

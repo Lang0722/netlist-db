@@ -21,6 +21,7 @@ using std::string;
 
 namespace {
 
+constexpr size_t kFewElements = 40;   // that are told one by one
 constexpr size_t kMostElements = 200; // in one answer, and rows
 constexpr size_t kMostAtOnce = 2000;  // of a level that is read as a whole
 
@@ -93,7 +94,15 @@ string title_of(Bench& bench, const Value& level, const Value& cells) {
     return text + ".";
 }
 
-// A level with more than a few elements, those that are alike in one row
+// Whether the rows tell more of a level with `all` elements than a line for each of them. (In the
+// schematic of an analog block hardly anything is alike, and a row has no operating point)
+bool are_better(const LevelRows& rows, std::uint64_t all, bool has_point) {
+    if (all > kMostAtOnce) return true;
+    const std::uint64_t alike = all > kMostElements ? 2 : 4; // how many are in a row
+    return rows.total > 0 && rows.total * alike < all && (all > kMostElements || !has_point);
+}
+
+// Those that are alike in one row
 bool folded(const Value& level, LevelRows rows, size_t first, Lines& lines, string& fault) {
     if (rows.total == 0) {
         lines.add("It has " + count(number_of(level["count"]), "element") +
@@ -159,21 +168,18 @@ bool level(Bench& bench, const Given& given, string& text) {
     if (const string params = parameters_of(one); !params.empty()) {
         lines.add("Parameters: " + params);
     }
-    Lines list;
-    if (all > kMostElements) {
-        LevelRows rows;
-        if (!level_rows(bench, path, first, kMostElements, rows, text)) return false;
-        // (in the schematic of an analog block hardly anything is alike)
-        if ((all > kMostAtOnce || (rows.total > 0 && rows.total * 2 < all)) &&
-            !folded(one, std::move(rows), first, list, text)) {
-            return false;
-        }
+    Elements few(bench, text_of(one["file"]));
+    few.add(elements);
+    few.sort();
+    LevelRows rows;
+    if (all > kFewElements && !level_rows(bench, path, first, kMostElements, rows, text)) {
+        return false;
     }
-    if (list.is_empty()) {
-        Elements few(bench, text_of(one["file"]));
-        few.add(elements);
-        few.sort();
-        if (!few.write(list, first, "Elements", text)) return false;
+    Lines list;
+    if (!(are_better(rows, all, few.has_point(0, few.size()))
+              ? folded(one, std::move(rows), first, list, text)
+              : few.write(list, first, "Elements", text))) {
+        return false;
     }
     lines.add(list.lines()).add(to_match(one["matches"])).add(volts_text(one["volts"]));
     lines.add(checks_here(checks, one, bench));

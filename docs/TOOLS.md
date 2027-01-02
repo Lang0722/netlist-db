@@ -80,8 +80,11 @@ A name that does not exist is an error, and the error names the closest ones.
   the line in the file.
 - `w='2*wn'=800n` is a formula and its value in this instance.
 - What is alike is one row: `x<{i}>` with `a=n<{i+1}>` for `i=0..31` stands for
-  32 elements. So are checks that differ only in their numbers, once there are
-  more than 12. Of a block with more than 16 pins, each bus is one word:
+  32 elements. But a level with up to 40 elements has a line for each of them,
+  and so has a larger one when little of it is alike, or when it has up to 200
+  and an operating point is shown.
+- Eight or more checks or differences that are the same but for their numbers
+  are one row, too. Of a block with more than 16 pins, each bus is one word:
   `a<{7..0}>=n<{0..7}>` connects `a<7>` to `n<0>`.
 - A long answer comes in parts, and says at its end how to get the next one
   (`first`).

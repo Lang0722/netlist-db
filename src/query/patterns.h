@@ -31,8 +31,8 @@ struct Pattern {
 };
 
 // In the order of the first row that is like each one; the patterns of rows that are alike are in
-// the order of their numbers.
-std::vector<Pattern> patterns_of(const std::vector<PatternRow>& rows);
+// the order of their numbers. One stands for `fewest` rows or more, or for one.
+std::vector<Pattern> patterns_of(const std::vector<PatternRow>& rows, std::size_t fewest = 3);
 
 // Of names alone: `x{0..7}.q`, or `x{i}.y{i} for i=0..7`
 std::vector<std::string> name_patterns(const std::vector<std::string>& names);

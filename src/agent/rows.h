@@ -16,7 +16,7 @@ namespace spice::agent {
 // Names with what stands behind each: a pin with its net, a net with what is on it. Of more than a
 // few names, each bus is one of the texts: `a<{7..0}>=b<{0..7}>`
 Texts with_buses(const std::vector<query::NamePair>& names);
-// Lines; of more than a few, those that differ only in their numbers are one:
+// Lines; of more than a few, eight or more that differ only in their numbers are one:
 // `The gate of m{i} is open. for i=0..7 (8 of them)`
 Texts with_rows(const Texts& lines);
 

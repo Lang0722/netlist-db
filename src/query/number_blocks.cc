@@ -10,7 +10,6 @@ namespace {
 
 using std::size_t;
 
-constexpr size_t kFewest = 3;      // rows of a block
 constexpr size_t kFewestMixed = 6; // where a number needs two variables: fewer are by chance
 constexpr size_t kMostVariables = 4;
 constexpr size_t kMostPieces = 40; // of the numbers of a variable, in one block
@@ -27,9 +26,9 @@ bool is_mixed(const NumberBlock& block) {
 }
 
 // `first` of these blocks is a place in the sorted rows.
-void add_shown(NumberBlock block, std::vector<NumberBlock>& shown) {
-    const size_t fewest = is_mixed(block) ? kFewestMixed : kFewest;
-    if (block.dimensions.empty() || block.rows() >= fewest) {
+void add_shown(NumberBlock block, size_t fewest, std::vector<NumberBlock>& shown) {
+    const size_t needed = is_mixed(block) ? std::max(kFewestMixed, fewest) : fewest;
+    if (block.dimensions.empty() || block.rows() >= needed) {
         shown.push_back(std::move(block));
         return;
     }
@@ -37,7 +36,7 @@ void add_shown(NumberBlock block, std::vector<NumberBlock>& shown) {
     block.dimensions.erase(block.dimensions.begin());
     const size_t each = block.rows();
     for (size_t k = 0; k < count; ++k) {
-        add_shown(block, shown);
+        add_shown(block, fewest, shown);
         block.first += each;
     }
 }
@@ -143,7 +142,7 @@ std::vector<NumberBlock> NumberTable::joined(std::vector<NumberBlock> blocks,
     return made;
 }
 
-std::vector<NumberBlock> NumberTable::blocks() const {
+std::vector<NumberBlock> NumberTable::blocks(size_t fewest) const {
     std::vector<size_t> order(rows_);
     std::iota(order.begin(), order.end(), size_t{0});
     std::sort(order.begin(), order.end(), [this](size_t a, size_t b) { return comes_first(a, b); });
@@ -155,7 +154,7 @@ std::vector<NumberBlock> NumberTable::blocks() const {
         if (blocks.size() == before) break;
     }
     std::vector<NumberBlock> shown, made;
-    for (NumberBlock& block : blocks) add_shown(std::move(block), shown);
+    for (NumberBlock& block : blocks) add_shown(std::move(block), fewest, shown);
     for (NumberBlock& block : shown) add_pieces(std::move(block), 0, made);
     for (NumberBlock& block : made) block.first = order[block.first];
     return made;

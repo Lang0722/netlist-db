@@ -278,6 +278,40 @@ TEST(AgentLevel, WhatIsAlikeInALargeOneIsInOneRow) {
                      rows);
 }
 
+// Of a level between a few elements and many: rows only when most of it is alike, and when there is
+// no operating point, which a row does not tell
+TEST(AgentLevel, WhatIsAlikeInAMediumOneIsInOneRow) {
+    const Files listing = {
+        {"deck.lis",
+         " ****** operating point information tnom=  25.000 temp=  25.000 ******\n"
+         " + 0:bl0 = 900.0000m 0:wl = 500.0000m\n\n **** mosfets\n\n subckt\n"
+         " element   0:mn0\n region   Saturati\n  id        10.0000u\n\n"}};
+    const auto array = [](int count) {
+        string text;
+        for (int k = 0; k < count; ++k) {
+            const string number = std::to_string(k);
+            text += "mn" + number + " bl" + number + " wl 0 0 nch w=1u l=0.1u\n";
+        }
+        return text + ".model nch nmos\n.end\n";
+    };
+    const Written few(array(40)), deck(array(41), listing);
+    EXPECT_PARTS(Desk(few.path).say("level"), "\nElements, with their lines:\n2 mn0 d=bl0 ",
+                 "\n41 mn39 d=bl39 ");
+    EXPECT_PARTS(Desk(deck.path).say("level"),
+                 "\nIt has 41 elements: 41 nch.\nThose that are alike are in one row, {i} is "
+                 "their number:\nmn{i} nch w=1u l=100n for i=0..40 (41 of them): d=bl{i} g=wl "
+                 "s=0 b=0\n");
+    Desk with_point(deck.path, deck.folder.file("deck.lis"));
+    EXPECT_PARTS(with_point.say("level"), "\n2 mn0 d=bl0 ", " id=10u", "\n42 mn40 d=bl40 ");
+
+    string chain;
+    for (int k = 0; k < 60; ++k) {
+        chain += "r" + word(k) + " " + word(k) + " " + word(k + 1) + " 1k\n";
+    }
+    EXPECT_PARTS(Desk(Written(chain + ".end\n").path).say("level"), "\n2 ra a b r=1k\n",
+                 "\n61 rbh bh bi r=1k\n");
+}
+
 TEST(AgentLevel, ABlockWhoseLineAloneIsLongerThanAnAnswer) {
     string ports, nets;
     for (int k = 0; k < 3000; ++k) {

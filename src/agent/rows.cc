@@ -16,6 +16,7 @@ namespace {
 
 constexpr size_t kMostPins = 24;                 // of one direction that a row tells
 constexpr size_t kFewNames = 16, kFewLines = 12; // that are told one by one
+constexpr size_t kFewestAlike = 8; // lines that become one: numbers of fewer are alike by chance
 
 string value_text(const query::DeviceValue& value) {
     if (!value.is_number) return value.text;
@@ -41,7 +42,7 @@ Texts with_rows(const Texts& lines) {
     std::vector<query::PatternRow> rows;
     for (const string& line : lines) rows.push_back({{line}, 0});
     Texts texts;
-    for (const query::Pattern& row : query::patterns_of(rows)) {
+    for (const query::Pattern& row : query::patterns_of(rows, kFewestAlike)) {
         const string range = range_text(row.range, row.count);
         texts.push_back(row.texts[0] + (range.empty() ? "" : " " + range));
     }

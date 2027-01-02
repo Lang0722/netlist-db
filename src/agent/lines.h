@@ -46,10 +46,10 @@ class Elements {
     // Adds those from the `first` one on, as many as an answer has room for, behind a line that
     // begins with `words` and says which ones they are. False: there are not so many
     bool write(Lines& lines, std::size_t first, const std::string& words, std::string& fault) const;
-
-  private:
+    // Whether one of these lines has an operating point
     bool has_point(std::size_t from, std::size_t to) const;
 
+  private:
     Bench& bench_;
     std::string file_;
     std::vector<const Value*> all_;

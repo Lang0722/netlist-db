@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "agent/lines.h"
+#include "agent/rows.h"
 #include "text/chars.h"
 #include "view/changes.h"
 #include "view/kinds.h"
@@ -128,25 +129,29 @@ Texts head_of(const Value& change) {
     return lines;
 }
 
-// Those of its elements from `first` on, at most `most`
+// Those of its elements from `first` on in at most `most` rows, those that are alike in one
 Texts rows_of(const Value& change, size_t first, size_t most, const Bench& bench) {
-    Texts lines;
+    constexpr size_t kMostAtOnce = 1000;
     const std::vector<Value>& rows = change["rows"].elements();
-    for (size_t k = first - 1; k < rows.size() && lines.size() < most; ++k) {
+    Texts lines;
+    for (size_t k = first - 1; k < rows.size() && lines.size() < kMostAtOnce; ++k) {
         lines.push_back("  " + row_text(rows[k], bench));
     }
-    lines.resize(lines.empty() ? 0 : fitting(lines));
+    Texts told = with_rows(lines);
+    if (told.size() > most || (!told.empty() && fitting(told) < told.size())) {
+        lines.resize(std::min(most, fitting(lines)));
+        told = with_rows(lines);
+    }
     const size_t all = std::max<size_t>(rows.size(), number_of(change["count"])),
                  next = first + lines.size();
     if (next <= all) {
         const string cell = text_of(change["cell"]);
-        lines.push_back("  … and " + whole(all - next + 1) + " more" +
-                        (next > rows.size()
-                             ? ""
-                             : " (go on with cell: " + (cell.empty() ? "top" : cell) +
-                                   ", first: " + std::to_string(next) + ")"));
+        told.push_back("  … and " + whole(all - next + 1) + " more" +
+                       (next > rows.size() ? ""
+                                           : " (go on with cell: " + (cell.empty() ? "top" : cell) +
+                                                 ", first: " + std::to_string(next) + ")"));
     }
-    return lines;
+    return told;
 }
 
 // Of the whole netlist: parameters, models, commands
@@ -308,9 +313,10 @@ string news_of_checks(const Value& was, const Value& now, const Bench& bench) {
         return lines;
     };
     Lines said;
-    const auto add = [&](const string& words, Texts lines) {
-        if (lines.empty()) return;
+    const auto add = [&](const string& words, const Texts& all) {
+        if (all.empty()) return;
         said.add(words);
+        Texts lines = with_rows(all);
         const size_t more = lines.size() - std::min(lines.size(), kMost);
         lines.resize(lines.size() - more);
         if (more > 0) lines.push_back("- … and " + whole(more) + " more");
