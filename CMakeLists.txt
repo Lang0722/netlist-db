@@ -32,7 +32,7 @@ target_include_directories(spice PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE
 target_compile_features(spice PUBLIC cxx_std_17)
 target_link_libraries(spice PUBLIC Threads::Threads)
 target_compile_options(spice PRIVATE ${SPICE_LIBRARY_WARNINGS})
-# (the language server gives it to the editor)
+# (the two servers give it to the program that starts them)
 target_compile_definitions(spice PRIVATE SPICE_VERSION="${PROJECT_VERSION}")
 
 # Another project uses the target `spice::spice`, in one of two ways: after
@@ -62,11 +62,14 @@ foreach(tool ${SPICE_TOOLS})
   target_compile_options(${tool} PRIVATE ${SPICE_WARNINGS})
 endforeach()
 
-# The language server (src/lsp), which the VS Code extension starts
-add_executable(netlist-lsp tools/netlist_lsp.cc)
-target_link_libraries(netlist-lsp PRIVATE spice)
-target_include_directories(netlist-lsp PRIVATE src)
-target_compile_options(netlist-lsp PRIVATE ${SPICE_WARNINGS})
+# The language server (src/lsp), which the VS Code extension starts, and the
+# MCP server (src/mcp), which an agent starts
+foreach(server lsp mcp)
+  add_executable(netlist-${server} tools/netlist_${server}.cc)
+  target_link_libraries(netlist-${server} PRIVATE spice)
+  target_include_directories(netlist-${server} PRIVATE src)
+  target_compile_options(netlist-${server} PRIVATE ${SPICE_WARNINGS})
+endforeach()
 
 # The Python module `netlist_db.netlist_db` (pybind/), with `-DSPICE_PYTHON=ON`:
 # pip builds it so (pybind/pyproject.toml). One build serves CPython 3.10 and
