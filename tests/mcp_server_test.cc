@@ -147,9 +147,13 @@ TEST(McpServer, TheNetlistThatACallIsAbout) {
     Client client;
     const string gate = R"({"net":"XLDO.gate"})",
                  other = R"("netlist":"../../agent/test/virtuoso.sp")";
-    EXPECT_EQ(client.refuse("net", gate),
-              "No netlist is open. Open one with circuit_open, or name "
-              "its file in the argument netlist.");
+    const string none =
+        "No netlist is open. Open one with circuit_open, or name its file in the "
+        "argument netlist.";
+    EXPECT_EQ(client.refuse("net", gate), none);
+    // (a file that cannot be read does not become the open one)
+    EXPECT_PARTS(client.refuse("net", R"({"net":"a","netlist":"none.sp"})"), "none.sp");
+    EXPECT_EQ(client.refuse("net", gate), none);
     EXPECT_EQ(first_line(client.say("open", R"({"file":"ldo.sp"})")), "Netlist: " + example());
     const string told = client.say("net", gate);
     EXPECT_EQ(first_line(told), "XLDO.gate, all that is on it in all levels:");

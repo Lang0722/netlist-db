@@ -250,8 +250,8 @@ Answer Server::call(const Tool& tool, const Value& arguments) {
             true};
     }
     const string file = named.empty() ? open_ : named;
-    if (open_.empty()) open_ = named;
     Answer answer = netlists_.call(tool, file, folder_, arguments);
+    if (open_.empty() && !answer.is_error) open_ = named;
     // (two agents can use one server, and each of them opens a netlist)
     if (named.empty() && was_another_open_) {
         answer.text = "(About " + file + ", which was opened last.)\n" + answer.text;
