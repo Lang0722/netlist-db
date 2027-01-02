@@ -117,9 +117,12 @@ jobs:
       - name: JavaScript
         working-directory: editors
         run: npm ci && npm run lint
+      - uses: actions/setup-python@v5 # (with Python.h, for pybind/)
+        with:
+          python-version: "3.12"
       - name: C++
         run: |
-          cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DSPICE_PYTHON=ON
           git diff -U0 HEAD^ -- '*.cc' '*.h' ':!third_party' |
             clang-tidy-diff-18.py -p1 -path build -j4 -quiet
   # The share of the lines of the engine, its tools and its servers that the

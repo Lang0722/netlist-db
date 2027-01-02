@@ -544,5 +544,5 @@ TEST(LspSession, ManyUsesOfANameAreListedInTime) {
     // the definition, and each X line
     EXPECT_EQ(a.result(uses).elements().size(), lines + 1);
     // (30000 places took 66 s when each was compared with all before it)
-    EXPECT_LT(std::chrono::steady_clock::now() - started, time_limit(20));
+    EXPECT_LT(std::chrono::steady_clock::now() - started, time_limit(20s));
 }
