@@ -280,6 +280,16 @@ TEST(AgentTrace, BackToWhatDecidesANet) {
               "Supplies of what is on the way: vin");
 }
 
+// An X line with one net, whose cell the netlist does not have. (A build with the checks of the
+// library ended here)
+TEST(AgentTrace, ASupplyWithABondPad) {
+    const Written deck(
+        "xvddpad vdda bondpad\nmp1 vdda en vdd vdd pch w=100u l=100n\nv1 vdd 0 1\n"
+        "ven en 0 0\n.model pch pmos\n.end\n");
+    Desk desk(deck.path);
+    EXPECT_PARTS(desk.say("trace", asked("vdda")), "What decides vdda, ", "mp1");
+}
+
 TEST(AgentTrace, ForwardToWhatFollowsANet) {
     Desk desk(signals_deck());
     EXPECT_EQ(desk.say("trace", R"({"net":"in[2]","direction":"forward"})"),

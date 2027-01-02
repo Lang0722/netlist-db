@@ -13,7 +13,8 @@
 namespace spice::agent {
 
 // `800n`, also where the line has `8e-07`; of a formula both, `'2*wn'=800n` or `wn=400n`, or the
-// formula alone if nobody can calculate it
+// formula alone if nobody can calculate it. `2u (written as 4u)`: the value of a level above wins
+// (`parhier=global`)
 std::string value_text(const Value& written, const Value& calculated);
 
 // ---- an element, as `children`, `element`, `around` and `devices` tell it

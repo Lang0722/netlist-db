@@ -127,9 +127,7 @@ string size_text(const Branch& one) {
 }
 
 std::vector<Match> Navigator::matches_in(const Cell& cell) const {
-    static constexpr size_t kMost = 20'000; // (a flat netlist is not what a designer has drawn)
     std::vector<Match> found;
-    if (device_count(cell) + cell.calls.size() > kMost) return found;
 
     // The rail of a net: 'p', 'n', or 0 for a signal
     std::unordered_map<NodeId, char> rails;

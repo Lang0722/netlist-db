@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <set>
 #include <tuple>
 #include <unordered_map>
@@ -1266,7 +1267,7 @@ void Changes::write_lines(JsonWriter& out) const {
                 key);
         }
         Page page;
-        page.limit = 1000;
+        page.limit = std::numeric_limits<size_t>::max(); // (each can be the one that changed)
         Analyses answer;
         QueryError error;
         if (query::analyses(session, page, answer, error)) {

@@ -93,7 +93,9 @@ string value_text(const Value& written, const Value& calculated) {
     ScannedNumber number;
     if (const string_view word = trim(*text);
         scan_number(word, number) && number.len == word.size() && std::isfinite(number.value)) {
-        return si(number.value);
+        const string number_text = si(number.value);
+        const string used = calculated.is_null() ? number_text : si(real_of(calculated));
+        return used == number_text ? used : used + " (written as " + number_text + ")";
     }
     return (is_name(*text) ? *text : "'" + *text + "'") +
            (calculated.is_null() ? "" : "=" + si(real_of(calculated)));

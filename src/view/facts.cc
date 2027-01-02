@@ -1,5 +1,6 @@
 // What a block is made of, and what the netlist simulates.
 #include <algorithm>
+#include <limits>
 #include <map>
 
 #include "query/analyses.h"
@@ -171,9 +172,8 @@ std::vector<string> Navigator::parameter_names(string_view path) {
 // What the netlist simulates, and how: its analyses, temperatures, measures, parameters and
 // options, and the sections of the libraries that it asks for (the corners of the process)
 string Navigator::simulation() const {
-    static constexpr size_t kMost = 200; // of each list
     Page page;
-    page.limit = kMost;
+    page.limit = std::numeric_limits<size_t>::max(); // (who shows them tells how many there are)
     Analyses answer;
     QueryError error;
     JsonWriter out;
@@ -223,8 +223,7 @@ string Navigator::simulation() const {
     const Level& top = session_.netlist().top;
     out.key("options");
     out.begin_array();
-    for (size_t k = 0; k < std::min(kMost, top.options.size()); ++k) {
-        const Item<Option>& option = top.options[k];
+    for (const Item<Option>& option : top.options) {
         out.begin_object();
         out.string("name", option.text(option->name));
         if (option->value.is_set()) {
@@ -237,11 +236,8 @@ string Navigator::simulation() const {
 
     out.key("params"); // of the top level, as they are written
     out.begin_array();
-    size_t n = 0;
     for (const Item<KeyValue>& p : top.params) {
-        if (p.file != deck.files.front().get() || n++ >= kMost) {
-            continue; // (a model file has thousands)
-        }
+        if (p.file != deck.files.front().get()) continue; // (a model file has thousands)
         out.begin_object();
         out.string("name", p.text(p->key));
         out.string("text", one_line(p.text(p->value.text()), false));
