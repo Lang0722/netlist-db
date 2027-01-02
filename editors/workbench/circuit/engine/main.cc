@@ -27,7 +27,13 @@
 //                                    FOLDER: where the agent works
 //     selected<TAB>FIRST<TAB>FOLDER<TAB>PATH<TAB>ELEMENT...<TAB><TAB>NET...   what the person has selected in a level, as a tool tells it,
 //                                    from the element FIRST on. Without FIRST: in short, for a message
-//     place<TAB>NAME<TAB>PATH...     what a name means in one of these levels, or elsewhere (name_reader.h)
+//     told<TAB>WITH<TAB>FOLDER<TAB>CELL<TAB>FIRST<TAB>PATH<TAB>TEXT...   what is different from an earlier version, as a tool tells it: the
+//                                    one of `compare` or `before`, or the one whose files had these texts. WITH: what it is called.
+//                                    CELL: only what is different in this one, from the difference FIRST on
+//     news<TAB>FOLDER<TAB>CHECKS     what is new in the checks since this earlier answer to `checks`, and what is gone, as a tool tells it
+//     place<TAB>NAME<TAB>HOW<TAB>PATH...   what a name means in one of these levels, or elsewhere (name_reader.h). Nothing has it: an error
+//                                    that tells names which are like it. HOW: `name`: then `{}`; `word`: the same, and it counts only
+//                                    if an element there or a cell is called so, as any word of a text can be the name of a net
 //     write<TAB>FILE<TAB>PATH...     writes the cells of these levels, with all that they need, as a netlist of its own (cell_file.h)
 //     results<TAB>FILE               the operating points in a listing of HSPICE (results.h); without a file: none any more
 //     point<TAB>NUMBER               opens another one of them
@@ -50,6 +56,7 @@
 #include <vector>
 
 #include "agent/bench.h"
+#include "agent/difference.h"
 #include "agent/part.h"
 #include "agent/tools.h"
 #include "view/cell_file.h"
@@ -76,14 +83,15 @@ std::vector<std::string> fields_of(const std::string& line) {
         fields.push_back(line.substr(start, end - start));
         start = end + 1;
     }
-    fields.resize(std::max<std::size_t>(fields.size(), 6));
+    // (so each question has the fields that it reads. Behind those of `place` come paths, and an empty one would be the top level)
+    fields.resize(std::max<std::size_t>(fields.size(), fields[0] == "place" ? 4 : 6));
     return fields;
 }
 
-// The pairs PATH TEXT behind a question
-view::Texts texts_of(const std::vector<std::string>& field) {
+// The pairs PATH TEXT behind a question, from the field `first` on
+view::Texts texts_of(const std::vector<std::string>& field, std::size_t first = 1) {
     view::Texts texts;
-    for (std::size_t k = 1; k + 1 < field.size(); k += 2) if (!field[k].empty()) texts.push_back({field[k], field[k + 1]});
+    for (std::size_t k = first; k + 1 < field.size(); k += 2) if (!field[k].empty()) texts.push_back({field[k], field[k + 1]});
     return texts;
 }
 
@@ -164,31 +172,47 @@ std::string selected(agent::Netlist& of, const std::vector<std::string>& field) 
     agent::Answer told;
     told.is_error = field[1].empty() ? !agent::selected_text(bench, field[3], selection, told.text)
                                      : !agent::part_text(bench, field[3], selection, std::strtoull(field[1].c_str(), nullptr, 10), true, told.text);
-    told.text = told.is_error ? agent::sentence(told.text) : agent::cut(told.text);
+    told.text = agent::cut(told.text);
     return as_json(told);
 }
 
-// `{"at": "X1", "part": "M3"}`, or with `net`, or the level alone; `level`: the one that the name leads to, and `isName`: it is
-// that of an element here, or of a cell
+// `was`: with the texts that it was read with in place of files
+std::string told(agent::Netlist& of, const agent::Netlist& was, const view::Texts& texts, const std::vector<std::string>& field) {
+    agent::Bench bench(of, field[2], "");
+    agent::Answer told;
+    const agent::Part part = {field[3], std::max<std::size_t>(1, std::strtoull(field[4].c_str(), nullptr, 10))};
+    told.is_error = !agent::difference_text(bench, {was, field[1], texts}, part, told.text);
+    told.text = agent::cut(told.text);
+    return as_json(told);
+}
+
+std::string news(agent::Netlist& of, const std::vector<std::string>& field) {
+    const agent::Bench bench(of, field[1], "");
+    agent::Value was, now;
+    agent::Answer told;
+    told.is_error = !agent::read_answer(field[2], was, told.text) || !agent::read_answer(of.navigator().checks(""), now, told.text);
+    if (!told.is_error) told.text = agent::news_of_checks(was, now, bench);
+    return as_json(told);
+}
+
+// `{"at": "X1", "part": "M3"}`, or with `net`, or the level alone; `level`: the one that the name leads to
 std::string place(view::Navigator& of, const std::vector<std::string>& field) {
     view::NameReader reader(of);
     view::Named found;
-    const std::vector<std::string> here(field.begin() + 2, field.end());
+    const std::vector<std::string> here(field.begin() + 3, field.end());
     std::string fault;
+    if ((field[2] == "word" && !reader.is_element_or_cell(field[1], here)) || !reader.read(field[1], here, found)) {
+        if (!field[2].empty()) return "{}";
+        reader.find(field[1], field[3], found, fault);
+        return view::error_text(fault);
+    }
     JsonWriter out;
     out.begin_object();
-    if (!reader.read(field[1], here, found)) {
-        reader.find(field[1], field[2], found, fault);
-        out.string("error", fault);
-        out.end_object();
-        return out.take();
-    }
     out.string("at", found.at);
     if (found.what == view::Named::What::Element) out.string("part", found.name);
     if (found.what == view::Named::What::Net) out.string("net", found.name);
     if (!found.cell.empty()) out.string("cell", found.cell);
     out.string("level", found.level());
-    out.boolean("isName", reader.is_element_or_cell(field[1], here));
     out.end_object();
     return out.take();
 }
@@ -213,6 +237,7 @@ std::string answer(agent::Netlist& netlist, const std::vector<std::string>& fiel
            : question == "files"    ? of.files()
            : question == "tool"     ? call_tool(netlist, field)
            : question == "selected" ? selected(netlist, field)
+           : question == "news"     ? news(netlist, field)
            : question == "place"    ? place(of, field)
            : question == "write"    ? view::write_cell(of, paths_of(field), field[1])
            : question == "results"  ? of.results(field[1])
@@ -232,6 +257,7 @@ int main(int argc, char** argv) {
     const Version now = read(files, texts, fault);
     if (now == nullptr) return std::cerr << fault << "\n", 1;
     Version was, would; // the one that is compared with it, and the one that is proposed
+    view::Texts was_texts;
     std::string line;
     while (std::getline(std::cin, line)) {
         std::vector<std::string> field = fields_of(line);
@@ -246,8 +272,9 @@ int main(int argc, char** argv) {
             std::vector<std::string> earlier = files; // (the further files are for both)
             if (is_file) earlier.front() = field[1];
             was = nullptr;
-            if (!field[1].empty()) was = read(earlier, is_file ? texts : texts_of(field), fault);
-            text = field[1].empty() ? "{}" : was == nullptr ? view::error_text(fault) : view::changes(was->navigator(), now->navigator(), is_file ? view::Texts{} : texts_of(field));
+            was_texts = is_file ? view::Texts{} : texts_of(field);
+            if (!field[1].empty()) was = read(earlier, is_file ? texts : was_texts, fault);
+            text = field[1].empty() ? "{}" : was == nullptr ? view::error_text(fault) : view::changes(was->navigator(), now->navigator(), was_texts);
         } else if (field[0] == "propose") {
             const view::Texts proposed = texts_of(field);
             would = nullptr;
@@ -257,6 +284,11 @@ int main(int argc, char** argv) {
             const view::Texts had = texts_of(field);
             const Version earlier = read(files, had, fault);
             text = earlier == nullptr ? view::error_text(fault) : view::changes(earlier->navigator(), now->navigator(), had);
+        } else if (field[0] == "told") {
+            const view::Texts had = texts_of(field, 5);
+            const Version earlier = had.empty() ? nullptr : read(files, had, fault);
+            const agent::Netlist* than = had.empty() ? was.get() : earlier.get();
+            text = than == nullptr ? as_json({had.empty() ? "No other version is open." : fault, true}) : told(*now, *than, had.empty() ? was_texts : had, field);
         } else if (field[0] == "was") {
             text = other(was, "no other version is open");
         } else if (field[0] == "would") {

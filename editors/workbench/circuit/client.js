@@ -1,5 +1,5 @@
 // The engine: a process that has read one netlist. A question goes in as a line, its answer comes back as a line of JSON.
-const { spawn } = require("child_process");
+const { execFile, spawn } = require("child_process");
 
 class Engine {
   // `lost(why)`: it stopped, and nobody asked it to. `more`: files that have what the netlist lacks. `texts`: `[file, text]`, a file
@@ -43,4 +43,7 @@ class Engine {
   }
 }
 
-module.exports = { Engine };
+// What an agent can ask about a netlist (the question `tool` in engine/main.cc), and what it is told about that: `{ about, tools }`
+const toolsIn = (tool) => new Promise((done, fail) => execFile(tool, ["--tools"], { maxBuffer: 1 << 24 }, (e, text) => (e ? fail(e) : done(JSON.parse(text)))));
+
+module.exports = { Engine, toolsIn };

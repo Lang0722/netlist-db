@@ -282,7 +282,8 @@ function historyOf({ context, now, tool, kept, view, elsewhere }) {
     isAsIn: async (id) => open !== undefined && open.repository.isSame(id, open.version.id, open.files),
     // For the agent: what is different in the circuit now from a version, as the engine tells it; and what in the files between two versions, of each not more
     // than `most` letters
-    async changesSince(id) { return open ? sinceThen(id, (all) => now.engine.ask("since", ...all.flat())) : { error: "its history is not kept" }; },
+    // A question about the netlist and this earlier version of it. It ends with the texts that the files had then
+    async askSince(id, ...question) { return open ? sinceThen(id, (all) => now.engine.ask(...question, ...all.flat())) : { error: "Its history is not kept." }; },
     textsOf: (was, id, most) => open.repository.changesSince(was, id, open.files, most),
     get open() { return open && open.deck === now.deck ? open : undefined; },
     more() {

@@ -67,7 +67,7 @@ Texts names_of_points(const std::vector<Value>& points) {
     return names;
 }
 
-string point_text(Bench& bench, const std::vector<string>& files) {
+string point_text(Bench& bench) {
     Value result;
     string fault;
     if (!read_answer(bench.navigator().open_results(), result, fault) || !result.has("file")) {
@@ -83,7 +83,7 @@ string point_text(Bench& bench, const std::vector<string>& files) {
     }
     if (open < names.size()) text += names[open];
     if (result.has("power")) text += ", power " + si(real_of(result["power"]), 4) + " W";
-    if (view::is_outdated(file, files)) {
+    if (is_yes(result["isOld"])) {
         text +=
             " The netlist was changed after this simulation: the values can be those of other "
             "sizes.";
@@ -101,11 +101,12 @@ string point_text(Bench& bench, const std::vector<string>& files) {
 }
 
 // What the netlist simulates, and how
-Texts simulated(Bench& bench, const std::vector<string>& files, Value& simulation) {
+Texts simulated(Bench& bench) {
+    Value simulation;
     string fault;
     Lines lines;
     if (!read_answer(bench.navigator().simulation(), simulation, fault)) {
-        return {sentence(fault), point_text(bench, files)};
+        return {sentence(fault), point_text(bench)};
     }
     const Texts commands = commands_of(simulation, bench);
     lines.add(commands.empty() ? "The netlist has no analysis."
@@ -132,7 +133,7 @@ Texts simulated(Bench& bench, const std::vector<string>& files, Value& simulatio
         lines.add(count(runs, ".alter block") + (runs == 1 ? " changes" : " change") +
                   " the netlist for more runs: the answers are about the first run.");
     }
-    return lines.add(point_text(bench, files)).lines();
+    return lines.add(point_text(bench)).lines();
 }
 
 string runs_text(const std::vector<view::ResultRuns>& all, bool have_sizes) {
@@ -243,14 +244,12 @@ string cells_text(std::vector<const Value*> cells) {
 
 bool overview(Bench& bench, const Given&, string& text) {
     view::Navigator& in = bench.navigator();
-    Value top, cells, found, content, read, simulation;
+    Value top, cells, found, content;
     if (!read_answer(in.children("", 2000), top, text) || !read_answer(in.cells(), cells, text) ||
-        !read_answer(in.checks(""), found, text) || !read_answer(in.content(""), content, text) ||
-        !read_answer(in.files(), read, text)) {
+        !read_answer(in.checks(""), found, text) || !read_answer(in.content(""), content, text)) {
         return false;
     }
-    std::vector<string> files;
-    for (const Value& file : read.elements()) files.push_back(text_of(file));
+    const std::vector<string> files = in.file_paths();
     std::vector<const Value*> own; // (without the devices of a PDK)
     for (const Value& cell : cells.elements()) {
         if (!cell.has("device")) own.push_back(&cell);
@@ -266,7 +265,7 @@ bool overview(Bench& bench, const Given&, string& text) {
     head.add(count(number_of(top["mosfets"]), "transistor") + ", " + count(own.size(), "cell") +
              (models.empty() ? "" : ". Devices: " + first_of(models, 30)));
     if (!top_level(bench, top, level, text)) return false;
-    rest.add(simulated(bench, files, simulation)).add(results(bench, files));
+    rest.add(simulated(bench)).add(results(bench, files));
     rest.add("Checks: " + found_text(found));
     Texts parts = {head.text(), level.text()};
     if (!own.empty()) parts.push_back(cells_text(std::move(own)));

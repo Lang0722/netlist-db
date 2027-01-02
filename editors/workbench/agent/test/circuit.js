@@ -1,10 +1,10 @@
 // The interface of the circuit plugin without VS Code, with the real engine behind it. CIRCUIT_ENGINE is that program; without
 // it the tests that need one are left out.
-const { Engine } = require("../../circuit/client");
+const path = require("path");
+const { Engine, toolsIn } = require("../../circuit/client");
 const { toolsOf } = require("../../circuit/picture");
-const { resultsOf } = require("../../circuit/results");
 
-const tool = process.env.CIRCUIT_ENGINE;
+const tool = process.env.CIRCUIT_ENGINE, tools = () => toolsIn(tool);
 
 async function circuitOf(deck, listing) {
   const NOTHING = { parts: [], nets: [] };
@@ -28,10 +28,9 @@ async function circuitOf(deck, listing) {
   return {
     state: () => ({ deck, files, version, level, result, selected, changes }),
     ask: (...question) => engine.ask(...question),
-    results: () => resultsOf(deck, files),
-    library: toolsOf, open,
+    tools, library: toolsOf, open,
     history: { list: async () => [], ofElement: async () => ({ found: [], unknown: 0 }) }, // (it keeps none: a test can give it one)
-    compare: async (file) => void (changes = { ...(await engine.ask("compare", file)), file, version }),
+    compare: async (file) => void (changes = { ...(await engine.ask("compare", file)), name: path.basename(file), version }),
     async show(at, what, { isAlone } = {}) {
       level = await engine.ask("children", at);
       shown.push([at, what, ...(isAlone ? ["alone"] : [])]);
@@ -42,4 +41,4 @@ async function circuitOf(deck, listing) {
   };
 }
 
-module.exports = { circuitOf, tool };
+module.exports = { circuitOf, tool, tools };

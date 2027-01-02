@@ -6,7 +6,7 @@
 //     drawing.js      the level that is in front. view.js: the page that draws it; lists.js: the lists on the left (trees.js)
 //     editors.js      the text of the netlist. places.js: where a line of it is in the drawing (text.js); cursor.js: where the person is in it;
 //                     lens.js: what is shown in it
-//     simulation.js   the operating point. results.js: what else simulations have left beside the netlist
+//     simulation.js   the operating point
 //     history.js      what has happened to the netlist: each state of it is a version by itself (versions.js: Git keeps them)
 //     comparison.js   what is different from another version
 //     proposals.js    what somebody proposes to change
@@ -31,6 +31,7 @@ const { Base } = require("./base");
 const { beginOf } = require("./begin");
 const { inform } = require("./boxes");
 const { buttonOf } = require("./button");
+const { toolsIn } = require("./client");
 const { commandsOf } = require("./commands");
 const { comparisonOf } = require("./comparison");
 const { connectOf } = require("./connect");
@@ -54,7 +55,6 @@ const { placesOf } = require("./places");
 const { proposalsOf } = require("./proposals");
 const { recentOf } = require("./recent");
 const { restoreOf } = require("./restore");
-const { resultsOf } = require("./results");
 const { savingOf } = require("./saving");
 const { simulationOf } = require("./simulation");
 const { viewOf } = require("./view");
@@ -224,16 +224,17 @@ function activate(context) {
     },
     onDidMove: moved.event, // another netlist, level or selection, or the same one with new values
     ask: async (...question) => (now.engine ? now.engine.ask(...question) : { error: "no netlist is open" }), // (engine/main.cc has the questions)
-    results: async () => resultsOf(now.deck, [...now.files]), // what simulations have left beside the netlist (results.js)
-    library: toolsOf, // `{ Words, Schematic, Devices }`: how the page names things and writes values
+    tools: () => toolsIn(tool), // what an agent can ask, `{ about, tools }`, each with the question `tool` (the table is in src/agent)
+    library: toolsOf, // `{ Words, … }`: how the page names things and writes values
     // What has happened to the netlist (history.js). Whoever writes a file says so: `begin(file, { by, title, text, turn, asked })`, and `end(file)` when
     // it is written. `command({ title, text, turn, asked })`: one is at work that can write, until the answer is called (with true: all that it has
     // written was told with `begin`). `turn({ turn })`: the agent begins
     // with what the person has asked for. All that it changes until the answer is called is shown in one go then (comparison.js), and that answers what is
     // different. `list(most)`: the versions, the newest first; `ofElement(cell, element)`: those that have changed
-    // it, `{ found, unknown }`
+    // it, `{ found, unknown }`; `askSince(id, …question)`: a question that ends with the texts of a version, as `told`; `textsOf(was, id, most)`: what was
+    // different in the files
     history: {
-      begin: history.begin, end: history.end, list: history.list, ofElement: history.ofElement, changesSince: history.changesSince, textsOf: history.textsOf,
+      begin: history.begin, end: history.end, list: history.list, ofElement: history.ofElement, askSince: history.askSince, textsOf: history.textsOf,
       command(about) { const end = history.command(about); return (isTold) => { end(isTold); netlist.settled().catch(() => {}); }; }, // (what it has changed is a version of its own, and the next one can come soon)
       turn(about) { const done = comparison.begin(about); return () => done(netlist.settled); },
     },

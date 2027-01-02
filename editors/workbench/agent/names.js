@@ -7,8 +7,14 @@ const { parse } = require("./lines");
 const lettersOf = (text) => String(text || "").replace(/[^\p{L}\p{N}]+/gu, ""); // (so a line of the terminal is found in the Markdown that it was made of)
 const CODE = /`([^`\s]+)`/g; // so the agent writes a name
 const MOST = 12; // levels that a name is looked for in
+// The place that a call of a circuit tool was about, as the agent wrote it
+function placeIn({ server, tool = "", arguments: given }) {
+  if (server !== "circuit" && !tool.startsWith("circuit_")) return undefined;
+  const { path, name, names, net, text } = parse(given);
+  return [path, name, tool.endsWith("show") ? [names].flat()[0] : undefined, net, text].find((one) => typeof one === "string");
+}
 
-function namesOf(circuit, tools) {
+function namesOf(circuit, places) {
   let asked = []; // the questions of the conversation, `{ helper, said, code, looked }`, the last one first. looked: paths of levels, too
 
   // An event of the agent, or of a helper that it has. `isOld`: it is of a conversation that was opened again
@@ -21,8 +27,8 @@ function namesOf(circuit, tools) {
       const now = !isOld && circuit.state();
       asked.unshift({ helper, said: "", code: new Set(), looked: [...(now ? [now.level.path] : []), ...(one ? one.looked.slice(0, MOST) : [])] });
     } else if (one && m.type === "tool_call_begin") {
-      const isOurs = tools.tools.some(({ name }) => name === m.tool || (m.server === "circuit" && name === `circuit_${m.tool}`)), { path, name, names = name, net, text } = isOurs ? parse(m.arguments) : {}, place = path ?? [names].flat()[0] ?? net ?? text;
-      if (typeof place === "string") one.looked.unshift(tools.pathOf(place)); // (a promise: what it means now, where the drawing is now)
+      const place = placeIn(m);
+      if (place !== undefined && circuit.state()) one.looked.unshift(places.known(place).then((found) => found && found.level)); // (a promise: what it means now, where the drawing is now)
     } else if (one && m.type === "tool_call_end") one.said += lettersOf(m.result);
     else if (one && m.type === "agent_message") {
       one.said += lettersOf(m.message);
@@ -41,13 +47,9 @@ function namesOf(circuit, tools) {
   async function known(words, line) {
     const found = {};
     if (!circuit.state()) return found;
-    const { code, looked } = questionOf(line), levels = await tools.levelsAt(looked.slice(0, MOST));
-    for (const word of words) {
-      const isPlain = !code.has(word) && !/[.\d_!<]/.test(word);
-      if (/^[\d.+-]+(e[+-]?\d+)?[a-z%]*$/i.test(word) || (isPlain && !(await tools.isElementOrCell(word, levels)))) continue;
-      const one = await tools.resolve(word, levels).catch(() => undefined);
-      if (one) found[word] = { ...one, title: `Show ${tools.wordsFor(one)}` };
-    }
+    const { code, looked } = questionOf(line), levels = [...new Set([...(await Promise.all(looked.slice(0, MOST))), circuit.state().level.path])].filter((at) => at !== undefined);
+    const wanted = words.filter((word) => !/^[\d.+-]+(e[+-]?\d+)?[a-z%]*$/i.test(word)), all = await Promise.all(wanted.map((word) => places.known(word, levels, !code.has(word) && !/[.\d_!<]/.test(word))));
+    for (const [k, one] of all.entries()) if (one) found[wanted[k]] = { at: one.at, what: one.what, title: `Show ${places.wordsFor(one)}` };
     return found;
   }
   return { hear, known };

@@ -4,8 +4,8 @@
 //     turns.js          what it does for one question: the history of the netlist has each change with that, and shows all of them in one go
 //     view.js           the page in the window: a terminal (media/page.js) that has the conversation (screen.js)
 //     answers.js        what the agent asks this window: about the circuit (tools.js, changes.js), and to write a file (files.js)
-//     about.js          what the model is told of the circuit, and the commands with a slash
-//     places.js         which element, net or level a name means that it gives
+//     about.js          what the model is told of this window, and the commands with a slash
+//     places.js         which element, net or level a name means
 //     proposed.js       a change that it proposes: in the drawing, and in the text (texts.js, change.js), until the person has said yes or no
 //     commands.js       what the person asks the agent for
 //     links.js          where the names in an answer lead (names.js)
@@ -14,7 +14,8 @@
 //     connect.js        asks the person for that way
 //     boxes.js, lines.js: the messages, and how the parts and programs speak to each other
 //
-// The circuit plugin answers all questions about the netlist, and knows nothing of this one.
+// The circuit plugin answers all questions about the netlist, and knows nothing of this one. What the agent can ask about any netlist is defined in
+// the library (src/agent): it is the same for other agents, which ask the program netlist-mcp.
 const vscode = require("vscode");
 const { answersOf } = require("./answers");
 const { warn } = require("./boxes");
@@ -34,7 +35,7 @@ const { viewOf } = require("./view");
 
 async function activate(context) {
   const { exports: circuit } = vscode.extensions.getExtension("netlist-db.circuit");
-  const view = viewOf({ circuit, media: vscode.Uri.joinPath(context.extensionUri, "media") }), files = filesOf(circuit), tools = toolsOf(circuit, files.folder), names = namesOf(circuit, tools), texts = textsOf({ circuit, files });
+  const view = viewOf({ circuit, media: vscode.Uri.joinPath(context.extensionUri, "media") }), files = filesOf(circuit), tools = toolsOf(circuit, files.folder), names = namesOf(circuit, tools.places), texts = textsOf({ circuit, files });
   const proposed = proposedOf({ circuit, files, texts, view }), turns = turnsOf({ circuit, files, view }), setup = setupOf({ context, files, view }), suggest = suggestOf({ circuit, setup });
   const isServed = answerAt(setup.socket, answersOf({ circuit, files, proposed, tools, turns, view })).then((one) => context.subscriptions.push(one), (e) => warn(`The agent cannot ask about the circuit: ${e.message}`));
   const conversation = conversationOf({ files, names, proposed, setup, turns, view, isServed }), links = linksOf({ circuit, files, names, view });

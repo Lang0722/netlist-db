@@ -1,9 +1,10 @@
-// What the model is told about the circuit tools (tools.js), and the commands of the person, by their names after the slash. (Another
-// agent, over MCP, is told the same: it does not have our skills, and a person can switch one off.)
+// What the model is told about this window, behind what the library says of its tools (src/agent/about.cc), and the commands of the person, by their names
+// after the slash. (Another agent, over MCP, is told the same: it does not have our skills, and a person can switch one off.)
 
-const ABOUT = `The person designs circuits. They have a netlist open in the Circuit Workbench and see it as a schematic, one level at a time. The tools circuit_… know the circuit: all files are read, parameters are calculated, and nets are followed through all levels. Prefer them to reading files when you want to know what is connected to what, or how large something is. A netlist can have millions of lines: never read such a file from its beginning, ask for the part that you need. The tools see the netlist as it is saved.
+// (The first 2,000 letters are all that some of them read: what the tools are and how things are named is in there)
+const aboutOf = (library) => `The person designs circuits. They have a netlist open in the Circuit Workbench and see it as a schematic, one level at a time. The tools work on this netlist.
 
-A path names an instance level by level, X1.X2.M3. A net has the path of the highest level it is in: XLDO.gate. The ground is the net 0 in the answers, also where the netlist writes gnd or gnd!. In a file that only defines cells the path begins with a top cell (TOPCELL.X1), and that of a cell that nothing uses with its name in parentheses. A netlist from Virtuoso puts a letter before the names of the schematic there: /I0/M7 is xi0.mm7. All tools take both. w='2*wn'=800n is a formula of the netlist and its value in this instance.
+${library}
 
 They can select several devices, blocks and nets at once, here or in Virtuoso: often they want to know one part of a large schematic, and how that works. Then you are told what is in it, which nets are only between its elements, and which ones lead to the rest. Look at it as one circuit of its own: what it is for, how its devices work together, what comes in, what goes out, and what is there on the other side. If something that belongs to it is not selected, as the other half of a mirror, say so.
 
@@ -34,4 +35,4 @@ Report the mistakes first, each with its place, what goes wrong because of it, a
 Tell me in a few lines what it measures, what came out, and what you had to assume.` },
 ];
 
-module.exports = { ABOUT, PROMPTS };
+module.exports = { aboutOf, PROMPTS };

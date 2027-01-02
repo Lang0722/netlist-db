@@ -876,12 +876,18 @@ string Navigator::top_cells() const {
     return out.take();
 }
 
-string Navigator::files() const {
+std::vector<string> Navigator::file_paths() const {
     std::set<string> paths; // (a file of `.lib` sections is read once for each)
     for (const auto& file : session_.deck().files) paths.insert(file->path);
+    std::vector<string> usual;
+    for (const string& path : paths) usual.push_back(usual_path(path));
+    return usual;
+}
+
+string Navigator::files() const {
     JsonWriter out;
     out.begin_array();
-    for (const string& path : paths) out.string(usual_path(path));
+    for (const string& path : file_paths()) out.string(path);
     out.end_array();
     return out.take();
 }

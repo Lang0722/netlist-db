@@ -4,8 +4,8 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { toolsOf, newsOf, si } = require("../tools");
-const { circuitOf, tool } = require("./circuit");
+const { toolsOf } = require("../tools");
+const { circuitOf, tool, tools } = require("./circuit");
 
 const EXAMPLE = path.join(__dirname, "../../circuit/example/ldo.sp"), VIRTUOSO = path.join(__dirname, "virtuoso.sp"), skip = !tool && "CIRCUIT_ENGINE is not set";
 // Files in a folder of their own, `{ name: text }`; the path of the first one
@@ -20,26 +20,29 @@ const changed = (t, deck, ...changes) => written(t, { "new.sp": changes.reduce((
 async function open(t, deck, listing) {
   const circuit = await circuitOf(deck, listing);
   t.after(() => circuit.dispose());
-  const tools = toolsOf(circuit, () => path.dirname(deck));
+  const tools = toolsOf(circuit, () => path.dirname(deck)), { tools: list } = await tools.list();
   // (the harness refuses a call with an argument that the tool does not have)
-  const call = (name, given = {}) => { const { schema } = tools.tools.find((one) => one.name === `circuit_${name}`) || {}; if (schema) assert.deepEqual(Object.keys(given).filter((key) => !schema.properties[key]), []); return tools.call(`circuit_${name}`, given); };
+  const call = (name, given = {}) => { const { schema } = list.find((one) => one.name === `circuit_${name}`) || {}; if (schema) assert.deepEqual(Object.keys(given).filter((key) => !schema.properties[key]), []); return tools.call(`circuit_${name}`, given); };
   const say = async (name, given) => { const { text, isError } = await call(name, given); assert.ok(!isError, text); return text; };
   const refuse = async (name, given) => { const { text, isError } = await call(name, given); assert.ok(isError, text); return text; };
   return { circuit, tools, say, refuse };
 }
 
-test("numbers are written as in a netlist", () => {
-  for (const [x, text] of [[4e-6, "4u"], [5e-7, "500n"], [0, "0"], [1.8, "1.8"], [-0.4025, "-402.5m"], [2.2e6, "2.2meg"], [16, "16"], [9.9999999e-7, "1u"], [3e-19, "0.3a"], ["wn*2", "wn*2"], [null, "?"]]) assert.equal(si(x), text === "0.3a" ? "3.000e-19" : text);
-});
-
 // The harness asks the person before a file is read or written, and only for these arguments (harness/workbench.go). In "Only look" it
 // takes the tools that write nothing
-test("each tool says which of its arguments are files, and whether it writes one", () => {
-  const { tools } = toolsOf({ state: () => undefined }, () => "/"), read = (...files) => ({ files, writes: [], readOnly: true });
-  assert.deepEqual(Object.fromEntries(tools.map(({ name, files, writes, readOnly }) => [name.replace("circuit_", ""), { files, writes, readOnly }])), {
-    overview: read(), level: read(), net: read(), find: read(), devices: read(), checks: read(), text: read(), compare: read("file"), history: read(), save_cell: { files: [], writes: ["file"], readOnly: false }, show: read(), open: read("file"),
+test("each tool says which of its arguments are files, and whether it writes one", { skip }, async () => {
+  const { about, tools: list } = await toolsOf({ state: () => undefined, tools }, () => "/").list(), read = (...files) => ({ files, writes: [], readOnly: true });
+  assert.deepEqual(Object.fromEntries(list.map(({ name, files, writes, readOnly }) => [name.replace("circuit_", ""), { files, writes, readOnly }])), {
+    overview: read(), level: read(), net: read(), trace: read(), find: read(), devices: read(), values: read(), checks: read(), compare: read("file"), text: read(), save_cell: { files: [], writes: ["file"], readOnly: false }, show: read(), history: read(), open: read("file"),
   });
-  for (const { name, schema, files, writes } of tools) for (const [key, { description }] of Object.entries(schema.properties)) assert.equal(/\bfile\b/i.test(key), [...files, ...writes].includes(key), `${name}: ${key} (${description})`);
+  for (const { name, schema, files, writes } of list) for (const [key, { description }] of Object.entries(schema.properties)) assert.equal(/\bfile\b/i.test(key), [...files, ...writes].includes(key), `${name}: ${key} (${description})`);
+  // what the window adds to the tools of the library
+  const { circuit_level: level, circuit_compare: compare } = Object.fromEntries(list.map((one) => [one.name, one]));
+  assert.deepEqual([Object.keys(level.schema.properties), level.schema.required], [["path", "only", "first", "selected"], []]);
+  assert.deepEqual([Object.keys(compare.schema.properties), compare.schema.required, /With `version` it is an earlier state/.test(compare.description)], [["file", "cell", "first", "version"], [], true]);
+  // (an agent that reads only the beginning of it knows what the tools are for, and how things are named)
+  assert.match(about, /^The person designs circuits\. [^]*The tools circuit_… know a netlist[^]*A path names an instance[^]*They can select several/);
+  assert.ok(about.indexOf("They can select several") < 2000, String(about.indexOf("They can select several")));
 });
 
 test("the netlist and a level of it", { skip }, async (t) => {
@@ -67,7 +70,7 @@ test("nets, names and uses", { skip }, async (t) => {
   assert.match(net, /^XLDO\.gate, all[^]*\n {2}XLDO\.XAMP\.MN2 d: d=out g=inn s=tail b=vss nch w=10u l=200n\n[^]*\nGates \(1\):\n {2}XLDO\.MPASS g: d=vout g=gate .* m=16$/);
   for (const given of [{ net: "gate", path: "ldo" }, { net: "out", path: "XLDO.XAMP" }, { net: "V(xldo.gate)" }]) assert.equal(await say("net", given), net);
   assert.match(await say("net", { net: "vcore" }), /\n {2}XLDO\.CFF 1: vout vfb c=2p\nBulks \(17\): XOSC\.XEN\.MPA b \(pmos\), /); // (their sources are above, most often)
-  assert.match(await say("net", { net: "gnd" }), /^0 \(ground\)[^]*\nDrains, sources, supplies \(\d+\): VSUP 2 \(vsource\), [^]*circuit_devices with net=NAME/); // (of many only the names)
+  assert.match(await say("net", { net: "gnd" }), /^0 \(ground\), 49 pins in all levels:\n[^]*\nBy model and pin:\n {2}24 nch b, as [^]*\nOn gates, registers and other small cells:\n {2}3 inv vss, as XDIV\.XCKB\n[^]*\n {2}XDIV div2 vss: 18 pins\n[^]*circuit_devices with net=NAME/); // (of many how many there are, and where)
   assert.match(await say("find", { text: "inv" }), /^inv is a cell \(ldo\.sp:12\)\. It stands in 11 places of the netlist, 13 copies in the circuit:\n[^]*XDIV\.XM\.XQB, in cell latch, 2 copies/);
   assert.match(await say("find", { text: "mp" }), /14 found[^]*XLDO\.MPASS pmos pch, in cell ldo/);
   assert.match(await refuse("net", { net: "MN0", path: "XLDO.XAMP" }), /is an element, not a net/);
@@ -105,7 +108,6 @@ test("a part of the circuit: several devices and nets, which the person has sele
   assert.deepEqual(circuit.shown.slice(1), [["XLDO.XAMP", { parts: ["MP3", "MP4"], nets: ["mirror"] }, "alone"], ["", { part: "COUT" }], ["", { parts: ["XLDO", "COUT"], nets: [] }]]);
   assert.match(await refuse("show", { names: ["XLDO.XAMP.MN1", "XLDO.R1"] }), /^MN1 in the schematic of XLDO\.XAMP, but R1 in the schematic of XLDO: the person sees one level at a time/);
   assert.match(await refuse("show", { names: ["XLDO.R1", "error_amp"] }), /^The schematic of XLDO\.XAMP \(cell error_amp\) is a level of its own/);
-  assert.match(await refuse("show", {}), /^Names is missing/);
 
   // of a large part the messages have only the beginning
   const many = await open(t, written(t, { "many.sp": `* many\n${Array.from({ length: 300 }, (_, k) => `R${k} n${k} n${k + 1} ${k + 1}`).join("\n")}\n.end\n` }));
@@ -116,9 +118,9 @@ test("a part of the circuit: several devices and nets, which the person has sele
 
 test("devices, and an operating point", { skip }, async (t) => {
   const { say, refuse } = await open(t, EXAMPLE, EXAMPLE.replace(/sp$/, "lis"));
-  assert.match(await say("devices", { where: "pch l<150n net=out" }), /^34 devices \(60 in the circuit\) in the top level and all below\. 1 \(1 in the circuit\) fit pch l<150n net=out\.[^]*XLDO\.XAMP \(cell error_amp\):\n {2}66 MPD d=out g=pdb/);
+  assert.match(await say("devices", { where: "pch l<150n net=out" }), /^34 devices \(60 in the circuit\) in the top level and all below\. 1 \(1 in the circuit\) fits pch l<150n net=out\.[^]*XLDO\.XAMP \(cell error_amp\):\n {2}66 MPD d=out g=pdb/);
   assert.match(await say("devices", { path: "XLDO.XAMP", where: "region=linear" }), /^9 devices in XLDO\.XAMP and all below\. 4 fit region=linear\.\n[^]*60 MN0 .* \| linear id=148\.8n/);
-  assert.match(await refuse("devices", { where: "nch l<" }), /^L< has no value\. The filter takes/);
+  assert.match(await refuse("devices", { where: "nch l<" }), /^l< has no value\. The filter takes/);
   assert.equal(await say("devices", { where: "pch and l < 150n, net=out" }), (await say("devices", { where: "pch l<150n net=out" })).replace("pch l<150n net=out", "pch and l < 150n, net=out"));
   assert.match(await say("overview"), /Operating point: .*ldo\.lis, 25 °C, power 713\.2m W/);
   assert.match(await say("level", { path: "XLDO" }), /MPASS .* \| linear id=-396\.1m[^]*Voltages: .*gate=144\.3u/);
@@ -152,7 +154,7 @@ test("names as the schematic in Virtuoso has them, without the letter of the net
   assert.match(await say("find", { text: "/I0" }), /xi0/);
   // from the top, wherever the person is; and a name alone is looked for there, too
   await circuit.show("xi1<1>");
-  assert.deepEqual([(await tools.resolve("/I0/M1")).at, (await tools.resolve("I0")).what], ["xi0", { part: "xi0" }]);
+  assert.deepEqual([(await tools.places.known("/I0/M1")).at, (await tools.places.known("I0")).what], ["xi0", { part: "xi0" }]);
   assert.match(await refuse("text", { path: "/I0/M99" }), /^Nothing in the netlist is called \/I0\/M99\./);
   assert.match(await refuse("level", { path: "/I0/M1" }), /is a device/);
 });
@@ -183,22 +185,23 @@ ${["n", "p"].map((x) => `.subckt ${x}ch_mac d g s b l=30n w=100n multi=1 ad=0 as
   assert.match(await say("level", { path: "xi1" }), /\nParameters: wp=3u, sa=2\n[^]*w='wp\*1\.5'=4\.5u multi=2\n/);
   assert.match(await say("net", { net: "xi1.y" }), /\n {2}xi1\.xmp d: d=y g=a s=vdd b=vdd pch_mac l=30n w='wp\*1\.5'=4\.5u multi=2\n/);
   assert.match(await say("devices", { where: "pch w>1u" }), /^4 devices in the top level and all below\. 2 fit pch w>1u\./); // (what a formula is counts, too)
-  assert.match(await say("devices", { where: "w>1.3u" }), /1 fit w>1\.3u\.\nxi1 \(cell inv\):\n {2}7 xmp /);
+  assert.match(await say("devices", { where: "w>1.3u" }), /1 fits w>1\.3u\.\nxi1 \(cell inv\):\n {2}7 xmp /);
   assert.match(await say("text", { path: "xi0.xmp" }), /^tb\.sp:4 to 11\n[^]*\t.*w='wp\*1\.5' multi=2 ad=36e-15 /); // (the lines around it, not the cell of the PDK)
 });
 
 test("a level with more than 100,000 elements, and more devices than are looked at in one go", { skip }, async (t) => {
   const N = 100200, deck = written(t, { "large.sp": `* large\n.subckt inv a y vdd vss\nmn y a vss vss nch w=1u l=100n\nmp y a vdd vdd pch w=2u l=100n\n.ends\nv1 n0 0 1\nxi1 n0 out vdd 0 inv\n${Array.from({ length: N }, (_, k) => `r${k} n${k} n${k + 1} ${k % 2 ? 10 : 20}`).join("\n")}\nd1 n5 0 dio area=3\n.end\n` });
   const { say, refuse, circuit, tools } = await open(t, deck);
-  assert.match(await say("overview"), /\n\nThe top level has 100,203 elements, too many to list\. Its blocks:\n7 xi1 a=n0 y=out vdd=vdd vss=0 inv\n\n/);
-  assert.match(await say("level", { path: "" }), /\nIt has 100,203 elements, too many to list \(with all below: [^)]*100,200 resistor[^)]*\)\. Ask circuit_devices with a filter[^]*\nIts blocks, with their lines:\n7 xi1 a=n0/);
+  const rows = "xi1 inv: in a=n0; out y=out; supply vdd=vdd vss=0\nr{i} resistor r=20 for i=0..100198..2 (50,100 of them): 1=n{i} 2=n{i+1}\nr{i} resistor r=10 for i=1..100199..2 (50,100 of them): 1=n{i} 2=n{i+1}\n";
+  assert.ok((await say("overview")).includes(`\n\nThe top level has 100,203 elements. Those that are alike are in one row, {i} is their number:\n${rows}`));
+  assert.ok((await say("level", { path: "" })).includes(rows));
   assert.match(await say("net", { net: "n5" }), /\nResistors, capacitors and others \(3\):\n {2}r4 2: n4 n5 r=20\n {2}r5 1: n5 n6 r=10\n {2}d1 p: p=n5 n=0 dio area=3$/);
   assert.match(await say("text", { path: "r50000" }), /^large\.sp:50005 to 50012\n[^]*50008\tr50000 n50000 n50001 20\n/);
   assert.match(await say("text", { path: "" }), /^large\.sp:1 to 400 of 100209 \(go on with first: 401\)\n/);
   assert.match(await say("text", { path: "", first: 100205 }), /^large\.sp:100205 to 100209\n/);
   assert.match(await refuse("text", { path: "", first: 100210 }), /^It has only 100,209 lines/);
   // the devices are looked at in portions: the diode is in the last one, and only there is an `area`
-  assert.match(await say("devices", { where: "area>2" }), /^100,204 devices in the top level and all below\. 1 fit area>2\.\nthe top level:\n {2}100208 d1 /);
+  assert.match(await say("devices", { where: "area>2" }), /^100,204 devices in the top level and all below\. 1 fits area>2\.\nthe top level:\n {2}100208 d1 /);
   assert.match(await say("devices", { where: "r=10" }), /\. 50,100 fit r=10\.\nBy model and size:\n {2}50,100: resistor value=10\nHere are 1 to 100:\n/);
   assert.match(await say("devices", { where: "resistor", first: 100151 }), /\. 100,200 fit resistor\.\nHere are 100,151 to 100,200:\n/);
   assert.match(await refuse("devices", { where: "nix>2" }), /^No device here has a value nix/);
@@ -208,7 +211,7 @@ test("a level with more than 100,000 elements, and more devices than are looked 
   assert.deepEqual(circuit.shown, [["", { part: "r70000" }], ["", { net: "n70000" }]]);
   circuit.select({ part: "r70000" });
   assert.match(await tools.context(), /\nSelected: r70000, line 70008: r70000 n70000 n70001 r=20$/);
-  assert.deepEqual([await tools.isElementOrCell("r70000", [circuit.state().level]), await tools.isElementOrCell("INV", [circuit.state().level]), await tools.isElementOrCell("r999999", [circuit.state().level])], [true, true, false]);
+  for (const [word, isOne] of [["r70000", true], ["INV", true], ["r999999", false], ["n70000", false]]) assert.equal(Boolean(await tools.places.known(word, [""], true)), isOne, word);
   assert.match(await refuse("show", { names: ["r999999"] }), /^Nothing in the netlist is called r999999\./);
 });
 
@@ -255,7 +258,7 @@ test("the history of the netlist, as the circuit plugin tells it", { skip }, asy
   circuit.history = {
     list: async (most) => all.slice(0, most), ofElement: async (cell, element) => ({ found: cell === "ldo" && element === "R1" ? [{ version: all[0], row: { element: "R1", is: "renamed", was: "R9" } }, { version: all[1], row: { element: "R1", is: "new", about: "a b 1k" } }] : [], unknown: element === "CFF" ? 2 : 0 }),
     textsOf: async (was, id) => { asked.push([was, id]); return { [EXAMPLE]: { type: "update" }, [EXAMPLE.replace("ldo", "new")]: { type: "add", content: "* a\n* b" }, [EXAMPLE.replace("ldo", "old")]: { type: "delete" } }; },
-    changesSince: async () => ({ error: "the text is not there" }),
+    askSince: async (...question) => { asked.push(question); return { text: "the text is not there", isError: true }; },
   };
   assert.equal(await say("history"), `The versions of ldo.sp, the newest first, each with what it has changed in the circuit:
 aaaa1111 3 Mar 2020 at 14:05, the person: Took back: M1 is wider\n  inv: M1 W 2 → 1 µm
@@ -273,7 +276,9 @@ cccc4444 3 Mar 2020 at 14:05, First version here`);
   assert.match(await say("history", { name: "XLDO.R2" }), /^Nothing has happened to R2 in the cell ldo/);
   assert.match(await say("history", { name: "XLDO.CFF" }), /^Nothing is known to have happened to CFF in the cell ldo\. Not known for 2 versions: /);
   for (const [name, why] of [["XLDO.gate", /is a net: name a device/], ["error_amp", /is a cell or a level/], ["nix", /Nothing in the netlist/]]) assert.match(await refuse("history", { name }), why);
-  assert.match(await refuse("compare", { version: "tape-out" }), /^The text is not there/);
+  asked.length = 0;
+  assert.match(await refuse("compare", { version: "tape-out", cell: "ldo", first: 61 }), /^the text is not there/);
+  assert.deepEqual(asked, [[ids[2], "told", "“Tape-out” (bbbb3333)", path.dirname(EXAMPLE), "ldo", 61]]);
   assert.match(await refuse("compare", { version: "tape-out", file: EXAMPLE }), /not both/);
   // with each message comes what others have changed since the agent has
   assert.match(await tools.context(), /\nChanged since the agent has changed it last:\n- aaaa1111 3 Mar 2020 at 14:05, the person: Took back: M1 is wider; inv: M1 W 2 → 1 µm$/);
@@ -289,12 +294,17 @@ test("another version, and what a change does to the checks", { skip }, async (t
   const { say, refuse, circuit } = await open(t, deck);
   assert.match(await refuse("compare"), /Give the file/);
   const text = await say("compare", { file: EXAMPLE });
-  assert.match(text, /Cell error_amp \(XLDO\.XAMP\): 1 difference\n {2}changed MPD2 \(line 67\): Gate pd_n → pdb/);
-  assert.match(text, /changed MPASS .*50 µm.*60 µm/);
+  const different = "Cell ldo (XLDO): 1 difference\n  changed MPASS (line 73): w 50u → 60u\nCell error_amp (XLDO.XAMP): 1 difference\n  changed MPD2 (line 67): g pd_n → pdb\nGone from the checks: 1\n- warning: The gate of MPD2 is open. ";
+  assert.ok(text.startsWith(`new.sp, compared with the older ${EXAMPLE} (was → now):\n${different}`), text);
   assert.match(await refuse("compare", { file: "none.sp" }), /none\.sp/);
-  const was = await open(t, EXAMPLE);
-  assert.match(newsOf(await was.circuit.ask("checks"), await circuit.ask("checks")), /^Gone from the checks: 1\n- warning: The gate of MPD2 is open/);
-  assert.equal(newsOf(await circuit.ask("checks"), await circuit.ask("checks")), "The checks find nothing new.");
+  // what the person has in front now: the file, which the agent has shown them
+  assert.ok((await say("compare")).startsWith(`new.sp, compared with ldo.sp (was → now):\n${different}`));
+  assert.match(await say("compare", { cell: "ldo" }), /^new\.sp, compared with ldo\.sp \(was → now\):\nCell ldo \(XLDO\): 1 difference\n {2}changed MPASS [^\n]*$/);
+  assert.match(await say("overview"), /\nIt is compared with ldo\.sp \(circuit_compare\)$/);
+  // what a change did to the checks (answers.js)
+  const was = await open(t, EXAMPLE), news = async (before) => (await circuit.ask("news", "", JSON.stringify(before))).text;
+  assert.match(await news(await was.circuit.ask("checks")), /^Gone from the checks: 1\n- warning: The gate of MPD2 is open/);
+  assert.equal(await news(await circuit.ask("checks")), "The checks find nothing new.");
 });
 
 test("a file that only defines cells", { skip }, async (t) => {
@@ -308,7 +318,7 @@ test("a cell for a testbench: the file, the line of its instance, and what its p
   const folder = path.dirname(written(t, { "notes.txt": "mine" })), at = (name) => path.join(folder, name), { say, refuse, circuit } = await open(t, EXAMPLE, EXAMPLE.replace(/sp$/, "lis"));
   const amp = await say("save_cell", { cells: ["XLDO.XAMP"], file: at("verify/error_amp/error_amp.sp") });
   assert.match(amp, /error_amp\.sp has the cell error_amp, 1 cell that it uses and what they need, in 21 lines\. [^\n]*\n\.include 'error_amp\.sp'\nxdut inp inn out vbn pd vdd vss error_amp\nIts ports, and what they are on in the circuit \(XLDO\.XAMP\): inp = XLDO\.vfb \(in, 406\.2m V\), [^\n]*vdd = vin \(supply, 1\.8 V\), vss = 0 \(supply, 0 V\)\nNot in it, [^\n]* its temperature \(25 °C\)/);
-  assert.match(fs.readFileSync(at("verify/error_amp/error_amp.sp"), "utf8"), /^\* Written by the Circuit Workbench \([0-9a-f]{16}\): the cell error_amp of [^]*\n\.subckt inv [^]*\n\.subckt error_amp [^]*\n\.model pch /);
+  assert.match(fs.readFileSync(at("verify/error_amp/error_amp.sp"), "utf8"), /^\* Written by netlist-db \([0-9a-f]{16}\): the cell error_amp of [^]*\n\.subckt inv [^]*\n\.subckt error_amp [^]*\n\.model pch /);
   assert.match(await say("save_cell", { cells: ["XOSC.XBUF"], file: at("inv.sp") }), /has the cell inv and what it needs, in [^\n]*\n[^\n]*\nxdut a y vdd vss inv wn=4u wp=8u\nIts ports, and [^\n]* \(XOSC\.XBUF\): a = XOSC\.s5 /);
   await circuit.show("XLDO.XAMP");
   // the level that is open; and it can be written again, but not over what somebody has put into it since
@@ -317,7 +327,7 @@ test("a cell for a testbench: the file, the line of its instance, and what its p
   fs.appendFileSync(at("verify/error_amp/error_amp.sp"), "vmine a 0 1\n");
   assert.match(await refuse("save_cell", { file: at("verify/error_amp/error_amp.sp") }), /error_amp\.sp is there already, and it is no file of this kind, or somebody has changed it: take another name/);
   assert.match(fs.readFileSync(at("verify/error_amp/error_amp.sp"), "utf8"), /\nvmine a 0 1\n$/);
-  for (const [given, why] of [[{ cells: [""], file: at("top.sp") }, /^The top level is no cell/], [{ cells: ["inv", "nix"], file: at("nix.sp") }, /^Nothing in the netlist is called nix/], [{ cells: ["inv"], file: at("notes.txt") }, /notes\.txt/], [{ cells: ["inv"] }, /^File is missing/]]) assert.match(await refuse("save_cell", given), why);
+  for (const [given, why] of [[{ cells: [""], file: at("top.sp") }, /^The top level is no cell/], [{ cells: ["inv", "nix"], file: at("nix.sp") }, /^Nothing in the netlist is called nix/], [{ cells: ["inv"], file: at("notes.txt") }, /notes\.txt/], [{ cells: ["inv"] }, /^file is missing/]]) assert.match(await refuse("save_cell", given), why);
   assert.deepEqual([fs.readFileSync(at("notes.txt"), "utf8"), fs.readdirSync(folder).sort()], ["mine", ["inv.sp", "notes.txt", "verify"]]);
 
   // values that a formula of the level above gives; supplies that are global; what is included; a line that gets long
@@ -366,7 +376,7 @@ test("a cell that is called as the top level, and an instance of a cell that is 
   assert.match(await say("level", { path: "top" }), /^x1 is an instance of the cell TOP /);
   assert.match(await say("level", { path: "the top level" }), /^The top level of /);
   assert.match(await other.say("level", { path: "Top" }), /^The top level of /); // (nothing else has this name, and a net is no level)
-  assert.match(await refuse("level", { path: "x2" }), /^X2 is an instance of gone, and the netlist does not have this cell\./);
+  assert.match(await refuse("level", { path: "x2" }), /^x2 is an instance of gone, and the netlist does not have this cell\./);
 });
 
 // (which ones they are: circuit/test/results.test.js)

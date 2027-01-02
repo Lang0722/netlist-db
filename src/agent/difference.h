@@ -7,17 +7,27 @@
 
 #include "agent/bench.h"
 #include "agent/words.h"
+#include "view/load.h"
 
 namespace spice::agent {
 
+// What the netlist that is open is compared with
+struct Earlier {
+    const Netlist& netlist;
+    std::string name;  // what it is called in the answer: `the older ldo_v1.sp`
+    view::Texts texts; // those that it was read with in place of files
+};
+
 // Which part of it
 struct Part {
-    std::string cell;      // only this one; empty: all
+    std::string cell;      // only this one; empty: all, and what that did to the checks
     std::size_t first = 1; // of its differences
 };
 
-// `changes`: an answer of view::changes. `with`: what the netlist that is open is compared with
-bool difference_text(const Bench& bench, const Value& changes, const std::string& with,
-                     const Part& part, std::string& text);
+bool difference_text(Bench& bench, const Earlier& was, const Part& part, std::string& text);
+
+// What a change did to the checks: those that are new, and those that are gone. `was` and `now` are
+// answers of Navigator::checks
+std::string news_of_checks(const Value& was, const Value& now, const Bench& bench);
 
 } // namespace spice::agent

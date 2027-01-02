@@ -1,12 +1,13 @@
 #include "agent/difference.h"
 
 #include <algorithm>
-#include <map>
+#include <set>
 #include <string_view>
 #include <vector>
 
 #include "agent/lines.h"
 #include "text/chars.h"
+#include "view/changes.h"
 #include "view/kinds.h"
 
 namespace spice::agent {
@@ -212,21 +213,64 @@ void all_cells(const Bench& bench, const Value& changes, Lines& lines) {
 
 } // namespace
 
-bool difference_text(const Bench& bench, const Value& changes, const string& with, const Part& part,
-                     string& text) {
+bool difference_text(Bench& bench, const Earlier& was, const Part& part, string& text) {
+    Value changes, old_checks, checks;
+    if (!read_answer(view::changes(was.netlist.navigator(), bench.navigator(), was.texts), changes,
+                     text)) {
+        return false;
+    }
     Lines lines, said;
-    lines.add(bench.file() + ", compared with " + with + " (was → now):");
+    lines.add(bench.file_name(bench.file()) + ", compared with " + was.name + " (was → now):");
     if (!part.cell.empty()) {
         if (!one_cell(bench, changes, part, said, text)) return false;
-    } else {
-        all_cells(bench, changes, said);
-        said.add(names_of_cells(changes["new"], "New cells"));
-        said.add(names_of_cells(changes["gone"], "Cells that are gone"));
-        said.add(commands_of(changes));
-        if (said.is_empty()) said.add("The circuit is the same.");
+        text = lines.add(said.lines()).text();
+        return true;
     }
-    text = lines.add(said.lines()).text();
+    all_cells(bench, changes, said);
+    said.add(names_of_cells(changes["new"], "New cells"));
+    said.add(names_of_cells(changes["gone"], "Cells that are gone"));
+    said.add(commands_of(changes));
+    if (said.is_empty()) said.add("The circuit is the same.");
+    if (!read_answer(was.netlist.navigator().checks(""), old_checks, text) ||
+        !read_answer(bench.navigator().checks(""), checks, text)) {
+        return false;
+    }
+    text = lines.add(said.lines()).add(news_of_checks(old_checks, checks, bench)).text();
     return true;
+}
+
+string news_of_checks(const Value& was, const Value& now, const Bench& bench) {
+    constexpr size_t kMost = 12;
+    // (not by its line: a line above it can be new)
+    const auto key_of = [](const Value& check) {
+        string key;
+        for (const char* part : {"kind", "cell", "element", "net", "title"}) {
+            key += ascii_lower(text_of(check[part])) + "\t";
+        }
+        return key;
+    };
+    const auto only_in = [&](const Value& one, const Value& other) {
+        std::set<string> known;
+        for (const Value& check : other["rows"].elements()) known.insert(key_of(check));
+        Texts lines;
+        for (const Value& check : one["rows"].elements()) {
+            if (known.count(key_of(check)) == 0) lines.push_back("- " + check_line(check, bench));
+        }
+        return lines;
+    };
+    Lines said;
+    const auto add = [&](const string& words, Texts lines) {
+        if (lines.empty()) return;
+        said.add(words);
+        const size_t more = lines.size() - std::min(lines.size(), kMost);
+        lines.resize(lines.size() - more);
+        if (more > 0) lines.push_back("- … and " + whole(more) + " more");
+        said.add(lines);
+    };
+    const Texts added = only_in(now, was), gone = only_in(was, now);
+    add("The checks find " + whole(added.size()) + " new:", added);
+    add("Gone from the checks: " + whole(gone.size()), gone);
+    return said.is_empty() ? "The checks find nothing new." : said.text();
 }
 
 } // namespace spice::agent

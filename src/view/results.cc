@@ -8,6 +8,7 @@
 
 #include "elab/circuit_names.h"
 #include "text/chars.h"
+#include "view/result_files.h"
 
 namespace spice::view {
 
@@ -1378,6 +1379,8 @@ string Results::summary() const {
     out.number("checked", checked_);
     out.number("odd", odd_); // those where they differ
     if (std::isfinite(power_)) out.real("power", power_);
+    // (the netlist was changed after this simulation)
+    out.boolean("isOld", is_outdated(file_, in_.file_paths()));
     out.end_object();
     return out.take();
 }

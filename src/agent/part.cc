@@ -149,7 +149,11 @@ bool selected_text(Bench& bench, const string& path, const Selection& selection,
         return true;
     }
     if (all.size() == 0 && selection.nets.size() == 1) {
-        text = "Selected: the net " + path_of(path, selection.nets.front());
+        Value net;
+        if (!read_answer(bench.navigator().net(path, selection.nets.front(), 0), net, text)) {
+            return false;
+        }
+        text = "Selected: the net " + text_of(net["whole"]);
         return true;
     }
     const bool is_all = all.size() <= kFew;

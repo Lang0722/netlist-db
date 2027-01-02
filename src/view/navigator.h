@@ -94,7 +94,8 @@ class Navigator {
     std::string children(std::string_view path, std::size_t most = 100000);
     // with the voltages of its nets
     std::string element(std::string_view path, std::string_view name);
-    // The names of the parameters that a level has: on its line, as defaults of its cell, and in its
+    // The names of the parameters that a level has: on its line, as defaults of its cell, and in
+    // its
     // `.param` lines (of the top level: those in the file of the netlist first). None: there are
     // none, or no such level
     std::vector<std::string> parameter_names(std::string_view path);
@@ -109,6 +110,7 @@ class Navigator {
     std::string cells() const; // each one once; `file`: it is in an included one
     std::string ports() const; // of each cell, in their order, with the defaults of its parameters
     std::string files() const; // all that were read
+    std::vector<std::string> file_paths() const; // the same as texts
     // What is on the net `name` of a level, in it, above it and below it: at most `most` pins of a
     // kind
     std::string net(std::string_view path, std::string_view name, std::size_t most);

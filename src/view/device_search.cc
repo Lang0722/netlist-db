@@ -358,7 +358,7 @@ bool DeviceSearch::is_known(size_t k, string& fault) const {
     if (is_at_point && has_points()) return true;
     if (c.about != About::Region && has_value(c.name)) return true;
     fault = is_at_point ? c.name + " needs the operating point of a simulation"
-                        : "no device here has a value " + c.name;
+                        : "No device here has a value " + c.name;
     return false;
 }
 

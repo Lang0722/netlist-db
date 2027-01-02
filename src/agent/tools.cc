@@ -116,9 +116,10 @@ const std::vector<Tool>& tools() {
          checks},
         {"circuit_compare",
          "What is different in the circuit from another version of the netlist, cell by cell: "
-         "sizes, models, connections, new and missing devices, parameters, models and commands. "
-         "Another order of the lines, other names of nets, and numbers that are written in "
-         "another way are no difference.",
+         "sizes, models, connections, new and missing devices, parameters, models and commands, "
+         "and "
+         "which checks are new or gone. Another order of the lines, other names of nets, and "
+         "numbers that are written in another way are no difference.",
          {{"file", Kind::Text, "The file of the older version", true, File::Read},
           {"cell", Kind::Text, "Only what is different in this cell"},
           {"first", Kind::Number, "Of this cell: the first difference to list, from 1"}},
