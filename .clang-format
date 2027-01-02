@@ -1,0 +1,12 @@
+# How the C++ code looks. To write a file so: `clang-format-18 -i FILE`. GitHub checks it.
+BasedOnStyle: LLVM
+AccessModifierOffset: -2
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AlwaysBreakTemplateDeclarations: Yes
+ColumnLimit: 100
+DerivePointerAlignment: false
+IndentWidth: 4
+PenaltyReturnTypeOnItsOwnLine: 200
+PointerAlignment: Left

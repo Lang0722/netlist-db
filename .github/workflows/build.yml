@@ -103,10 +103,11 @@ jobs:
         run: editors/workbench/test.sh window
   # Mistakes that no compiler names: clang-tidy for the lines of C++ that a
   # pull request changes (.clang-tidy), and ESLint for the JavaScript of the
-  # editors (editors/eslint.config.js)
+  # editors (editors/eslint.config.js). And how the code looks: clang-format
+  # and prettier write it, and here they only compare.
   linters:
     name: Linters
-    runs-on: ubuntu-24.04 # (it has clang-tidy 18)
+    runs-on: ubuntu-24.04 # (it has clang-tidy and clang-format 18)
     steps:
       - uses: actions/checkout@v4
         with:
@@ -117,6 +118,8 @@ jobs:
       - name: JavaScript
         working-directory: editors
         run: npm ci && npm run lint
+      - name: The looks of the C++ code
+        run: git ls-files '*.cc' '*.h' ':!third_party' | xargs clang-format-18 --dry-run -Werror
       - name: C++
         run: |
           cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON

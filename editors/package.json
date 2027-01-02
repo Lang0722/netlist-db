@@ -1,14 +1,16 @@
 {
   "name": "netlist-db-editors",
-  "description": "The tools that check the JavaScript of the plugins (eslint.config.js). Nothing of this is in a package",
+  "description": "The tools that check the JavaScript of the plugins (eslint.config.js) and write how it looks. Nothing of this is in a package",
   "private": true,
   "scripts": {
-    "lint": "eslint ."
+    "format": "prettier --write \"**/*.{js,css}\" && eslint --fix . && prettier --write \"**/*.{js,css}\"",
+    "lint": "eslint . && prettier --check \"**/*.{js,css}\""
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "eslint": "10.17.0",
     "espree": "11.2.0",
-    "globals": "17.15.1"
+    "globals": "17.15.1",
+    "prettier": "3.10.3"
   }
 }
