@@ -6,11 +6,13 @@
 #include <cstdint>
 #include <map>
 #include <string>
+#include <type_traits>
 #include <unordered_map>
 #include <utility>
 #include <vector>
 
 #include "elab/circuit_names.h"
+#include "elab/element_values.h"
 #include "query/device_row.h"
 #include "query/patterns.h"
 #include "query/show.h"
@@ -75,11 +77,18 @@ void add_number(Values& values, string_view name, double number) {
     value.is_number = std::isfinite(number); // (`R1 a b infinity`)
     value.number = value.is_number ? number : 0;
     if (!value.is_number) value.text = "infinity";
-    values.push_back(std::move(value));
+    set_value(values, std::move(value));
 }
 
 void add_text(Values& values, string_view name, string text) {
-    values.push_back(DeviceValue{ascii_lower(name), false, 0, std::move(text), {}});
+    set_value(values, DeviceValue{ascii_lower(name), false, 0, std::move(text), {}});
+}
+
+// The width, the length and the fingers as the line of a transistor can have them. An M line has them
+// computed (add_own).
+bool is_width_or_length(string_view name) {
+    return is_one_of(name, {"w", "wr", "wf", "wt", "wtot", "width", "l", "lr", "lg", "length", "nf", "nr",
+                            "ng", "fingers", "multi", "mult"});
 }
 
 // What a transistor has beside its width and its length to say how large it is. A PDK gives it many
@@ -315,8 +324,15 @@ class Lines {
         add_own(device, values);
         const bool is_transistor = device.nodes.size() >= 3 && is_known;
         for (const Param& param : device.params) {
-            if (is_one_of(param.name, {"m"}) || (is_transistor && !is_size(param.name))) continue;
-            add_number(values, param.name, param.value);
+            const bool is_wanted = !is_transistor || is_size(param.name) ||
+                                   (!std::is_same_v<T, MosfetDevice> &&
+                                    is_width_or_length(param.name));
+            if (is_one_of(param.name, {"m"}) || !is_wanted) continue;
+            if (is_list_name(param.name)) {
+                add_to_list(values, param.name, param.value);
+            } else {
+                add_number(values, param.name, param.value);
+            }
         }
         for (const Expression& e : device.expressions) add_text(values, e.name, e.text);
         if (device.m * m != 1) add_number(values, "m", device.m * m);
@@ -336,6 +352,7 @@ class Lines {
         for (const DeviceValue& value : row.params) {
             kind += '\n' + value.name + '=' +
                     (value.is_number ? exp_text(value.number) : value.text);
+            for (const double number : value.list) kind += ' ' + exp_text(number);
         }
         made.kind = kinds_.try_emplace(std::move(kind), kinds_.size()).first->second;
         return made;

@@ -231,13 +231,19 @@ void add_ends(SignalQuestion& q, const std::vector<SignalEnd>& ends, SignalTrace
 }
 
 // Whether the last net of a path goes down when the first goes up
-void add_sense(const std::vector<SignalStep>& steps, SignalTraceInfo& answer) {
-    int sense = 1;
+void add_sense(SignalQuestion& q, Net from, const std::vector<SignalStep>& steps,
+               SignalTraceInfo& answer) {
+    // (the way can start at another net of the state that `from` holds)
+    int sense = q.drivers().sense_between(from, steps.front().from);
     for (const SignalStep& step : steps) {
-        const auto& inputs = step.driver->inputs;
-        const auto input = std::find_if(inputs.begin(), inputs.end(),
-                                        [&](const Input& i) { return i.net == step.from; });
-        sense *= input->sense;
+        bool is_up = false, is_down = false, is_open = false;
+        for (const Input& input : step.driver->inputs) { // (the net can be on several pins)
+            if (input.net != step.from) continue;
+            is_up = is_up || input.sense > 0;
+            is_down = is_down || input.sense < 0;
+            is_open = is_open || input.sense == 0;
+        }
+        sense *= is_open || is_up == is_down ? 0 : is_up ? 1 : -1;
     }
     answer.has_sense = sense != 0;
     answer.inverts = sense < 0;
@@ -283,7 +289,14 @@ bool trace_path(SignalQuestion& q, Net net, Net to, signal::SignalOptions option
     answer.truncated = found.is_cut;
     Rows rows(q, false);
     for (const SignalStep& step : found.steps) rows.add(step);
-    if (answer.is_found) add_sense(found.steps, answer);
+    if (answer.is_found) {
+        add_sense(q, net, found.steps, answer);
+        const Net start = found.steps.front().from;
+        if (start != net) {
+            answer.caveats.push_back(ticked(q.name_of(net)) + " holds one state with " +
+                                     ticked(q.name_of(start)) + ": the way starts there");
+        }
+    }
     return rows.page(page, answer, error);
 }
 

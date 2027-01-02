@@ -182,6 +182,15 @@ Decision Drivers::decide_net(Net net, bool in_loop) {
     return decision;
 }
 
+int Drivers::sense_between(Net net, Net other) {
+    if (net == other) return 1;
+    if (!states_.has(net) || !states_.has(other) || !states_.is_one_loop(net, other)) return 0;
+    for (const StateTable::Member& member : states_.loop_of(net)) {
+        if (member.net == other) return member.sense;
+    }
+    return 0;
+}
+
 // For a net that holds a state: what decides the nets of its loop from outside of the loop
 Decision Drivers::decide_loop(Net net) {
     Decision decision;
@@ -192,21 +201,32 @@ Decision Drivers::decide_loop(Net net) {
     const auto is_inside = [&](Net other) {
         return states_.has(other) && states_.is_one_loop(other, net);
     };
+    const std::vector<StateTable::Member> members = states_.loop_of(net);
+    int sense = 1; // of the net of the loop whose inputs come now, as `net` has it
     const auto add = [&](Input input) {
         if (is_inside(input.net)) {
             if (!contains(decision.loop, input.net)) decision.loop.push_back(input.net);
             return;
         }
+        input.sense = static_cast<std::int8_t>(input.sense * sense);
         for (Input& known : state.inputs) {
             if (known.net != input.net) continue;
+            if (known.sense != input.sense) known.sense = 0;
             if (flat().is_before(input.at, known.at)) known.at = input.at;
             return;
         }
         input.is_held = true;
         state.inputs.push_back(input);
     };
+    const auto sense_of = [&](Net other) {
+        for (const StateTable::Member& member : members) {
+            if (member.net == other) return member.sense;
+        }
+        return 0;
+    };
     bool has_way_in = false; // through transistors
     for (size_t k = 0; k < decision.loop.size(); ++k) {
+        sense = sense_of(decision.loop[k]);
         const Decision own = decide_net(decision.loop[k], true);
         if (own.is_static) decision.is_static = true;
         if (k == 0) decision.up = own.up, decision.down = own.down;
@@ -234,6 +254,7 @@ Decision Drivers::decide_loop(Net net) {
     if (!has_way_in && !feeds_.is_written_by_gates(net)) {
         // What writes it has no driver in the netlist: the bit lines of a bit alone
         for (const Net member : std::vector<Net>(decision.loop)) {
+            sense = sense_of(member);
             for (const Stage::Pass& pass : stages_.of(member).passes) {
                 if (states_.has(pass.to)) continue;
                 Decision open;
@@ -280,11 +301,15 @@ void Drivers::moved_pins(Net net, std::vector<PinAt>& pins) {
     ties_.for_each_pin(net, [&](const PinAt& pin, const DeviceKind& kind, const BlockModel* model) {
         const auto at_place = [&pin](NodeId place) { return PinAt{pin.place, pin.line, place}; };
         if (model != nullptr) {
+            // (a supply of the cell that is switched: what the cell drives follows it)
+            const bool is_rail = std::find(model->rails.begin(), model->rails.end(), pin.pin) !=
+                                 model->rails.end();
             const auto is_this = [&](const auto& x) { return x.node == pin.pin; };
             for (NodeId other = 0; other < model->pins.size(); ++other) {
                 const PinModel& m = model->pins[other];
                 if (other == pin.pin) continue;
-                if (std::any_of(m.inputs.begin(), m.inputs.end(), is_this) ||
+                if ((is_rail && m.drives) ||
+                    std::any_of(m.inputs.begin(), m.inputs.end(), is_this) ||
                     std::any_of(m.joins.begin(), m.joins.end(), [&](const ModelJoin& join) {
                         return join.to == pin.pin ||
                                std::any_of(join.gates.begin(), join.gates.end(), is_this);

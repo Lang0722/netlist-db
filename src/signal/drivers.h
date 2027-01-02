@@ -79,6 +79,10 @@ class Drivers {
     // those found can be, where `net` switches it.
     void followers(Net net, std::vector<Net>& found);
 
+    // Of two nets: 1 when they hold one state and are high together, -1 when one is high while the
+    // other is low, else 0
+    int sense_between(Net net, Net other);
+
   private:
     void add_source(Net net, const PinAt& pin, Decision& decision);
     void add_stage(const Stage& stage, Decision& decision);

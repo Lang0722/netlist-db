@@ -5,6 +5,8 @@
 #include <unordered_map>
 #include <unordered_set>
 
+#include "signal/net_list.h"
+
 namespace spice::signal {
 
 using std::size_t;
@@ -255,17 +257,28 @@ bool find_way(Drivers& drivers, Net from, Net to, const SignalOptions& options,
         const Driver* driver = nullptr;
         std::uint32_t steps = 0;
     };
+    std::vector<Net> starts = drivers.decide(from).loop; // (itself first)
+    if (starts.empty() || contains(starts, to)) starts = {from};
     for (const bool through_registers : {false, true}) {
         if (from == to || (through_registers && !found.steps.empty())) break;
         std::unordered_map<Net, Before> known;
         std::deque<Net> queue = {to};
         known[to] = Before{};
+        const auto nearest = [&] { // of the starts that were reached
+            auto best = known.end();
+            for (const Net start : starts) {
+                const auto at = known.find(start);
+                if (at == known.end()) continue;
+                if (best == known.end() || at->second.steps < best->second.steps) best = at;
+            }
+            return best;
+        };
         while (!queue.empty()) {
             const Net net = queue.front();
             queue.pop_front();
             const std::uint32_t steps = known[net].steps;
             // (one through a resistor can be shorter than the way that is there)
-            const auto way = known.find(from);
+            const auto way = nearest();
             if (way != known.end() && way->second.steps <= steps) break;
             if (steps >= options.depth) continue;
             const Decision& decision = drivers.decide(net);
@@ -289,9 +302,10 @@ bool find_way(Drivers& drivers, Net from, Net to, const SignalOptions& options,
                 break;
             }
         }
-        if (known.count(from) == 0) continue;
+        const auto start = nearest();
+        if (start == known.end()) continue;
         std::uint32_t steps = 0;
-        for (Net net = from; net != to;) {
+        for (Net net = start->first; net != to;) {
             const Before& before = known[net];
             SignalStep step;
             if (!is_wire(*before.driver) || steps == 0) ++steps;

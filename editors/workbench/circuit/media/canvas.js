@@ -546,6 +546,7 @@ function Canvas(tell) {
     if (was.isZoom && isDragged) return void (zoomInto(was.at, spot(e)) && aim(false));
     if (e.button === 2) { aim(false); return tell.menu(targetOf(e), e.clientX, e.clientY); }
     if (was.isZoom) { // a click on a corner
+      if (!aimed) return; // (another level has come meanwhile)
       if (!aimed.at) aimed.at = was.at;
       else if (zoomInto(aimed.at, was.at)) aim(false);
       return;

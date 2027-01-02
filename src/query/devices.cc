@@ -147,6 +147,15 @@ bool list_all(const Session& session, const Instance& at, const string& kind, co
     return true;
 }
 
+// Where the `=` after the name of a pin is in `g=clk`; npos: the text is a net alone, as `n\=b`, whose
+// name has this character
+size_t end_of_pin(string_view text) {
+    const size_t sign = text.find('=');
+    if (sign == string_view::npos) return sign;
+    const string_view pin = trim(text.substr(0, sign));
+    return pin.empty() || pin.back() == '\\' ? string_view::npos : sign;
+}
+
 // Those of them that are on all of `nets`
 bool list_on(Signals& signals, string_view path, const Instance& at, const string& kind,
              const std::vector<string>& nets, const Page& page, Devices& answer,
@@ -157,13 +166,22 @@ bool list_on(Signals& signals, string_view path, const Instance& at, const strin
     std::vector<AskedPin> asked;
     bool has_pins = false;
     for (const string_view text : nets) {
-        const size_t sign = text.find('=');
+        const size_t sign = end_of_pin(text);
         AskedPin made;
         if (sign != string_view::npos) made.pin = ascii_lower(trim(text.substr(0, sign)));
-        has_pins = has_pins || !made.pin.empty();
         const string_view name = sign == string_view::npos ? text : text.substr(sign + 1);
         std::vector<string> notes;
-        if (!q.find_net(path, scope, name, made.net, notes, error)) return false;
+        if (!q.find_net(path, scope, name, made.net, notes, error)) {
+            // (the net `n\=b`, which the answers write as `n=b`)
+            QueryError other;
+            notes.clear();
+            if (made.pin.empty() || !q.find_net(path, scope, text, made.net, notes, other)) {
+                return false;
+            }
+            made.pin.clear();
+            error = QueryError{};
+        }
+        has_pins = has_pins || !made.pin.empty();
         append_new(answer.caveats, notes); // (`d=n1`, `g=n1`: once)
         answer.nets.push_back(q.name_of(made.net));
         asked.push_back(std::move(made));

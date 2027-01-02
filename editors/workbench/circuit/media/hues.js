@@ -8,16 +8,19 @@ const COLOURS = 4, ALL = 2 * COLOURS, BAND = 12; // px of the drawing: so long i
 const colourOf = (hue) => ((hue - 1) % COLOURS) + 1, unique = (all) => [...new Set(all)];
 
 // Gives each net a number, 1 … 8. `all`: for each net its keys, which are the same in every level; a bus has those of all its nets. `was`: the last answer. The
-// answer has the numbers by the keys
+// answer has the numbers by the keys, and by `entry` that of a bus as a whole: one of its nets can be followed beside it, in another colour
+const entry = (keys) => keys.join("\n");
 function give(all, was = new Map()) {
-  const own = all.length > 1 ? all.map((keys) => was.get(keys.find((key) => was.has(key)))) : [1], hues = own.map((hue, k) => (own.indexOf(hue) === k ? hue : undefined)); // (two nets that were followed as one bus had the same: only the first of them keeps it)
+  const own = all.length > 1 ? all.map((keys) => was.get(entry(keys)) ?? was.get(keys.find((key) => was.has(key)))) : [1], hues = own.map((hue, k) => (own.indexOf(hue) === k ? hue : undefined)); // (two nets that were followed as one bus had the same: only the first of them keeps it)
   const uses = Array.from({ length: ALL }, (_, k) => hues.filter((hue) => hue === k + 1).length);
   for (const [k, hue] of hues.entries()) {
     if (hue) continue;
     hues[k] = uses.indexOf(Math.min(...uses)) + 1;
     uses[hues[k] - 1]++;
   }
-  return new Map([...all.keys()].sort((a, b) => all[b].length - all[a].length).flatMap((k) => all[k].map((key) => [key, hues[k]]))); // (a net that is followed beside its bus has its own)
+  const ofNets = new Map([...all.keys()].sort((a, b) => all[b].length - all[a].length).flatMap((k) => all[k].map((key) => [key, hues[k]]))); // (a net that is followed beside its bus has its own)
+  for (const [k, keys] of all.entries()) ofNets.set(entry(keys), hues[k]);
+  return ofNets;
 }
 
 // The class of what has these numbers; "": it is as all that lights up. The wire of a bus can have several: one for each of its nets that are followed
@@ -48,5 +51,5 @@ ${BROKEN}.wire, ${BROKEN} .wire, ${BROKEN}.port:not(.copied *) path { stroke-das
 `;
 const print = "--lit-1: #e07b00; --lit-2: #00838f; --lit-3: #b0005f; --lit-4: #000000;"; // (on white)
 
-return { give, classOf, bandsOf, signOf, css, print, COLOURS, ALL };
+return { give, entry, classOf, bandsOf, signOf, css, print, COLOURS, ALL };
 })();

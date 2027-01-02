@@ -199,3 +199,34 @@ TEST(QueryNetNames, TheSuppliesInThePieces) {
               (Texts{"1 x1.vddr < x1 pass transistor(mmp.s=vdd, mmp.g=g)"}));
     EXPECT_EQ(ends(ahead(net, "", "g")), (Texts{"supply 1: x1.vddr"}));
 }
+
+// The block of a DSPF with the name of a `.global` net is that net, if the cell has no such port.
+TEST(QueryNetNames, AGlobalSupplyInADspf) {
+    TempFolder folder;
+    const string cards = "*|NET A 1f\n*|P (A I 0 0 0)\n*|I (MN1:g MN1 g I 0 0 0)\n"
+                         "*|I (MP1:g MP1 g I 0 0 0)\nR1 A MN1:g 1.1\nR2 A MP1:g 1.2\n"
+                         "*|NET Y 1f\n*|P (Y O 0 0 0)\n*|I (MN1:d MN1 d O 0 0 0)\n"
+                         "*|I (MP1:d MP1 d O 0 0 0)\nR3 Y MN1:d 1.3\nR4 Y MP1:d 1.4\n"
+                         "*|NET VDD 1f\n*|I (MP1:s MP1 s B 0 0 0)\n*|I (MP1:b MP1 b B 0 0 0)\n"
+                         "R5 MP1:s MP1:b 1.5\n"
+                         "*|NET VSS 1f\n*|I (MN1:s MN1 s B 0 0 0)\n*|I (MN1:b MN1 b B 0 0 0)\n"
+                         "R6 MN1:s MN1:b 1.6\n"
+                         "MN1 MN1:d MN1:g MN1:s MN1:b nch w=1u l=0.1u\n"
+                         "MP1 MP1:d MP1:g MP1:s MP1:b pch w=2u l=0.1u\n";
+    const auto deck = [&](const string& ports, const string& nets) {
+        return write_deck(folder, "global" + std::to_string(ports.size()),
+                          {{"main.sp", "* global\n.global vdd vss\n.model nch nmos level=1\n"
+                                       ".model pch pmos level=1\n.include 'inv.dspf'\n"
+                                       "x1 a n1" + nets + " binv\nx2 n1 y" + nets + " binv\n"
+                                       "vdd vdd 0 1\nvss vss 0 0\nva a 0 1\n.end\n"},
+                           {"inv.dspf", "*|DSPF 1.5\n.subckt binv A Y" + ports + "\n" + cards +
+                                            ".ends\n"}});
+    };
+    const Net net = load(deck("", ""));
+    EXPECT_EQ(steps(back(net, "", "y")), (Texts{"1 y < x2 binv.y(a=n1) inverts",
+                                                "2 n1 < x1 binv.y(a=a) inverts"}));
+    EXPECT_EQ(net.net_summary("", "vdd", all_page()).get().pins, 5u); // (two of each PMOS)
+    const Net own = load(deck(" VDD VSS", " vdd vss"));
+    EXPECT_EQ(net.net_summary("", "vdd", all_page()).get().pins,
+              own.net_summary("", "vdd", all_page()).get().pins);
+}

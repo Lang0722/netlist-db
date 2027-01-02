@@ -273,3 +273,39 @@ it("the wheel in the page", async (t) => {
   place().forEach((v, n) => isNear(v, was[n])); // what is under the mouse stays there
   assert.deepEqual([await wheel({ deltaY: 60, shiftKey: true }), await wheel({ deltaX: -60 })], [[-60, 0, 1], [60, 0, 1]]);
 });
+
+it("a level that comes while a zoom box is drawn is not zoomed, and nothing fails", async (t) => {
+  for (const isMoved of [false, true]) {
+    const page = await pageOf(t, LDO), path = page.see("at.level.elements.find((e) => e.cell).name");
+    page.key("z");
+    page.mouse("mousedown", [100, 100], { buttons: 1 });
+    if (isMoved) page.mouse("mousemove", [300, 300], { buttons: 1 });
+    await page.go(path);
+    const was = page.view;
+    page.mouse("mouseup", [300, 300]);
+    page.mouse("click", [300, 300]);
+    await page.rest();
+    assert.deepEqual([page.view, page.see("canvas.isAiming()")], [was, false]);
+  }
+});
+
+it("after a click in the panel the arrow keys still scroll it, though the click has made its rows anew", async (t) => {
+  const page = await pageOf(t, LDO), path = page.see("at.level.elements.find((e) => e.cell).name");
+  await page.go(path);
+  page.see("pick({ part: at.level.elements[0].name })");
+  await page.rest();
+  page.inside.body = () => [300, 5000];
+  const row = page.$("side").querySelectorAll(".row").find((one) => one.dataset.net !== undefined);
+  row.fire("mousedown");
+  row.click();
+  await page.rest();
+  assert.ok(!row.isConnected);
+  const was = page.view;
+  page.key("ArrowDown");
+  page.picture(40);
+  assert.deepEqual(page.view, was);
+  page.$("sheet").fire("mousedown");
+  page.key("ArrowDown");
+  page.picture(40);
+  assert.notDeepEqual(page.view, was);
+});

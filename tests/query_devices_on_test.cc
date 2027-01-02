@@ -164,3 +164,11 @@ TEST(QueryDevicesOn, PagesNotesAndErrors) {
     EXPECT_TRUE(
         chip.devices("", "nmos", all_page(), {"vdd"}).failed_with(QueryError::Kind::BadArgument));
 }
+
+TEST(QueryDevicesOn, ANetWithAnEqualsSignInItsName) {
+    TempFolder folder;
+    const Net net = load_text(folder, "equals", "* equals\nra k n\\=b 1k\nrb n\\=b 0 1k\nv1 k 0 1\n");
+    for (const char* name : {"n\\=b", "n=b", "1=n\\=b"}) {
+        EXPECT_EQ(devices_on(net, {name}).devices.total, name[0] == 'n' ? 2u : 1u) << name;
+    }
+}

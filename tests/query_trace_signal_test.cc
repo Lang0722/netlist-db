@@ -407,3 +407,125 @@ TEST(QueryTraceSignal, DevicesByTheirNamesInAPdk) {
                      "`pch_svt_mac` (P transistor): what they are is read from their names"}));
     EXPECT_EQ(steps(back(net, "xb", "n")), (Texts{"1 xb.n < xb transistors(x1.g=a) inverts"}));
 }
+
+// The state of a latch can be high while its input is low: each net of it has its own sense.
+TEST(QueryTraceSignal, AWayThroughALatchSaysWhetherItInverts) {
+    TempFolder folder;
+    const string latch = "xt d m e en tg\nx1 m mb inv\nxk mb m inv\nxq mb q inv\nxqn m qn inv\n";
+    const Net net = load_lines(folder, "sense",
+                               latch + ".subckt both d e en q qn\n" + latch +
+                                   ".ends\nxl d2 e en q2 qn2 both\n");
+    const auto inverts = [&](const char* from, const char* to) {
+        const SignalTraceInfo way = net.trace_signal("", from, way_to(to), all_page()).get();
+        return !way.is_found ? "no way" : !way.has_sense ? "?" : way.inverts ? "yes" : "no";
+    };
+    EXPECT_STREQ(inverts("d", "m"), "no");
+    EXPECT_STREQ(inverts("d", "mb"), "yes");
+    EXPECT_STREQ(inverts("d", "q"), "no");
+    EXPECT_STREQ(inverts("d", "qn"), "yes");
+    EXPECT_STREQ(inverts("d2", "q2"), "no");
+    EXPECT_STREQ(inverts("d2", "qn2"), "yes");
+    // from a net of the latch that the next gate does not read
+    EXPECT_STREQ(inverts("m", "q"), "no");
+    EXPECT_STREQ(inverts("mb", "qn"), "no");
+    EXPECT_EQ(net.trace_signal("", "m", way_to("q"), all_page()).get().caveats,
+              (Texts{"`m` holds one state with `mb`: the way starts there"}));
+}
+
+// `y` goes up with one of the pins and down with the other.
+TEST(QueryTraceSignal, ANetOnTwoPinsThatActInOppositeWays) {
+    TempFolder folder;
+    const Net net = load_lines(folder, "pins",
+                               ".subckt and_bar a bn y\nx1 a an inv\nx2 an bn y nr2\n.ends\n"
+                               "x1 n n y and_bar\nx2 k 0 z and_bar\n");
+    const SignalTraceInfo way = net.trace_signal("", "n", way_to("y"), all_page()).get();
+    EXPECT_TRUE(way.is_found);
+    EXPECT_FALSE(way.has_sense);
+    const SignalTraceInfo one = net.trace_signal("", "k", way_to("z"), all_page()).get();
+    EXPECT_TRUE(one.has_sense && !one.inverts);
+}
+
+// What an analysis sweeps is no wire, though it is 0 V in the netlist.
+TEST(QueryTraceSignal, ASourceThatIsSwept) {
+    TempFolder folder;
+    const string lines = "m1 d in 0 0 nch w=1u l=1u\nvd d 0 0\nvin in 0 'x'\n.param x=0\n";
+    const Net swept = load_lines(folder, "swept", lines + ".dc vd 0 1 0.1\n.dc x 0 1 0.1\n");
+    EXPECT_EQ(back(swept, "", "d").net, "d");
+    EXPECT_EQ(back(swept, "", "in").net, "in");
+    EXPECT_EQ(ends(back(swept, "", "in")), (Texts{"source 1: vin"}));
+    const Net fixed = load_lines(folder, "fixed", lines + ".op\n");
+    EXPECT_TRUE(fixed.trace_signal("", "d", {}, all_page())
+                    .failed_with(QueryError::Kind::BadArgument));
+}
+
+// A cell of a transistor and its load is no transistor.
+TEST(QueryTraceSignal, ALoadToAGlobalNetInACell) {
+    TempFolder folder;
+    const Net net = load_lines(folder, "load",
+                               ".global vb\n"
+                               ".subckt sense in out\nm1 out in 0 0 nch w=1u l=1u\n"
+                               "r1 out vb 10k\n.ends\n"
+                               ".subckt rf d g s b\nm1 d g s bi nch w=1u l=1u\nr1 b bi 50\n"
+                               "r2 bi 0 1k\n.ends\n"
+                               "x1 i o sense\nx2 o2 i 0 0 rf\nvb vb 0 1\n");
+    EXPECT_EQ(net.net_summary("", "vb", all_page()).get().pins, 2u);
+    const Texts rows = texts_of(net.level_info("", all_page()).get().lines.items);
+    EXPECT_NE(std::find(rows.begin(), rows.end(), "x1 sense: in in=i; out out=o"), rows.end());
+    EXPECT_NE(std::find(rows.begin(), rows.end(),
+                        "x2 mosfet rf: pins d=o2, g=i, s=0, b=0"), rows.end());
+}
+
+// A line above names a node in an instance that a wire there joins to another one.
+TEST(QueryTraceSignal, ANodeInAnInstanceBehindAWire) {
+    TempFolder folder;
+    const Net net = load_lines(folder, "inner",
+                               ".subckt own y\nv0 alpha beta1 0\nx1 beta1 y inv\n.ends\n"
+                               ".subckt port a\nv0 a b 0\n.ends\n"
+                               ".subckt deep p\nx1 p port\nc1 x1.b 0 1p\n.ends\n"
+                               "x1 y own\nvs x1.beta1 0 pulse 0 1 0 1n 1n 1n 2n\n"
+                               "x2 in port\nvs2 x2.b 0 pulse 0 1 0 1n 1n 1n 2n\nx3 in z inv\n"
+                               "xlong o deep\nr1 o 0 1k\n");
+    EXPECT_EQ(ends(back(net, "", "y")), (Texts{"source 1: vs"}));
+    EXPECT_EQ(ends(back(net, "", "z")), (Texts{"source 1: vs2"}));
+    EXPECT_EQ(net.net_summary("", "x1.beta1", all_page()).get().pins, 5u);
+    EXPECT_EQ(net.net_summary("", "in", all_page()).get().pins, 5u);
+    EXPECT_EQ(net.net_summary("", "o", all_page()).get().pins, 4u);
+    EXPECT_EQ(net.devices("", "", all_page(), {"x1.beta1"}).get().devices.total, 4u);
+    // and the level names the net outside of it
+    EXPECT_EQ(texts_of(net.level_info("xlong", all_page()).get().lines.items)[0],
+              "c1 capacitor: pins 1=o, 2=0");
+}
+
+// Forward from a supply that is switched, and into the tap of a divider cell, as back from there
+TEST(QueryTraceSignal, ForwardThroughARailAndATap) {
+    TempFolder folder;
+    const Net net = load_lines(folder, "rail",
+                               ".subckt inv4 a y p n\nmn y a n n nch w=1u l=0.1u\n"
+                               "mp y a p p pch w=2u l=0.1u\n.ends\n"
+                               "x1 en rail vdd 0 inv4\nx2 in out rail 0 inv4\n"
+                               ".subckt div a b\nr1 a n 1k\nr2 n b 1k\n.ends\n"
+                               "x3 i top inv\nxd top bot div\nvb bot 0 0.5\n"
+                               "m1 o xd.n 0 0 nch w=1u l=0.1u\n"
+                               "m2 o xd.n vdd vdd pch w=1u l=0.1u\n");
+    EXPECT_EQ(steps(ahead(net, "", "rail")), (Texts{"1 out < x2 inv4.y(p=rail)"}));
+    EXPECT_EQ(steps(ahead(net, "", "i")),
+              (Texts{"1 top < x3 inv.y(a=i) inverts", "2 xd.n < xd resistor(r1.1=top)",
+                     "2 o < transistors(m1.g=xd.n) inverts"}));
+}
+
+// What only has the word of a device in its name is not known.
+TEST(QueryTraceSignal, NamesThatOnlyLookLikeDevices) {
+    TempFolder folder;
+    const Net net = load_lines(folder, "names",
+                               "x1 in ck q vdd 0 capture_ff\nx2 clk rst q2 foo_reset\n"
+                               "x3 a b mimcap_2p0\nx4 a b 0 crtmom_rf\nx5 a b cap_mim_2f0\n"
+                               "x6 a b res_high_po\nx7 a b 0 rnwres\nx8 a b vdd 0 k j decap\n");
+    std::map<string, string> kinds;
+    for (const LevelLine& line : net.level_info("", all_page()).get().lines.items) {
+        kinds[line.name] = line.kind;
+    }
+    EXPECT_EQ(kinds["x1"] + kinds["x2"] + kinds["x8"], "instanceinstanceinstance");
+    for (const char* name : {"x3", "x4", "x5"}) EXPECT_EQ(kinds[name], "capacitor") << name;
+    for (const char* name : {"x6", "x7"}) EXPECT_EQ(kinds[name], "resistor") << name;
+    EXPECT_EQ(ends(back(net, "", "q")), (Texts{"unknown 1: x1.n3"}));
+}

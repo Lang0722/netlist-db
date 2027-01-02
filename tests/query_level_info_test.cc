@@ -313,3 +313,31 @@ TEST(QueryLevelInfo, PagesAndErrors) {
     EXPECT_TRUE(chip.level_info("vdd").failed_with(QueryError::Kind::BadArgument));
     EXPECT_TRUE(chip.level_info("", page_after(5, "x")).failed_with(QueryError::Kind::BadArgument));
 }
+
+// Transistors that are no M line have their sizes too, so those of other sizes are other rows.
+TEST(QueryLevelInfo, TheSizesOfTransistorsWithoutTheirPdk) {
+    TempFolder folder;
+    const Net net = load_lines(folder, "sizes",
+                               "x1 d1 g 0 0 nch_mac w=1u l=30n\nx2 d2 g 0 0 nch_mac w=2u l=30n\n"
+                               "x3 d3 g 0 0 nch_mac w=2u l=30n\nx4 d4 g 0 0 nch_mac w=2u l=30n\n");
+    const LevelInfo level = level_of(net, "");
+    EXPECT_EQ(params(line_of(level, "x1")), "w=1e-6, l=3e-8");
+    EXPECT_EQ(params(line_of(level, "x{i}")), "w=2e-6, l=3e-8");
+}
+
+// A list is one value, and two ports of one name are one pin with the nets of both.
+TEST(QueryLevelInfo, AnAnswerHasEachNameOnce) {
+    TempFolder folder;
+    const Net net = load_lines(folder, "twice",
+                               ".subckt dup p p q\nr1 p q 1k\n.ends\n"
+                               "c5 a 0 poly 1p 2p 3p\nr5 a 0 1k scale=3 scale=5\nxd a b c dup\n");
+    const LevelInfo level = level_of(net, "");
+    for (const DeviceValue& value : line_of(level, "c5").params) {
+        if (value.name != "poly") continue;
+        EXPECT_EQ(value.list, (std::vector<double>{1e-12, 2e-12, 3e-12}));
+    }
+    EXPECT_EQ(params(line_of(level, "r5")), "r=1000, scale=5");
+    const string text = to_json(level);
+    EXPECT_NE(text.find("\"poly\":[1e-12,2e-12,3e-12]"), string::npos) << text;
+    EXPECT_NE(text.find("{\"p\":\"a, b\",\"q\":\"c\"}"), string::npos) << text;
+}

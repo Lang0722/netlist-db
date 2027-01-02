@@ -45,12 +45,40 @@ size_t transistor_word(string_view name, size_t at) {
     return 0;
 }
 
+// `cap`, `mom` or `mim` at the end of a part of the name or before a digit (`mimcap_2p0`, `cfmom2t`),
+// and not at the start of another word (`capture_ff`)
+bool is_capacitor(string_view name) {
+    size_t words = 0; // (`mimcapa`)
+    for (size_t k = 0; k + 3 <= name.size(); ++k) {
+        if (!is_one_of(name.substr(k, 3), {"cap", "mom", "mim"})) continue;
+        ++words;
+        if (k + 3 == name.size() || !is_ascii_letter(name[k + 3])) return true;
+    }
+    return words > 1;
+}
+
+// `res` in the same way, or at the start of a part that is no other word (`reset`, `response`)
+bool is_resistor(string_view name) {
+    for (size_t k = name.find("res"); k != string_view::npos; k = name.find("res", k + 1)) {
+        const string_view rest = name.substr(k + 3);
+        if (rest.empty() || !is_ascii_letter(rest[0]) || is_at(rest, 0, "istor")) return true;
+        if (k > 0 && name[k - 1] != '_') continue;
+        const Words others = {"et", "pon", "yn", "ult", "olv", "erv", "ca", "am", "t", "idue", "um"};
+        if (std::none_of(others.begin(), others.end(),
+                         [&](string_view other) { return is_at(rest, 0, other); })) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // The name of a device of a PDK that is no transistor, by the parts of its name
 Does other_device(string_view name, size_t pins) {
-    if (has_any(name, {"cap", "mom", "mim"}) || has_part(name, {"nvar", "pvar", "var"})) {
+    // (a capacitor has its two pins, and up to three of shields and wells)
+    if (pins <= 5 && (is_capacitor(name) || has_part(name, {"nvar", "pvar", "var"}))) {
         return Does::Couple;
     }
-    if (pins <= 3 && (has_any(name, {"res"}) ||
+    if (pins <= 3 && (is_resistor(name) ||
                       has_part(name, {"rpp", "rnp", "rpo", "rno", "rnw", "rpw", "rup", "rhi", "rph",
                                       "rls", "rsil", "npoly", "ppoly", "nplus", "pplus", "nwell",
                                       "pwell"}))) {

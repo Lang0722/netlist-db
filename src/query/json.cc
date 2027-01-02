@@ -2,6 +2,8 @@
 #include "query/json.h"
 
 #include <cmath>
+#include <string_view>
+#include <unordered_map>
 
 #include "text/number_text.h"
 
@@ -678,12 +680,23 @@ static void field_of_range(JsonWriter& out, const std::string& range, std::size_
     out.number("count", count);
 }
 
-// Pins with their nets, as one object
+// Pins with their nets, as one object. A cell can have two ports of one name (`.subckt dup p p q`):
+// the name is there once, with the nets of both
 static void field_of_pins(JsonWriter& out, const char* name,
                           const std::vector<std::pair<std::string, std::string>>& pins) {
     out.key(name);
     out.begin_object();
-    for (const auto& [pin, net] : pins) out.string(pin, net);
+    std::unordered_map<std::string_view, std::string> nets;
+    for (const auto& [pin, net] : pins) {
+        std::string& all = nets[pin];
+        all += (all.empty() ? "" : ", ") + net;
+    }
+    for (const auto& [pin, net] : pins) {
+        const auto all = nets.find(pin);
+        if (all == nets.end()) continue; // (it is there)
+        out.string(pin, all->second);
+        nets.erase(all);
+    }
     out.end_object();
 }
 

@@ -117,13 +117,16 @@ function Table(tell) {
   const HIGH = 24, MOST = 50000, PART = 5000, box = $("table"); // px of a row; devices of one table, and of one answer of the engine
   let at, root, isDeep = false, filter = "", order = { key: "", isDown: false }; // `root`: the level that the table is of; `isDeep`: and of all below it
   let wish, isUsed = false; // `wish`: what the person has chosen for `isDeep`, undefined: nothing yet; `isUsed`: and has gone to one of the rows
-  let all = [], rows = [], total = 0, fault, columns = [], asked, current = -1, chosen = new Set(), isWaiting = false, isReading = false; // `chosen`: the names of those that are selected in the open level; `isWaiting`: nothing of it is there yet; `isReading`: only the first ones are
+  let all = [], rows = [], total = 0, fault, columns = [], asked, current = -1, chosen = new Set(), isWaiting = false, isReading = false, failed; // `chosen`: the names of those that are selected in the open level; `isWaiting`: nothing of it is there yet; `isReading`: only the first ones are; `failed`: why the engine did not give them all
 
   const field = h("input", { type: "search", id: "table-filter", placeholder: "Filter, for example:  nch  l<40n  m>=2  net=vout", spellcheck: "false", autocomplete: "off", "aria-label": "Filter", oninput: () => { filter = field.value; choose(); }, onkeydown: fieldKey });
   const scopes = h("span.choices"), count = h("span.hint", { role: "status" }), head = h("div.table-head", { role: "row" }), none = h("div.table-none", { hidden: true }), lines = h("div.table-lines"), body = h("div.table-body", { tabindex: "0", role: "grid", "aria-label": "Devices", onscroll: draw, onkeydown: bodyKey }, lines);
   const button = (picture, title, onclick) => h("button.plain", { title, "aria-label": title, onclick }, icon(picture));
+  // These take all rows, so they wait until the last one is there
+  const forAll = [button("part", "Select all of these in the drawing", select), button("copy", "Copy the table, to paste it into a spreadsheet", () => tell.copy(Devices.sheetOf(rows), "The table is copied: paste it into a spreadsheet")), button("save", "Save the table as a CSV file", () => tell.save(`${(root.cell || at.deck).replace(/[^\w.-]+/g, "_")}_devices.csv`, Devices.sheetOf(rows, ",")))];
+  const wait = () => { for (const one of forAll) one.disabled = isWaiting || isReading; };
   box.replaceChildren(h("div.table-grip", { title: "Drag to make the table higher or lower", onmousedown: resize }), h("div.table-bar", {}, h("b", {}, "Devices"), scopes, h("div.field", {}, icon("find"), field), count, h("span.space"),
-    button("part", "Select all of these in the drawing", select), button("copy", "Copy the table, to paste it into a spreadsheet", () => tell.copy(Devices.sheetOf(rows), "The table is copied: paste it into a spreadsheet")), button("save", "Save the table as a CSV file", () => tell.save(`${(root.cell || at.deck).replace(/[^\w.-]+/g, "_")}_devices.csv`, Devices.sheetOf(rows, ","))),
+    ...forAll,
     button("close", "Close the table", () => tell.close())), h("div.table-frame", {}, head, body), none);
 
   const rowsOf = (cells) => cells.flatMap(({ path, cell, copies, devices }) => devices.map((e) => Devices.rowOf(e, { path, cell: cell || "top level", copies })));
@@ -136,18 +139,22 @@ function Table(tell) {
     if (!isDeep && level.count === level.elements.length) return take(rowsOf([{ path: level.path, cell: level.cell, copies: 1, devices: level.elements.filter((e) => Schematic.kindOf(e) !== "block") }]), 0, isAgain);
     count.textContent = "Reading …";
     isWaiting = true;
+    wait();
+    let inAll = 0;
     for (let from = 0, isLast = false; !isLast; from += PART) {
-      const answer = await tell.ask("devices", root.path, PART, from), { cells = [], total: below = 0 } = answer, inAll = isDeep ? below : own; // (the page has no elements of a very large level. They come before those below it)
+      const answer = await tell.ask("devices", root.path, PART, from), { cells = [], total: below = 0 } = answer; // (the page has no elements of a very large level. They come before those below it)
       if (asked !== key) return;
       if (answer.error && root.path !== at.level.path) return open(); // (the netlist does not have the block any more)
+      if (!answer.error) inAll = isDeep ? below : own; // (an error does not tell how many there are)
       found.push(...rowsOf(isDeep ? cells : cells.filter(({ path }) => path === level.path).map((one) => ({ ...one, copies: 1 }))));
       isLast = answer.error !== undefined || from + PART >= Math.min(inAll, MOST);
-      if (isLast || (!from && !isAgain)) take(found, inAll, isAgain || from > 0, !isLast);
+      if (isLast || (!from && !isAgain)) take(found, inAll, isAgain || from > 0, !isLast, answer.error);
     }
   }
-  function take(found, inAll, isAgain, isMore = false) { // `inAll`: how many devices there are, if these can be a part of them
+  function take(found, inAll, isAgain, isMore = false, error = undefined) { // `inAll`: how many devices there are, if these can be a part of them
     const top = body.scrollTop;
-    [all, total, isReading, isWaiting] = [found, inAll, isMore, false];
+    [all, total, isReading, isWaiting, failed] = [found, inAll, isMore, false, error];
+    wait();
     choose();
     if (isAgain) body.scrollTop = top;
   }
@@ -182,14 +189,14 @@ function Table(tell) {
   // How many there are, and of what: of a level without a device the table has more than was asked for, and it can be of another level than the open one
   function sayCount() {
     const n = rows.length, many = n === all.length ? Words.some(n, "device") : `${Words.whole(n)} of ${Words.some(all.length, "device")}`, isHere = root.path === at.level.path;
-    count.title = count.textContent = fault || (!all.length ? many : `${many}${isDeep && !isHere ? ` in ${root.path || "the top level"} and below` : ""}${isDeep ? `, each cell once${at.result ? ", as its first instance is" : ""}` : ""}${isDeep && isHere && Devices.isOnlyBlocks(at.level) ? ". This level itself has only blocks" : ""}${isReading ? `. Reading more of ${Words.whole(total)} …` : total > all.length ? `. The table has the first ${Words.whole(all.length)} of ${Words.whole(total)}${isDeep ? ": open a block to see its own" : ""}` : ""}`);
-    count.classList.toggle("is-fault", fault !== undefined);
+    count.title = count.textContent = fault || (!all.length ? many : `${many}${isDeep && !isHere ? ` in ${root.path || "the top level"} and below` : ""}${isDeep ? `, each cell once${at.result ? ", as its first instance is" : ""}` : ""}${isDeep && isHere && Devices.isOnlyBlocks(at.level) ? ". This level itself has only blocks" : ""}${isReading ? `. Reading more of ${Words.whole(total)} …` : failed !== undefined && all.length ? `. Only the first ${Words.whole(all.length)} of ${Words.whole(total)} could be read: ${failed}` : total > all.length ? `. The table has the first ${Words.whole(all.length)} of ${Words.whole(total)}${isDeep ? ": open a block to see its own" : ""}` : ""}`);
+    count.classList.toggle("is-fault", fault !== undefined || failed !== undefined);
   }
   // Without a row it says why, and what one can do
   function sayNone() {
-    const { words, act, title } = rows.length || fault ? {} : Devices.noneOf(at.level, isDeep, all.length);
+    const { words, act, title } = rows.length || fault ? {} : failed !== undefined && !all.length ? { words: `The devices could not be read: ${failed}`, act: "again", title: "Read them again" } : Devices.noneOf(at.level, isDeep, all.length);
     none.hidden = !words;
-    none.replaceChildren(...(words ? [h("p", {}, words)] : []), ...(act ? [h("button.answer", { onclick: () => { if (act === "clear") clear(); else setDeep(true); field.focus(); } }, title)] : []));
+    none.replaceChildren(...(words ? [h("p", {}, words)] : []), ...(act ? [h("button.answer", { onclick: () => { if (act === "clear") clear(); else if (act === "again") { asked = undefined; read(); } else setDeep(true); field.focus(); } }, title)] : []));
   }
   function clear() {
     field.value = filter = "";

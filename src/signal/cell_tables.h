@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 #include "elab/cell_pins.h"
@@ -74,6 +75,9 @@ class CellTables {
         const std::vector<NodeId>& net_of = wires_[id].net_of;
         return net_of.empty() ? node : net_of[node];
     }
+    // The node by which lines of the cell name the net whose home is the node `place` in one of its
+    // instances, counted as Cell::inner_nodes; kNoId: none does
+    NodeId inner_node(CellId id, FlatNode place) const;
     const Wires& wires(CellId id) const { return wires_[id]; }
     // Whether the line is a resistor that only joins nodes of one net
     bool is_wire(CellId id, std::uint32_t line) const;
@@ -92,6 +96,7 @@ class CellTables {
 
   private:
     void read(CellId id, const std::vector<NodeId>& joined);
+    void join_inner_nodes(CellId id);
     DeviceKind kind_of_cell(const Cell& cell, const CellTable& table) const;
     void find_shared_supplies();
     void find_supplies(CellId id, std::vector<std::vector<char>>& given);
@@ -102,6 +107,7 @@ class CellTables {
     const Circuit& circuit_;
     std::vector<CellTable> tables_; // by CellId
     std::vector<Wires> wires_;      // the same
+    std::vector<std::vector<std::pair<FlatNode, NodeId>>> inner_places_; // the same
     std::vector<char> shared_supplies_;
     const std::vector<PortNode> root_ports_;
 };

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <numeric>
 #include <string_view>
+#include <utility>
 
 #include "elab/circuit_names.h"
 #include "text/chars.h"
@@ -114,6 +115,7 @@ CellTables::CellTables(const Circuit& circuit, const std::vector<std::vector<Nod
     : circuit_(circuit), root_ports_(ports_of(circuit, circuit.root_cell)) {
     tables_.resize(circuit.cells.size());
     wires_.resize(circuit.cells.size());
+    inner_places_.resize(circuit.cells.size());
     for (CellId id = 0; id < circuit.cells.size(); ++id) {
         read(id, id < joined.size() ? joined[id] : std::vector<NodeId>{});
     }
@@ -163,6 +165,7 @@ void CellTables::read(CellId id, const std::vector<NodeId>& joined) {
     }
     // (The cells that a cell calls come before it.)
     wires_[id] = find_wires(circuit_, id, table.kinds, wires_, joined);
+    join_inner_nodes(id);
     table.pins = CellPins(
         circuit_, cell,
         [this](CellId below, NodeId port) { return tables_[below].pins.has(port); },
@@ -195,6 +198,80 @@ void CellTables::read(CellId id, const std::vector<NodeId>& joined) {
     }
 }
 
+// The nodes in instances that lines of the cell name (`C1 X1.n 0 1p`): where wires join such a node
+// to a port of its instance, or to another node there, it is the net of that one.
+void CellTables::join_inner_nodes(CellId id) {
+    const Cell& cell = circuit_.cells[id];
+    if (cell.inner_nodes.empty()) return;
+    const size_t own = shared() + cell.ports, inner = own + cell.nodes.size();
+    std::vector<NodeId>& net_of = wires_[id].net_of;
+    std::vector<std::pair<FlatNode, NodeId>>& places = inner_places_[id];
+    struct Step {
+        const Cell* cell;
+        CellId id;
+        const Call* call; // that made it
+        FlatNode first;   // its first node, in the cell where this starts
+    };
+    for (size_t k = 0; k < cell.inner_nodes.size(); ++k) {
+        std::vector<Step> way = {Step{&cell, id, nullptr, 0}};
+        NodeId node = 0;
+        const auto go_in = [&](FlatNode place) { // counted from the last one of `way`
+            do {
+                const Step above = way.back();
+                const Call& call = above.cell->call_with(place, &Call::first_node);
+                place -= call.first_node;
+                way.push_back(Step{&circuit_.cells[call.cell], call.cell, &call,
+                                   above.first + call.first_node});
+            } while (place >= way.back().cell->nodes.size());
+            node = static_cast<NodeId>(shared() + way.back().cell->ports + place);
+        };
+        go_in(cell.inner_nodes[k]);
+        while (way.size() > 1) {
+            const Step& at = way.back();
+            node = this->net_of(at.id, node);
+            const size_t ports = shared() + at.cell->ports;
+            if (node < shared()) break;
+            if (node < ports) {
+                node = at.call->nodes[node - shared()];
+                way.pop_back();
+                if (way.size() > 1 || node < inner) continue;
+                go_in(cell.inner_nodes[node - inner]); // (`X2 X1.n b cell`)
+            } else if (node >= ports + at.cell->nodes.size()) {
+                go_in(at.cell->inner_nodes[node - ports - at.cell->nodes.size()]);
+            } else {
+                break;
+            }
+        }
+        const auto self = static_cast<NodeId>(inner + k);
+        NodeId stands = self;
+        if (way.size() == 1 || node < shared()) {
+            stands = this->net_of(id, node);
+        } else {
+            const FlatNode place = way.back().first + (node - shared() - way.back().cell->ports);
+            const auto known = std::find_if(places.begin(), places.end(),
+                                            [&](const auto& one) { return one.first == place; });
+            if (known == places.end()) {
+                places.emplace_back(place, self);
+            } else {
+                stands = known->second;
+            }
+        }
+        if (stands == self) continue;
+        if (net_of.empty()) {
+            net_of.resize(node_count(circuit_, cell));
+            std::iota(net_of.begin(), net_of.end(), NodeId{0});
+        }
+        net_of[self] = stands;
+    }
+    std::sort(places.begin(), places.end());
+}
+
+NodeId CellTables::inner_node(CellId id, FlatNode place) const {
+    const std::vector<std::pair<FlatNode, NodeId>>& places = inner_places_[id];
+    const auto named = std::lower_bound(places.begin(), places.end(), std::pair{place, NodeId{0}});
+    return named == places.end() || named->first != place ? kNoId : named->second;
+}
+
 // One transistor, or several in parallel, with the resistors of their terminals; a resistor of some
 // parts; a capacitor; a diode
 DeviceKind CellTables::kind_of_cell(const Cell& cell, const CellTable& table) const {
@@ -216,12 +293,17 @@ DeviceKind CellTables::kind_of_cell(const Cell& cell, const CellTable& table) co
     NodeId gate = kNoId, body = kNoId;
     char type = 0;
     bool is_one = true, has_pull = false;
+    std::vector<NodeId> pulled; // the ports that a resistor joins to a shared net
     for_each_line([&](const DeviceKind& kind, const std::vector<NodeId>& nodes) {
         // (a source of 0 V in a terminal measures its current)
         if (kind.does != Does::Join && kind.does != Does::Hold) return;
         const NodeId first = nodes[kind.first], second = nodes[kind.second];
         if (joined.join(first, second)) return;
-        has_pull = has_pull || joined.is_shared(first) || joined.is_shared(second);
+        for (const auto& [end, other] : {std::pair{first, second}, std::pair{second, first}}) {
+            if (!joined.is_shared(end)) continue;
+            has_pull = true;
+            pulled.push_back(joined.port(other));
+        }
         resistor.add(joined.port(first), joined.port(second), kind);
     });
     for_each_line([&](const DeviceKind& kind, const std::vector<NodeId>& nodes) {
@@ -257,7 +339,14 @@ DeviceKind CellTables::kind_of_cell(const Cell& cell, const CellTable& table) co
     };
     if (cell.ports >= DeviceKind::kNone) return cell_kind;
     if (channel.count > 0) {
-        if (!channel.is_one) return cell_kind;
+        // (A load is no part of a transistor. That of the body is: the substrate.)
+        const auto has_load = [&](NodeId port) {
+            return std::find(pulled.begin(), pulled.end(), port) != pulled.end();
+        };
+        if (!channel.is_one || has_load(channel.first) || has_load(channel.second) ||
+            has_load(gate)) {
+            return cell_kind;
+        }
         two(Does::Switch, channel);
         kind.type = type;
         kind.gate = static_cast<std::uint8_t>(gate);

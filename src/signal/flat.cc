@@ -133,14 +133,6 @@ bool Flat::leads_outside(Net net) const {
     return at.home == 0 && outer_[at.node];
 }
 
-NodeId Flat::inner_node(const Cell& cell, FlatNode place) const {
-    const std::vector<FlatNode>& inner = cell.inner_nodes;
-    const auto named = std::lower_bound(inner.begin(), inner.end(), place);
-    if (named == inner.end() || *named != place) return kNoId;
-    const size_t first = tables_.shared() + cell.ports + cell.nodes.size();
-    return static_cast<NodeId>(first + static_cast<size_t>(named - inner.begin()));
-}
-
 bool Flat::is_named_inside(Place above, std::uint32_t call) const {
     if (!has_inner_) return false;
     const Cell& made = tables_.circuit().cells[cell(above).calls[call].cell];

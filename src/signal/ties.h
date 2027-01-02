@@ -116,11 +116,16 @@ void TieTable::visit(Place at, NodeId node, F& f) {
             return;
         }
         const DeviceKind& kind = table.kinds[line];
+        const std::uint32_t call = line - table.devices; // (of a device no number)
         if (kind.does != Does::Cell) {
-            f(PinAt{at, line, pin}, kind, nullptr);
+            // (a cell that is one device, but a line above names a node in it: the tap of a divider)
+            if (line >= table.devices && flat_.is_named_inside(at, call)) {
+                visit(flat_.child(at, call), static_cast<NodeId>(tables_.shared() + pin), f);
+            } else {
+                f(PinAt{at, line, pin}, kind, nullptr);
+            }
             return;
         }
-        const std::uint32_t call = line - table.devices;
         if (const BlockModel* model = model_at(at, call)) {
             f(PinAt{at, line, pin}, kind, model);
         } else {

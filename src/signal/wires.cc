@@ -46,13 +46,34 @@ std::uint8_t channel_of(char type) {
     return type == 'p' ? kHasP : kHasN | kHasP;
 }
 
-bool is_zero_source(const Line& line) {
+// Whether an analysis gives the source other values than the one that it has now
+bool is_swept(const Circuit& circuit, const ElementLine& line) {
+    using Kind = LoopVariable::Kind;
+    const Value& dc = line.source().dc;
+    const bool reads_parameter = dc.is_set() && !dc.is_number();
+    for (const AnalysisPlan& plan : circuit.analyses) {
+        for (const Loop& loop : plan.loops) {
+            for (const LoopVariable& variable : loop.variables) {
+                if (variable.kind == Kind::Source && variable.source != nullptr &&
+                    variable.source->name().data() == line.name().data()) {
+                    return true;
+                }
+                // (which one it reads, also through others, is not looked up)
+                if (variable.kind == Kind::Parameter && reads_parameter) return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool is_zero_source(const Circuit& circuit, const Line& line) {
     if (line.device == nullptr || line.kind.does != Does::Hold ||
         line.device->line->kind() != RecordKind::VoltageSource) {
         return false;
     }
     const auto& source = static_cast<const SourceDevice&>(*line.device);
-    return source.dc == 0 && source.function.empty() && !source.has_ac;
+    return source.dc == 0 && source.function.empty() && !source.has_ac &&
+           !is_swept(circuit, *line.device->line);
 }
 
 // A resistor that an extraction can have written, with its value
@@ -300,7 +321,7 @@ Wires find_wires(const Circuit& circuit, CellId id, const std::vector<DeviceKind
     for_each_line(cell, kinds, known, [&](const Line& line) {
         const std::vector<NodeId>& nodes = line.nodes;
         double ohms = 0;
-        if (is_zero_source(line) || (extracted.has_resistors && has_plain_value(line, ohms))) {
+        if (is_zero_source(circuit, line) || (extracted.has_resistors && has_plain_value(line, ohms))) {
             if (line.kind.does == Does::Join) ++resistors;
             wires.emplace_back(nodes[0], nodes[1]);
             return;

@@ -87,9 +87,6 @@ class Flat {
     static std::uint64_t key(std::uint32_t a, std::uint32_t b) {
         return std::uint64_t{a} << 32 | b;
     }
-    // The NodeId of an inner node of `cell`, or kNoId
-    NodeId inner_node(const Cell& cell, FlatNode place) const;
-
     const CellTables& tables_;
     bool has_inner_ = false; // a cell has lines that name nodes in its instances
     std::vector<bool> outer_; // the nodes of the first instance that lead outside
@@ -110,7 +107,7 @@ void Flat::for_each_level(Net net, F f) const {
     for (Place k = at.home; k != 0; k = places_[k].above) {
         const Cell& above = cell(places_[k].above);
         place += above.calls[places_[k].call].first_node;
-        const NodeId node = inner_node(above, place);
+        const NodeId node = tables_.inner_node(places_[places_[k].above].cell, place);
         if (node != kNoId) f(places_[k].above, node);
     }
 }

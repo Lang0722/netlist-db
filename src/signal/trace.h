@@ -60,7 +60,8 @@ struct SignalTrace {
 SignalTrace trace_signal(Drivers& drivers, Net start, const SignalOptions& options);
 
 // The shortest way on which `to` follows `from`; false when there is none within the depth. First
-// without a register, then through registers. `found.steps` go from `from` to `to`.
+// without a register, then through registers. `found.steps` go from `from` to `to`. Where `from`
+// holds a state, the way can start at any net that holds it too.
 bool find_way(Drivers& drivers, Net from, Net to, const SignalOptions& options, SignalTrace& found);
 
 } // namespace spice::signal

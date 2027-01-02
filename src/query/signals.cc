@@ -322,12 +322,15 @@ bool SignalQuestion::is_in(Place at, Place above) const {
 
 std::vector<string> SignalQuestion::other_names(Net net) const {
     const Place home = flat_.home(net);
+    const Cell& cell = flat_.cell(home);
     const std::vector<NodeId>& net_of = signals_.tables().wires(flat_.cell_id(home)).net_of;
     const string path = path_of(home), shown = name_of(net);
+    // (The nodes in its instances, which come last, have names of their own there.)
+    const size_t own = signals_.tables().shared() + cell.ports + cell.nodes.size();
     std::vector<string> names;
-    for (NodeId node = 0; node < net_of.size(); ++node) {
+    for (NodeId node = 0; node < std::min(own, net_of.size()); ++node) {
         if (net_of[node] != flat_.node(net)) continue;
-        string name = with_path(path, node_name(signals_.circuit(), flat_.cell(home), node));
+        string name = with_path(path, node_name(signals_.circuit(), cell, node));
         if (name != shown) names.push_back(std::move(name));
     }
     return names;
@@ -347,7 +350,11 @@ string SignalQuestion::local_name(Place at, NodeId node) {
     if (node >= circuit.shared_nodes.size() + cell.ports + cell.nodes.size()) {
         // (of an instance: `xb.vreg`)
         const string path = path_of(at), name = name_of(flat_.net(at, node));
-        return path.empty() ? name : name.substr(path.size() + 1);
+        // (A wire in there can join it to a port that leads out of this instance: then the net has
+        // its full name.)
+        const bool is_here = name.size() > path.size() && name.compare(0, path.size(), path) == 0 &&
+                             name[path.size()] == '.';
+        return path.empty() || !is_here ? name : name.substr(path.size() + 1);
     }
     // In an extraction a node is a piece of a net. Else what joins two nets is a source of 0 V, and
     // it has them as they are written.

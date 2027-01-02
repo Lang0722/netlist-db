@@ -160,10 +160,19 @@ const toFollowed = (path) => go(path, Picked.of([], at.followed.all.filter((one)
 function namesOfFollowed() {
   const { all, hues, own } = at.followed, MOST = 6, names = all.slice(0, MOST).map(({ net, name, keys, path }) => {
     const what = Picked.of([], keys.map((key) => own.get(key)).filter(Boolean));
-    return h(`button.net${what ? "" : ".is-away"}`, { title: `${name}\n${what ? "Click: show where it is" : "It is not in this level. Click: go to the one where it was chosen"}`, onclick: () => (what ? canvas.reveal(drawnOf(what), true) : toFollowed(path)), onmouseenter: () => what && glance(what), onmouseleave: () => glance() },
-      h("span.sign-of", { style: `background: ${Hues.signOf([hues.get(keys[0])], "right")}` }), h("b", {}, net));
+    return h(`button.net${what ? "" : ".is-away"}`, { title: `${name}\n${what ? "Click: show where it is" : "It is not in this level. Click: go to the one where it was chosen"}`, onclick: () => (what ? showNets(what) : toFollowed(path)), onmouseenter: () => what && glance(what), onmouseleave: () => glance() },
+      h("span.sign-of", { style: `background: ${Hues.signOf([hues.get(Hues.entry(keys))], "right")}` }), h("b", {}, net));
   });
   return all.length > MOST ? [...names, h("span", { title: all.slice(MOST).map(({ name }) => name).join("\n") }, `and ${Words.whole(all.length - MOST)} more`)] : names;
+}
+// Shows where nets of this level are. Those that are not in the part that is drawn come into it
+async function showNets(what) {
+  const { level } = at;
+  await drawToo(what);
+  if (at.level !== level) return;
+  const { nets } = drawnOf(what), there = nets.filter((net) => canvas.has(net));
+  if (there.length) canvas.reveal({ parts: [], nets: there }, true);
+  else say(`${Words.names(nets, 4)}: too many elements are on it to draw them all in this part.`);
 }
 // Without the nets that are selected: they would stay lit
 function stopFollowing() {
@@ -191,14 +200,17 @@ function here(what) {
 const inNetlist = () => Picked.of(at.group, Picked.netsOf(at.selection).flatMap(bitsOf));
 const chosen = () => (Picked.isGroup(at.selection) ? Picked.of(at.group, Picked.netsOf(at.selection)) : at.selection);
 
-// Selects `what`, which is in this level, or nothing. The drawing stays where it is
-function select(what) {
+// Selects `what`, which is in this level, or nothing. The drawing stays where it is. `isOld`: it was selected before, and the level is drawn or opened again. That changes
+// nothing of what is followed: a net that is not followed any more is not selected again either
+function select(what, isOld) {
+  const isKept = isOld && at.followed !== undefined;
+  if (isKept) what = Picked.of(Picked.partsOf(what), Picked.netsOf(what).filter((net) => bitsOf(net).every((one) => at.followed.hues.has(keyOf(one)))));
   const { level } = at, nets = Picked.netsOf(what), drawn = [...new Set(Picked.partsOf(what).map(partOf))], symbols = new Set(drawn);
   if (Picked.isGroup(what)) what = Picked.of(drawn, nets);
   awaited = undefined;
   Object.assign(at, { selection: what, net: undefined, around: undefined, group: symbols.size ? level.elements.map((e) => e.name).filter((name) => symbols.has(partOf(name))) : [] });
   lightSelection();
-  if (nets.length && !followedAs(nets)) follow(nets); // (what is followed stays lit when a device is picked, as whoever goes into a block clicks on it, and when it is picked itself)
+  if (nets.length && !isKept && !followedAs(nets)) follow(nets); // (what is followed stays lit when a device is picked, as whoever goes into a block clicks on it, and when it is picked itself)
   const isNew = () => at.level === level && at.selection === what;
   if (Picked.isGroup(what)) around(at.group, nets.flatMap(bitsOf)).then((answer) => {
     if (!isNew()) return;
@@ -217,10 +229,10 @@ function lightSelection() {
   canvas.select(Picked.partsOf(selection).map(partOf), new Set(mates.map(partOf)));
 }
 const ofCheck = (what) => { const check = marks[what.check]; return check && (check.element ? { part: check.element } : { net: check.net }); };
-// The same, and shows where it is; `isClose`: large enough to read it. `inView`: that is shown, whatever is selected
-function pick(what, isClose, inView) {
+// The same, and shows where it is; `isClose`: large enough to read it. `inView`: that is shown, whatever is selected; `isOld`: as in `select`
+function pick(what, isClose, inView, isOld) {
   if (what && what.check !== undefined && !(what = ofCheck(what))) return;
-  select(what);
+  select(what, isOld);
   if (inView) canvas.reveal(drawnOf(inView), true);
   else if (Picked.partsOf(at.selection).length || isClose) canvas.reveal(drawnOf(at.selection), isClose);
   update();
@@ -232,10 +244,24 @@ function toggle(what) {
   const drawn = (some) => Picked.of(Picked.partsOf(some).map(partOf), Picked.netsOf(some)), was = drawn(at.selection), one = drawn(what), nets = Picked.netsOf(one);
   nets.forEach(followToo);
   const next = nets.length ? Picked.of(Picked.partsOf(was), litHere()) : Picked.toggled(was, one);
-  select(next);
+  select(next, true); // (`followToo` has done all with the nets)
   update();
   hint();
   tellText(Picked.has(next, one) ? one : Picked.of(Picked.partsOf(next).slice(-1)));
+}
+// The part that is drawn gets larger, if something of `what` is not in it. What is selected stays
+async function drawToo(what) {
+  const { level, only } = at, parts = Picked.partsOf(what), nets = Picked.netsOf(what), { parts: symbols, nets: wires } = drawnOf(what);
+  if (!(only || isTooLarge()) || (symbols.every(canvas.hasPart) && wires.every(canvas.has))) return;
+  await bring(what);
+  const own = only && { ...only, isOwn: true }, more = await Only.roomFor(level, own, parts, nets.flatMap(bitsOf), around); // (all that is drawn already stays)
+  if (at.level === level && at.only === only && more !== own) await showOnly(more);
+}
+// Like `toggle`, for what may not be in the part that is drawn. What is taken out again needs no place there
+async function toggleSoon(what) {
+  const { level } = at, nets = Picked.netsOf(what), isIn = nets.length ? followedAs(nets) !== undefined : Picked.has(Picked.of(at.group), Picked.of(Picked.partsOf(what)));
+  if (!isIn) await drawToo(what);
+  if (at.level === level) toggle(what);
 }
 // Like `pick`, for what the page may not have yet (`bring`), what is not in the part that is drawn, or what is not here at all.
 // `isAlone`: nothing else is drawn
@@ -297,7 +323,7 @@ function glance(what) {
 const nameBefore = () => (at.draft && !at.draft.past ? "the netlist as it is" : at.changes.name);
 const toHistory = (step, more) => api.postMessage({ type: "history", do: step, ...more });
 const panel = Panel({
-  go: (path, what) => go(path, what, true), pick: (what) => pickSoon(what, true).then(() => tellText()), more: (what) => toggle(what), glance: (what) => glance(what), reveal: (what) => canvas.reveal(drawnOf(what), true), copy: (text, words) => copy(text, words), nameOf,
+  go: (path, what) => go(path, what, true), pick: (what) => pickSoon(what, true).then(() => tellText()), more: (what) => toggleSoon(what), glance: (what) => glance(what), reveal: (what) => canvas.reveal(drawnOf(what), true), copy: (text, words) => copy(text, words), nameOf,
   only: () => showChosen(), all: () => showOnly(), virtuoso: () => toVirtuoso(), inText: () => showInText(), copyPaths: () => copyChosen(), offered: () => offered(),
   text: (line, file) => { setLook({ isText: true }); api.postMessage({ type: "text", line, file }); }, uses: (definition) => askHere("uses", definition, 60), close: () => setLook({ isSide: false }),
   signOf: (net) => (huesOf(net).length ? Hues.signOf(huesOf(net), "bottom") : undefined), isFollowed: (net) => followedAs([net]) !== undefined, table: (more) => openTable(more), addFile: () => api.postMessage({ type: "addFile" }), leaveFile: (path) => api.postMessage({ type: "leaveFile", path }), into: (name) => goIn(name),
@@ -306,7 +332,7 @@ const panel = Panel({
   ahead: (step, more) => api.postMessage({ type: "ahead", do: step, ...more }), shown: () => { showBar(); showAhead(); tellLook(); },
 });
 const table = Table({
-  ask, go: (path, what) => go(path, what, true), more: (what) => toggle(what), say: (text) => say(text), copy: (text, words) => copy(text, words), save: (name, text) => api.postMessage({ type: "save", name, text }),
+  ask, go: (path, what) => go(path, what, true), more: (what) => toggleSoon(what), say: (text) => say(text), copy: (text, words) => copy(text, words), save: (name, text) => api.postMessage({ type: "save", name, text }),
   close: () => { setLook({ isTable: false }); $("sheet").focus(); }, resize: (height) => setLook({ table: height }),
 });
 // What is open and what is selected is new: all around the drawing shows it
@@ -401,7 +427,7 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
   const left = at.level && openLevel(), isOther = file !== at.file, isAgain = !isOther && left && isSame(left.path, level.path);
   const want = coming && isSame(coming.path, level.path) ? coming : undefined, way = left && !isOther ? wayTo(level, draft, changes) : {}, isAsked = draft && !draft.past && !draft.isNew && (!at.draft || at.draft.id !== draft.id); // (a new proposal)
   coming = undefined;
-  if (!isAgain) { keepPlace(); canvas.aim(false); }
+  if (!isAgain) { keepPlace(); canvas.giveUp(); }
   let isBack = want && want.step; // to where one was
   if (isOther) {
     if (at.file) trails.set(at.file, { ...trail });
@@ -411,17 +437,19 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
     Object.assign(at, { followed: undefined, checks: undefined, selection: undefined, changes: undefined, since: undefined, ahead: undefined, only: undefined });
     panel.reset();
   } else if (isBack) trail.k += want.step;
-  let next;
+  let next, earlier;
   if (isAgain) { // it was read again: all stays. What somebody proposes has to be seen, also when only a part is drawn
     const change = draft && changes && changes.cells.find((c) => c.definition === level.definition), more = change ? change.rows.filter((r) => r.is !== "gone").map((r) => r.element) : [], picked = chosen();
     next = { what: what || Picked.again(picked, way.nameIn) || inView, was: (drawing) => canvas.stateFor(drawing, way.nameIn), only: Only.again(onlyNow(), way.nameIn, more) };
   } else {
     const inside = level.path ? level.path + "." : "", isUp = left && !isOther && lower(left.path).startsWith(lower(inside)), before = trail.list.slice(0, trail.k + 1).reverse().find((one) => isSame(one.path, level.path));
+    earlier = before;
     if (!isBack) trail.list.splice(++trail.k, Infinity, { path: level.path });
     next = isBack ? { what: what || before.selection || inView, was: before.was } : { what: what || inView || (want && want.what), isClose: what !== undefined || (want && want.isClose) };
     if ((isBack || isUp) && before) next.only = before.only; // (only a part of it was drawn before one went into a block)
     if (!next.what && !isFromText && isUp) next.what = { part: left.path.slice(inside.length).split(".")[0] }; // the block that was left
   }
+  const isOld = !what && ((isAgain && next.what !== inView) || (isBack && earlier && next.what === earlier.selection));
   const isNew = at.version !== version || idOf(at.result) !== idOf(result); // it was read, or read again
   const like = isAgain && draft && draft.past ? (at.draft && at.draft.past && likeNow()) || placesHere(way.nameIn) : undefined; // (all earlier versions like the first one of them, and that like the netlist)
   Object.assign(at, { level, deck, file, version, extra, result, from, draft, like, drawing: undefined, only: next.only, copied: undefined, content: undefined, now: undefined, ...NOTHING });
@@ -443,7 +471,7 @@ async function showLevel({ level, deck, file, version, extra, result, state, fro
   if (at.level !== level) return;
   at.only = own || room === only || isAgain || Only.isLarge(level) ? room : undefined; // (what is looked for in another level has nothing to do with the part that was drawn there)
   if (!(await draw(next.was, way, said))) return;
-  pick(here(next.what), next.isClose, here(inView)); // (only the drawing knows the buses)
+  pick(here(next.what), next.isClose, here(inView), isOld); // (only the drawing knows the buses)
   showFollowed();
   showMarks();
   if (what) sayNot(what);
@@ -543,17 +571,18 @@ function sayNot(what) {
 // ------------------------------------------------------------- a part of a level
 
 // Draws another part of the open level, or all of it (`only`, as in only.js), and selects `what`. It is a step of its own for Back
-function showOnly(only, what = chosen(), isClose) {
-  const { path } = openLevel();
+function showOnly(only, what, isClose) {
+  const { path } = openLevel(), isOld = what === undefined;
+  if (isOld) what = chosen();
   keepPlace();
   const whole = only ? undefined : trail.list.slice(0, trail.k).reverse().find((one) => isSame(one.path, path) && !one.only), isGrown = only && at.only && at.only.names.every(Picked.among(only.names));
   if ((only && only.isOwn) || (at.only && at.only.isOwn)) trail.list.splice(++trail.k, Infinity, { path });
-  return (showing = drawOnly(only, { selection: what, isClose, was: isGrown ? (drawing) => canvas.stateFor(drawing, (name) => name) : whole && whole.was }));
+  return (showing = drawOnly(only, { selection: what, isOld, isClose, was: isGrown ? (drawing) => canvas.stateFor(drawing, (name) => name) : whole && whole.was }));
 }
-async function drawOnly(only, { selection, was, isClose }) {
+async function drawOnly(only, { selection, was, isClose, isOld = true }) {
   at.only = only;
   if (!(await draw(was, { nameIn: (name) => name }))) return;
-  pick(here(selection), isClose);
+  pick(here(selection), isClose, undefined, isOld);
   showFollowed();
   showMarks();
   showBar();
@@ -1268,10 +1297,11 @@ function closeHelp() {
 // ----------------------------------------------------------------- keys and messages
 
 // The arrow keys move the drawing wherever the keyboard is, but for the menu, the help, the table, and the panel if it has more than it shows
-let pressed; // what the mouse was pressed on last: when nothing has the keyboard, the browser scrolls what that is in
+const SCROLLED = ["#table", "#side .body"];
+let pressed; // in which of these the mouse was pressed last: when nothing has the keyboard, the browser scrolls that. (A click can make all anew that is in the panel)
 function isForDrawing({ key, target }) {
-  const node = target === document.body ? pressed : target, [table, body] = ["#table", "#side .body"].map((where) => node && node.closest && node.closest(where)), isAcross = key === "ArrowLeft" || key === "ArrowRight";
-  return $("menu").hidden && $("help").hidden && !(table && node === target) && !(body && !isAcross && body.scrollHeight > body.clientHeight);
+  const isNobody = target === document.body, [table, body] = SCROLLED.map((where) => (isNobody ? pressed === where && document.querySelector(where) : target.closest && target.closest(where))), isAcross = key === "ArrowLeft" || key === "ArrowRight";
+  return $("menu").hidden && $("help").hidden && !(table && !isNobody) && !(body && !isAcross && body.scrollHeight > body.clientHeight);
 }
 window.addEventListener("keydown", (e) => {
   const isField = e.target.closest && e.target.closest("input, select"), isBracket = e.key === "[" || e.key === "]";
@@ -1315,7 +1345,7 @@ window.addEventListener("copy", (e) => {
   say(copiedWords());
 });
 window.addEventListener("mousedown", (e) => {
-  pressed = e.target;
+  pressed = SCROLLED.find((where) => e.target.closest(where));
   if (!e.target.closest("#menu, #do-pictures, #do-open")) closeMenu();
   if (!e.target.closest("#found, .field")) closeFound();
   if (e.target === $("help")) closeHelp();

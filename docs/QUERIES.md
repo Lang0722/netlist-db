@@ -238,7 +238,8 @@ The engine looks at connections, and never at sizes or voltages:
 The name of a model or a subckt tells what a device is when the deck does not
 have the PDK: `nmos`, `pfet`, `nch_mac`, `pmos_lvt` and `npn` are transistors,
 `cap`, `mom`, `mim` and `nvar` capacitors, `res`, `rppoly` and `rm1` resistors,
-`dio` and `dnw` diodes, `ind` and `spiral` inductors. A subckt that a PDK has
+`dio` and `dnw` diodes, `ind` and `spiral` inductors. A word that only starts
+like one of them (`capture_ff`, `reset`) is none. A subckt that a PDK has
 around one transistor is that transistor. `caveats` lists the names that were
 read so.
 
@@ -247,13 +248,13 @@ read so.
 The resistors of an extraction cut a net into many pieces. The queries about
 signals join them again, so that a trace is the one of the schematic:
 
-- A 0 V source is a wire. So are the resistors below 1 kOhm of a cell that has
-  at least 8 of them without a model, most with a value of their own. The
-  capacitors without a model in that cell are then those of the wires, and no
-  signal passes them. An engineer draws round values, or equal ones, so a
-  resistor ladder or a capacitor array of a schematic is no wire. An extraction
-  of capacitors alone is found by their number and values too. `caveats` says
-  how many were read so.
+- A 0 V source is a wire, but not one that a `.dc` or another loop sweeps. So
+  are the resistors below 1 kOhm of a cell that has at least 8 of them without
+  a model, most with a value of their own. The capacitors without a model in
+  that cell are then those of the wires, and no signal passes them. An engineer
+  draws round values, or equal ones, so a resistor ladder or a capacitor array
+  of a schematic is no wire. An extraction of capacitors alone is found by
+  their number and values too. `caveats` says how many were read so.
 - Calibre can write a subckt for the wires of each net (`PM_top%out`). Such a
   cell with nothing but resistors and capacitors is the wires of a net.
 - A net has the name of a port, or of a node with a plain name, among its

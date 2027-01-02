@@ -335,3 +335,71 @@ it("a bus has the colours of those of its nets that are followed, one after the 
   await page.go("xcore"); // (nothing of it is there)
   assert.equal(bands().length, 0);
 });
+
+// ------------------------------------------------------- what stays as it was
+
+test("a bus and one of its nets beside it keep their colours, whatever else is followed", () => {
+  const one = given(["d0 d1 d2", "d0"]);
+  assert.equal(one.now, "2 1 1, 2");
+  const two = given(["d0 d1 d2", "d0", "e"], one.hues), three = given(["d0 d1 d2", "d0", "e", "f"], two.hues);
+  assert.deepEqual([two.now, three.now], ["2 1 1, 2, 3", "2 1 1, 2, 3, 4"]);
+  assert.deepEqual(["d0 d1 d2", "d0"].map((net) => three.hues.get(Hues.entry(net.split(" ")))), [1, 2]);
+});
+
+it("the label has the colour of the bus beside its name, also when one of its nets has its own", async (t) => {
+  const page = await pageOf(t, CHIP), bus = page.see("[...at.drawing.buses.keys()]")[0];
+  await page.go("xb");
+  await click(page, "d<0>");
+  await page.go("");
+  page.key("Escape");
+  page.see(`toggle({ net: ${JSON.stringify(bus)} })`);
+  await page.rest();
+  assert.equal(labelOf(page), `d<0>:1, ${bus}:2`);
+});
+
+it("one more net in a block that has only a part of a bus leaves the bus and the others followed", async (t) => {
+  const page = await pageOf(t, CHIP.replace("c1 d<1> 0 1p", "xp d<0> d<1> part").replace(".subckt source", ".subckt part p r\nr0 p 0 1k\nr1 r 0 1k\nr2 p s 1k\n.ends\n.subckt source"));
+  const bus = page.see("[...at.drawing.buses.keys()]")[0], names = () => page.see("at.followed.all.map(({ net }) => net)").join(" ");
+  await click(page, bus);
+  await click(page, "q", ctrl);
+  await page.go("xp");
+  await click(page, "s", ctrl);
+  assert.equal(names(), `${bus} q s`);
+});
+
+it("Back does not follow again what is not followed any more", async (t) => {
+  const page = await pageOf(t, CHIP), names = () => page.see("at.followed.all.map(({ net }) => net)").join(" ");
+  await page.go("xcore");
+  await click(page, "a");
+  await click(page, "in", ctrl);
+  await page.go("");
+  await click(page, "q", ctrl);
+  await click(page, "in", ctrl);
+  assert.equal(names(), "a q");
+  page.see("COMMANDS.back()");
+  await page.rest(() => page.see("at.level.path") === "xcore");
+  assert.deepEqual([names(), page.selection], ["a q", { net: "a" }]);
+});
+
+it("a net that is not in the part that is drawn comes into it, from the label and with Ctrl+click in the panel", async (t) => {
+  const page = await pageOf(t, CHIP), isDrawn = (net) => page.see(`canvas.has("${net}")`), part = async () => { page.see('pick({ parts: ["x1", "x2"], nets: [] })'); await page.rest(); page.see("showChosen()"); await page.rest(); };
+  await page.go("xcore");
+  await click(page, "out");
+  await click(page, "a", ctrl);
+  await part();
+  assert.ok(!isDrawn("out") && isDrawn("a"));
+  page.$("followed").querySelectorAll(".net").find((one) => one.textContent === "out").click();
+  await page.rest();
+  assert.ok(isDrawn("out"));
+  assert.deepEqual([labelOf(page), ["x1", "x2"].every((name) => page.see(`canvas.hasPart("${name}")`))], ["out:1, a:2", true]);
+  // the same with Ctrl+click
+  page.see("showOnly()");
+  await page.rest();
+  page.see("stopFollowing()");
+  await part();
+  assert.ok(!isDrawn("out"));
+  await page.see('toggleSoon({ net: "out" })');
+  await page.rest();
+  assert.ok(isDrawn("out") && "out" in litOf(page));
+  assert.ok(["x1", "x2"].every((name) => page.see(`canvas.hasPart("${name}")`)));
+});

@@ -148,3 +148,36 @@ it("what comes too late for a level that is left is not shown", async (t) => {
   await page.rest();
   assert.deepEqual(tableOf(page), [OWN, "1 device", "c1", ""]);
 });
+
+const MANY = `* many\n.subckt big a b\n${Array.from({ length: 12000 }, (_, k) => `r${k} a b ${k + 1}`).join("\n")}\n.ends\nx1 a b big\n.end\n`;
+
+it("the table is copied, saved and selected only when all of it is there", async (t) => {
+  const page = await pageOf(t, MANY), buttons = () => page.$("table").querySelectorAll("button").filter((one) => /^(Select all|Copy the|Save the)/.test(one.title)), off = () => buttons().filter((one) => one.hasAttribute("disabled")).length;
+  page.isHeld = ([what, , , after]) => what === "devices" && after > 0;
+  page.see("COMMANDS.devices()");
+  await page.rest();
+  assert.deepEqual([buttons().length, off()], [3, 3]);
+  page.free();
+  await page.rest();
+  assert.equal(off(), 0);
+  buttons().find((one) => one.title.startsWith("Save")).click();
+  assert.equal(page.sent.findLast(({ type }) => type === "save").text.split("\n").length, 12001);
+});
+
+it("when the engine does not give all devices, the table says so", async (t) => {
+  const page = await pageOf(t, MANY), ask = page.ask;
+  let from = 5000;
+  page.ask = (...question) => (question[0] === "devices" && question[3] >= from ? Promise.resolve({ error: "the engine is gone" }) : ask(...question));
+  page.see("COMMANDS.devices()");
+  await page.rest();
+  assert.equal(tableOf(page)[1], `5,000 devices${ONLY}. Only the first 5,000 of 12,000 could be read: the engine is gone`);
+  from = 0;
+  page.see("COMMANDS.devices()");
+  await page.rest();
+  page.see("COMMANDS.devices()");
+  await page.rest();
+  assert.equal(tableOf(page)[3], "The devices could not be read: the engine is gone | Read them again");
+  from = Infinity;
+  await press(page, "Read them again");
+  assert.deepEqual([tableOf(page)[1], tableOf(page)[3]], [`12,000 devices${ONLY}`, ""]);
+});
