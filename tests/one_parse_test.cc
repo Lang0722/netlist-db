@@ -5,8 +5,8 @@
 #include <string>
 #include <vector>
 
-#include "query_values.h"
 #include "query_hier.h"
+#include "query_values.h"
 #include "spice/parser.h"
 
 using namespace query_hier;

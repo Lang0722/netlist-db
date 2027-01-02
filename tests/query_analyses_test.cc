@@ -208,8 +208,9 @@ TEST(QueryAnalyses, AnOutputWithAProblem) {
     EXPECT_EQ(left, (std::vector<string>{rows[2], rows[3]})) << joined(left, "\n");
 
     // With a subckt as the root, the lines still read the top level
-    const Net sub = load_top(write_deck(folder, "sub", {{"main.sp", text + ".subckt s p\nr1 p 0 1\n"
-                                                                    ".ends\n.end\n"}}),
+    const Net sub = load_top(write_deck(folder, "sub",
+                                        {{"main.sp", text + ".subckt s p\nr1 p 0 1\n"
+                                                            ".ends\n.end\n"}}),
                              "s");
     EXPECT_EQ(rows_of(sub), rows);
 }

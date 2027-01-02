@@ -43,8 +43,8 @@ struct Definition {
 std::vector<Definition> definitions_of(const SubcktDef& def) {
     std::vector<Definition> definitions;
     for (const KeyValue& kv : def.def->params) {
-        definitions.push_back({ascii_lower(text_of(def.file->text, kv.key)),
-                               value_ref(*def.file, kv.value), false});
+        definitions.push_back(
+            {ascii_lower(text_of(def.file->text, kv.key)), value_ref(*def.file, kv.value), false});
     }
     for_each_branch(def.body, [&](const Level& level) {
         for (const Item<KeyValue>& param : level.params) {
@@ -134,8 +134,8 @@ const ReadFinder::Found* ReadFinder::found(const SubcktDef& def, const Definitio
 // A lookup of the subckt `key` from the lines of the subckt whose body ends
 // `inner`, which finds `def`: kept when it can find another definition from
 // another place, and its body does not define it.
-void ReadFinder::add_lookup(const Definitions& inner, const std::string& key,
-                            const SubcktDef* def, std::vector<Lookup>& lookups) const {
+void ReadFinder::add_lookup(const Definitions& inner, const std::string& key, const SubcktDef* def,
+                            std::vector<Lookup>& lookups) const {
     if (scoped_.count(key) == 0 || inner.back()->find_subckt_key(key) != nullptr) return;
     auto same = [&](const Lookup& lookup) { return lookup.first == key; };
     if (std::none_of(lookups.begin(), lookups.end(), same)) lookups.emplace_back(key, def);

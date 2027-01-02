@@ -158,8 +158,7 @@ const Value* start_of(const Sweep& sweep) {
 // a parameter with the first value that they give it. Of several the last one
 // counts, but a sweep before a block, also a block that no line uses (decks
 // `point_first_*`).
-void define_swept(ParamScope& scope, const Level& level,
-                  const std::vector<const Level*>& active) {
+void define_swept(ParamScope& scope, const Level& level, const std::vector<const Level*>& active) {
     auto define = [&](const SourceFile& file, Span name, ValueRef value, Span text) {
         const std::string_view key = text_of(file.text, name);
         if (scope.defines(key) || scope.function_origin(key) != nullptr) return;

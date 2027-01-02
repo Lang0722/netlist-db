@@ -120,13 +120,13 @@ class BackAnnotatedRows {
     const string name_;
     std::vector<Diag>& rows_;
 
-    Names no_net_;           // the blocks that name no net of the scope
-    Names no_instance_;      // the blocks, then the records, with a path through no instance
+    Names no_net_;      // the blocks that name no net of the scope
+    Names no_instance_; // the blocks, then the records, with a path through no instance
     std::size_t blocks_without_instance_ = 0;
     std::size_t records_without_instance_ = 0;
-    Names no_net_below_;     // the blocks of an instance that has no such net
-    Names no_device_;        // the records of an instance that has no such element
-    Names no_pin_;           // the records of a pin that is no terminal of the element
+    Names no_net_below_; // the blocks of an instance that has no such net
+    Names no_device_;    // the records of an instance that has no such element
+    Names no_pin_;       // the records of a pin that is no terminal of the element
 };
 
 void BackAnnotatedRows::add(const char* code, string message) {
@@ -163,9 +163,8 @@ bool BackAnnotatedRows::is_read() {
                 name_ + " are not given");
         return false;
     case BackAnnotated::Status::ReadFailed:
-        add("dspf_read_failed", "`.option sim_dspf` file " + name_ +
-                                    " was not read to its end (" + file_.error.text() +
-                                    "): its parasitics are not given" +
+        add("dspf_read_failed", "`.option sim_dspf` file " + name_ + " was not read to its end (" +
+                                    file_.error.text() + "): its parasitics are not given" +
                                     (file_.error.changed ? "; load the deck again" : ""));
         return false;
     case BackAnnotated::Status::Read: break;
@@ -228,10 +227,10 @@ constexpr const char* kNotExpanded =
 void BackAnnotatedRows::add_blocks() {
     const string scope = ticked(def_name(file_.target.def));
     if (!no_net_.empty()) {
-        add("dspf_net_unmatched",
-            to_string(no_net_.count()) + " of the " + to_string(file_.blocks.size()) +
-                " `*|NET` blocks of " + name_ + " name no net of " + scope + " (" +
-                no_net_.text() + "): they give no parasitics (HSPICE: \"no match for net\")");
+        add("dspf_net_unmatched", to_string(no_net_.count()) + " of the " +
+                                      to_string(file_.blocks.size()) + " `*|NET` blocks of " +
+                                      name_ + " name no net of " + scope + " (" + no_net_.text() +
+                                      "): they give no parasitics (HSPICE: \"no match for net\")");
     }
     if (!no_instance_.empty()) {
         string what;
@@ -245,8 +244,8 @@ void BackAnnotatedRows::add_blocks() {
         }
         add("dspf_path_instance_missing",
             what + " of " + name_ + " " + plural(no_instance_.count(), "names", "name") +
-                " a path through an instance that " + scope + " does not have below it: " +
-                no_instance_.text() + after);
+                " a path through an instance that " + scope +
+                " does not have below it: " + no_instance_.text() + after);
     }
     if (!no_net_below_.empty()) {
         const std::size_t n = no_net_below_.count();
@@ -262,8 +261,8 @@ void BackAnnotatedRows::add_records() {
         const std::size_t n = no_device_.count();
         add("dspf_device_missing",
             records_text(n) + " of " + name_ + " " + plural(n, "names", "name") +
-                " an element that is not in the instance of the path: " + no_device_.text() +
-                ": " + kNotExpanded);
+                " an element that is not in the instance of the path: " + no_device_.text() + ": " +
+                kNotExpanded);
     }
     if (!no_pin_.empty()) {
         const std::size_t n = no_pin_.count();
@@ -305,8 +304,7 @@ string BackAnnotatedRows::letter_hint(const RecordMiss& r) {
         path += (path.empty() ? "" : ".") + ascii_lower(read.substr(from, cut - from));
         from = cut + divider.size();
     }
-    const SubcktDef* root =
-        target.kind == dspf::Target::Kind::Def ? target.def : session_.root();
+    const SubcktDef* root = target.kind == dspf::Target::Kind::Def ? target.def : session_.root();
     FoundPath found;
     PathError error;
     if (!paths_.find(root, path, PathWant::Element, found, error) || found.element == nullptr) {
@@ -318,8 +316,8 @@ string BackAnnotatedRows::letter_hint(const RecordMiss& r) {
 void add_included(const dspf::IncludedFile& file, std::vector<Diag>& rows) {
     const dspf::IncludedRead& read = *file.read;
     const auto add = [&](const char* code, string message, std::uint32_t line) {
-        rows.push_back(Diag{DiagLevel::Warning, code, std::move(message), true,
-                            Loc{file.file->path, line}});
+        rows.push_back(
+            Diag{DiagLevel::Warning, code, std::move(message), true, Loc{file.file->path, line}});
     };
     if (const std::size_t n = read.stray.count) {
         add("dspf_device_in_block",

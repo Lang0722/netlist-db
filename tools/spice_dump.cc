@@ -116,9 +116,8 @@ class Dump {
         }
         if (file_.has_after_end) {
             const AfterEnd& end = file_.after_end;
-            line(1, "after-end line=" + std::to_string(end.line) +
-                        " start=" + std::to_string(end.start) +
-                        " lines=" + std::to_string(end.lines));
+            line(1, "after-end line=" + std::to_string(end.line) + " start=" +
+                        std::to_string(end.start) + " lines=" + std::to_string(end.lines));
         }
         level(1, file_.root);
     }
@@ -193,8 +192,8 @@ class Dump {
     }
 
     string subckt_call(const SubcktCall& e) const {
-        return "elem X " + span(e.name) + " nodes=" + spans(e.nodes) +
-               " subckt=" + span(e.subckt) + " params=" + kvs(e.params);
+        return "elem X " + span(e.name) + " nodes=" + spans(e.nodes) + " subckt=" + span(e.subckt) +
+               " params=" + kvs(e.params);
     }
 
     string controlled(const ControlledSource& e) const {
@@ -206,8 +205,8 @@ class Dump {
     }
 
     string mutual(const MutualInductor& e) const {
-        return "elem K " + span(e.name) + " inductors=" + spans(e.inductors) + " word=" +
-               value(e.word) + " key=" + value(e.key) + " params=" + kvs(e.params);
+        return "elem K " + span(e.name) + " inductors=" + spans(e.inductors) +
+               " word=" + value(e.word) + " key=" + value(e.key) + " params=" + kvs(e.params);
     }
 
     string multiport(const Multiport& e) const {
@@ -276,34 +275,37 @@ class Dump {
     }
 
     string variables(const std::vector<OutputVariable>& list) const {
-        return "<" + join(list, [&](const OutputVariable& v) {
-            return (v.label.is_set() ? span(v.label) + "=" : "") +
-                   (v.function.is_set() ? span(v.function) : "") +
-                   (v.names.empty() ? "" : spans(v.names)) +
-                   (v.expression.is_set() ? value(v.expression) : "");
-        }) + ">";
+        return "<" +
+               join(list,
+                    [&](const OutputVariable& v) {
+                        return (v.label.is_set() ? span(v.label) + "=" : "") +
+                               (v.function.is_set() ? span(v.function) : "") +
+                               (v.names.empty() ? "" : spans(v.names)) +
+                               (v.expression.is_set() ? value(v.expression) : "");
+                    }) +
+               ">";
     }
 
     string output(const Output& o) const {
-        return "output " + span(o.name) + " raw=" + span(o.raw) + " analysis=" +
-               opt_span(o.analysis) + " variables=" + variables(o.variables);
+        return "output " + span(o.name) + " raw=" + span(o.raw) +
+               " analysis=" + opt_span(o.analysis) + " variables=" + variables(o.variables);
     }
 
     string measure(const Measure& m) const {
         const auto part = [&](const MeasurePart& p) {
             return kind_name(p.kind) + variables(p.variables) + "[" +
-                   join(p.params, [&](const KeyValue& kv) {
-                       return opt_span(kv.key) + "=" + opt_value(kv.value);
-                   }) + "]";
+                   join(p.params,
+                        [&](const KeyValue& kv) {
+                            return opt_span(kv.key) + "=" + opt_value(kv.value);
+                        }) +
+                   "]";
         };
-        return "measure " + span(m.name) + " raw=" + span(m.raw) + " analysis=" +
-               opt_span(m.analysis) + " result=" + span(m.result) + " parts=<" +
+        return "measure " + span(m.name) + " raw=" + span(m.raw) +
+               " analysis=" + opt_span(m.analysis) + " result=" + span(m.result) + " parts=<" +
                join(m.parts, part) + ">";
     }
 
-    string command(Span name, Span raw) const {
-        return "cmd=" + span(name) + " raw=" + span(raw);
-    }
+    string command(Span name, Span raw) const { return "cmd=" + span(name) + " raw=" + span(raw); }
 
     string cond_line(const CondLine& c) const {
         string text;
@@ -369,12 +371,12 @@ class Dump {
             }
             case RecordKind::Global: line(depth, "global " + span(s.globals[k])); break;
             case RecordKind::Connect:
-                line(depth, "connect " + span(s.connects[k].node1) + " " +
-                                span(s.connects[k].node2));
+                line(depth,
+                     "connect " + span(s.connects[k].node1) + " " + span(s.connects[k].node2));
                 break;
             case RecordKind::Option:
-                line(depth, "option " + span(s.options[k].name) + "=" +
-                                opt_value(s.options[k].value));
+                line(depth,
+                     "option " + span(s.options[k].name) + "=" + opt_value(s.options[k].value));
                 break;
             case RecordKind::Model: line(depth, model(s.models[k])); break;
             case RecordKind::Data: line(depth, data(s.data[k])); break;
@@ -389,8 +391,8 @@ class Dump {
                 line(depth, "command " + command(s.commands[k].name, s.commands[k].raw));
                 break;
             case RecordKind::EncryptedBlock:
-                line(depth, "encrypted " + std::to_string(s.encrypted_blocks[k].first_line) +
-                                " " + std::to_string(s.encrypted_blocks[k].last_line));
+                line(depth, "encrypted " + std::to_string(s.encrypted_blocks[k].first_line) + " " +
+                                std::to_string(s.encrypted_blocks[k].last_line));
                 break;
             case RecordKind::IgnoredEnd:
                 line(depth, "ignored-end " + std::to_string(s.ignored_ends[k]));
@@ -402,11 +404,10 @@ class Dump {
                 break;
             case RecordKind::Subckt: {
                 const Subckt& sub = s.subckts[k];
-                line(depth, "subckt " + span(sub.name) + " ports=" + spans(sub.ports) +
-                                " params=" + kvs(sub.params) +
-                                " text=" + std::to_string(sub.text.line) + ":" +
-                                std::to_string(sub.text.start) + "+" +
-                                std::to_string(sub.text.len));
+                line(depth,
+                     "subckt " + span(sub.name) + " ports=" + spans(sub.ports) +
+                         " params=" + kvs(sub.params) + " text=" + std::to_string(sub.text.line) +
+                         ":" + std::to_string(sub.text.start) + "+" + std::to_string(sub.text.len));
                 level(depth + 1, sub.body);
                 line(depth, "ends");
                 break;
@@ -429,10 +430,14 @@ class Dump {
 }
 
 bool read_title_mode(string_view word, TitleLine& mode) {
-    if (word == "auto") mode = TitleLine::Auto;
-    else if (word == "yes") mode = TitleLine::Yes;
-    else if (word == "no") mode = TitleLine::No;
-    else return false;
+    if (word == "auto")
+        mode = TitleLine::Auto;
+    else if (word == "yes")
+        mode = TitleLine::Yes;
+    else if (word == "no")
+        mode = TitleLine::No;
+    else
+        return false;
     return true;
 }
 
@@ -478,8 +483,8 @@ int main(int argc, char** argv) {
     string out;
     for (const auto& file : deck.files) Dump(deck, *file, out).file();
     for (std::size_t k = 0; k < deck.lib_override_matched.size(); ++k) {
-        out += "lib-override#" + std::to_string(k) + " matched=" +
-               (deck.lib_override_matched[k] ? "true" : "false") + "\n";
+        out += "lib-override#" + std::to_string(k) +
+               " matched=" + (deck.lib_override_matched[k] ? "true" : "false") + "\n";
     }
     std::fwrite(out.data(), 1, out.size(), stdout);
     return 0;

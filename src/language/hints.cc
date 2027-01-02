@@ -90,8 +90,8 @@ Hints pin_hints(const Place& document, editor::TextPlace from, editor::TextPlace
     return answer;
 }
 
-Hints value_hints(const std::vector<Place>& documents, editor::TextPlace from,
-                  editor::TextPlace to, bool wait) {
+Hints value_hints(const std::vector<Place>& documents, editor::TextPlace from, editor::TextPlace to,
+                  bool wait) {
     Hints answer;
     Reader& reader = documents[0].deck->reader();
     // the one scope of each level that has one

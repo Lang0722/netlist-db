@@ -59,8 +59,11 @@ string creation_order(const InstanceOrder::Decision& decision) {
     const string& name = decision.name;
     if (decision.after) {
         return "HSPICE rejects this deck: the instances that HSPICE creates up to this one find "
-               "a `.param` function " + ticked(name) + " for this text, and HSPICE keeps that "
-               "kind of function for the later instances, but " + ticked(decision.first) +
+               "a `.param` function " +
+               ticked(name) +
+               " for this text, and HSPICE keeps that "
+               "kind of function for the later instances, but " +
+               ticked(decision.first) +
                ", created after this one, finds none (\"Undefined parameter or function "
                "definition\" for the later instance); this answer is for this instance, which "
                "uses the `.param` function";
@@ -72,7 +75,8 @@ string creation_order(const InstanceOrder::Decision& decision) {
     }
     return ticked(decision.first) +
            ", an instance that HSPICE creates before this one (breadth-first), evaluates the "
-           "same text and finds no `.param` function " + ticked(name) +
+           "same text and finds no `.param` function " +
+           ticked(name) +
            " below the top level: HSPICE keeps its choice (the top-level function or the "
            "built-in) for the text in the later instances; this answer follows that order";
 }
@@ -100,8 +104,7 @@ string why_no_value(const EvalError& error, bool has_encrypted) {
     case Kind::Syntax:
         return "cannot read the expression " + ticked(cut(error.name)) + ": " + error.detail;
     case Kind::Recursive: {
-        const string loop =
-            error.detail.empty() ? error.name + " -> " + error.name : error.detail;
+        const string loop = error.detail.empty() ? error.name + " -> " + error.name : error.detail;
         return "cycle: " + loop + " (each value needs the next one)";
     }
     case Kind::NotStatic:
@@ -121,8 +124,7 @@ string why_no_value(const EvalError& error, bool has_encrypted) {
         return "the `X`-line override of " + name + " uses " + name +
                " itself, which HSPICE looks up above the new instance, and no scope above it "
                "defines " +
-               name +
-               ": HSPICE rejects the deck (\"cannot redefine parameter to itself\")";
+               name + ": HSPICE rejects the deck (\"cannot redefine parameter to itself\")";
     case Kind::Statistical:
         return "HSPICE rejects `" + error.name +
                "()` directly in an element expression or a `.model` card (\"cannot be defined "
@@ -131,8 +133,9 @@ string why_no_value(const EvalError& error, bool has_encrypted) {
     case Kind::FunctionOrder:
         return "HSPICE rejects this deck: the instances that evaluate this text, in the order "
                "HSPICE creates them (breadth-first), first use a `.param` function " +
-               name + ", and a later one finds none (\"Undefined parameter or function "
-                      "definition\")";
+               name +
+               ", and a later one finds none (\"Undefined parameter or function "
+               "definition\")";
     }
     return error.message();
 }
@@ -150,7 +153,8 @@ string reset_to_zero(string_view function, double argument) {
     const string f(function);
     return "`" + f + "(" + short_number(argument) +
            ")` is out of its range (-1 to 1): HSPICE reads 0 and gives a warning (\"Reset value "
-           "of " + f + "(...) to zero\")";
+           "of " +
+           f + "(...) to zero\")";
 }
 
 string reads_zero(string_view name) {

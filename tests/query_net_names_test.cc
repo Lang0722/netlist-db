@@ -13,36 +13,35 @@ namespace {
 
 // Two inverters. The wires of each net are in a subckt, those between two nets beside the
 // transistors.
-const char* const kTwo =
-    ".subckt PM_two%A 1 4 7\n"
-    "r1 1 2 12.345\n"
-    "r2 2 4 20.123\n"
-    "r3 2 7 21.456\n"
-    "c1 2 0 0.12345f\n"
-    ".ends\n"
-    ".subckt PM_two%n1 3 4 5 6 9\n"
-    "r1 3 1 1.2345\n"
-    "r2 1 4 2.3456\n"
-    "r3 1 5 20.345\n"
-    "r4 5 6 7.8912\n"
-    "c1 1 9 0.23456f\n"
-    ".ends\n"
-    ".subckt PM_two%Y 1 2 5\n"
-    "r1 1 2 3.4567\n"
-    "r2 2 5 4.5678\n"
-    "c1 5 0 0.34567f\n"
-    ".ends\n"
-    ".subckt two A Y VSS\n"
-    "mM0 N_n1_M0_d N_A_M0_g VSS VSS nch w=1u l=0.1u\n"
-    "mM1 N_n1_M1_d N_A_M1_g vdd vdd pch w=2u l=0.1u\n"
-    "mM2 N_Y_M2_d N_n1_M2_g VSS VSS nch w=1u l=0.1u\n"
-    "mM3 N_Y_M3_d N_n1_M3_g vdd vdd pch w=2u l=0.1u\n"
-    "x_PM_two%A A N_A_M0_g N_A_M1_g PM_two%A\n"
-    "x_PM_two%n1 N_n1_M0_d N_n1_M1_d N_n1_M2_g N_n1_M3_g VSS PM_two%n1\n"
-    "x_PM_two%Y N_Y_M2_d N_Y_M3_d Y PM_two%Y\n"
-    "cc_1 N_A_M0_g N_Y_M2_d 0.045678f\n"
-    "cc_2 N_n1_M2_g N_Y_M3_d 0.056789f\n"
-    ".ends\n";
+const char* const kTwo = ".subckt PM_two%A 1 4 7\n"
+                         "r1 1 2 12.345\n"
+                         "r2 2 4 20.123\n"
+                         "r3 2 7 21.456\n"
+                         "c1 2 0 0.12345f\n"
+                         ".ends\n"
+                         ".subckt PM_two%n1 3 4 5 6 9\n"
+                         "r1 3 1 1.2345\n"
+                         "r2 1 4 2.3456\n"
+                         "r3 1 5 20.345\n"
+                         "r4 5 6 7.8912\n"
+                         "c1 1 9 0.23456f\n"
+                         ".ends\n"
+                         ".subckt PM_two%Y 1 2 5\n"
+                         "r1 1 2 3.4567\n"
+                         "r2 2 5 4.5678\n"
+                         "c1 5 0 0.34567f\n"
+                         ".ends\n"
+                         ".subckt two A Y VSS\n"
+                         "mM0 N_n1_M0_d N_A_M0_g VSS VSS nch w=1u l=0.1u\n"
+                         "mM1 N_n1_M1_d N_A_M1_g vdd vdd pch w=2u l=0.1u\n"
+                         "mM2 N_Y_M2_d N_n1_M2_g VSS VSS nch w=1u l=0.1u\n"
+                         "mM3 N_Y_M3_d N_n1_M3_g vdd vdd pch w=2u l=0.1u\n"
+                         "x_PM_two%A A N_A_M0_g N_A_M1_g PM_two%A\n"
+                         "x_PM_two%n1 N_n1_M0_d N_n1_M1_d N_n1_M2_g N_n1_M3_g VSS PM_two%n1\n"
+                         "x_PM_two%Y N_Y_M2_d N_Y_M3_d Y PM_two%Y\n"
+                         "cc_1 N_A_M0_g N_Y_M2_d 0.045678f\n"
+                         "cc_2 N_n1_M2_g N_Y_M3_d 0.056789f\n"
+                         ".ends\n";
 
 LevelInfo level_of(const Net& net, const string& path) {
     return net.level_info(path, all_page()).get();
@@ -81,15 +80,15 @@ TEST(QueryNetNames, ANetByItsNameOrByThatOfAPiece) {
     }
     const NetSummary summary = net.net_summary("x1", "n1", all_page()).get();
     EXPECT_EQ(summary.net, "x1.n1");
-    EXPECT_EQ(summary.names, (Texts{"x1.n_n1_m0_d", "x1.n_n1_m1_d", "x1.n_n1_m2_g",
-                                    "x1.n_n1_m3_g"}));
+    EXPECT_EQ(summary.names,
+              (Texts{"x1.n_n1_m0_d", "x1.n_n1_m1_d", "x1.n_n1_m2_g", "x1.n_n1_m3_g"}));
     EXPECT_EQ(summary.pins, 6u);
     EXPECT_EQ(summary.wires, 4u);
     // (the pins of its subckt are pieces of the net, so they are left out)
-    EXPECT_EQ(texts_of(summary.parts.items),
-              (Texts{"x1.cc_2 capacitor 1 1", "x1.mm0 mosfet nch d 1", "x1.mm1 mosfet pch d 1",
-                     "x1.mm2 mosfet nch g 1", "x1.mm3 mosfet pch g 1",
-                     "x1.x_pm_two%n1 PM_two%n1 1"}));
+    EXPECT_EQ(
+        texts_of(summary.parts.items),
+        (Texts{"x1.cc_2 capacitor 1 1", "x1.mm0 mosfet nch d 1", "x1.mm1 mosfet pch d 1",
+               "x1.mm2 mosfet nch g 1", "x1.mm3 mosfet pch g 1", "x1.x_pm_two%n1 PM_two%n1 1"}));
     Texts gates;
     const auto found = net.devices("", "mosfet", all_page(), {"g=x1.n1"}).get();
     for (const DeviceRow& device : found.devices.items) gates.push_back(device.path);
@@ -102,9 +101,9 @@ TEST(QueryNetNames, TheCapacitorsOfTheTestbench) {
     const Net net = load_lines(folder, "two",
                                string(kTwo) + "x1 a out 0 two\nvin in 0 1\ncac in a 1.2345p\n"
                                               "rb a bias 123k\nvb bias 0 0.5\n");
-    EXPECT_EQ(steps(back(net, "", "out")),
-              (Texts{"1 out < x1 two.y(a=a)", "2 a < resistor(rb.2=bias)",
-                     "2 a < capacitor(cac.1=in)"}));
+    EXPECT_EQ(
+        steps(back(net, "", "out")),
+        (Texts{"1 out < x1 two.y(a=a)", "2 a < resistor(rb.2=bias)", "2 a < capacitor(cac.1=in)"}));
 }
 
 TEST(QueryNetNames, ACellOfARealLibrary) {
@@ -214,17 +213,19 @@ TEST(QueryNetNames, AGlobalSupplyInADspf) {
                          "MN1 MN1:d MN1:g MN1:s MN1:b nch w=1u l=0.1u\n"
                          "MP1 MP1:d MP1:g MP1:s MP1:b pch w=2u l=0.1u\n";
     const auto deck = [&](const string& ports, const string& nets) {
-        return write_deck(folder, "global" + std::to_string(ports.size()),
-                          {{"main.sp", "* global\n.global vdd vss\n.model nch nmos level=1\n"
-                                       ".model pch pmos level=1\n.include 'inv.dspf'\n"
-                                       "x1 a n1" + nets + " binv\nx2 n1 y" + nets + " binv\n"
-                                       "vdd vdd 0 1\nvss vss 0 0\nva a 0 1\n.end\n"},
-                           {"inv.dspf", "*|DSPF 1.5\n.subckt binv A Y" + ports + "\n" + cards +
-                                            ".ends\n"}});
+        return write_deck(
+            folder, "global" + std::to_string(ports.size()),
+            {{"main.sp", "* global\n.global vdd vss\n.model nch nmos level=1\n"
+                         ".model pch pmos level=1\n.include 'inv.dspf'\n"
+                         "x1 a n1" +
+                             nets + " binv\nx2 n1 y" + nets +
+                             " binv\n"
+                             "vdd vdd 0 1\nvss vss 0 0\nva a 0 1\n.end\n"},
+             {"inv.dspf", "*|DSPF 1.5\n.subckt binv A Y" + ports + "\n" + cards + ".ends\n"}});
     };
     const Net net = load(deck("", ""));
-    EXPECT_EQ(steps(back(net, "", "y")), (Texts{"1 y < x2 binv.y(a=n1) inverts",
-                                                "2 n1 < x1 binv.y(a=a) inverts"}));
+    EXPECT_EQ(steps(back(net, "", "y")),
+              (Texts{"1 y < x2 binv.y(a=n1) inverts", "2 n1 < x1 binv.y(a=a) inverts"}));
     EXPECT_EQ(net.net_summary("", "vdd", all_page()).get().pins, 5u); // (two of each PMOS)
     const Net own = load(deck(" VDD VSS", " vdd vss"));
     EXPECT_EQ(net.net_summary("", "vdd", all_page()).get().pins,

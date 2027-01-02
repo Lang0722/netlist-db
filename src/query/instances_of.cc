@@ -77,8 +77,8 @@ bool instances_of(const Session& session, string_view name, const Page& page,
     const FoundDefinition found = find_definition(session.netlist(), name);
     const SubcktDef* def = found.def;
     // A name that no definition has can be one that X lines call
-    const bool only_called = found.result == FoundDefinition::Result::NotFound &&
-                             !session.unbound_lines(name).empty();
+    const bool only_called =
+        found.result == FoundDefinition::Result::NotFound && !session.unbound_lines(name).empty();
     if (!only_called && !subckt_found(found, name, error)) return false;
     const std::vector<const HierFacts::XLine*>& lines =
         only_called ? session.unbound_lines(name) : session.bound_lines(*def);

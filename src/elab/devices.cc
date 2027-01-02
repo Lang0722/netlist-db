@@ -80,8 +80,7 @@ void Elaborator::passive(const ElementLine& line, std::vector<PassiveDevice>& li
         error(Kind::ValueThenModel, line, what + "reads it as a third node and rejects the deck");
     } else {
         device.has_value = true;
-        warning(Kind::ValueThenModel, line,
-                what + "does not read it and uses a capacitance of 0");
+        warning(Kind::ValueThenModel, line, what + "does not read it and uses a capacitance of 0");
     }
 }
 
@@ -106,8 +105,8 @@ void Elaborator::source(const ElementLine& line, std::vector<SourceDevice>& list
             device.function_values.push_back(number);
         } else if (equals_ignore_case(value.name, "pwlfile")) {
             warning(Kind::NotInCircuit, line,
-                    "the points of a `pwl` are in the file `" +
-                        std::string(line.text(value.text)) + "`, which is not read");
+                    "the points of a `pwl` are in the file `" + std::string(line.text(value.text)) +
+                        "`, which is not read");
         } else if (value.form != ElementValue::Form::Place) {
             add_key(device, value);
         } else if (value.name == "dc") {
@@ -123,9 +122,8 @@ void Elaborator::source(const ElementLine& line, std::vector<SourceDevice>& list
 }
 
 void Elaborator::dc_at_t0(SourceDevice& device) {
-    const SourceT0 at_t0 = source_value_at_t0(*device.line, [&](ValueRef value) {
-        return scope().eval(value, Origin::Kind::Element);
-    });
+    const SourceT0 at_t0 = source_value_at_t0(
+        *device.line, [&](ValueRef value) { return scope().eval(value, Origin::Kind::Element); });
     device.dc = at_t0.value;
     if (at_t0.status == SourceT0::Status::Value) return;
     if (at_t0.status == SourceT0::Status::Failed) return; // (the argument has its error)
@@ -167,8 +165,8 @@ void Elaborator::mosfet(const ElementLine& line) {
     for (const ElementValue& value : values_.values) {
         // L and W by place are the size of the selection, whose error is
         // already that of a size that cannot be computed.
-        const bool is_size = value.form == ElementValue::Form::Place &&
-                             (value.name == "l" || value.name == "w");
+        const bool is_size =
+            value.form == ElementValue::Form::Place && (value.name == "l" || value.name == "w");
         const bool failed = !selected && why.kind == SelectError::Kind::Eval &&
                             equals_ignore_case(value.name, why.name);
         if (!is_size && !failed) add_param(device, value);
@@ -271,8 +269,7 @@ void Elaborator::not_followed(const ElementLine& line, const CallError& why) {
               "it has " + counted(why.nodes, "node") + ", but " + subckt + " has " +
                   counted(why.ports, "port") + no_instance);
     } else if (why.kind == CallError::Kind::Recursive) {
-        error(Kind::Cycle, line,
-              "it calls " + subckt + ", inside an instance of it" + no_instance);
+        error(Kind::Cycle, line, "it calls " + subckt + ", inside an instance of it" + no_instance);
     } else {
         error(Kind::TooDeep, line,
               "it calls " + subckt + " below " + std::to_string(kMaxHierarchyDepth) +

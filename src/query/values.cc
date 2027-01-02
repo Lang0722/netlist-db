@@ -71,8 +71,8 @@ struct Values::Read {
 
 string written(const SourceFile& file, Span span) {
     if (!span.is_set()) return string();
-    const bool quoted = span.start > 0 && (file.text[span.start - 1] == '\'' ||
-                                           file.text[span.start - 1] == '"');
+    const bool quoted =
+        span.start > 0 && (file.text[span.start - 1] == '\'' || file.text[span.start - 1] == '"');
     return one_line(text_of(file.text, span), quoted);
 }
 
@@ -172,8 +172,8 @@ void Values::answer(const Read& read, Resolved& out) const {
             open.resize(std::min(open.size(), step.depth));
             const bool asked = read.asked_first && k == 0;
             if (is_temper(step.origin) && step.value.ok && !asked) {
-                owner(step.depth).push_back(uses_temper(step.value.value,
-                                                        temper_source(step.origin)));
+                owner(step.depth)
+                    .push_back(uses_temper(step.value.value, temper_source(step.origin)));
             }
             own.push_back(definition_caveats(step));
             out.chain.push_back(step_of(step));
@@ -185,8 +185,8 @@ void Values::answer(const Read& read, Resolved& out) const {
             break;
         case TraceStep::Kind::Zero: owner(step.depth).push_back(reads_zero(step.name)); break;
         case TraceStep::Kind::OutOfRange:
-            owner(step.depth).push_back(
-                reset_to_zero(step.name, step.args.empty() ? 0.0 : step.args.front()));
+            owner(step.depth)
+                .push_back(reset_to_zero(step.name, step.args.empty() ? 0.0 : step.args.front()));
             break;
         case TraceStep::Kind::FarRead:
             owner(step.depth).push_back(FarRead{step.name, step.levels}.message());
@@ -301,8 +301,8 @@ std::vector<string> Values::definition_caveats(const TraceStep& step) const {
 }
 
 string Values::temper_source(const Origin& origin) const {
-    const string at = origin.file == nullptr ? string()
-                                             : loc_text(session_, origin.file, origin.key.line);
+    const string at =
+        origin.file == nullptr ? string() : loc_text(session_, origin.file, origin.key.line);
     switch (origin.kind) {
     case Origin::Kind::Temp: return "the first `.temp` value, at " + at;
     case Origin::Kind::Tnom:

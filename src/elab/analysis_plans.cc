@@ -86,8 +86,8 @@ class Planner {
 };
 
 AnalysisPlans Planner::run() {
-    for (const Item<Analysis>* item : in_order(netlist_.top, top_.active.branches,
-                                               &Level::analyses, &BlockPlace::analyses)) {
+    for (const Item<Analysis>* item :
+         in_order(netlist_.top, top_.active.branches, &Level::analyses, &BlockPlace::analyses)) {
         line_ = item;
         const Analysis& line = **item;
         AnalysisPlan plan;
@@ -482,8 +482,9 @@ LoopVariable Planner::column(string_view name, bool is_first) {
         if (is_first) {
             v.kind = LoopVariable::Kind::Temperature;
         } else {
-            warning("the column " + ticked(name) + " is not the first one: HSPICE changes no "
-                                                   "temperature");
+            warning("the column " + ticked(name) +
+                    " is not the first one: HSPICE changes no "
+                    "temperature");
         }
         return v;
     }

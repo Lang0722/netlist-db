@@ -43,7 +43,7 @@ struct RclReading {
     std::string_view model; // empty: no model
     // `model` is a word that is no card and no parameter
     bool model_undefined = false;
-    Value value;            // not set: no value
+    Value value; // not set: no value
     // The words after the value: from `first_number` in Passive::more_words.
     // One past the last place changes nothing (`r_five_numbers`).
     std::size_t first_number = 0;

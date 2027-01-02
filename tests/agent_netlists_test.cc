@@ -67,9 +67,8 @@ TEST(AgentNetlists, ReadAgainWhenOneOfItsFilesHasChanged) {
     EXPECT_EQ(at.say("deck.sp", tool, given), was);
     at.write("sub/cells.inc", ".subckt load a b\nr1 a b 2k\n.ends\n", 50);
     const string now = at.say("deck.sp", tool, given);
-    EXPECT_TRUE(starts_with(now,
-                            "(The files of deck.sp have changed since the last question: this "
-                            "is about the new ones.)\nsub/cells.inc:1 to 3\n"))
+    EXPECT_TRUE(starts_with(now, "(The files of deck.sp have changed since the last question: this "
+                                 "is about the new ones.)\nsub/cells.inc:1 to 3\n"))
         << now;
     EXPECT_PARTS(now, "r1 a b 2k");
     EXPECT_TRUE(starts_with(at.say("deck.sp", tool, given), "sub/cells.inc:1 to 3\n"));
@@ -183,9 +182,8 @@ TEST(AgentNetlists, AnotherCorner) {
     // one that it does not take: then it stays as it was
     how.sections = {{"pdk.lib", "ff", "ss"}};
     EXPECT_FALSE(at.netlists.open(how, fault));
-    EXPECT_EQ(fault,
-              "No .lib line of it takes the section ff of pdk.lib. circuit_overview has "
-              "those that it takes.");
+    EXPECT_EQ(fault, "No .lib line of it takes the section ff of pdk.lib. circuit_overview has "
+                     "those that it takes.");
     EXPECT_EQ(values(), "2k 1p");
     // (also when it is read again)
     at.write("other.lib", "* other\n.lib tt\n.param c=2p\n.endl\n", 50);

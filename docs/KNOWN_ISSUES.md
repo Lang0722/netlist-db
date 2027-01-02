@@ -150,4 +150,3 @@ parasitic line. The first four items come from this.
 
 - **`.github/workflows/publish.yml` uploads wheels named `netlist_db` to PyPI**
   on a `v*.*.*` tag: the name of the upstream project.
-- **No `.clang-format`.** The code follows one style by hand.

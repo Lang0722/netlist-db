@@ -260,14 +260,14 @@ TEST(CreationOrder, NoRuleWithoutANameItConcerns) {
 TEST(CreationOrder, TheModelCountFollowsTheRule) {
     // leafm under cf at depth 2 is created before wl.xl, which finds no f, and
     // the one under cf > mid after it: the same key for the memo, other bins
-    auto b = build(kLocal +
-                   ".model nch.1 nmos level=54 lmin=1u lmax=2.5u wmin=0.1u wmax=10u\n"
-                   ".model nch.2 nmos level=54 lmin=2.5u lmax=5u wmin=0.1u wmax=10u\n"
-                   ".subckt leafm d g s\nm1 d g s s nch l='f(1)*1u' w=1u\n.ends\n"
-                   ".subckt mid d g s\nxl d g s leafm\n.ends\n"
-                   ".subckt cf d g s\n.param f(x)='x*3'\nxa d g s leafm\nxm d g s mid\n.ends\n"
-                   ".subckt wl d g s\nxl d g s leafm\n.ends\n"
-                   "x1 d g 0 cf\nx2 d g 0 wl\n");
+    auto b =
+        build(kLocal + ".model nch.1 nmos level=54 lmin=1u lmax=2.5u wmin=0.1u wmax=10u\n"
+                       ".model nch.2 nmos level=54 lmin=2.5u lmax=5u wmin=0.1u wmax=10u\n"
+                       ".subckt leafm d g s\nm1 d g s s nch l='f(1)*1u' w=1u\n.ends\n"
+                       ".subckt mid d g s\nxl d g s leafm\n.ends\n"
+                       ".subckt cf d g s\n.param f(x)='x*3'\nxa d g s leafm\nxm d g s mid\n.ends\n"
+                       ".subckt wl d g s\nxl d g s leafm\n.ends\n"
+                       "x1 d g 0 cf\nx2 d g 0 wl\n");
     std::map<std::string_view, Count> mosfets;
     for (const Cell& cell : b->circuit.cells) {
         for (const MosfetDevice& d : cell.mosfets) {

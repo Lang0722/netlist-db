@@ -115,8 +115,8 @@ bool connections(const Session& session, const InstanceView& view, const FoundNe
 
 // (`ground_alias`, `global_net`, `nr_port_gnd`, `nr_sub_ground_port`, `nr_top_two_globals`,
 // `nr_top_ground_global`)
-std::vector<string> net_caveats(const InstanceView& view, const FoundNet& found,
-                                string_view asked, const string& shown, NetView in_view) {
+std::vector<string> net_caveats(const InstanceView& view, const FoundNet& found, string_view asked,
+                                const string& shown, NetView in_view) {
     std::vector<string> caveats;
     if (found.is_ground) {
         caveats.push_back("ground (`0`, `gnd`, `gnd!`, `ground`) is one net at every level: "
@@ -132,8 +132,7 @@ std::vector<string> net_caveats(const InstanceView& view, const FoundNet& found,
     }
     const bool is_port = !found.ports.empty();
     if (is_port && (found.is_global || found.is_ground)) {
-        caveats.push_back(ticked(shown) + " is a port of " +
-                          ticked(def_name(view.instance().def)) +
+        caveats.push_back(ticked(shown) + " is a port of " + ticked(def_name(view.instance().def)) +
                           ", which is the root here: no `X` line connects the port, so the answer "
                           "reads its name as the net of every level. In an instance the name is "
                           "the net that the `X` line connects to the port");
@@ -145,8 +144,7 @@ std::vector<string> net_caveats(const InstanceView& view, const FoundNet& found,
     }
     if (found.net.dspf == nullptr && node_key(found.net.name) != found.key) {
         caveats.push_back("a `.connect` of the top level joins the `.global` name " +
-                          ticked(found.net.name) + " to " + ticked(shown) +
-                          ", at every level");
+                          ticked(found.net.name) + " to " + ticked(shown) + ", at every level");
     }
     const dspf::LogicalNet& net = found.net;
     if (net.dspf != nullptr && in_view == NetView::Logical && found.key != found.asked_key) {
@@ -235,8 +233,8 @@ std::vector<string> connect_caveats(const Session& session, const InstanceView& 
         if (!in_block && found.asked_key != found.key) {
             const string kept = found.is_ground ? "ground" : ticked(shown);
             caveats.push_back(ticked(asked) + " is joined to " + kept + " by `.connect` (" +
-                              places + "): HSPICE evaluates the joined nodes as one node, " +
-                              kept + " (" + kConnectRule + "). This answer is for that net");
+                              places + "): HSPICE evaluates the joined nodes as one node, " + kept +
+                              " (" + kConnectRule + "). This answer is for that net");
         }
         caveats.push_back(joined_net_caveat(view, found, shown, joined, places));
         if (with_dspf) {
@@ -265,8 +263,7 @@ void set_incomplete(const Session& session, const InstanceView& view, NetInfo& i
 bool may_name(NetQuestion& question, const NetInstance& at, string_view name) {
     const PathLevel& level = at.path.back();
     if (!question.session().dotted_nodes(*level.level).has(without_escapes(name)) &&
-        connects_of(level).empty() &&
-        question.dspf().included_in(at.def).empty()) {
+        connects_of(level).empty() && question.dspf().included_in(at.def).empty()) {
         if (at.def == nullptr) return false;
         for (string_view port : port_names(at.def)) {
             if (same_name(port, name)) return true;
@@ -305,8 +302,7 @@ std::vector<string> full_name_collisions(NetQuestion& question, const AskedNet& 
         if (net.empty() || (instance == scope && net == local)) return;
         if (!has_net(question, instance, net)) return;
         const string at = instance.empty() ? "at the top level" : "of instance " + ticked(instance);
-        caveats.push_back(ticked(full) + " is also the full name of net " + ticked(net) + " " +
-                          at +
+        caveats.push_back(ticked(full) + " is also the full name of net " + ticked(net) + " " + at +
                           ": HSPICE joins the nets that have one full name into one node, so its "
                           "pins are on this net too. This answer lists the pins of one of them: "
                           "net_info(\"" +
@@ -392,8 +388,8 @@ bool net_info(NetQuestion& question, string_view scope_path, string_view net, Ne
     info.caveats = std::move(asked.notes);
     append(info.caveats, asked.chain.caveats);
     append(info.caveats, net_caveats(here, found, asked.local, info.net, view));
-    append(info.caveats, connect_caveats(session, here, found, asked.local, info.net,
-                                         info.has_parasitics));
+    append(info.caveats,
+           connect_caveats(session, here, found, asked.local, info.net, info.has_parasitics));
     set_incomplete(session, here, info);
     PinNotes notes;
     if (!connections(session, here, found, view, page, notes, info.connections, error)) {

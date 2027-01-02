@@ -12,7 +12,7 @@
 #include <system_error>
 
 class TempFolder {
-public:
+  public:
     TempFolder() {
         const ::testing::TestInfo* test = ::testing::UnitTest::GetInstance()->current_test_info();
         std::string name = std::string("spice_") + test->test_suite_name() + "_" + test->name() +
@@ -42,6 +42,6 @@ public:
         return file;
     }
 
-private:
+  private:
     std::filesystem::path path_;
 };

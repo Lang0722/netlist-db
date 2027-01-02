@@ -98,8 +98,7 @@ TEST(QueryTraceSignal, ThroughRegistersAndAsDeepAsAsked) {
     const SignalTraceInfo all = chip.trace_signal("", "out[2]", through(), all_page()).get();
     EXPECT_EQ(ends(all), (Texts{"source 7: vpc, ven, vck, vin{0..3}"}));
     EXPECT_EQ(all.all_steps, 31u);
-    const SignalTraceInfo on =
-        chip.trace_signal("", "in[1]", through(forward()), all_page()).get();
+    const SignalTraceInfo on = chip.trace_signal("", "in[1]", through(forward()), all_page()).get();
     EXPECT_EQ(steps(on),
               (Texts{"1 xl0.n[1] < xl0.xn1 nd2.y(a=in[1]) inverts",
                      "2 w[1] < xl0.xf1 ff.q(d=xl0.n[1]) register",
@@ -235,12 +234,10 @@ TEST(QueryTraceSignal, GatesAndWhatTheyInvert) {
     TempFolder folder;
     const Net net = load_lines(folder, "gates", kGates);
     const SignalTraceInfo trace = back(net, "", "h");
-    EXPECT_EQ(steps(trace), (Texts{"1 h < xi tinv.y(a=g, e=s, en=sn) inverts",
-                                   "2 g < xt tg.y(a=f, c=s, cn=sn)",
-                                   "2 sn < xs inv.y(a=s) inverts",
-                                   "3 f < xo nr2.y(a=d, b=e) inverts",
-                                   "4 d < xn nd2.y(a=b, b=c) inverts",
-                                   "5 b < x1 inv.y(a=a) inverts"}));
+    EXPECT_EQ(steps(trace),
+              (Texts{"1 h < xi tinv.y(a=g, e=s, en=sn) inverts", "2 g < xt tg.y(a=f, c=s, cn=sn)",
+                     "2 sn < xs inv.y(a=s) inverts", "3 f < xo nr2.y(a=d, b=e) inverts",
+                     "4 d < xn nd2.y(a=b, b=c) inverts", "5 b < x1 inv.y(a=a) inverts"}));
     EXPECT_EQ(ends(trace), (Texts{"source 4: vs, ve, vc, va"}));
     const SignalTraceInfo on = ahead(net, "", "s");
     EXPECT_EQ(steps(on), (Texts{"1 g < xt tg.y(c=s)", "1 h < xi tinv.y(e=s) inverts",
@@ -284,14 +281,12 @@ TEST(QueryTraceSignal, AResistorIsNoStep) {
     const Net net = load_lines(folder, "follower",
                                "x1 in a inv\nm1 vdd a n 0 nch\nr1 a n 10k\nx2 n out inv\n"
                                "vin in 0 1\n");
-    EXPECT_EQ(steps(back(net, "", "out")), (Texts{"1 out < x2 inv.y(a=n) inverts",
-                                                  "2 n < transistors(m1.g=a)",
-                                                  "2 n < resistor(r1.1=a)",
-                                                  "2 a < x1 inv.y(a=in) inverts"}));
-    EXPECT_EQ(steps(ahead(net, "", "in")), (Texts{"1 a < x1 inv.y(a=in) inverts",
-                                                  "2 n < transistors(m1.g=a)",
-                                                  "2 n < resistor(r1.1=a)",
-                                                  "2 out < x2 inv.y(a=n) inverts"}));
+    EXPECT_EQ(steps(back(net, "", "out")),
+              (Texts{"1 out < x2 inv.y(a=n) inverts", "2 n < transistors(m1.g=a)",
+                     "2 n < resistor(r1.1=a)", "2 a < x1 inv.y(a=in) inverts"}));
+    EXPECT_EQ(steps(ahead(net, "", "in")),
+              (Texts{"1 a < x1 inv.y(a=in) inverts", "2 n < transistors(m1.g=a)",
+                     "2 n < resistor(r1.1=a)", "2 out < x2 inv.y(a=n) inverts"}));
     const SignalTraceInfo way = net.trace_signal("", "in", way_to("out")).get();
     EXPECT_EQ(steps(way), (Texts{"1 a < x1 inv.y(a=in) inverts", "1 n < resistor(r1.1=a)",
                                  "2 out < x2 inv.y(a=n) inverts"}));
@@ -312,10 +307,9 @@ TEST(QueryTraceSignal, SourcesCapacitorsAndAPowerSwitch) {
                                "vin in 0 1\nvslp slp 0 0\n");
     EXPECT_EQ(steps(back(net, "", "z")), (Texts{"1 z < transistors(mn.g=in) inverts"}));
     EXPECT_EQ(back(net, "", "z").supplies, (Texts{"vddsw"}));
-    EXPECT_EQ(steps(ahead(net, "", "z")), (Texts{"1 cz < capacitor(cc.1=z)",
-                                                 "1 ea < controlled source(e1.n3=z)",
-                                                 "1 ey < controlled source(e2.value=z)",
-                                                 "1 ga < controlled source(g1.n3=z)"}));
+    EXPECT_EQ(steps(ahead(net, "", "z")),
+              (Texts{"1 cz < capacitor(cc.1=z)", "1 ea < controlled source(e1.n3=z)",
+                     "1 ey < controlled source(e2.value=z)", "1 ga < controlled source(g1.n3=z)"}));
     // only a capacitor is on it
     EXPECT_EQ(steps(back(net, "", "cz"))[0], "1 cz < capacitor(cc.1=z)");
     // what makes a supply, and not the gates that it feeds
@@ -472,8 +466,8 @@ TEST(QueryTraceSignal, ASourceThatIsSwept) {
     EXPECT_EQ(back(swept, "", "in").net, "in");
     EXPECT_EQ(ends(back(swept, "", "in")), (Texts{"source 1: vin"}));
     const Net fixed = load_lines(folder, "fixed", lines + ".op\n");
-    EXPECT_TRUE(fixed.trace_signal("", "d", {}, all_page())
-                    .failed_with(QueryError::Kind::BadArgument));
+    EXPECT_TRUE(
+        fixed.trace_signal("", "d", {}, all_page()).failed_with(QueryError::Kind::BadArgument));
 }
 
 // A cell of a transistor and its load is no transistor.
@@ -489,8 +483,8 @@ TEST(QueryTraceSignal, ALoadToAGlobalNetInACell) {
     EXPECT_EQ(net.net_summary("", "vb", all_page()).get().pins, 2u);
     const Texts rows = texts_of(net.level_info("", all_page()).get().lines.items);
     EXPECT_NE(std::find(rows.begin(), rows.end(), "x1 sense: in in=i; out out=o"), rows.end());
-    EXPECT_NE(std::find(rows.begin(), rows.end(),
-                        "x2 mosfet rf: pins d=o2, g=i, s=0, b=0"), rows.end());
+    EXPECT_NE(std::find(rows.begin(), rows.end(), "x2 mosfet rf: pins d=o2, g=i, s=0, b=0"),
+              rows.end());
 }
 
 // A line above names a node in an instance that a wire there joins to another one.

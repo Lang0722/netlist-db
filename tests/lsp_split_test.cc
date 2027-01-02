@@ -45,8 +45,8 @@ std::string read(const fs::path& path) {
     out << spice::query::to_json(summary) << "\n";
     spice::query::Paged<spice::query::SubcktRow> subckts;
     spice::query::QueryError error;
-    EXPECT_TRUE(spice::query::list_subckts(*net, "", spice::query::SubcktSort::Name, all, subckts,
-                                           error))
+    EXPECT_TRUE(
+        spice::query::list_subckts(*net, "", spice::query::SubcktSort::Name, all, subckts, error))
         << error.message;
     for (const spice::query::SubcktRow& row : subckts.items) {
         out << row.name << " (" << row.ports << ", " << row.devices << ", ";
@@ -91,8 +91,8 @@ std::string deck() {
     }
     text += ".ends long\n";
     for (int cell = 0; cell < 20; ++cell) {
-        text += ".subckt wrap" + std::to_string(cell) + " a y\nx1 a y cell" +
-                std::to_string(cell) + "\n.ends\n";
+        text += ".subckt wrap" + std::to_string(cell) + " a y\nx1 a y cell" + std::to_string(cell) +
+                "\n.ends\n";
     }
     text += ".if (vdd > 1)\nr9 a b 1\n.else\nr9 a b 2\n.endif\n";
     text += "xl a b long\nxw a b wrap7\nv1 a 0 vdd\n";

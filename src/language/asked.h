@@ -28,11 +28,11 @@ struct Asked {
     };
     Kind kind = Kind::Element;
     std::uint32_t file = 0;
-    Span word;                         // the word at the place
+    Span word;                            // the word at the place
     std::uint32_t level = editor::kNone;  // the level of the line
     std::uint32_t target = editor::kNone; // Include, Definition
-    std::uint32_t pin = 0;             // Pin
-    Span argument;                     // Argument
+    std::uint32_t pin = 0;                // Pin
+    Span argument;                        // Argument
     // The element line of a word that the parser read as a part of one
     const ElementLine* line = nullptr;
 };

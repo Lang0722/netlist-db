@@ -124,9 +124,8 @@ std::vector<string> model_alter_caveats(const Session& session, string_view name
     std::vector<string> caveats;
     for_each_alter_model(session, name, [&](std::size_t k, const Item<Model>& model) {
         caveats.push_back("`.alter #" + std::to_string(k + 1) + "` at " +
-                          loc_text(session, model.file, model->name.line) +
-                          " defines the card " + ticked(name) +
-                          " again: this answer describes the first run");
+                          loc_text(session, model.file, model->name.line) + " defines the card " +
+                          ticked(name) + " again: this answer describes the first run");
     });
     return caveats;
 }
@@ -199,11 +198,11 @@ std::vector<string> swept_caveats(const Session& session, string_view name, IsIt
                       " at " + loc_text(session, block.file, block->name.line) + ")";
             }
             const Item<Analysis>& line = *plan.line;
-            append_new(caveats, {ticked(name) + " is swept by ." +
-                                 command_of(line.text(line->name)) + " at " +
-                                 loc_text(session, line.file, line->name.line) + via +
-                                 "; this is the nominal value, the one of the deck, which is the "
-                                 "`.op` value"});
+            append_new(caveats,
+                       {ticked(name) + " is swept by ." + command_of(line.text(line->name)) +
+                        " at " + loc_text(session, line.file, line->name.line) + via +
+                        "; this is the nominal value, the one of the deck, which is the "
+                        "`.op` value"});
         }
     }
     return caveats;

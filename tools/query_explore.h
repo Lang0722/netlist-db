@@ -137,8 +137,7 @@ inline std::vector<string> subckt_names(const spice::query::Session* session) {
     if (session != nullptr &&
         spice::query::list_subckts(*session, "", spice::query::SubcktSort::Name, all_items(), rows,
                                    error)) {
-        for (const spice::query::SubcktRow& row : rows.items)
-            names.push_back(row.name);
+        for (const spice::query::SubcktRow& row : rows.items) names.push_back(row.name);
     }
     return names;
 }
@@ -181,12 +180,9 @@ inline void explore_scope(Explorer& e, const Scope& scope, string_view text,
         QueryError error;
         if (e.session() != nullptr &&
             subckt_info(*e.session(), scope.subckt, all_items(), info, error)) {
-            for (const NameText& p : info.params)
-                params.push_back(p.name);
-            for (const NameText& p : info.defaults)
-                params.push_back(p.name);
-            for (const ElementBrief& b : info.elements.items)
-                elements.push_back(b.name);
+            for (const NameText& p : info.params) params.push_back(p.name);
+            for (const NameText& p : info.defaults) params.push_back(p.name);
+            for (const ElementBrief& b : info.elements.items) elements.push_back(b.name);
         }
         elements = first_distinct(elements, kMaxElements);
     }
@@ -199,8 +195,7 @@ inline void explore_scope(Explorer& e, const Scope& scope, string_view text,
         ElementInfo info;
         QueryError error;
         if (e.session() == nullptr || !element_info(*e.session(), path, info, error)) continue;
-        for (const PinNet& pin : info.pins)
-            nets.push_back(pin.net);
+        for (const PinNet& pin : info.pins) nets.push_back(pin.net);
         if (!info.binds_to.empty() && scope.depth < kMaxDepth) {
             scopes.push_back(Scope{path, info.binds_to, scope.depth + 1});
         }
@@ -226,13 +221,11 @@ inline std::vector<string> explore_deck(const spice::query::Session* session, st
     Explorer e(session);
     e.ask({"load"});
     e.ask({"summary"});
-    for (const char* level : {"", "error", "warning", "info"})
-        e.ask_paged({"diagnostics", level});
+    for (const char* level : {"", "error", "warning", "info"}) e.ask_paged({"diagnostics", level});
     e.ask({"diagnostics", "", "2", "x"});
     e.ask_paged({"analyses"});
     e.ask_paged({"devices", "", ""});
-    for (const char* kind : {"mosfet", "instance", "e"})
-        e.ask({"devices", "", kind, kAll, ""});
+    for (const char* kind : {"mosfet", "instance", "e"}) e.ask({"devices", "", kind, kAll, ""});
 
     // the subckts
     e.ask_paged({"list_subckts", "", "name"});

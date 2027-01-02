@@ -48,9 +48,9 @@ string shown(const Parsed& p, const Output& line) {
 
 // `tran delay: trig v(a) val=0.5 rise=1 | targ v(b) val=0.5 fall=1`
 string shown(const Parsed& p, const Measure& m) {
-    static const char* const kNames[] = {"trig",  "targ", "find", "when", "deriv", "avg",
+    static const char* const kNames[] = {"trig",   "targ",  "find", "when", "deriv", "avg",
                                          "em_avg", "integ", "min",  "max",  "pp",    "rms",
-                                         "err1",  "err2", "err3", "param"};
+                                         "err1",   "err2",  "err3", "param"};
     string out = (m.analysis.is_set() ? p.text(m.analysis) : "-") + " " + p.text(m.result) + ":";
     for (const MeasurePart& part : m.parts) {
         out += &part == m.parts.data() ? " " : " | ";
@@ -183,8 +183,7 @@ TEST(ParsedMeasure, FindAndWhen) {
         {".meas tran m when v(a)=0.5 cross=1", "tran m: when v(a) =0.5 cross=1"},
         {".meas tran m when v(a)=v(b)", "tran m: when v(a) v(b)"},
         {".meas ac m when vdb(b) = -3 fall=1", "ac m: when vdb(b) =-3 fall=1"},
-        {".meas tran m when par('v(a)-v(b)')='k/2'",
-         "tran m: when par{v(a)-v(b)} ='k/2'"},
+        {".meas tran m when par('v(a)-v(b)')='k/2'", "tran m: when par{v(a)-v(b)} ='k/2'"},
         {".meas tran m find v(b) at=5n", "tran m: find v(b) at=5n"},
         {".meas dc m find i(v1) when v(a)=1 rise=1", "dc m: find i(v1) | when v(a) =1 rise=1"},
         {".meas dc_cont m derivative v(a) when v(a)=1", "dc_cont m: deriv v(a) | when v(a) =1"},
@@ -233,16 +232,34 @@ TEST(ParsedMeasure, Result) {
 // HSPICE stops at a line that does not read
 TEST(ParsedMeasure, Rejected) {
     for (const char* line : {
-             ".meas", ".meas tran", ".meas tran m", ".meas tran max v(a)", ".meas tran 1m max v(a)",
-             ".meas foo m max v(a)", ".meas tran m foo v(a)", ".meas tran m max v(a) foo",
-             ".meas tran m max v(a) foo=1", ".meas tran m max v(a) v(b)", ".meas tran m max(v(a))",
-             ".meas tran m avg(i(v1)*-v(a)) from=0", ".meas tran m max -v(a)",
-             ".meas tran m max v(a)*2", ".meas tran m max v(a)-v(b)", ".meas tran m find v(a)",
-             ".meas tran m deriv v(a)", ".meas tran m when v(a)", ".meas tran m when 'v(a)=0.5'",
-             ".meas tran m when v(a)=0.5 find v(b)", ".meas tran m targ v(a) val=1 trig v(b) val=1",
+             ".meas",
+             ".meas tran",
+             ".meas tran m",
+             ".meas tran max v(a)",
+             ".meas tran 1m max v(a)",
+             ".meas foo m max v(a)",
+             ".meas tran m foo v(a)",
+             ".meas tran m max v(a) foo",
+             ".meas tran m max v(a) foo=1",
+             ".meas tran m max v(a) v(b)",
+             ".meas tran m max(v(a))",
+             ".meas tran m avg(i(v1)*-v(a)) from=0",
+             ".meas tran m max -v(a)",
+             ".meas tran m max v(a)*2",
+             ".meas tran m max v(a)-v(b)",
+             ".meas tran m find v(a)",
+             ".meas tran m deriv v(a)",
+             ".meas tran m when v(a)",
+             ".meas tran m when 'v(a)=0.5'",
+             ".meas tran m when v(a)=0.5 find v(b)",
+             ".meas tran m targ v(a) val=1 trig v(b) val=1",
              ".meas tran m trig v(a) val=1 targ v(b) val=1 targ v(b) val=2",
-             ".meas tran m=max v(a)", ".meas tran m='m1*2'", ".meas tran m param par('m1*2')",
-             ".meas tran m param=(m1*2)", ".meas tran m max v({a})", ".meas tran m max 'v(a)",
+             ".meas tran m=max v(a)",
+             ".meas tran m='m1*2'",
+             ".meas tran m param par('m1*2')",
+             ".meas tran m param=(m1*2)",
+             ".meas tran m max v({a})",
+             ".meas tran m max 'v(a)",
          }) {
         EXPECT_EQ(read(line), "[error]") << line;
     }

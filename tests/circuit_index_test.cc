@@ -67,8 +67,7 @@ struct Indexed : Design {
 
 std::unique_ptr<Indexed> build(const std::string& text, const ElabOptions& options = {}) {
     TempFolder folder;
-    return std::make_unique<Indexed>(folder.write("deck.sp", "* test\n" + text).string(),
-                                     options);
+    return std::make_unique<Indexed>(folder.write("deck.sp", "* test\n" + text).string(), options);
 }
 
 std::unique_ptr<Indexed> load_deck(const std::string& name) {
@@ -278,22 +277,21 @@ TEST(CircuitIndex, ADeviceThatHoldsADot) {
 
 TEST(CircuitIndex, ThePinsOfANode) {
     const auto b = build(std::string(kBlocks) +
-                         "V1 Xb.X1.n 0 1\n"          // on a node of an instance
-                         "X4 Xb.X1.n Xb.m leaf\n"    // so are the ports of an instance
+                         "V1 Xb.X1.n 0 1\n"       // on a node of an instance
+                         "X4 Xb.X1.n Xb.m leaf\n" // so are the ports of an instance
                          "M1 OUT Xb.m 0 0 nch\nE1 OUT 0 Xb.m OUT 2\n.model nch nmos\n"
                          "X9 OUT OUT not_there\nK1 L1 L2 0.5\nL1 in 0 1n\nL2 in 0 1n\n");
     EXPECT_EQ(b->pins("Xb.X1.n"),
               (Names{"V1 0", "X4.R1 0", "Xb.X1.R1 1", "Xb.X1.R2 0", "Xb.X1.R3 0"}));
-    EXPECT_EQ(b->pins("Xb.m"), (Names{"E1 2", "M1 1", "X4.R2 1", "Xb.X1.R2 1", "Xb.X3.R1 0",
-                                      "Xb.X3.R2 1"}));
+    EXPECT_EQ(b->pins("Xb.m"),
+              (Names{"E1 2", "M1 1", "X4.R2 1", "Xb.X1.R2 1", "Xb.X3.R1 0", "Xb.X3.R2 1"}));
     // (each pin of the black box, and the pins of E1 that control it)
     EXPECT_EQ(b->pins("out"), (Names{"E1 0", "E1 3", "M1 0", "X9 0", "X9 1", "Xb.X2.R2 1"}));
-    EXPECT_EQ(b->pins("in"), (Names{"L1 0", "L2 0", "X.1.R1 0", "X\\[0\\].R1 0",
-                                    "X\\[0\\].X1.R1 0", "Xb.R1 0", "Xb.X1.R1 0"}));
+    EXPECT_EQ(b->pins("in"), (Names{"L1 0", "L2 0", "X.1.R1 0", "X\\[0\\].R1 0", "X\\[0\\].X1.R1 0",
+                                    "Xb.R1 0", "Xb.X1.R1 0"}));
     // The nets that are one at every level, also where a port is joined to them
-    EXPECT_EQ(b->pins("0"),
-              (Names{"E1 1", "L1 1", "L2 1", "M1 2", "M1 3", "V1 1", "X\\[0\\].X2.R1 0",
-                     "X\\[0\\].X2.R2 1", "Xb.X2.R1 0"}));
+    EXPECT_EQ(b->pins("0"), (Names{"E1 1", "L1 1", "L2 1", "M1 2", "M1 3", "V1 1",
+                                   "X\\[0\\].X2.R1 0", "X\\[0\\].X2.R2 1", "Xb.X2.R1 0"}));
     EXPECT_EQ(b->pins("vdd"),
               (Names{"R1 1", "X.1.R3 1", "X4.R3 1", "X\\[0\\].X1.R3 1", "X\\[0\\].X2.R3 1",
                      "X\\[0\\].X3.R3 1", "Xb.X1.R3 1", "Xb.X2.R3 1", "Xb.X3.R3 1"}));
@@ -345,8 +343,8 @@ TEST(CircuitIndex, TheFlatCircuitOfEveryDeck) {
                     all.emplace_back(at, &device);
                     ++given[name_key(at.full_name(device.name()))];
                     for (std::size_t k = 0; k < device.nodes.size(); ++k) {
-                        pins_of[circuit.node(at, device.nodes[k])].emplace_back(at.path,
-                                                                                &device, k);
+                        pins_of[circuit.node(at, device.nodes[k])].emplace_back(at.path, &device,
+                                                                                k);
                     }
                 }
             });

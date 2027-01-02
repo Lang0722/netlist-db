@@ -48,8 +48,7 @@ Plain plain(const Resolved& r) {
     EXPECT_EQ(r.unresolved, "") << r.name;
     EXPECT_TRUE(r.has_value) << r.name;
     std::vector<string> texts;
-    for (const ChainStep& step : r.chain)
-        texts.push_back(step.text);
+    for (const ChainStep& step : r.chain) texts.push_back(step.text);
     return {r.value, texts};
 }
 
@@ -93,8 +92,7 @@ TEST(Conditionals, ValuesChainsAndNoCaveats) {
         {"u", {7.0, {"a<b?7:8", "1", "2"}}},
         {"f", {1.0, {"a>b?max(a,b):min(a,b)", "1", "2"}}},
     };
-    for (const auto& [name, want] : params)
-        EXPECT_EQ(param(net, "", name), want) << name;
+    for (const auto& [name, want] : params) EXPECT_EQ(param(net, "", name), want) << name;
     EXPECT_EQ(param(net, "x1", "k"), Plain(8.0, {"a>b?7:8", "1", "2"}));
     EXPECT_EQ(param(net, "x2", "k"), Plain(70.0, {"a<b?70:80", "1", "2"}));
     const std::vector<string> x3 = {"a<b?700:800", "1", "2"};
@@ -143,13 +141,11 @@ TEST(Conditionals, ElementLinesReadOneWord) {
     EXPECT_EQ(trailing_text_lines(net), (std::vector<std::uint32_t>{4, 5, 6}));
     for (const char* path : {"rx", "m1", "m2"}) {
         const ElementParams answer = net.resolve_element(path).get();
-        EXPECT_TRUE(any_holds(answer.caveats, "has an error (diagnostic `trailing_text`)"))
-            << path;
+        EXPECT_TRUE(any_holds(answer.caveats, "has an error (diagnostic `trailing_text`)")) << path;
     }
     EXPECT_EQ(elem(net, "r3", "r").first, 2e3);
     EXPECT_EQ(elem(net, "r4", "r").first, 6e3);
-    for (const char* path : {"m4", "m5", "m6"})
-        EXPECT_EQ(elem(net, path, "w").first, 2.0) << path;
+    for (const char* path : {"m4", "m5", "m6"}) EXPECT_EQ(elem(net, path, "w").first, 2.0) << path;
 }
 
 // A text that is not a conditional as a whole is a load error, and the value
@@ -207,8 +203,7 @@ TEST(Conditionals, NoComparisonInAQuestionPart) {
                         ".param y4=a<b?(c>d?4k:5k):6k\n"
                         ".end\n");
     EXPECT_EQ(trailing_text_lines(net), (std::vector<std::uint32_t>{3, 4}));
-    for (const char* name : {"y1", "y2"})
-        EXPECT_FALSE(net.resolve_param("", name).ok) << name;
+    for (const char* name : {"y1", "y2"}) EXPECT_FALSE(net.resolve_param("", name).ok) << name;
     EXPECT_EQ(param(net, "", "y3").first, 4e3);
     EXPECT_EQ(param(net, "", "y4").first, 5e3);
 }

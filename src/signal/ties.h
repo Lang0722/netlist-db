@@ -22,9 +22,9 @@ struct Gate {
 // Two nets that meet: through a transistor, a resistor, or a cell of transmission gates
 struct Link {
     Net to = 0;
-    PinAt at;  // its pin on this net
-    PinAt far; // its pin on the other one
-    char type = '-'; // of its transistors, as ModelJoin has it
+    PinAt at;                // its pin on this net
+    PinAt far;               // its pin on the other one
+    char type = '-';         // of its transistors, as ModelJoin has it
     std::vector<Gate> gates; // without those that a supply keeps on
 };
 
@@ -118,7 +118,8 @@ void TieTable::visit(Place at, NodeId node, F& f) {
         const DeviceKind& kind = table.kinds[line];
         const std::uint32_t call = line - table.devices; // (of a device no number)
         if (kind.does != Does::Cell) {
-            // (a cell that is one device, but a line above names a node in it: the tap of a divider)
+            // (a cell that is one device, but a line above names a node in it: the tap of a
+            // divider)
             if (line >= table.devices && flat_.is_named_inside(at, call)) {
                 visit(flat_.child(at, call), static_cast<NodeId>(tables_.shared() + pin), f);
             } else {

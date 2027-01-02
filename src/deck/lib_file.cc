@@ -100,8 +100,7 @@ void LibFile::index_sections() {
     }
 }
 
-bool LibFile::section(string_view section, std::string& body,
-                      std::uint32_t& lines_before) const {
+bool LibFile::section(string_view section, std::string& body, std::uint32_t& lines_before) const {
     auto found = sections_.find(ascii_lower(section));
     if (found == sections_.end()) return false;
     const Section& at = found->second;

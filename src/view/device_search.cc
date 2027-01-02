@@ -151,8 +151,8 @@ string region_word(string_view text) {
 // Whether a word of the filter is one of these, or its beginning: `sat`, and not `linreg`, which is
 // a part of a name
 bool is_region(string_view word) {
-    static constexpr std::array<string_view, 6> kWords = {"saturation", "saturated", "linear",
-                                                          "cutoff",     "off",       "subthreshold"};
+    static constexpr std::array<string_view, 6> kWords = {
+        "saturation", "saturated", "linear", "cutoff", "off", "subthreshold"};
     return word.size() > 2 && std::any_of(kWords.begin(), kWords.end(), [&](string_view one) {
                return starts_with_ignore_case(one, word);
            });
@@ -292,17 +292,17 @@ bool DeviceSearch::has_pin(const string& name) const {
     std::set<std::tuple<RecordKind, string_view, size_t, const SubcktDef*>> seen;
     bool has = false;
     for (const Navigator::Below& one : cells_) {
-        for_each_device(
-            in_.circuit_.cells[one.cell],
-            [&](const ElementLine& line, const std::vector<NodeId>& nodes, string_view kind,
-                const SubcktDef* callee) {
-                if (has || !seen.insert({line.kind(), kind, nodes.size(), callee}).second) {
-                    return;
-                }
-                for (size_t k = 0; k < nodes.size(); ++k) {
-                    has = has || Navigator::is_pin(line, kind, k, nodes.size(), callee, name);
-                }
-            });
+        for_each_device(in_.circuit_.cells[one.cell], [&](const ElementLine& line,
+                                                          const std::vector<NodeId>& nodes,
+                                                          string_view kind,
+                                                          const SubcktDef* callee) {
+            if (has || !seen.insert({line.kind(), kind, nodes.size(), callee}).second) {
+                return;
+            }
+            for (size_t k = 0; k < nodes.size(); ++k) {
+                has = has || Navigator::is_pin(line, kind, k, nodes.size(), callee, name);
+            }
+        });
         if (has) break;
     }
     return has;

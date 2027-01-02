@@ -132,8 +132,8 @@ struct Passive {
     Span n1, n2;
     Value word;                    // the first one; not set when there is none
     std::vector<Value> more_words; // (`R1 a b 1k` needs no list)
-    Value key; // the value of the key of its letter (`r=`; the last one wins)
-    std::vector<KeyValue> params; // the other `key=value` parameters
+    Value key;                     // the value of the key of its letter (`r=`; the last one wins)
+    std::vector<KeyValue> params;  // the other `key=value` parameters
 };
 
 // A V or I line: `Vxxx n+ n- [[DC] value] [AC mag [phase]] [func(args)]`, or a P
@@ -278,8 +278,23 @@ struct Option {
 };
 
 enum class ModelType : std::uint8_t {
-    Amp, C, Core, D, L, Njf, Nmos, Npn, Opt, Pjf, Pmos, Pnp, R, U, W, S,
-    Sp, // a table of S, Y or Z parameters
+    Amp,
+    C,
+    Core,
+    D,
+    L,
+    Njf,
+    Nmos,
+    Npn,
+    Opt,
+    Pjf,
+    Pmos,
+    Pnp,
+    R,
+    U,
+    W,
+    S,
+    Sp,      // a table of S, Y or Z parameters
     Unknown, // another word: see Model::type_text
 };
 
@@ -308,11 +323,11 @@ struct Data {
     };
     Span name;
     Kind kind = Kind::Numbers;
-    std::vector<Span> params;        // Numbers, Expressions: the column names
-    std::vector<double> numbers;     // Numbers: the values, row by row
-    std::vector<Value> expressions;  // Expressions: the values, row by row
-    std::vector<DataFile> files;     // Merge, Laminate
-    Span out = Span::none();         // Merge, Laminate: `OUT=`
+    std::vector<Span> params;       // Numbers, Expressions: the column names
+    std::vector<double> numbers;    // Numbers: the values, row by row
+    std::vector<Value> expressions; // Expressions: the values, row by row
+    std::vector<DataFile> files;    // Merge, Laminate
+    Span out = Span::none();        // Merge, Laminate: `OUT=`
 };
 
 // One node of `.ic` or `.nodeset`: `v(node)=value`, with the `subckt=`
@@ -353,8 +368,8 @@ struct Sweep {
 struct Analysis {
     enum class Kind : std::uint8_t { Op, Dc, Ac, Tran, Temp };
     Kind kind = Kind::Op;
-    Span name;                    // `tran`
-    Span raw;                     // the text after the name, `+` lines included
+    Span name; // `tran`
+    Span raw;  // the text after the name, `+` lines included
     // Tran: the numbers by their places, step and stop by turns. Op: the times,
     // without the words that say what to print. Temp: the temperatures.
     std::vector<Value> values;
@@ -370,7 +385,7 @@ struct Analysis {
 // What an output line prints, or a measure reads:
 //     v(a,b)  vdb(out)  i2(m1)  isub(x1.p)  lx7(m1)  y=par('v(a)*2')  power
 struct OutputVariable {
-    Span label = Span::none();    // `y`
+    Span label = Span::none(); // `y`
     // `v`, `lx7`, `par`; a word alone (`power`); none for an expression with no word before it
     // (`'v(a)*2'`, `-i(v1)`)
     Span function = Span::none();
@@ -390,11 +405,22 @@ struct Output {
 // A word of a measure with what follows it: `trig v(a) val=0.5 rise=1`
 struct MeasurePart {
     enum class Kind : std::uint8_t {
-        Trig, Targ, // one time each: the result is the second one less the first one
-        Find, When, Deriv,
-        Avg, EmAvg, Integ, Min, Max, Pp, Rms, // of one variable
-        Err1, Err2, Err3,                     // of two (`err` is `err1`)
-        Param,                                // `param='m1*2'`
+        Trig,
+        Targ, // one time each: the result is the second one less the first one
+        Find,
+        When,
+        Deriv,
+        Avg,
+        EmAvg,
+        Integ,
+        Min,
+        Max,
+        Pp,
+        Rms, // of one variable
+        Err1,
+        Err2,
+        Err3,  // of two (`err` is `err1`)
+        Param, // `param='m1*2'`
     };
     Kind kind = Kind::Trig;
     // One; two for `when v(a)=v(b)` and `err1 v(a) v(b)`; none for `trig at=1n` and `param`
@@ -406,10 +432,10 @@ struct MeasurePart {
 
 // `.meas tran delay trig v(a) val=0.5 rise=1 targ v(b) val=0.5 fall=1`
 struct Measure {
-    Span name;                    // `meas`
-    Span raw;                     // the text after the name, `+` lines included
-    Span analysis = Span::none(); // `tran`; none: the line has no such word
-    Span result;                  // `delay`
+    Span name;                      // `meas`
+    Span raw;                       // the text after the name, `+` lines included
+    Span analysis = Span::none();   // `tran`; none: the line has no such word
+    Span result;                    // `delay`
     std::vector<MeasurePart> parts; // one, or `trig` and `targ`, `find` or `deriv` and `when`
 };
 
@@ -455,11 +481,39 @@ struct Subckt;
 
 // The kind of a record, and so the list of the Scope that holds it
 enum class RecordKind : std::uint8_t {
-    Resistor, Capacitor, Inductor, VoltageSource, CurrentSource, Port, Mosfet, Bjt,
-    Jfet, Diode, SubcktCall, ControlledSource, MutualInductor, Multiport,
-    Param, ParamFunction, Global, Connect, Option, Model, Data,
-    InitialCondition, Nodeset, Analysis, Output, Measure, Command, EncryptedBlock, IgnoredEnd,
-    Include, CondLine, Alter, Subckt,
+    Resistor,
+    Capacitor,
+    Inductor,
+    VoltageSource,
+    CurrentSource,
+    Port,
+    Mosfet,
+    Bjt,
+    Jfet,
+    Diode,
+    SubcktCall,
+    ControlledSource,
+    MutualInductor,
+    Multiport,
+    Param,
+    ParamFunction,
+    Global,
+    Connect,
+    Option,
+    Model,
+    Data,
+    InitialCondition,
+    Nodeset,
+    Analysis,
+    Output,
+    Measure,
+    Command,
+    EncryptedBlock,
+    IgnoredEnd,
+    Include,
+    CondLine,
+    Alter,
+    Subckt,
 };
 
 // One record of a Scope: `index` in the list of its `kind`

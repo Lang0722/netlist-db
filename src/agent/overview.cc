@@ -74,18 +74,16 @@ string point_text(Bench& bench) {
     }
     if (!others.empty()) text += " (the others are " + few_of(others, kMostPoints) + ")";
     if (is_yes(result["isOld"])) {
-        text +=
-            " The netlist was changed after this simulation: the values can be those of other "
-            "sizes.";
+        text += " The netlist was changed after this simulation: the values can be those of other "
+                "sizes.";
     }
     if (const std::uint64_t odd = number_of(result["odd"]); odd > 0) {
         text += " " + count(odd, "device") + (odd == 1 ? " does" : " do") +
                 " not fit the netlist: it can be the simulation of another version.";
     }
     if (open < points.size() && !is_yes(points[open]["devices"])) {
-        text +=
-            " It has only the voltages of the nets: the netlist needs the command .op for the "
-            "devices.";
+        text += " It has only the voltages of the nets: the netlist needs the command .op for the "
+                "devices.";
     }
     return text;
 }
@@ -156,8 +154,8 @@ Texts wires_text(Bench& bench) {
 bool is_top_cell(const Value& cell) { return text_of(cell["first"]) == text_of(cell["cell"]); }
 
 // What is at the top. `cells`: those that the netlist has, without the devices
-bool top_level(Bench& bench, const Value& top, const std::vector<const Value*>& cells,
-               Lines& lines, string& fault) {
+bool top_level(Bench& bench, const Value& top, const std::vector<const Value*>& cells, Lines& lines,
+               string& fault) {
     const std::uint64_t all = number_of(top["count"]);
     const std::vector<Value>& elements = top["elements"].elements();
     if (is_yes(top["definitions"])) {
@@ -210,10 +208,10 @@ bool top_level(Bench& bench, const Value& top, const std::vector<const Value*>& 
 string cell_line(const Value& cell) {
     const std::uint64_t copies = number_of(cell["copies"]);
     return text_of(cell["cell"]) + ": " + count(number_of(cell["mosfets"]), "transistor") + ", " +
-           (copies == 0         ? "nothing uses it"
-            : is_top_cell(cell) ? "a top cell"
-                                : "used " + count(copies, "time") + ", first at " +
-                                      text_of(cell["first"]));
+           (copies == 0 ? "nothing uses it"
+            : is_top_cell(cell)
+                ? "a top cell"
+                : "used " + count(copies, "time") + ", first at " + text_of(cell["first"]));
 }
 
 // The cells by their size, `most` of them from the one `first` on

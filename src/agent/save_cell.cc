@@ -201,11 +201,10 @@ bool save_cell(Bench& bench, const Given& given, string& text) {
                   : "Nets of all levels, which need a source in the testbench if the cells use "
                     "them: ",
               globals);
-    lines.add(
-        "Not in it, as the testbench decides on them: sources, loads and analyses of the "
-        "netlist, its temperature" +
-        (temperatures.empty() ? "" : " (" + joined(temperatures) + " °C)") +
-        ", initial conditions, and the options that say what is written (post, psf, probe).");
+    lines.add("Not in it, as the testbench decides on them: sources, loads and analyses of the "
+              "netlist, its temperature" +
+              (temperatures.empty() ? "" : " (" + joined(temperatures) + " °C)") +
+              ", initial conditions, and the options that say what is written (post, psf, probe).");
     text = lines.text();
     return true;
 }

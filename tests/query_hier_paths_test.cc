@@ -43,8 +43,7 @@ TEST(HierPaths, PathWithDottedInstanceName) {
     EXPECT_TRUE(ends_with(x.loc.file, "top.sp")) << x.loc.file;
     EXPECT_EQ(x.loc.line, 3u);
     std::vector<std::pair<string, string>> w;
-    for (const NameText& p : x.params)
-        w.emplace_back(p.name, p.text);
+    for (const NameText& p : x.params) w.emplace_back(p.name, p.text);
     EXPECT_EQ(w, (std::vector<std::pair<string, string>>{{"W", "0.135u"}, {"L", "40.00n"}}));
     // any letter case
     EXPECT_EQ(info(net, "X0.AAA").path, "x0.aaa");
@@ -229,8 +228,7 @@ TEST(HierPaths, ElemDottedNameCollision) {
         EXPECT_EQ(r_value(e), 2.0) << name;
         // the caveat names the rule and the other element
         bool named_rule = false;
-        for (const string& c : e.caveats)
-            named_rule |= contains(c, "longest full name");
+        for (const string& c : e.caveats) named_rule |= contains(c, "longest full name");
         EXPECT_TRUE(named_rule) << name << ": " << joined(e.caveats);
         const ElementParams r = net.resolve_element("x0.ra.rb").get();
         ASSERT_TRUE(has_named(r.params, "r")) << name;
@@ -243,9 +241,7 @@ TEST(HierPaths, ElemDottedNameCollision) {
 // Decks of tests/hspice: an element is in the instance with the longest full name
 // that its path starts with, or nowhere.
 TEST(HierPaths, ADeviceWithADotInItsName) {
-    const auto deck = [](const string& name) {
-        return load(deck_path(name));
-    };
+    const auto deck = [](const string& name) { return load(deck_path(name)); };
     for (const auto& [name, path, ohms] : std::vector<std::tuple<string, string, double>>{
              {"path_element_dot", "x1.r.1", 1e3},
              {"path_element_dot_three", "x0.ra.rb.rc", 1e3},

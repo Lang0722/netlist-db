@@ -23,9 +23,9 @@ bool has(const std::vector<Level>& levels, const Level& level) {
 
 void LevelSet::add(const std::vector<Level>& levels) {
     for (const Level& level : levels) {
-        const auto place = std::lower_bound(
-            levels_.begin(), levels_.end(), level.net,
-            [](const Level& known, Net net) { return known.net < net; });
+        const auto place =
+            std::lower_bound(levels_.begin(), levels_.end(), level.net,
+                             [](const Level& known, Net net) { return known.net < net; });
         if (place == levels_.end() || place->net != level.net) levels_.insert(place, level);
     }
 }

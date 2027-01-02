@@ -81,8 +81,8 @@ TEST(ValuesCards, AParameterIsAsInHspice) {
 // HSPICE stops at these: the name is defined only below the card
 // ("Undefined parameter"), and `agauss` is directly in the card.
 TEST(ValuesCards, ACardThatHspiceRejectsHasNoValue) {
-    for (const auto& [deck, path] : {std::pair{"card_top_card_notop", "x1.m1"},
-                                     std::pair{"card_stat_direct", "m1"}}) {
+    for (const auto& [deck, path] :
+         {std::pair{"card_top_card_notop", "x1.m1"}, std::pair{"card_stat_direct", "m1"}}) {
         SCOPED_TRACE(deck);
         const ModelParams m = load_deck(deck).resolve_model(path, {"vth0"}, all_page()).get();
         ASSERT_EQ(m.params.items.size(), 1u);

@@ -67,10 +67,10 @@ struct NameLevel {
     std::uint32_t parent = kNone; // kNone: the level of a file
     // What it is in the Netlists
     const Level* level = nullptr;
-    std::size_t netlist = 0;            // the top file whose Netlist holds it
-    std::size_t alter = 0;              // in Netlist::alters[alter - 1]; 0: in the first run
-    const SubcktDef* subckt = nullptr;  // the definition whose body it is
-    const IfBlock* block = nullptr;     // the block of which it is a branch
+    std::size_t netlist = 0;           // the top file whose Netlist holds it
+    std::size_t alter = 0;             // in Netlist::alters[alter - 1]; 0: in the first run
+    const SubcktDef* subckt = nullptr; // the definition whose body it is
+    const IfBlock* block = nullptr;    // the block of which it is a branch
 };
 
 struct Document {

@@ -13,9 +13,7 @@ namespace {
 
 using std::string_view;
 
-bool is_white_space(char c) {
-    return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f';
-}
+bool is_white_space(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f'; }
 
 // The word at `from`, after its spaces. False when the line ends first.
 bool word_from(string_view text, std::size_t from, std::size_t& start, std::size_t& end) {

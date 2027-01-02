@@ -28,8 +28,7 @@ Target card_target(const Reader& reader, const Item<Model>& card) {
 Span span_of(const editor::NameDef& def) { return span_at(def.name.start, def.name.len); }
 
 // The definition that a parameter or function read of `name` finds in `scope`
-bool value_target(const Reader& reader, const ParamScope& scope, string_view name,
-                  Target& found) {
+bool value_target(const Reader& reader, const ParamScope& scope, string_view name, Target& found) {
     Origin origin;
     bool function = false;
     if (!scope.origin_of(name, origin)) {

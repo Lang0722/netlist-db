@@ -62,8 +62,7 @@ TEST(ValuesEvaluation, LimitsOfOneCall) {
     EXPECT_LT(std::chrono::steady_clock::now() - start, time_limit(30s));
     // f10(1) = f0(1024) + ... + f0(2047)
     int sum = 0;
-    for (int k = 1024; k < 2048; ++k)
-        sum += k;
+    for (int k = 1024; k < 2048; ++k) sum += k;
     EXPECT_EQ(value(net, "r2", "r"), double(sum));
     text = "* t\n.param p0=1\n";
     for (int k = 1; k <= 300; ++k) {
@@ -98,8 +97,7 @@ TEST(ValuesEvaluation, ControlledSourceValues) {
     const ElementParams ep = net.resolve_element("e1").get();
     EXPECT_TRUE(ep.caveats.empty()) << joined(ep.caveats);
     EXPECT_EQ(names_of(ep.params), (std::vector<string>{"gain", "max"}));
-    for (const Resolved& p : ep.params)
-        EXPECT_EQ(value_of(p), 2.0) << p.name;
+    for (const Resolved& p : ep.params) EXPECT_EQ(value_of(p), 2.0) << p.name;
 }
 
 // Two values within a relative 1e-13 are equal, for all six comparisons, as
@@ -182,9 +180,8 @@ TEST(ValuesEvaluation, EngineValues) {
             const std::optional<double> got =
                 value_of(net.resolve_param("", "p" + std::to_string(n)).get());
             // (the listing gives four or five digits)
-            const bool same = got && want[n]
-                                  ? *got == *want[n] || close_to_hspice(*got, *want[n])
-                                  : got == want[n];
+            const bool same = got && want[n] ? *got == *want[n] || close_to_hspice(*got, *want[n])
+                                             : got == want[n];
             EXPECT_TRUE(same) << deck << " p" << n << ": got " << ::testing::PrintToString(got)
                               << ", HSPICE " << ::testing::PrintToString(want[n]);
         }

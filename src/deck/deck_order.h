@@ -31,7 +31,7 @@ struct LoadedDeck {
     // that claimed it
     std::vector<std::unique_ptr<SourceFile>> files;
     std::vector<std::uint32_t> top_files;
-    std::vector<LoadedInclude> includes; // by Include::request
+    std::vector<LoadedInclude> includes;                   // by Include::request
     std::unordered_map<std::uint32_t, ReadFailure> failed; // by file index
 };
 

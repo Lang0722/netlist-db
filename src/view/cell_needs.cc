@@ -190,9 +190,9 @@ string CellNeeds::from_around(const Place& at, const InstancePath& path) const {
                     if (device.model == kNoId || !found.empty()) continue;
                     const auto place = cards.find(circuit.models[device.model].card);
                     if (place != cards.end()) {
-                        found = inside(
-                            "the model " + string(without_bin(circuit.models[device.model].name)),
-                            place->second);
+                        found = inside("the model " +
+                                           string(without_bin(circuit.models[device.model].name)),
+                                       place->second);
                     }
                 }
             });

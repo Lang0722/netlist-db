@@ -1,5 +1,6 @@
-// What the JavaScript of the plugins must not have: `npm ci && npm run lint` in this folder, as each pull request does it.
-// These rules find mistakes, such as a name that nobody has defined. How the code looks is no matter of theirs.
+// What the JavaScript of the plugins must not have: `npm ci && npm run lint` in this folder, as each
+// pull request does it. These rules find mistakes, such as a name that nobody has defined. How the
+// code looks is the matter of prettier: `npm run format` writes it.
 const fs = require("fs");
 const path = require("path");
 const espree = require("espree");
@@ -9,7 +10,9 @@ const globals = require("globals");
 // The names that a declaration makes: `a`, `{ a, b: c }` or `[a, b]`
 function namesOf(pattern) {
   if (pattern.type === "Identifier") return [pattern.name];
-  if (pattern.type === "ObjectPattern") return pattern.properties.flatMap(({ value }) => namesOf(value));
+  if (pattern.type === "ObjectPattern") {
+    return pattern.properties.flatMap(({ value }) => namesOf(value));
+  }
   return pattern.elements.flatMap(namesOf);
 }
 // The scripts of a page are no modules: media/page.html loads them one after the other, and they share their names
@@ -38,6 +41,7 @@ module.exports = [
     languageOptions: { ecmaVersion: 2023, sourceType: "commonjs", globals: globals.node },
     rules: {
       "array-callback-return": "error",
+      curly: ["error", "multi-line"],
       eqeqeq: "error",
       "no-control-regex": "off", // (what comes from a terminal or from a file has such characters)
       "no-empty": ["error", { allowEmptyCatch: true }],
@@ -51,6 +55,7 @@ module.exports = [
       ],
       "no-useless-return": "error",
       "no-var": "error",
+      "one-var": ["error", "never"],
       "prefer-const": ["error", { destructuring: "all" }],
     },
   },

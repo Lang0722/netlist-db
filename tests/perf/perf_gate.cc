@@ -321,10 +321,9 @@ TEST(PerfGate, Signals) {
                   "vdd vdd 0 1\nvck ck 0 0\nvcn cn 0 1\nvd d 0 1\n";
     // Two transistors with their drains on `out`
     const auto add = [&text](const string& name, const string& out, const string& n_gate,
-                             const string& p_gate, const string& n_source,
-                             const string& p_source) {
-        text += "mn" + name + " " + out + " " + n_gate + " " + n_source + " 0 nch\n" + "mp" +
-                name + " " + out + " " + p_gate + " " + p_source + " vdd pch\n";
+                             const string& p_gate, const string& n_source, const string& p_source) {
+        text += "mn" + name + " " + out + " " + n_gate + " " + n_source + " 0 nch\n" + "mp" + name +
+                " " + out + " " + p_gate + " " + p_source + " vdd pch\n";
     };
     for (int k = 0; k < kRegisters; ++k) {
         string in = k == 0 ? "d" : "q" + std::to_string(k - 1);
@@ -351,9 +350,8 @@ TEST(PerfGate, Signals) {
     const Page page;
     SignalTraceOptions forward;
     forward.direction = SignalDir::Forward;
-    timed("the first question (net_summary)", [&] {
-        EXPECT_EQ(net.net_summary("", "vdd", page).get().pins, 12u * kRegisters + 1);
-    });
+    timed("the first question (net_summary)",
+          [&] { EXPECT_EQ(net.net_summary("", "vdd", page).get().pins, 12u * kRegisters + 1); });
     timed("trace_signal of the clock", [&] {
         const SignalTraceInfo trace = net.trace_signal("", "ck", forward, page).get();
         EXPECT_EQ(trace.all_steps, 2u * kRegisters);
@@ -366,9 +364,8 @@ TEST(PerfGate, Signals) {
         const string last = "q" + std::to_string(kRegisters - 1);
         EXPECT_EQ(net.trace_signal("", last, through, page).get().all_steps, 2u * kRegisters);
     });
-    timed("level_info", [&] {
-        EXPECT_EQ(net.level_info("", page).get().all_lines, 16u * kRegisters + 4);
-    });
+    timed("level_info",
+          [&] { EXPECT_EQ(net.level_info("", page).get().all_lines, 16u * kRegisters + 4); });
     timed("devices on a net", [&] {
         const Devices found = net.devices("", "", page, {"g=ck"}).get();
         EXPECT_EQ(found.devices.total, 4u * kRegisters);
@@ -379,15 +376,13 @@ TEST(PerfGate, Signals) {
     });
     ASSERT_FALSE(path.empty());
     const Net extracted = load(path);
-    timed("after the layout: the first question", [&] {
-        EXPECT_EQ(extracted.net_summary("", "vdd", page).get().pins, 24002u);
-    });
+    timed("after the layout: the first question",
+          [&] { EXPECT_EQ(extracted.net_summary("", "vdd", page).get().pins, 24002u); });
     timed("trace_signal of the clock there", [&] {
         EXPECT_EQ(extracted.trace_signal("", "clk", forward, page).get().all_steps, 4000u);
     });
-    timed("level_info there", [&] {
-        EXPECT_EQ(extracted.level_info("x1", page).get().all_lines, 20000u);
-    });
+    timed("level_info there",
+          [&] { EXPECT_EQ(extracted.level_info("x1", page).get().all_lines, 20000u); });
     std::printf("PERF signals: %s\n", joined(times).c_str());
 }
 

@@ -20,7 +20,7 @@ namespace spice::language {
 struct Net {
     bool global = false;
     std::uint32_t cell = editor::kNone; // of a net that is not global
-    std::string key;                 // node_key (netlist/connect.h)
+    std::string key;                    // node_key (netlist/connect.h)
 
     bool operator==(const Net& other) const {
         return global == other.global && cell == other.cell && key == other.key;

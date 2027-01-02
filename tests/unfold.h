@@ -69,8 +69,9 @@ inline Texts numbers_of(const std::string& list, const Values& values = {}) {
         const Texts ends = split(piece, "..");
         const std::string from = value_of(ends[0], values);
         const bool is_padded = ends[0].size() > 1 && ends[0][0] == '0';
-        const std::size_t width =
-            is_padded ? ends[0].size() : ends[0].find(':') != std::string::npos ? from.size() : 0;
+        const std::size_t width = is_padded                                ? ends[0].size()
+                                  : ends[0].find(':') != std::string::npos ? from.size()
+                                                                           : 0;
         const long first = std::stol(from);
         const long last = ends.size() > 1 ? std::stol(value_of(ends[1], values)) : first;
         const long by = ends.size() > 2 ? std::abs(std::stol(ends[2])) : 1;

@@ -165,7 +165,7 @@ class Loader {
 
     std::mutex mutex_; // guards every member below
     std::vector<std::unique_ptr<SourceFile>> files_;
-    std::vector<std::string> keys_; // of `files_`: file_key
+    std::vector<std::string> keys_;                              // of `files_`: file_key
     std::unordered_map<std::string, std::uint32_t> file_by_key_; // with its section
     std::unordered_map<std::uint32_t, ReadFailure> failed_;
     std::vector<std::uint32_t> top_files_;
@@ -194,12 +194,9 @@ class FileIncludes : public IncludeSink {
 };
 
 Loader::Loader(const std::vector<TopFile>& tops, const ParseOptions& options)
-    : tops_(tops),
-      options_(options),
-      stand_ins_(options.stand_ins),
+    : tops_(tops), options_(options), stand_ins_(options.stand_ins),
       has_file_([this](const std::string& path) { return file_exists(stand_ins_.file_for(path)); }),
-      top_files_(tops.size(), kNoFile),
-      override_matched_(options.lib_overrides.size(), false),
+      top_files_(tops.size(), kNoFile), override_matched_(options.lib_overrides.size(), false),
       pool_(thread_count(options)) {
     for (const TopFile& top : tops) {
         std::string folder = folder_of(top.path);

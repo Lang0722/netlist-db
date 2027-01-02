@@ -24,8 +24,8 @@ struct Stage {
     // A way to a net that is no supply
     struct Pass {
         Net to = 0;
-        PinAt at;  // the pin at this net
-        PinAt far; // the pin at the other one
+        PinAt at;        // the pin at this net
+        PinAt far;       // the pin at the other one
         char type = '-'; // of its transistors, as ModelJoin has it
         std::vector<Gate> gates;
         std::vector<Net> between; // the nets inside the stage that are on a way to a supply too
@@ -37,10 +37,10 @@ struct Stage {
     std::vector<Way> ways; // to the supplies, one for each net that is a gate there
     std::vector<Pass> passes;
     std::vector<Rail> rails; // the supplies at the ends, without the ground
-    PinAt at;               // the first pin on a way to a supply
-    bool up = false;        // a way to a power supply
-    bool down = false;      // a way to a ground
-    bool is_static = false; // one of the two is always on
+    PinAt at;                // the first pin on a way to a supply
+    bool up = false;         // a way to a power supply
+    bool down = false;       // a way to a ground
+    bool is_static = false;  // one of the two is always on
     // Only one of the two, by a resistor, or by a transistor with its gate on the net itself: a
     // pull-up, the input of a mirror. It decides the net only where nothing else does.
     bool is_load = false;

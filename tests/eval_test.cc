@@ -109,8 +109,7 @@ TEST(Eval, LongChainsOfOperators) {
 TEST(Eval, DepthLimits) {
     ParamScope s(ParHier::Global);
     EXPECT_TRUE(fails(s.eval_text(repeat("(", 100000) + "1" + repeat(")", 100000)), Kind::Syntax));
-    EXPECT_TRUE(fails(s.eval_text(repeat("-(", 100000) + "1" + repeat(")", 100000)),
-                      Kind::Syntax));
+    EXPECT_TRUE(fails(s.eval_text(repeat("-(", 100000) + "1" + repeat(")", 100000)), Kind::Syntax));
     for (int k = 0; k < 10000; ++k) {
         std::string value = "p" + std::to_string(k + 1) + "+1";
         s.define("p" + std::to_string(k), ValueRef::of_expr(value), {});
@@ -243,12 +242,32 @@ TEST(Eval, AnExpressionHasTheValueOfItsText) {
     };
     ParamScope top(ParHier::Global);
     define(top);
-    for (const char* text :
-         {"time", "-time", "p-time-q", "p-(time-q)", "2**time**p", "-time**2", "(-time)**2",
-          "time*-q", "q**time", "(p+q)*time/p*2", "!time", "!(time>p)", "time>q && p", "q || time",
-          "time && q || p<time", "time==p ? q : g(p)", "(time>p ? 1 : 2) * q", "g(time)*g(q)",
-          "min(time, p) + max(q, 2*time)", "pow(time, 3) - sin(q*time)", "f(p, q)", "f(q, p)",
-          "p*(q ? time : 1)", "-(-(q*time))", "1e-15*time*1e15", "f(time, f(q, time))"}) {
+    for (const char* text : {"time",
+                             "-time",
+                             "p-time-q",
+                             "p-(time-q)",
+                             "2**time**p",
+                             "-time**2",
+                             "(-time)**2",
+                             "time*-q",
+                             "q**time",
+                             "(p+q)*time/p*2",
+                             "!time",
+                             "!(time>p)",
+                             "time>q && p",
+                             "q || time",
+                             "time && q || p<time",
+                             "time==p ? q : g(p)",
+                             "(time>p ? 1 : 2) * q",
+                             "g(time)*g(q)",
+                             "min(time, p) + max(q, 2*time)",
+                             "pow(time, 3) - sin(q*time)",
+                             "f(p, q)",
+                             "f(q, p)",
+                             "p*(q ? time : 1)",
+                             "-(-(q*time))",
+                             "1e-15*time*1e15",
+                             "f(time, f(q, time))"}) {
         SCOPED_TRACE(text);
         std::string expression;
         const EvalResult result = top.eval_for_simulator(ValueRef::of_expr(text), expression);
@@ -260,8 +279,7 @@ TEST(Eval, AnExpressionHasTheValueOfItsText) {
             ParamScope alone(ParHier::Global);
             alone.define("time", ValueRef::of_number(time), {});
             const EvalResult written = now.eval_text(text);
-            const EvalResult reduced =
-                expression.empty() ? result : alone.eval_text(expression);
+            const EvalResult reduced = expression.empty() ? result : alone.eval_text(expression);
             EXPECT_EQ(written.ok, reduced.ok) << expression << " at " << time;
             EXPECT_EQ(written.value, reduced.value) << expression << " at " << time;
         }
@@ -604,8 +622,8 @@ TEST(Eval, StatisticalFunctions) {
     top.define("u", ValueRef::of_expr("aunif(3k, 0.1k)"), {});
     EXPECT_TRUE(gives(top.get("p"), 1000));
     EXPECT_TRUE(gives(top.get("u"), 3000));
-    EXPECT_TRUE(gives(top.eval_text("gauss(2k, 0.1, 3, 2) + unif(4k, 0.1, 1) + limit(1, 0.1)"),
-                      6001));
+    EXPECT_TRUE(
+        gives(top.eval_text("gauss(2k, 0.1, 3, 2) + unif(4k, 0.1, 1) + limit(1, 0.1)"), 6001));
     EXPECT_TRUE(gives(top.eval_text("p*2", Origin::Kind::Element), 2000));
     EXPECT_TRUE(gives(top.eval(ValueRef::of_expr("agauss(1, 0.1, 3)")), 1));
 
@@ -710,8 +728,7 @@ TEST(Trace, StepsDepthFirst) {
     ParamScope top(ParHier::Global);
     top.define("temper", ValueRef::of_number(25), Origin{Origin::Kind::Engine});
     top.define("k", ValueRef::of_number(2), {});
-    top.define_function("g", {"x"}, ValueRef::of_expr("x*k"),
-                        Origin{Origin::Kind::Function});
+    top.define_function("g", {"x"}, ValueRef::of_expr("x*k"), Origin{Origin::Kind::Function});
     top.define("s", ValueRef::of_expr("agauss(k, 1, 3) + time + asin(k)"), {});
     ParamScope child = top.child();
     child.define("w", ValueRef::of_number(5), Origin{Origin::Kind::Default});
@@ -860,9 +877,9 @@ TEST(Trace, OriginsInADeck) {
                                    }));
     const std::vector<TraceStep>& steps = walk.trace.steps;
     ASSERT_EQ(steps.size(), 6u);
-    const Origin::Kind kinds[] = {Origin::Kind::Param, Origin::Kind::Default,
+    const Origin::Kind kinds[] = {Origin::Kind::Param,    Origin::Kind::Default,
                                   Origin::Kind::Override, Origin::Kind::Function,
-                                  Origin::Kind::Param, Origin::Kind::Temp};
+                                  Origin::Kind::Param,    Origin::Kind::Temp};
     const char* keys[] = {"q", "l", "w", "f", "p", "temp"};
     const char* values[] = {"l*f(1)", "w+1", "3", "x*p", "2", "50"};
     const std::uint32_t lines[] = {6, 5, 9, 4, 3, 2};
@@ -917,7 +934,6 @@ TEST(NumberText, ExpPlainAndShortText) {
     EXPECT_EQ(short_text(-2.5e3), "-2.5e3");
     EXPECT_EQ(short_text(0), "0e0");
 }
-
 
 TEST(EvalMath, ValuesFollowThePrecedence) {
     EXPECT_EQ(val("2+3*4"), 14.0);
@@ -1028,15 +1044,15 @@ TEST(EvalMath, ValuesOfHspice) {
     // The decks `funcs`, `funcs_neg` and `funcs_extra`: the listing
     // of HSPICE P-2019.06 prints 4 decimals
     const Case listed[] = {
-        {"sqrt(4)", 2.0},          {"pow(2,3)", 8.0},         {"10+pow(-2,3)", 2.0},
-        {"pow(2,0.5)", 1.0},       {"pow(2,2.7)", 4.0},       {"10+pwr(-2,2)", 6.0},
-        {"10+pwr(-2,0.5)", 8.5858}, {"log(100)", 4.6052},     {"log10(100)", 2.0},
-        {"exp(1)", 2.7183},        {"10+int(-2.7)", 8.0},     {"10+sgn(-3)", 9.0},
-        {"10+sign(3,-1)", 7.0},    {"10+sqrt(-4)", 8.0},      {"10+log(-100)", 5.3948},
-        {"10+log10(-100)", 8.0},   {"10+sin(1)", 10.8415},    {"10+cos(1)", 10.5403},
-        {"10+tan(1)", 11.5574},    {"10+asin(0.5)", 10.5236}, {"10+acos(0.5)", 11.0472},
-        {"10+atan(1)", 10.7854},   {"10+sinh(1)", 11.1752},   {"10+cosh(1)", 11.5431},
-        {"10+tanh(1)", 10.7616},   {"10+db(10)", 30.0},
+        {"sqrt(4)", 2.0},           {"pow(2,3)", 8.0},         {"10+pow(-2,3)", 2.0},
+        {"pow(2,0.5)", 1.0},        {"pow(2,2.7)", 4.0},       {"10+pwr(-2,2)", 6.0},
+        {"10+pwr(-2,0.5)", 8.5858}, {"log(100)", 4.6052},      {"log10(100)", 2.0},
+        {"exp(1)", 2.7183},         {"10+int(-2.7)", 8.0},     {"10+sgn(-3)", 9.0},
+        {"10+sign(3,-1)", 7.0},     {"10+sqrt(-4)", 8.0},      {"10+log(-100)", 5.3948},
+        {"10+log10(-100)", 8.0},    {"10+sin(1)", 10.8415},    {"10+cos(1)", 10.5403},
+        {"10+tan(1)", 11.5574},     {"10+asin(0.5)", 10.5236}, {"10+acos(0.5)", 11.0472},
+        {"10+atan(1)", 10.7854},    {"10+sinh(1)", 11.1752},   {"10+cosh(1)", 11.5431},
+        {"10+tanh(1)", 10.7616},    {"10+db(10)", 30.0},
     };
     for (const Case& c : listed) {
         SCOPED_TRACE(c.text);
@@ -1044,11 +1060,16 @@ TEST(EvalMath, ValuesOfHspice) {
     }
     // `.meas` of `.param x='f(...)'` on HSPICE P-2019.06, 11 digits
     const Case measured[] = {
-        {"ln(2)", 6.9314718056e-01},      {"trunc(2.7)", 2.0},
-        {"round(2.5)", 3.0},              {"round(-2.5)", -3.0},
-        {"fmod(5,3)", 2.0},               {"atan2(1,1)", 7.8539816340e-01},
-        {"hypot(3,4)", 5.0},              {"asinh(1)", 8.8137358702e-01},
-        {"acosh(2)", 1.3169578969e+00},   {"atanh(0.5)", 5.4930614433e-01},
+        {"ln(2)", 6.9314718056e-01},
+        {"trunc(2.7)", 2.0},
+        {"round(2.5)", 3.0},
+        {"round(-2.5)", -3.0},
+        {"fmod(5,3)", 2.0},
+        {"atan2(1,1)", 7.8539816340e-01},
+        {"hypot(3,4)", 5.0},
+        {"asinh(1)", 8.8137358702e-01},
+        {"acosh(2)", 1.3169578969e+00},
+        {"atanh(0.5)", 5.4930614433e-01},
     };
     for (const Case& c : measured) {
         SCOPED_TRACE(c.text);
@@ -1084,9 +1105,8 @@ TEST(EvalMath, AsinAndAcosOutOfRangeGiveZero) {
     EXPECT_EQ(val("10+asin(-1.5)"), 10.0);
     EXPECT_EQ(val("acos(-2)"), 0.0);
     Trace trace;
-    EXPECT_TRUE(gives(ParamScope(ParHier::Global).eval_text("asin(2)", Origin::Kind::Param,
-                                                           &trace),
-                      0));
+    EXPECT_TRUE(
+        gives(ParamScope(ParHier::Global).eval_text("asin(2)", Origin::Kind::Param, &trace), 0));
     bool noted = false;
     for (const TraceStep& step : trace.steps) noted |= step.kind == TraceStep::Kind::OutOfRange;
     EXPECT_TRUE(noted);

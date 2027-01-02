@@ -16,12 +16,12 @@
 #include "text/natural_order.h"
 #include "time_limit.h"
 
-using spice::Interner;
-using spice::NameChoice;
-using spice::Sym;
 using spice::ascii_lower_8;
 using spice::closest_names;
 using spice::hash_ignore_case;
+using spice::Interner;
+using spice::NameChoice;
+using spice::Sym;
 
 TEST(Interner, IgnoreCase) {
     Interner names;
@@ -58,7 +58,7 @@ TEST(Interner, NameIsKeptOnceInItsFirstSpelling) {
     EXPECT_EQ(found, two);
 
     // only ASCII letters ignore their case
-    Sym accent = names.intern("\xC3\xA9"); // é
+    Sym accent = names.intern("\xC3\xA9");       // é
     EXPECT_FALSE(names.find("\xC3\x89", found)); // É
     EXPECT_TRUE(names.find("\xC3\xA9", found));
     EXPECT_EQ(found, accent);
@@ -161,10 +161,10 @@ TEST(Names, ABackslash) {
     using namespace spice;
     EXPECT_EQ(name_key("U1.Q\\[1\\]"), "u1.q[1]");
     EXPECT_EQ(name_key("\\$93"), "$93");
-    EXPECT_EQ(name_key("n\\b"), "n\\b");    // before a letter
-    EXPECT_EQ(name_key("n\\1b"), "n\\1b");  // and a digit it stays
+    EXPECT_EQ(name_key("n\\b"), "n\\b");   // before a letter
+    EXPECT_EQ(name_key("n\\1b"), "n\\1b"); // and a digit it stays
     EXPECT_EQ(name_key("n\\\\b"), "n\\b"); // `\\` is a `\`
-    EXPECT_EQ(name_key("n\\"), "n\\");      // the last character
+    EXPECT_EQ(name_key("n\\"), "n\\");     // the last character
     EXPECT_EQ(without_escapes("Q\\[1\\]"), "Q[1]");
 
     EXPECT_TRUE(same_name("A\\[1\\]", "a[1]"));
@@ -184,9 +184,9 @@ TEST(Names, ABackslash) {
 
 TEST(Names, InTheOrderOfTheirNumbers) {
     using spice::compare_natural;
-    const std::vector<std::string> names = {"",     "7",    "A",     "a0",   "a1",    "A2",  "a10",
-                                            "a010b", "a10b2", "a10b11", "a[2]", "a[10]", "a_1", "ab",
-                                            "b"};
+    const std::vector<std::string> names = {"",     "7",     "A",     "a0",    "a1",
+                                            "A2",   "a10",   "a010b", "a10b2", "a10b11",
+                                            "a[2]", "a[10]", "a_1",   "ab",    "b"};
     for (size_t i = 0; i < names.size(); ++i) {
         for (size_t j = 0; j < names.size(); ++j) {
             const int order = compare_natural(names[i], names[j]);

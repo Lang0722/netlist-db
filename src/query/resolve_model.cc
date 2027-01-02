@@ -61,8 +61,8 @@ string set_twice(string_view name, const std::vector<std::uint32_t>& lines) {
     const char* rule = is_limit(ascii_lower(name))
                            ? "HSPICE uses the first one for a limit of a bin"
                            : "HSPICE uses the last one";
-    return "the card sets " + ticked(name) + " " + std::to_string(lines.size()) +
-           " times (lines " + shown + "): " + rule;
+    return "the card sets " + ticked(name) + " " + std::to_string(lines.size()) + " times (lines " +
+           shown + "): " + rule;
 }
 
 string set_again(string_view name, std::uint32_t line) {
@@ -144,8 +144,8 @@ std::vector<BoundBelow> bound_below(const Values& values, ValueRef value, std::s
 }
 
 // The limits of `bins` that a level below them reads otherwise
-void limits_read_below(const Values& values, const std::vector<const Bin*>& bins,
-                       std::size_t level, std::size_t mos_level, std::vector<BoundBelow>& names) {
+void limits_read_below(const Values& values, const std::vector<const Bin*>& bins, std::size_t level,
+                       std::size_t mos_level, std::vector<BoundBelow>& names) {
     for (const Bin* bin : bins) {
         const Item<Model>& card = *bin->model;
         for (const KeyValue& item : card->params) {
@@ -222,8 +222,7 @@ Choice choose_bin(Readers& readers, const Values& values, const PathElement& ele
         for (const spice::BinRange& range : selector.ranges(mos, element.path, chosen)) {
             selection.ranges.push_back({string(range.name), range.value, range.min, range.max});
         }
-        gap_caveat(values, element, mos.model_name(), chosen.level, chosen.model,
-                   choice.caveats);
+        gap_caveat(values, element, mos.model_name(), chosen.level, chosen.model, choice.caveats);
         return choice;
     }
     choice.why = error.kind == SelectError::Kind::Eval
@@ -253,8 +252,7 @@ Choice choose_card(const Session& session, const PathElement& element) {
         choice.why = "the nearest card " + ticked(card.text(card->name)) +
                      " on the instance path of the element (" +
                      loc_text(session, card.file, card->name.line) + ") is of the type " +
-                     ticked(card.text(card->type_text)) + ", which a " + kind +
-                     " line cannot use";
+                     ticked(card.text(card->type_text)) + ", which a " + kind + " line cannot use";
         return choice;
     }
     choice.card = &card;
@@ -441,7 +439,7 @@ bool resolve_model(const Session& session, string_view path, const std::vector<s
             return true;
         }
         append(answer.caveats,
-            card_caveats(session, values, choice, readers.models.options().scalm));
+               card_caveats(session, values, choice, readers.models.options().scalm));
         return fill_card(values, choice, element.level, names, page, answer, error);
     });
 }

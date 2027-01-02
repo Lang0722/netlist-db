@@ -152,9 +152,7 @@ struct Binding {
     const ScopeData* level = nullptr; // null: no level defines the name
     const Params::value_type* def = nullptr;
 
-    bool operator==(const Binding& other) const {
-        return level == other.level && def == other.def;
-    }
+    bool operator==(const Binding& other) const { return level == other.level && def == other.def; }
 };
 
 // The definition of `key` that `reader` uses: the `parhier` rule.

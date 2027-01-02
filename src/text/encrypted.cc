@@ -39,10 +39,11 @@ std::string command_at(string_view text, std::size_t line) {
         return "";
     }
     const std::string command = command_of(word);
-    const bool is_one = is_one_of(
-        command, {"protect", "unprot", "ends", "eom", "endl", "end", "subckt", "macro", "model",
-                  "lib", "param", "option", "data", "include", "global", "if", "else", "elseif",
-                  "endif", "alter", "temp", "tran", "print", "probe", "measure"});
+    const bool is_one =
+        is_one_of(command, {"protect", "unprot", "ends",  "eom",    "endl",   "end",   "subckt",
+                            "macro",   "model",  "lib",   "param",  "option", "data",  "include",
+                            "global",  "if",     "else",  "elseif", "endif",  "alter", "temp",
+                            "tran",    "print",  "probe", "measure"});
     return is_one ? command : "";
 }
 

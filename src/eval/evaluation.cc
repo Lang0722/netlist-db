@@ -319,8 +319,7 @@ bool Evaluation::follow(const Binding& at, double& out) {
     auto& cache = level.caches[mode_ == Mode::Value ? 0 : 1];
     const auto known = cache.find(name);
     const Kept* kept = known != cache.end() ? &known->second : nullptr;
-    if (kept != nullptr &&
-        (traced_ == nullptr || traced_->seen.count({at.level, at.def}) != 0)) {
+    if (kept != nullptr && (traced_ == nullptr || traced_->seen.count({at.level, at.def}) != 0)) {
         note_above(level, kept->above);
         return take(kept->value, out);
     }
@@ -455,17 +454,12 @@ bool Evaluation::eval_tree(const ScopeData& level, const Expr& expr, const Frame
         ok = eval_tree(level, expr.parts[0], frame, out) &&
              eval_tree(level, expr.parts[truth(out, mode_) ? 1 : 2], frame, out);
         break;
-    case Expr::Kind::Chain:
-        ok = eval_chain(level, expr, frame, out);
-        break;
+    case Expr::Kind::Chain: ok = eval_chain(level, expr, frame, out); break;
     case Expr::Kind::Call:
-    case Expr::Kind::Varied:
-        ok = call(level, expr, frame, out);
-        break;
+    case Expr::Kind::Varied: ok = call(level, expr, frame, out); break;
     case Expr::Kind::Number:
     case Expr::Kind::Name:
-    case Expr::Kind::Output:
-        break; // above
+    case Expr::Kind::Output: break; // above
     }
     --depth_;
     return ok;
@@ -501,8 +495,7 @@ bool Evaluation::eval_chain(const ScopeData& level, const Expr& chain, const Fra
             double y = 0;
             if (!eval_tree(level, chain.parts[k + 1], frame, y)) return false;
             const double result = binary(op, x, y, mode_);
-            if (!overflow_.seen && !std::isfinite(result) && std::isfinite(x) &&
-                std::isfinite(y)) {
+            if (!overflow_.seen && !std::isfinite(result) && std::isfinite(x) && std::isfinite(y)) {
                 overflow_ = Overflow{true, x, op, y};
             }
             x = result;
@@ -514,8 +507,7 @@ bool Evaluation::eval_chain(const ScopeData& level, const Expr& chain, const Fra
 
 // (the errors and the built-in functions are in functions of their own: this
 // one is on the stack once for each call inside the arguments of another)
-bool Evaluation::call(const ScopeData& level, const Expr& call, const Frame& frame,
-                      double& out) {
+bool Evaluation::call(const ScopeData& level, const Expr& call, const Frame& frame, double& out) {
     // (a `.param` function of the name is not for a value that varies: deck
     // `opt_user_function`)
     const bool varied = call.kind == Expr::Kind::Varied;
@@ -544,8 +536,7 @@ bool Evaluation::find_callee(const ScopeData& level, const Expr& call, const Fra
     if (function == nullptr) return true;
     note_read(level, *holder, name);
     if (function->args.size() != call.parts.size()) {
-        return fail(
-            wrong_count(name, std::to_string(function->args.size()), call.parts.size()));
+        return fail(wrong_count(name, std::to_string(function->args.size()), call.parts.size()));
     }
     if (frame.call_depth > kMaxCallDepth || depth_ - frame.start > kMaxCallNesting) {
         return fail(EvalError::Kind::TooDeep, name);
@@ -553,8 +544,8 @@ bool Evaluation::find_callee(const ScopeData& level, const Expr& call, const Fra
     return true;
 }
 
-bool Evaluation::call_builtin(const std::string& name, const std::vector<double>& args,
-                              bool varied, double& out) {
+bool Evaluation::call_builtin(const std::string& name, const std::vector<double>& args, bool varied,
+                              double& out) {
     EvalResult result;
     if (varied) {
         result = nominal_value(name, args);

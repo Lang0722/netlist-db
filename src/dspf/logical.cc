@@ -14,7 +14,8 @@ namespace {
 using std::string;
 using std::string_view;
 
-template <class T> bool holds(const std::vector<T>& list, const T& item) {
+template <class T>
+bool holds(const std::vector<T>& list, const T& item) {
     return std::find(list.begin(), list.end(), item) != list.end();
 }
 

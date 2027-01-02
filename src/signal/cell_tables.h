@@ -44,9 +44,9 @@ struct CellTable {
     std::vector<bool> has_shared; // by shared node: it has a pin here or below
     // By shared node and type ('n', then 'p'): the channel of a transistor is on it here or below
     std::vector<bool> has_channel[2];
-    std::uint32_t devices = 0;     // the lines before the calls
-    Count transistors = 0;         // here and below; a cell that is a transistor is one
-    bool has_unknown = false;      // here or below: a line that a signal cannot be followed through
+    std::uint32_t devices = 0; // the lines before the calls
+    Count transistors = 0;     // here and below; a cell that is a transistor is one
+    bool has_unknown = false;  // here or below: a line that a signal cannot be followed through
     // What an instance of it is for the cell above: Does::Cell, or one device whose pins are its
     // ports
     DeviceKind kind;
@@ -60,8 +60,7 @@ class CellTables {
   public:
     // `joined`: by CellId and node the node that stands for its net, as the DSPF of a cell joins
     // them. Empty for a cell, or for all: there is none. `has_meters`: as in find_wires
-    explicit CellTables(const Circuit& circuit,
-                        const std::vector<std::vector<NodeId>>& joined = {},
+    explicit CellTables(const Circuit& circuit, const std::vector<std::vector<NodeId>>& joined = {},
                         bool has_meters = true);
 
     const Circuit& circuit() const { return circuit_; }
@@ -107,8 +106,8 @@ class CellTables {
     bool is_rail(CellId id, NodeId node, std::size_t type) const;
 
     const Circuit& circuit_;
-    std::vector<CellTable> tables_; // by CellId
-    std::vector<Wires> wires_;      // the same
+    std::vector<CellTable> tables_;                                      // by CellId
+    std::vector<Wires> wires_;                                           // the same
     std::vector<std::vector<std::pair<FlatNode, NodeId>>> inner_places_; // the same
     std::vector<char> shared_supplies_;
     const std::vector<PortNode> root_ports_;
@@ -125,8 +124,7 @@ void CellTables::for_each_pin(CellId id, NodeId node, F f) const {
     for (const Read& read : table.reads) { // (a cell has few)
         if (read.node != node) continue;
         const auto place = static_cast<std::size_t>(&read - table.reads_of(read.line));
-        f(read.line,
-          static_cast<std::uint32_t>(device_at(cell, read.line).nodes.size() + place));
+        f(read.line, static_cast<std::uint32_t>(device_at(cell, read.line).nodes.size() + place));
     }
     if (node >= shared()) return;
     for (std::uint32_t line = table.devices; line < table.kinds.size(); ++line) {

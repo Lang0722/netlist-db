@@ -114,9 +114,8 @@ string Signals::pin_name(CellId id, std::uint32_t line, std::uint32_t pin) const
 
 void Signals::find_caveats() {
     if (session_.root_kind() == RootKind::None) {
-        caveats_.push_back(
-            "the deck has definitions alone: load it with `top` set to a subckt "
-            "name to ask about the nets of that subckt");
+        caveats_.push_back("the deck has definitions alone: load it with `top` set to a subckt "
+                           "name to ask about the nets of that subckt");
     }
     size_t hidden = 0;
     for (const ElabProblem& problem : circuit().problems) {
@@ -197,11 +196,10 @@ void Signals::add_wires() {
     caveats_.push_back(std::move(text));
     const NetNames::Piece& piece = net_names_.first_piece();
     if (piece.net.empty()) return;
-    caveats_.push_back(
-        "a net that the extraction cut has the name that is in those of its "
-        "pieces: " +
-        ticked(shown(piece.net)) + " of " + ticked(shown(piece.node)) +
-        " (`net_summary` lists the pieces of a net)");
+    caveats_.push_back("a net that the extraction cut has the name that is in those of its "
+                       "pieces: " +
+                       ticked(shown(piece.net)) + " of " + ticked(shown(piece.node)) +
+                       " (`net_summary` lists the pieces of a net)");
 }
 
 // ------------------------------------------------------------ of one question

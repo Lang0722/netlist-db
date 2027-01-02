@@ -46,8 +46,7 @@ std::vector<HopRow> rows(const NetTrace& t) {
 
 std::vector<string> to_scopes(const NetTrace& t) {
     std::vector<string> out;
-    for (const Hop& h : t.hops.items)
-        out.push_back(h.to_scope);
+    for (const Hop& h : t.hops.items) out.push_back(h.to_scope);
     return out;
 }
 
@@ -306,8 +305,7 @@ TEST(QueryNets, PortNamesFollowTheBinding) {
     EXPECT_EQ(pins(info(net, "x2.xt", "a")), (Pairs{{"xn", "u"}}));
     const NetTrace t = net.trace_net("x2", "a", TraceDir::Down, 2, all_page()).get();
     Pairs to;
-    for (const Hop& h : t.hops.items)
-        to.emplace_back(h.to_scope, h.to_net);
+    for (const Hop& h : t.hops.items) to.emplace_back(h.to_scope, h.to_net);
     EXPECT_EQ(to, (Pairs{{"x2.xt", "a"}, {"x2.xt.xn", "u"}}));
 }
 
@@ -363,8 +361,7 @@ TEST(QueryNets, BareNetlistTopLevel) {
 TEST(QueryNets, TraceStopsAtItsStepLimit) {
     const int n = 100005;
     string text = "* t\n.subckt leaf a\nr1 a 0 1\n.ends\nv1 hub 0 1\n";
-    for (int k = 0; k < n; ++k)
-        text += "x" + std::to_string(k) + " hub leaf\n";
+    for (int k = 0; k < n; ++k) text += "x" + std::to_string(k) + " hub leaf\n";
     TempFolder folder;
     Net net = load_text(folder, "step_limit", text);
     const NetTrace t = net.trace_net("", "hub", TraceDir::Down, 3).get();

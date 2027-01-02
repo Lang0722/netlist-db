@@ -116,8 +116,7 @@ TEST(Patterns, AListIsTheSameInEachBlock) {
             }
         }
     }
-    EXPECT_EQ(name_patterns(names),
-              std::vector<string>{"xc{0..8}.xb{0..7}.u{52,67,78,113}.rn"});
+    EXPECT_EQ(name_patterns(names), std::vector<string>{"xc{0..8}.xb{0..7}.u{52,67,78,113}.rn"});
 }
 
 TEST(Patterns, ALongListIsCut) {
@@ -174,8 +173,8 @@ TEST(Patterns, LongNumbersAreText) {
     const std::vector<string> two = {"x1000000000_1000000000", "x1000000001_2000000000",
                                      "x1000000002_3000000000", "x1000000003_4000000000"};
     EXPECT_EQ(name_patterns(two), two);
-    EXPECT_EQ(name_patterns({"x100000000_100000000", "x100000001_200000000",
-                             "x100000002_300000000", "x100000003_400000000"}),
+    EXPECT_EQ(name_patterns({"x100000000_100000000", "x100000001_200000000", "x100000002_300000000",
+                             "x100000003_400000000"}),
               (std::vector<string>{"x{i+99999999}_{100000000*i} for i=1..4"}));
 }
 
@@ -213,9 +212,9 @@ TEST(Patterns, PinsOfTwoBusesCanTakeTurns) {
         pairs.emplace_back("blb" + num(k), "bb3_" + num(3 - k));
         if (k == 1) pairs.emplace_back("en", "en3");
     }
-    EXPECT_EQ(pair_patterns(pairs), (std::vector<NamePair>{{"bl{0..3}", "b3_{0..3}"},
-                                                           {"blb{0..3}", "bb3_{3..0}"},
-                                                           {"en", "en3"}}));
+    EXPECT_EQ(pair_patterns(pairs),
+              (std::vector<NamePair>{
+                  {"bl{0..3}", "b3_{0..3}"}, {"blb{0..3}", "bb3_{3..0}"}, {"en", "en3"}}));
 }
 
 // A bus of which some pins are on other nets, or on none of their own
@@ -224,9 +223,9 @@ TEST(Patterns, PinsOfAPartOfABus) {
     for (long k = 0; k < 16; ++k) {
         pairs.emplace_back("d[" + num(k) + "]", k < 6 || k == 9 ? "0" : "n" + num(k + 4));
     }
-    EXPECT_EQ(pair_patterns(pairs), (std::vector<NamePair>{{"d[{0..5,9}]", "0"},
-                                                           {"d[{6..8,10..15}]",
-                                                            "n{10..12,14..19}"}}));
+    EXPECT_EQ(
+        pair_patterns(pairs),
+        (std::vector<NamePair>{{"d[{0..5,9}]", "0"}, {"d[{6..8,10..15}]", "n{10..12,14..19}"}}));
 }
 
 // Random pins of a few buses on nets of a few others

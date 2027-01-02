@@ -119,8 +119,7 @@ TEST(ElementValues, NumbersAfterTheValue) {
     EXPECT_EQ(r->shown("R1"), (Shown{"r 1k", "tc1 1", "tc2 2", "scale 3", "m 4"}));
     EXPECT_EQ(r->shown("C1"), (Shown{"c 1p", "tc1 1", "tc2 2", "scale 3", "ic 4", "m 5"}));
     EXPECT_EQ(r->shown("L1"), (Shown{"l 1n", "tc1 1", "tc2 2", "scale 3", "ic 4"}));
-    EXPECT_EQ(r->shown("R2"),
-              (Shown{"r rval", "tc1 k", "tc2 k*2", "scale k", "m 4mx", "scale=7"}));
+    EXPECT_EQ(r->shown("R2"), (Shown{"r rval", "tc1 k", "tc2 k*2", "scale k", "m 4mx", "scale=7"}));
     EXPECT_EQ(r->shown("R3"), (Shown{"r 1kohm", "tc1 4mx"}));
     EXPECT_EQ(r->shown("R4"), (Shown{"r 2rmod", "tc1 -k"}));
     EXPECT_EQ(r->shown("L2"), (Shown{"l 1n", "tc1 k"})); // (`l_name_name`)
@@ -232,8 +231,8 @@ TEST(ElementValues, SourceLine) {
     EXPECT_EQ(r->line("V1").text(v.function), "PULSE");
     EXPECT_EQ(r->line("V1").text(v.function_text), "0 1 0 1n 1n 5n 10n");
     EXPECT_EQ(r->shown("V1"),
-              (Shown{"dc 1", "ac 2", "acphase 90", "PULSE(0)", "PULSE(1)", "PULSE(0)",
-                     "PULSE(1n)", "PULSE(1n)", "PULSE(5n)", "PULSE(10n)", "m=3"}));
+              (Shown{"dc 1", "ac 2", "acphase 90", "PULSE(0)", "PULSE(1)", "PULSE(0)", "PULSE(1n)",
+                     "PULSE(1n)", "PULSE(5n)", "PULSE(10n)", "m=3"}));
     EXPECT_EQ(r->shown("I1"), (Shown{"dc x*2"}));
     EXPECT_FALSE(r->values("I1").values[0].value.is_number);
 }

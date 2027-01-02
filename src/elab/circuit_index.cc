@@ -26,7 +26,7 @@ struct CircuitIndex::Tables {
 
     const Circuit& circuit;
     const CellId root;
-    CircuitNames names; // (it does not change after the tables are made)
+    CircuitNames names;         // (it does not change after the tables are made)
     std::vector<CellPins> pins; // of each cell
 };
 

@@ -62,7 +62,7 @@ std::unique_ptr<LanguageDeck> LanguageDeck::load(const DeckOptions& options) {
     // for its sections and its parse
     SuppliedText root;
     bool supplied = options.supply && options.supply(options.path, root);
-    std::vector<std::string> sections = !supplied ? defined_sections(options.path)
+    std::vector<std::string> sections = !supplied            ? defined_sections(options.path)
                                         : root.error.empty() ? defined_sections(root.text)
                                                              : std::vector<std::string>();
     std::atomic<bool> taken{!supplied};
@@ -105,9 +105,7 @@ void LanguageDeck::evaluate() const {
     evaluated_ = true;
 }
 
-const HierFacts* LanguageDeck::facts() const {
-    return evaluated_ ? &session_->facts() : nullptr;
-}
+const HierFacts* LanguageDeck::facts() const { return evaluated_ ? &session_->facts() : nullptr; }
 
 Rooted LanguageDeck::rooted(std::string_view top) const {
     Rooted made;

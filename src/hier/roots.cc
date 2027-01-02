@@ -41,7 +41,7 @@ void add_definitions(const Level& level, std::vector<const SubcktDef*>& defs) {
 std::vector<const SubcktDef*> named_definitions(const Netlist& netlist) {
     std::vector<const SubcktDef*> named;
     std::set<std::pair<const SubcktDef*, std::string>> seen; // the parent and the name
-    for (const SubcktDef* def : all_definitions(netlist)) { // (in the order of `written_at`)
+    for (const SubcktDef* def : all_definitions(netlist)) {  // (in the order of `written_at`)
         if (seen.emplace(def->parent, subckt_key(def->name())).second) named.push_back(def);
     }
     return named;

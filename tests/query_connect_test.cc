@@ -85,8 +85,7 @@ string named_node(const string& message) {
 
 std::vector<string> named_nodes(const std::vector<DiagnosticRow>& diags) {
     std::vector<string> out;
-    for (const DiagnosticRow& d : diags)
-        out.push_back(named_node(d.message));
+    for (const DiagnosticRow& d : diags) out.push_back(named_node(d.message));
     return out;
 }
 
@@ -130,8 +129,7 @@ TEST(Connect, StatementsListed) {
 
 TEST(Connect, EveryStatementIsListed) {
     string text = "* t\nR1 n0 0 1\n";
-    for (int k = 0; k < 600; ++k)
-        text += ".connect n0 m" + std::to_string(k) + "\n";
+    for (int k = 0; k < 600; ++k) text += ".connect n0 m" + std::to_string(k) + "\n";
     TempFolder folder;
     const Summary sum = load_text(folder, "many", text).summary();
     ASSERT_EQ(sum.top_level_connects.size(), 600u);
@@ -388,8 +386,7 @@ TEST(Connect, NamesThatNothingUses) {
                         ".connect zz b\n.connect a x\nR1 a 0 1\nR2 b 0 1\nX1 x s\n");
     std::vector<DiagnosticRow> unused = with_code(net, "connect_unused");
     ASSERT_EQ(unused.size(), 4u) << shown(unused);
-    for (const DiagnosticRow& d : unused)
-        EXPECT_EQ(d.level, "warning");
+    for (const DiagnosticRow& d : unused) EXPECT_EQ(d.level, "warning");
     EXPECT_EQ(unused[0].message,
               "`.connect a zz` at the top level names `zz`, which no element line and no port of "
               "this level uses: HSPICE ignores the statement (\"Node zz defined in .connect is "
@@ -568,8 +565,7 @@ TEST(Connect, SharedConnectNodeJoinsBothBlocks) {
             << asked << ": " << joined(n.caveats);
         answers.emplace_back(n.net, sorted(pins(n)), opt(n.has_parasitics, n.parasitics.r_count));
     }
-    for (const Answer& a : answers)
-        EXPECT_EQ(a, answers[0]);
+    for (const Answer& a : answers) EXPECT_EQ(a, answers[0]);
     EXPECT_EQ(std::get<0>(answers[0]), "P");
 }
 
@@ -726,8 +722,7 @@ TEST(Connect, DenseAndSparseIndexJoinAlike) {
     EXPECT_TRUE(c.is_ground);
     EXPECT_EQ(c.total, 133u);
     std::vector<string> order;
-    for (const Conn& conn : a.connections.items)
-        order.push_back(conn.element);
+    for (const Conn& conn : a.connections.items) order.push_back(conn.element);
     std::vector<string> in_line_order = order;
     std::stable_sort(in_line_order.begin(), in_line_order.end(),
                      [](const string& x, const string& y) {

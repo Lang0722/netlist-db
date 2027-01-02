@@ -1,5 +1,7 @@
-// The conversation on the page, one at a time. It begins when the page is there; with other settings the same one goes on; and what is said to it
-// meanwhile waits. talk.js has the programs behind it, screen.js what the terminal shows of it, and turns.js what the history of the netlist gets to know.
+// The conversation on the page, one at a time. It begins when the page is there; with other
+// settings the same one goes on; and what is said to it meanwhile waits. talk.js has the programs
+// behind it, screen.js what the terminal shows of it, and turns.js what the history of the netlist
+// gets to know.
 const { screenOf } = require("./screen");
 const { namesUs } = require("./setup");
 const { terminal } = require("./talk");
@@ -7,10 +9,17 @@ const { terminal } = require("./talk");
 // `isServed`: a promise. Then the agent can ask about the circuit
 function conversationOf({ files, names, proposed, setup, turns, view, isServed }) {
   const screen = screenOf(view);
-  let one, hasSaid = false, beginning = 0; // the conversation, something was said in it
-  let goesOn, chosen = "", isComing = false; // until it is there: the saved conversation that comes first, and the model that the person has just chosen for it
+  let one;
+  let hasSaid = false;
+  let beginning = 0; // the conversation, something was said in it
+  let goesOn;
+  let chosen = "";
+  // until it is there: the saved conversation that comes first, and the model that the person has
+  // just chosen for it
+  let isComing = false;
   let isDue = false; // it is to go on with other settings when the agent has done what it was told
-  let written = ""; // by a command, for the message that the person writes, until they can write one
+  // by a command, for the message that the person writes, until they can write one
+  let written = "";
   const queue = []; // messages for it, until it is there
 
   // `earlier`: this saved conversation comes first, or with "" the list of them
@@ -23,11 +32,35 @@ function conversationOf({ files, names, proposed, setup, turns, view, isServed }
     await isServed;
     const agentEnv = await setup.agentEnvironment();
     if (mine !== beginning || !view.isReady) return;
-    const cwd = files.workIn(), missing = setup.missing();
-    if (missing) return over(`${missing} is not there: this plugin was built without its programs (see editors/workbench/build.sh)`);
+    const cwd = files.workIn();
+    const missing = setup.missing();
+    if (missing) {
+      return over(
+        `${missing} is not there: this plugin was built without its programs (see editors/workbench/build.sh)`,
+      );
+    }
     const own = (one = terminal({
-      cwd, earlier, agentEnv, command: setup.command(), tools: setup.programs, socket: setup.pageSocket(), size: screen.size, env: setup.pageEnvironment(), names: { fullOf: files.fullOf, shortOf: files.shortOf, reasonOf: turns.reasonOf },
-      tell: Object.fromEntries(Object.entries({ asks, answered, busy, event, out: screen.out, over, said: turns.asks, waits: view.waits }).map(([name, act]) => [name, (...all) => (own === one ? act(...all) : undefined)])),
+      cwd,
+      earlier,
+      agentEnv,
+      command: setup.command(),
+      tools: setup.programs,
+      socket: setup.pageSocket(),
+      size: screen.size,
+      env: setup.pageEnvironment(),
+      names: { fullOf: files.fullOf, shortOf: files.shortOf, reasonOf: turns.reasonOf },
+      tell: Object.fromEntries(
+        Object.entries({
+          asks,
+          answered,
+          busy,
+          event,
+          out: screen.out,
+          over,
+          said: turns.asks,
+          waits: view.waits,
+        }).map(([name, act]) => [name, (...all) => (own === one ? act(...all) : undefined)]),
+      ),
     }));
     if (!goesOn) goesOn = undefined; // (the list is there now)
     isComing = false;
@@ -42,12 +75,14 @@ function conversationOf({ files, names, proposed, setup, turns, view, isServed }
     view.count(0);
     busy(false);
   }
-  // What the next one goes on with: the conversation, and the messages that wait for the end of a turn
+  // What the next one goes on with: the conversation, and the messages that wait for the end of a
+  // turn
   function kept() {
     if (one) queue.push(...one.waiting);
     return hasSaid && one.session ? one.session : goesOn;
   }
-  // The same conversation with other settings. `model`: with this one, that the person has just chosen
+  // The same conversation with other settings. `model`: with this one, that the person has just
+  // chosen
   async function renew(model = "") {
     if (!one && !isComing) return;
     chosen = model || chosen;
@@ -63,7 +98,13 @@ function conversationOf({ files, names, proposed, setup, turns, view, isServed }
   function over(why) {
     leave();
     [goesOn, chosen, isComing] = [undefined, "", false];
-    view.tell("over", { text: why ? `The agent has ended: ${why}.` : "The conversation has ended.", acts: [["Start again", "again", "Enter does it, too"], ["Earlier conversations", "earlier"]] });
+    view.tell("over", {
+      text: why ? `The agent has ended: ${why}.` : "The conversation has ended.",
+      acts: [
+        ["Start again", "again", "Enter does it, too"],
+        ["Earlier conversations", "earlier"],
+      ],
+    });
   }
   // At the end of a turn the answer is what it has changed, for the terminal
   function busy(is) {
@@ -100,7 +141,12 @@ function conversationOf({ files, names, proposed, setup, turns, view, isServed }
   function asks(m, waiting) {
     view.count(waiting);
     view.call();
-    return m.type === "apply_patch_approval_request" ? proposed.asked(m, async (isWanted) => (one && (await one.decide(m.call_id, isWanted))) || view.focus()) : undefined; // (else they have to answer in the terminal)
+    return m.type === "apply_patch_approval_request"
+      ? proposed.asked(
+          m,
+          async (isWanted) => (one && (await one.decide(m.call_id, isWanted))) || view.focus(),
+        )
+      : undefined; // (else they have to answer in the terminal)
   }
   function answered(key, op, waiting) {
     view.count(waiting);
@@ -116,7 +162,9 @@ function conversationOf({ files, names, proposed, setup, turns, view, isServed }
   }
 
   return {
-    begin, renew, renewWhenDone,
+    begin,
+    renew,
+    renewWhenDone,
     anew() {
       goesOn = undefined;
       return begin();
@@ -141,8 +189,12 @@ function conversationOf({ files, names, proposed, setup, turns, view, isServed }
     type: (text) => one && one.type(text), // by the person
     write,
     stop: () => one && one.stop(),
-    get isThere() { return Boolean(one); },
-    get hasSaid() { return hasSaid; },
+    get isThere() {
+      return Boolean(one);
+    },
+    get hasSaid() {
+      return hasSaid;
+    },
     dispose() {
       beginning++; // (one that is about to begin does not)
       if (one) one.dispose();

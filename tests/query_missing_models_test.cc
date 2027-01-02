@@ -41,9 +41,13 @@ TEST(MissingModels, OneDiagnosticForEachName) {
                         "V1 1 0 1\n"
                         ".end\n");
     const std::vector<DiagnosticRow> rows = with_code(net, "unresolved_model");
-    ASSERT_EQ(levels_and_lines(rows),
-              (std::vector<Row>{{"error", 3}, {"error", 4}, {"warning", 8}, {"error", 13},
-                                {"error", 14}, {"error", 16}, {"error", 18}}))
+    ASSERT_EQ(levels_and_lines(rows), (std::vector<Row>{{"error", 3},
+                                                        {"error", 4},
+                                                        {"warning", 8},
+                                                        {"error", 13},
+                                                        {"error", 14},
+                                                        {"error", 16},
+                                                        {"error", 18}}))
         << shown(rows);
     EXPECT_EQ(rows[0].message,
               "`MP1` in subckt `inv`: no NMOS or PMOS card `pch`, nor bins `pch.N`, on the "
@@ -127,8 +131,8 @@ TEST(MissingModels, ACardOnSomeOfThePaths) {
                         "x1 a cell\n"
                         ".ends\n"
                         "xw 1 wrap\n";
-    EXPECT_TRUE(with_code(load_text(folder, "all", cell + "v1 1 0 1\n"), "unresolved_model")
-                    .empty());
+    EXPECT_TRUE(
+        with_code(load_text(folder, "all", cell + "v1 1 0 1\n"), "unresolved_model").empty());
     const std::vector<DiagnosticRow> rows =
         with_code(load_text(folder, "some", cell + "xc 1 cell\nv1 1 0 1\n"), "unresolved_model");
     EXPECT_EQ(levels_and_lines(rows), (std::vector<Row>{{"error", 3}})) << shown(rows);

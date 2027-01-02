@@ -121,8 +121,7 @@ void add_to_list(std::vector<DeviceValue>& values, string_view name, double numb
 
 DeviceRow device_row(const Circuit& circuit, const Instance& at, std::size_t number) {
     DeviceRow row;
-    with_device(*at.cell, number,
-                [&](const auto& device) { row = row_of(circuit, at, device); });
+    with_device(*at.cell, number, [&](const auto& device) { row = row_of(circuit, at, device); });
     return row;
 }
 
@@ -131,8 +130,8 @@ std::vector<string> value_caveats(const Circuit& circuit) {
     string counts;
     if (circuit.errors > 0) counts = counted(circuit.errors, "error", "errors");
     if (circuit.warnings > 0) {
-        counts += (counts.empty() ? "" : " and ") +
-                  counted(circuit.warnings, "warning", "warnings");
+        counts +=
+            (counts.empty() ? "" : " and ") + counted(circuit.warnings, "warning", "warnings");
     }
     return {"the circuit has " + counts +
             " (query `diagnostics`): a value that cannot be computed is not in `params`"};

@@ -88,7 +88,7 @@ class Flat {
         return std::uint64_t{a} << 32 | b;
     }
     const CellTables& tables_;
-    bool has_inner_ = false; // a cell has lines that name nodes in its instances
+    bool has_inner_ = false;  // a cell has lines that name nodes in its instances
     std::vector<bool> outer_; // the nodes of the first instance that lead outside
     std::vector<Instance> places_;
     std::vector<NetHome> nets_;

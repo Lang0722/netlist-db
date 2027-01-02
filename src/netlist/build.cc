@@ -41,10 +41,9 @@ struct Reading {
     Reading(const SourceFile& file, const Scope& scope) : file(&file), scope(&scope) {
         diagnostics.reserve(scope.diagnostics.size());
         for (const Diagnostic& d : scope.diagnostics) diagnostics.push_back(&d);
-        std::stable_sort(diagnostics.begin(), diagnostics.end(),
-                         [](const Diagnostic* a, const Diagnostic* b) {
-                             return a->pos.start < b->pos.start;
-                         });
+        std::stable_sort(
+            diagnostics.begin(), diagnostics.end(),
+            [](const Diagnostic* a, const Diagnostic* b) { return a->pos.start < b->pos.start; });
     }
 
     const SourceFile* file;
@@ -211,8 +210,7 @@ class Builder {
             case RecordKind::EncryptedBlock: netlist_.has_encrypted = true; break;
             case RecordKind::IgnoredEnd:
             case RecordKind::CondLine:
-            case RecordKind::Alter:
-                break;
+            case RecordKind::Alter: break;
             default: // an element line
                 level.elements.push_back(ElementLine{&file, &scope, record});
                 break;
@@ -458,9 +456,7 @@ bool is_library(const Level& top) {
     return library;
 }
 
-std::string subckt_key(std::string_view name) {
-    return ascii_lower(name);
-}
+std::string subckt_key(std::string_view name) { return ascii_lower(name); }
 
 bool is_ground_name(std::string_view node) {
     // most names are none: their first character says so

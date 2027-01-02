@@ -68,8 +68,7 @@ NetInstance NetQuestion::child(const NetInstance& above, const ElementLine& line
     made.line = &line;
     const string name = name_key(line.name());
     made.name = above.name.empty() ? name : above.name + "." + name;
-    made.scope = std::make_unique<LevelScope>(
-        instance_scope(*above.path.back().scope, def, &line));
+    made.scope = std::make_unique<LevelScope>(instance_scope(*above.path.back().scope, def, &line));
     made.path = above.path;
     made.path.push_back(level_of(*made.scope, def));
     readers_.models.enter(made.path.back());
@@ -91,9 +90,9 @@ bool find_scope(NetQuestion& question, string_view scope_path, FoundPath& found,
     const string device = device_named(found, asked, "element_info for its nets");
     if (!device.empty()) return bad_argument(error, device);
     if (found.element == nullptr || found.makes_instance) return true;
-    return bad_argument(error, no_instance(ticked(found.path), *found.element, found.binds_to,
-                                           found.not_followed) +
-                                   ": it has no nets");
+    return bad_argument(
+        error, no_instance(ticked(found.path), *found.element, found.binds_to, found.not_followed) +
+                   ": it has no nets");
 }
 
 NetInstance instance_of(const FoundPath& found, std::size_t k) {
@@ -121,10 +120,9 @@ bool net_chain(NetQuestion& question, string_view scope_path, NetChain& chain, Q
         chain.flat_prefix = found.flat.prefix;
         chain.caveats.push_back(ticked(ascii_lower(asked)) + " is no instance: the DSPF " +
                                 ticked(dspf.file().file->path) + ", included as the netlist of " +
-                                ticked(def_name(dspf.def())) + ", flattens the levels below " +
-                                at + ", so the answer is in " + at +
-                                " with the names that start with " + ticked(found.flat.prefix) +
-                                " (not probed in HSPICE)");
+                                ticked(def_name(dspf.def())) + ", flattens the levels below " + at +
+                                ", so the answer is in " + at + " with the names that start with " +
+                                ticked(found.flat.prefix) + " (not probed in HSPICE)");
     } else {
         chain.caveats = reading_caveats(found, asked);
     }
@@ -381,8 +379,8 @@ bool no_such_net(const InstanceView& view, string_view asked, const std::vector<
 } // namespace
 
 bool FoundNet::is_a_net() const {
-    return !pins.empty() || !parasitic.empty() || only_parasitic || !ports.empty() ||
-           is_global || is_ground || net.dspf != nullptr || !net.connected.empty();
+    return !pins.empty() || !parasitic.empty() || only_parasitic || !ports.empty() || is_global ||
+           is_ground || net.dspf != nullptr || !net.connected.empty();
 }
 
 bool find_net(NetQuestion& question, const InstanceView& view, string_view asked, NetView in_view,
@@ -391,16 +389,16 @@ bool find_net(NetQuestion& question, const InstanceView& view, string_view asked
     found.asked_key = node_key(asked);
     const bool physical = in_view == NetView::Physical;
     const dspf::IncludedDspf* dspf = view.dspf();
-    found.net = physical ? dspf::physical_net(dspf, view.nets().joins(), asked)
-                         : view.logical_net(asked);
+    found.net =
+        physical ? dspf::physical_net(dspf, view.nets().joins(), asked) : view.logical_net(asked);
     found.pins = view.pins_on(found.net);
     NodeFacts facts;
     const bool in_block = found.net.dspf != nullptr;
     if (dspf != nullptr && found.pins.empty() && !(in_block && physical)) {
         if (!node_facts(question, view, asked, facts, error)) return false;
         if (!physical && !in_block && facts.has_block) {
-            found.net = dspf::physical_net(dspf, view.nets().joins(),
-                                           dspf->block(facts.block).net.name);
+            found.net =
+                dspf::physical_net(dspf, view.nets().joins(), dspf->block(facts.block).net.name);
             found.pins = view.pins_on(found.net);
         }
     }
@@ -438,8 +436,7 @@ namespace {
 // The element lines of `scope` before its first `.alter` with a load error
 // that hides nodes: the errors on lines that start with a letter
 void lines_without_nodes(const SourceFile& file, const Scope& scope, NameSet& names) {
-    const std::uint32_t alter =
-        scope.alters.empty() ? UINT32_MAX : scope.alters.front().pos.line;
+    const std::uint32_t alter = scope.alters.empty() ? UINT32_MAX : scope.alters.front().pos.line;
     for (const Diagnostic& d : scope.diagnostics) {
         if (d.kept == Diagnostic::Kept::Statement || d.pos.line > alter) continue;
         const string line = line_at(file.text, d.pos.start);
@@ -483,8 +480,7 @@ string without_nodes_caveat(std::size_t n) {
 bool connected_net(const InstanceView& view, const string& net, ConnectedNet& joined) {
     const NetInstance& at = view.instance();
     const PathLevel& level = at.path.back();
-    const std::vector<const Item<Connect>*> statements =
-        connects_of(level);
+    const std::vector<const Item<Connect>*> statements = connects_of(level);
     const ConnectJoins& joins = view.nets().joins();
     std::vector<bool> ignored(statements.size(), false);
     for (const ConnectProblem& problem : joins.problems) {

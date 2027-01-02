@@ -22,16 +22,15 @@ string pdk_cell(const string& x) {
            x + "ch l=l w=w\n.ends\n.model " + x + "ch " + x + "mos level=1\n";
 }
 const Files kPdk = {{"pdk.lib", "* pdk\n.lib tt\n" + pdk_cell("n") + pdk_cell("p") + ".endl tt\n"}};
-const string kWithPdk =
-    ".lib 'pdk.lib' tt\n.option post scale=1\n.param wn=400n\n"
-    ".subckt inv a y vdd vss wp='2*wn'\n"
-    "xmn y a vss vss nch_mac l=30e-9 w=wn multi=1" +
-    kLayout +
-    "\n"
-    "xmp y a vdd vdd pch_mac l=30n w='wp*1.5' multi=2" +
-    kLayout +
-    "\n.ends\n"
-    "xi0 a b vdd 0 inv\nxi1 b c vdd 0 inv wp=3u sa=2\n.temp 85\n.end\n";
+const string kWithPdk = ".lib 'pdk.lib' tt\n.option post scale=1\n.param wn=400n\n"
+                        ".subckt inv a y vdd vss wp='2*wn'\n"
+                        "xmn y a vss vss nch_mac l=30e-9 w=wn multi=1" +
+                        kLayout +
+                        "\n"
+                        "xmp y a vdd vdd pch_mac l=30n w='wp*1.5' multi=2" +
+                        kLayout +
+                        "\n.ends\n"
+                        "xi0 a b vdd 0 inv\nxi1 b c vdd 0 inv wp=3u sa=2\n.temp 85\n.end\n";
 
 } // namespace
 
@@ -136,9 +135,8 @@ TEST(AgentOverview, TheWiresOfAnExtraction) {
                  "\nWires of an extraction, for the cell top: top.dspf has 5 nets with 12 "
                  "resistors and 5 capacitors\n");
     TempFolder folder;
-    folder.write("a.dspf",
-                 "*|DSPF 1.5\n*|DIVIDER /\n.SUBCKT top a b\n*|NET a 1e-15\nR1 a a:1 10\n"
-                 "*|NET gone 1e-15\nC1 gone 0 1e-15\n.ENDS\n");
+    folder.write("a.dspf", "*|DSPF 1.5\n*|DIVIDER /\n.SUBCKT top a b\n*|NET a 1e-15\nR1 a a:1 10\n"
+                           "*|NET gone 1e-15\nC1 gone 0 1e-15\n.ENDS\n");
     folder.write("deck.sp",
                  "* t\n.option sim_dspf=\"top a.dspf\"\n.subckt top a b\nr1 a b 1k\n.ends\n"
                  "x1 1 0 top\nv1 1 0 1\n.op\n.end\n");
@@ -263,13 +261,12 @@ TEST(AgentLevel, FormulasAndTheValuesOfTheLayoutOfAPdk) {
 
 // The one closest to the top wins, also over the value on the line (`parhier=global`)
 TEST(AgentLevel, AParameterThatALevelAboveHasToo) {
-    const Written deck(
-        ".subckt inv a y wn=1u\nm1 y a 0 0 nch w=wn l=100n\n.ends\n"
-        ".subckt buf a y wn=2u\nx1 a n inv wn=4u\nx2 n y inv\n.ends\n"
-        "xb in out buf\nv1 in 0 1\n.model nch nmos\n.end\n");
+    const Written deck(".subckt inv a y wn=1u\nm1 y a 0 0 nch w=wn l=100n\n.ends\n"
+                       ".subckt buf a y wn=2u\nx1 a n inv wn=4u\nx2 n y inv\n.ends\n"
+                       "xb in out buf\nv1 in 0 1\n.model nch nmos\n.end\n");
     Desk desk(deck.path);
-    EXPECT_PARTS(desk.say("level", R"({"path": "xb.x1"})"),
-                 "\nParameters: wn=2u (written as 4u)\n", " nch w=2u l=100n");
+    EXPECT_PARTS(desk.say("level", R"({"path": "xb.x1"})"), "\nParameters: wn=2u (written as 4u)\n",
+                 " nch w=2u l=100n");
     EXPECT_PARTS(desk.say("level", R"({"path": "xb.x2"})"),
                  "\nParameters: wn=2u (written as 1u) (default)\n");
     EXPECT_PARTS(desk.say("level", R"({"path": "xb"})"), "\nParameters: wn=2u (default)\n",
@@ -278,10 +275,9 @@ TEST(AgentLevel, AParameterThatALevelAboveHasToo) {
 
 // The level above a block finds what is wrong with its pins, and the block tells it, too
 TEST(AgentLevel, TheChecksOfTheLineOfABlock) {
-    const Written deck(
-        ".subckt sw d s b\nm1 d g s b pch w=2u l=1u\nr1 g 0 1k\n.ends\n"
-        ".subckt pair p s b\nx1 p s s sw\nx2 p s b sw\n.ends\n"
-        "x3 out vdd vdd pair\nx4 out vdd 0 pair\nr1 out 0 10k\nv1 vdd 0 1\n.end\n");
+    const Written deck(".subckt sw d s b\nm1 d g s b pch w=2u l=1u\nr1 g 0 1k\n.ends\n"
+                       ".subckt pair p s b\nx1 p s s sw\nx2 p s b sw\n.ends\n"
+                       "x3 out vdd vdd pair\nx4 out vdd 0 pair\nr1 out 0 10k\nv1 vdd 0 1\n.end\n");
     Desk desk(deck.path);
     EXPECT_TRUE(ends_with(desk.say("level", R"({"path": "x4"})"),
                           "\n8 x2 d=p s=s b=b sw\nOn the line of x4 itself, in the level above:\n"
@@ -300,26 +296,23 @@ TEST(AgentLevel, WhatIsAlikeInALargeOneIsInOneRow) {
              }) +
         "d1 n5 0 dio area=3\n.end\n");
     Desk desk(deck.path);
-    const string rows =
-        "\nxi1 inv: in a=n0; out y=out; supply vdd=vdd vss=0\n"
-        "r{i} resistor r=20 for i=0..998..2 (500 of them): 1=n{i} 2=n{i+1}\n"
-        "r{i} resistor r=10 for i=1..999..2 (500 of them): 1=n{i} 2=n{i+1}\n"
-        "v1 vsource dc=1: 1=n0 2=0\nd1 dio area=3: p=n5 n=0";
+    const string rows = "\nxi1 inv: in a=n0; out y=out; supply vdd=vdd vss=0\n"
+                        "r{i} resistor r=20 for i=0..998..2 (500 of them): 1=n{i} 2=n{i+1}\n"
+                        "r{i} resistor r=10 for i=1..999..2 (500 of them): 1=n{i} 2=n{i+1}\n"
+                        "v1 vsource dc=1: 1=n0 2=0\nd1 dio area=3: p=n5 n=0";
     EXPECT_PARTS(desk.say("level"), rows);
-    EXPECT_PARTS(desk.say("overview"),
-                 "\nThe top level has 1,003 elements. Those that are alike "
-                 "are in one row, {i} is their number:" +
-                     rows);
+    EXPECT_PARTS(desk.say("overview"), "\nThe top level has 1,003 elements. Those that are alike "
+                                       "are in one row, {i} is their number:" +
+                                           rows);
 }
 
 // Of a level between a few elements and many: rows only when most of it is alike, and when there is
 // no operating point, which a row does not tell
 TEST(AgentLevel, WhatIsAlikeInAMediumOneIsInOneRow) {
     const Files listing = {
-        {"deck.lis",
-         " ****** operating point information tnom=  25.000 temp=  25.000 ******\n"
-         " + 0:bl0 = 900.0000m 0:wl = 500.0000m\n\n **** mosfets\n\n subckt\n"
-         " element   0:mn0\n region   Saturati\n  id        10.0000u\n\n"}};
+        {"deck.lis", " ****** operating point information tnom=  25.000 temp=  25.000 ******\n"
+                     " + 0:bl0 = 900.0000m 0:wl = 500.0000m\n\n **** mosfets\n\n subckt\n"
+                     " element   0:mn0\n region   Saturati\n  id        10.0000u\n\n"}};
     const auto array = [](int count) {
         string text;
         for (int k = 0; k < count; ++k) {
@@ -402,12 +395,14 @@ TEST(AgentLevel, TheNetsOnThePortsOfABlock) {
                          ".subckt buf a y vss\nx1 a n vdd! vss inv\nx2 n y vdd! 0 inv\n.ends\n"
                          ".subckt top in out\nx3 in out 0 buf\n.ends\n";
     Desk desk(Written(cells).path);
-    EXPECT_PARTS(desk.say("level", R"({"path": "top.x3.x1"})"),
-                 "\nPorts in their order: a = top.in (in), y = top.x3.n (out), vdd = vdd! (supply), "
-                 "vss = 0 (supply)\n");
+    EXPECT_PARTS(
+        desk.say("level", R"({"path": "top.x3.x1"})"),
+        "\nPorts in their order: a = top.in (in), y = top.x3.n (out), vdd = vdd! (supply), "
+        "vss = 0 (supply)\n");
     Desk whole(Written(cells + "xt din dout top\nv1 din 0 1\nv2 vdd! 0 1\n").path);
     EXPECT_PARTS(whole.say("level", R"({"path": "xt.x3.x1"})"),
-                 "\nPorts in their order: a = din (in), y = xt.x3.n (out), ", " vss = 0 (supply)\n");
+                 "\nPorts in their order: a = din (in), y = xt.x3.n (out), ",
+                 " vss = 0 (supply)\n");
 }
 
 // ---- a part of a level
@@ -417,9 +412,8 @@ TEST(AgentLevel, SomeElementsAndNetsAsACircuitOfTheirOwn) {
     const string part =
         desk.say("level", R"({"path": "XLDO.XAMP", "only": ["MN1","MN2","MN0","pd_n"]})");
     EXPECT_TRUE(starts_with(
-        part,
-        "3 elements and 1 net of XLDO.XAMP (cell error_amp, ldo.sp:59).\nThese elements, "
-        "with their lines, and behind | the operating point of ldo.lis:\n60 MN0 "))
+        part, "3 elements and 1 net of XLDO.XAMP (cell error_amp, ldo.sp:59).\nThese elements, "
+              "with their lines, and behind | the operating point of ldo.lis:\n60 MN0 "))
         << part;
     EXPECT_PARTS(
         part, "\nNets only between them: tail\nNets to the rest of the circuit: ",
@@ -446,20 +440,17 @@ TEST(AgentLevel, WhatAPersonHasSelected) {
     spice::agent::Bench bench = desk.bench();
     string text;
     ASSERT_TRUE(spice::agent::selected_text(bench, "XLDO.XAMP", {{"MPD2"}, {}}, text));
-    EXPECT_EQ(text,
-              "Selected: XLDO.XAMP.MPD2, line 67: MPD2 d=mirror g=pd_n s=vdd b=vdd pch w=2u "
-              "l=100n");
+    EXPECT_EQ(text, "Selected: XLDO.XAMP.MPD2, line 67: MPD2 d=mirror g=pd_n s=vdd b=vdd pch w=2u "
+                    "l=100n");
     ASSERT_TRUE(spice::agent::selected_text(bench, "XLDO.XAMP", {{}, {"out"}}, text));
     EXPECT_EQ(text, "Selected: the net XLDO.gate"); // (its full name, that of the highest level)
     ASSERT_TRUE(spice::agent::selected_text(bench, "XLDO.XAMP", {{}, {"tail", "vbn"}}, text));
-    EXPECT_EQ(text,
-              "Selected: 2 nets of this level:\nThe nets that are selected: tail (MN0, MN1, "
-              "MN2); vbn (a port of the cell, MN0)");
+    EXPECT_EQ(text, "Selected: 2 nets of this level:\nThe nets that are selected: tail (MN0, MN1, "
+                    "MN2); vbn (a port of the cell, MN0)");
     ASSERT_TRUE(spice::agent::part_text(bench, "XLDO.XAMP", {{"MN1", "MN2"}, {}}, 2, true, text));
-    EXPECT_TRUE(starts_with(text,
-                            "In XLDO.XAMP (cell error_amp, ldo.sp:59) the person has "
-                            "selected 2 elements.\nThese elements, 2 to 2 of 2, with their "
-                            "lines:\n62 MN2 "))
+    EXPECT_TRUE(starts_with(text, "In XLDO.XAMP (cell error_amp, ldo.sp:59) the person has "
+                                  "selected 2 elements.\nThese elements, 2 to 2 of 2, with their "
+                                  "lines:\n62 MN2 "))
         << text;
     // of a large part a message has only the beginning
     const Written deck(many(300, [](const string& k, const string& next) {
@@ -470,10 +461,9 @@ TEST(AgentLevel, WhatAPersonHasSelected) {
     spice::agent::Selection selection;
     for (int k = 0; k < 250; ++k) selection.elements.push_back("R" + std::to_string(k));
     ASSERT_TRUE(spice::agent::selected_text(part, "", selection, text));
-    EXPECT_TRUE(starts_with(text,
-                            "Selected: 250 elements of this level. circuit_level with "
-                            "selected: true has all of them, and their nets. The first 40:\n"
-                            "2 R0 n0 n1 r=1\n"));
+    EXPECT_TRUE(starts_with(text, "Selected: 250 elements of this level. circuit_level with "
+                                  "selected: true has all of them, and their nets. The first 40:\n"
+                                  "2 R0 n0 n1 r=1\n"));
     EXPECT_EQ(lines_of(text).size(), 41u);
     ASSERT_TRUE(spice::agent::part_text(part, "", selection, 201, true, text));
     EXPECT_PARTS(text, "\nThese elements, 201 to 250 of 250, with their lines:\n202 R200 ",
@@ -546,8 +536,8 @@ TEST(AgentFind, TheBestOfManyNames) {
     size_t rows = 0;
     std::set<string> names;
     for (int first = 1; first <= 1230; first += 100) {
-        const Texts lines = lines_of(
-            desk.say("find", R"({"text": "ab", "first": )" + std::to_string(first) + "}"));
+        const Texts lines =
+            lines_of(desk.say("find", R"({"text": "ab", "first": )" + std::to_string(first) + "}"));
         for (size_t k = 1; k < lines.size(); ++k) { // (behind the head)
             if (starts_with(lines[k], "…")) continue;
             names.insert(lines[k]);
@@ -560,9 +550,8 @@ TEST(AgentFind, TheBestOfManyNames) {
 }
 
 TEST(AgentFind, ACellThatTheNetlistDoesNotHave) {
-    const Written deck(
-        ".subckt a x y\nx1 x y lost w=1u\n.ends\nx1 1 0 a\nx2 1 0 a\nx3 1 0 LOST\n"
-        "v1 1 0 1\n.end\n");
+    const Written deck(".subckt a x y\nx1 x y lost w=1u\n.ends\nx1 1 0 a\nx2 1 0 a\nx3 1 0 LOST\n"
+                       "v1 1 0 1\n.end\n");
     EXPECT_PARTS(Desk(deck.path).say("find", R"({"text": "lost"})"),
                  "The netlist does not have the cell lost. 2 lines call it:\n",
                  "\nx3, at the top level (deck.sp:7)", "\nx1.x1, in cell a (deck.sp:3), 2 copies");

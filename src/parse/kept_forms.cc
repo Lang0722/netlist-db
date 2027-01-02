@@ -76,8 +76,8 @@ void pwl_checks(string_view text, const Source& source, Pos pos, std::vector<Dia
     const Value& value = repeat->value;
     double r = value.is_number() ? value.as_number() : 0;
     double last = 0;
-    bool r_is_number = value.is_number() ||
-                       (value.is_expr() && exact_number(text_of(text, value.text()), r));
+    bool r_is_number =
+        value.is_number() || (value.is_expr() && exact_number(text_of(text, value.text()), r));
     if (!r_is_number || !exact_number(last_time, last) || !(r >= last)) return;
     add(out, messages::pwl_repeat_dropped(exp_text(r), last_time), source.func_name, pos);
 }

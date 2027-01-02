@@ -41,14 +41,12 @@ std::string_view first_chars(std::string_view text, std::size_t max) {
     return text;
 }
 
-bool known(const query::Resolved& value) {
-    return value.has_value && std::isfinite(value.value);
-}
+bool known(const query::Resolved& value) { return value.has_value && std::isfinite(value.value); }
 
 // A value for a reader: the number, the definition that gave it and its
 // line; or why there is no number. Then the caveats.
 std::string value_line(const query::Resolved& value) {
-    std::string line = known(value)              ? shown(value.value)
+    std::string line = known(value)               ? shown(value.value)
                        : value.unresolved.empty() ? "no value"
                                                   : "no value: " + value.unresolved;
     if (!value.chain.empty()) {
@@ -274,8 +272,8 @@ Hover hover(const std::vector<Place>& documents, editor::TextPlace at, bool wait
     // what is evaluated: an element (also from the key of one of its
     // parameters), or a name that is a parameter
     bool is_param = !found.found.empty() && found.found.front().kind == Target::Kind::Param;
-    if (found.asked.kind == Asked::Kind::Element ||
-        found.asked.kind == Asked::Kind::CalleeParam || is_param) {
+    if (found.asked.kind == Asked::Kind::Element || found.asked.kind == Asked::Kind::CalleeParam ||
+        is_param) {
         ScopeAnswer scope = scope_at(places, true, wait);
         switch (scope.result) {
         case ScopeAnswer::Result::Waits: answer.waits = scope.waits; return answer;

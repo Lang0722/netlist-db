@@ -45,8 +45,8 @@ size_t transistor_word(string_view name, size_t at) {
     return 0;
 }
 
-// `cap`, `mom` or `mim` at the end of a part of the name or before a digit (`mimcap_2p0`, `cfmom2t`),
-// and not at the start of another word (`capture_ff`)
+// `cap`, `mom` or `mim` at the end of a part of the name or before a digit (`mimcap_2p0`,
+// `cfmom2t`), and not at the start of another word (`capture_ff`)
 bool is_capacitor(string_view name) {
     size_t words = 0; // (`mimcapa`)
     for (size_t k = 0; k + 3 <= name.size(); ++k) {
@@ -63,7 +63,8 @@ bool is_resistor(string_view name) {
         const string_view rest = name.substr(k + 3);
         if (rest.empty() || !is_ascii_letter(rest[0]) || is_at(rest, 0, "istor")) return true;
         if (k > 0 && name[k - 1] != '_') continue;
-        const Words others = {"et", "pon", "yn", "ult", "olv", "erv", "ca", "am", "t", "idue", "um"};
+        const Words others = {"et", "pon", "yn", "ult",  "olv", "erv",
+                              "ca", "am",  "t",  "idue", "um"};
         if (std::none_of(others.begin(), others.end(),
                          [&](string_view other) { return is_at(rest, 0, other); })) {
             return true;
@@ -78,10 +79,10 @@ Does other_device(string_view name, size_t pins) {
     if (pins <= 5 && (is_capacitor(name) || has_part(name, {"nvar", "pvar", "var"}))) {
         return Does::Couple;
     }
-    if (pins <= 3 && (is_resistor(name) ||
-                      has_part(name, {"rpp", "rnp", "rpo", "rno", "rnw", "rpw", "rup", "rhi", "rph",
-                                      "rls", "rsil", "npoly", "ppoly", "nplus", "pplus", "nwell",
-                                      "pwell"}))) {
+    if (pins <= 3 &&
+        (is_resistor(name) ||
+         has_part(name, {"rpp", "rnp", "rpo", "rno", "rnw", "rpw", "rup", "rhi", "rph", "rls",
+                         "rsil", "npoly", "ppoly", "nplus", "pplus", "nwell", "pwell"}))) {
         return Does::Join;
     }
     // `rm1`, `rm1_m`: a metal
@@ -258,9 +259,10 @@ char supply_type(string_view net) {
     while (start < name.size()) {
         const size_t end = std::min(name.find_first_of("_<[", start), name.size());
         if (is_one_of(string_view(name).substr(start, end - start),
-                      {"ok", "good", "en", "enable", "sel", "det", "present", "pd", "pu", "b", "n",
-                       "bar", "sense", "ref", "mode", "ctl", "ctrl", "rdy", "ready", "valid", "uv",
-                       "ov", "por", "div", "mon", "on", "off", "up", "dn"})) {
+                      {"ok",   "good", "en",    "enable", "sel",   "det", "present", "pd",
+                       "pu",   "b",    "n",     "bar",    "sense", "ref", "mode",    "ctl",
+                       "ctrl", "rdy",  "ready", "valid",  "uv",    "ov",  "por",     "div",
+                       "mon",  "on",   "off",   "up",     "dn"})) {
             return 0;
         }
         start = end + 1;

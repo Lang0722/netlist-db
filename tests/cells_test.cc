@@ -19,8 +19,7 @@ namespace {
 // card of its M lines, each computed where HSPICE computes it.
 class TextReader : public CellWalk {
   public:
-    explicit TextReader(const Netlist& netlist, bool share = true)
-        : CellWalk(netlist, share) {
+    explicit TextReader(const Netlist& netlist, bool share = true) : CellWalk(netlist, share) {
         run(nullptr);
     }
 
@@ -190,8 +189,8 @@ TEST(Reentrant, ACycleAndWhatLeadsToIt) {
     // a chain of calls is searched with no recursion
     const int n = 50000;
     for (int k = 0; k < n; ++k) {
-        text += ".subckt c" + std::to_string(k) + " p\nx1 p c" + std::to_string(k + 1) +
-                "\n.ends\n";
+        text +=
+            ".subckt c" + std::to_string(k) + " p\nx1 p c" + std::to_string(k + 1) + "\n.ends\n";
     }
     const auto built = build(text);
     Reentrant reentrant(built->netlist);

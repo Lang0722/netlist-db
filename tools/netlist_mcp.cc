@@ -9,9 +9,9 @@
 #include <system_error>
 
 #ifdef _WIN32
+#include <cstdio>
 #include <fcntl.h>
 #include <io.h>
-#include <cstdio>
 #endif
 
 #include "mcp/server.h"

@@ -60,9 +60,7 @@ double f_sgn(double x) { return x > 0.0 ? 1.0 : x < 0.0 ? -1.0 : 0.0; }
 
 // `pow` truncates the exponent.
 double f_pow(double x, double y) { return x == 0.0 ? 0.0 : std::pow(x, std::trunc(y)); }
-double f_pwr(double x, double y) {
-    return x == 0.0 ? 0.0 : sign_of(x) * std::pow(std::fabs(x), y);
-}
+double f_pwr(double x, double y) { return x == 0.0 ? 0.0 : sign_of(x) * std::pow(std::fabs(x), y); }
 double f_sign(double x, double y) { return y >= 0.0 ? std::fabs(x) : -std::fabs(x); }
 
 // The functions of the C++ library.
@@ -172,8 +170,7 @@ bool builtin(std::string_view name, const std::vector<double>& args, EvalResult&
 EvalResult nominal_value(std::string_view name, const std::vector<double>& args) {
     const bool optimized = is_optimized(name);
     if (args.size() > 4 || (optimized && args.size() < 3)) {
-        return EvalResult::failed(
-            wrong_count(name, optimized ? "3 or 4" : "0 to 4", args.size()));
+        return EvalResult::failed(wrong_count(name, optimized ? "3 or 4" : "0 to 4", args.size()));
     }
     return EvalResult::of(args.empty() ? 0.0 : args[0]);
 }

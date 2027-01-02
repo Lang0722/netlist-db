@@ -52,8 +52,8 @@ Facts::Facts(const Netlist& netlist, const Circuit& circuit) : circuit_(circuit)
     for (const Cell& cell : circuit.cells) {
         // A cell with no copies can be one of a definition that the root reaches: what it is in
         // an instance of a definition that the root does not reach
-        const bool is_reached = cell.def == nullptr ? root.def == nullptr
-                                                    : definition(cell.def).copies != 0;
+        const bool is_reached =
+            cell.def == nullptr ? root.def == nullptr : definition(cell.def).copies != 0;
         if (cell.copies == 0 && is_reached) continue;
         add_bindings(cell);
         if (cell.copies != 0) add_devices(cell);

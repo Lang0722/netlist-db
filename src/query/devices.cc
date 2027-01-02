@@ -147,8 +147,8 @@ bool list_all(const Session& session, const Instance& at, const string& kind, co
     return true;
 }
 
-// Where the `=` after the name of a pin is in `g=clk`; npos: the text is a net alone, as `n\=b`, whose
-// name has this character
+// Where the `=` after the name of a pin is in `g=clk`; npos: the text is a net alone, as `n\=b`,
+// whose name has this character
 size_t end_of_pin(string_view text) {
     const size_t sign = text.find('=');
     if (sign == string_view::npos) return sign;

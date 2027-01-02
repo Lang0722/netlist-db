@@ -35,7 +35,7 @@ struct DeckFile {
 };
 
 struct Deck {
-    std::string root; // the document, a canonical path
+    std::string root;            // the document, a canonical path
     std::vector<DeckFile> files; // in the order of the deck, as the engine numbers them
     std::shared_ptr<const language::LanguageDeck> language;
     // The count of the changes of the texts when the parse read them (see the

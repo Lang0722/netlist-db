@@ -286,11 +286,12 @@ TEST(EditorDocument, WordsAroundSubcktsAreInTextOrder) {
     // The levels are read one after the other: the lines of the top level
     // after a subckt come before its body in the walk.
     const TempFolder files;
-    const Loaded loaded(files.write("main.sp", "* order\nr1 a b ra\n.param ra=1\n"
-                                                ".subckt c p q\nr2 p q rb\n.param rb=2\n.ends\n"
-                                                "r3 a 0 ra\nx1 a b c\n"
-                                                ".subckt d p\nr4 p 0 1\n.ends\nr5 b 0 rb\n.end\n")
-                              .string());
+    const Loaded loaded(files
+                            .write("main.sp", "* order\nr1 a b ra\n.param ra=1\n"
+                                              ".subckt c p q\nr2 p q rb\n.param rb=2\n.ends\n"
+                                              "r3 a 0 ra\nx1 a b c\n"
+                                              ".subckt d p\nr4 p 0 1\n.ends\nr5 b 0 rb\n.end\n")
+                            .string());
     const File& file = loaded.file(0);
     ASSERT_GT(file.sites.size(), 10u);
     for (std::size_t s = 1; s < file.sites.size(); ++s) {

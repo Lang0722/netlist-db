@@ -22,8 +22,8 @@
 
 using namespace spice;
 using namespace spice::dspf;
-using test_kit::def_named;
 using test_kit::deck_path;
+using test_kit::def_named;
 
 namespace {
 
@@ -257,8 +257,8 @@ TEST(DspfEngine, ParasiticLinesOfAChangedFileAreAnError) {
     PathFinder finder(built->netlist, *built->top);
     FoundPath found;
     PathError error;
-    EXPECT_FALSE(find_path(finder, *built->dspf, nullptr, "xtop.r6", PathWant::Element, found,
-                           error));
+    EXPECT_FALSE(
+        find_path(finder, *built->dspf, nullptr, "xtop.r6", PathWant::Element, found, error));
     EXPECT_EQ(error.kind, PathError::Kind::DspfUnreadable);
     EXPECT_TRUE(error.changed);
 }

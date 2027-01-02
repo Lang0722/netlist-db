@@ -131,8 +131,7 @@ class Evaluation {
 
     // The expression for a simulator (reduce.cc). `args`: those of the function
     // whose body is read.
-    EvalResult reduced_text(const ScopeData& level, std::string_view expr,
-                            std::string& expression);
+    EvalResult reduced_text(const ScopeData& level, std::string_view expr, std::string& expression);
     bool reduce(const ScopeData& level, const Expr& expr, const Frame& frame,
                 const std::vector<Expr>& args, Expr& out);
     bool reduce_name(const ScopeData& level, const Expr& expr, const Frame& frame,

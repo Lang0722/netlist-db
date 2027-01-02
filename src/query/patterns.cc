@@ -110,8 +110,8 @@ class Writer {
         for (const char c : group_.shape) {
             if (c == kNumber) {
                 const size_t d = has_ranges ? only_dimension(place) : kNone;
-                texts.back() += d == kNone ? expression(place, is_inside)
-                                           : "{" + list(d, place) + "}";
+                texts.back() +=
+                    d == kNone ? expression(place, is_inside) : "{" + list(d, place) + "}";
                 ++place;
             } else if (c == kTextEnd) {
                 texts.emplace_back();
@@ -267,8 +267,8 @@ void for_each_block(const std::vector<PatternRow>& rows, size_t fewest, F f) {
     for (const Group& group : groups) {
         // Of a place with a width, only numbers of the same one go together.
         const size_t places = group.is_padded.size();
-        const auto padded = static_cast<size_t>(
-            std::count(group.is_padded.begin(), group.is_padded.end(), true));
+        const auto padded =
+            static_cast<size_t>(std::count(group.is_padded.begin(), group.is_padded.end(), true));
         NumberTable table(places + padded, padded);
         Values row;
         for (const size_t k : group.rows) {
@@ -419,9 +419,8 @@ bool has_digit(string_view text) {
 } // namespace
 
 std::vector<NamePair> pair_patterns(const std::vector<NamePair>& pairs) {
-    const auto with_number = std::count_if(pairs.begin(), pairs.end(), [](const NamePair& pair) {
-        return has_digit(pair.first);
-    });
+    const auto with_number = std::count_if(
+        pairs.begin(), pairs.end(), [](const NamePair& pair) { return has_digit(pair.first); });
     if (static_cast<size_t>(with_number) < kFewestNames) return pairs;
     std::vector<Parts> names, nets;
     names.reserve(pairs.size());

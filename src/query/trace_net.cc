@@ -40,7 +40,7 @@ struct Reached {
     bool every_level = false; // ground or `.global`: the trace stops there
     bool incomplete = false;  // as `Hop::connectivity_incomplete`
     std::vector<std::pair<const ElementLine*, std::uint32_t>> x_pins; // X lines with a pin on it
-    std::vector<std::size_t> ports; // the ports on it
+    std::vector<std::size_t> ports;                                   // the ports on it
 };
 
 // Any instance name with a `.`: a path can then name another instance
@@ -102,7 +102,7 @@ class Trace {
     std::uint32_t depth_;
     bool dotted_;
     std::deque<Reached> reached_;
-    std::set<std::pair<std::size_t, string>> seen_; // (instance, key)
+    std::set<std::pair<std::size_t, string>> seen_;                 // (instance, key)
     std::map<const SubcktDef*, std::vector<string>> without_nodes_; // of each reached
     std::set<std::size_t> incomplete_in_; // the instances with their lines in `incomplete_`
     // Full names of the lines whose nodes a load error hides
@@ -206,8 +206,8 @@ bool Trace::add(const Next& next, std::uint32_t from) {
     net.every_level = is_shared(view.nets().kind(net.key));
     note(net, view, logical);
     if (net.every_level) {
-        stopped_.add(ticked(net.name) + " in " + ticked(instances_[net.instance].name) +
-                     " is " + (net.key == "0" ? "ground" : "a `.global` net") +
+        stopped_.add(ticked(net.name) + " in " + ticked(instances_[net.instance].name) + " is " +
+                     (net.key == "0" ? "ground" : "a `.global` net") +
                      ": one net at every level by its name, so the trace does not follow it "
                      "further");
     }
@@ -321,9 +321,8 @@ bool Trace::finish(const Page& page, NetTrace& answer, QueryError& error) {
     return true;
 }
 
-bool trace_net(NetQuestion& question, string_view scope_path, string_view net,
-               TraceDir direction, std::uint32_t depth, const Page& page, NetTrace& answer,
-               QueryError& error) {
+bool trace_net(NetQuestion& question, string_view scope_path, string_view net, TraceDir direction,
+               std::uint32_t depth, const Page& page, NetTrace& answer, QueryError& error) {
     AskedNet start; // it can be a full node name
     if (!find_asked_net(question, scope_path, net, NetView::Logical, start, error)) return false;
     answer = NetTrace{};
@@ -344,9 +343,8 @@ bool trace_net(NetQuestion& question, string_view scope_path, string_view net,
 
 } // namespace
 
-bool trace_net(const Session& session, string_view scope_path, string_view net,
-               TraceDir direction, std::uint32_t depth, const Page& page, NetTrace& answer,
-               QueryError& error) {
+bool trace_net(const Session& session, string_view scope_path, string_view net, TraceDir direction,
+               std::uint32_t depth, const Page& page, NetTrace& answer, QueryError& error) {
     return session.with_readers([&](Readers& readers) {
         NetQuestion question(session, readers);
         return trace_net(question, scope_path, net, direction, depth, page, answer, error);

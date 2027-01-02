@@ -40,7 +40,8 @@ Texts kinds(const LevelInfo& level) {
 string params(const LevelLine& line) {
     std::vector<std::pair<string, string>> pairs;
     for (const DeviceValue& value : line.params) {
-        pairs.emplace_back(value.name, value.is_number ? spice::exact_text(value.number) : value.text);
+        pairs.emplace_back(value.name,
+                           value.is_number ? spice::exact_text(value.number) : value.text);
     }
     return text_of(pairs);
 }
@@ -91,16 +92,15 @@ TEST(QueryLevelInfo, TheBlocksOfAChip) {
     EXPECT_EQ(top.cell, "(top level)");
     EXPECT_EQ(top.transistors, 318u);
     EXPECT_TRUE(top.ports.empty());
-    EXPECT_EQ(kinds(top), (Texts{"lane 2 of 100 transistors", "ram 1 of 112 transistors",
-                                 "ldo 1 of 6 transistors", "vsource 10", "resistor 1",
-                                 "capacitor 1"}));
+    EXPECT_EQ(kinds(top),
+              (Texts{"lane 2 of 100 transistors", "ram 1 of 112 transistors",
+                     "ldo 1 of 6 transistors", "vsource 10", "resistor 1", "capacitor 1"}));
     const Texts rows = lines(top);
     ASSERT_GT(rows.size(), 4u);
     // the largest first, with its inputs and its outputs; a bus is one pair
     EXPECT_EQ(rows[0], "xram ram: in wl[{0..3}]=wl[{0..3}], pc=pc; out q[{0..3}]=out[{0..3}]");
     EXPECT_EQ(rows[1], "xl0 lane: in d[{0..3}]=in[{0..3}], ck=ck, en=en; out q[{0..3}]=w[{0..3}]");
-    EXPECT_EQ(rows[2],
-              "xl1 lane: in d[{0..3}]=w[{0..3}], ck=ck, en=en; out q[{0..3}]=wl[{0..3}]");
+    EXPECT_EQ(rows[2], "xl1 lane: in d[{0..3}]=w[{0..3}], ck=ck, en=en; out q[{0..3}]=wl[{0..3}]");
     EXPECT_EQ(rows[3], "xldo ldo: in ref=vref, bias=vb; out out=vreg");
     EXPECT_EQ(top.all_lines, 16u);
 }
@@ -111,7 +111,7 @@ TEST(QueryLevelInfo, AnArrayIsOneRow) {
     EXPECT_EQ(lane.path, "xl1");
     EXPECT_EQ(lane.cell, "lane");
     EXPECT_EQ(lane.transistors, 100u);
-    EXPECT_EQ(lane.nets, 6u); // n[0..3], ckb, cki
+    EXPECT_EQ(lane.nets, 6u);      // n[0..3], ckb, cki
     EXPECT_EQ(text_of(lane.ports), // (the nets outside)
               "in d[{0..3}]=w[{0..3}], ck=ck, en=en; out q[{0..3}]=wl[{0..3}]");
     EXPECT_EQ(lines(lane), (Texts{"xf{i} ff: in d=n[{i}], ck=cki; out q=q[{i}] for i=0..3",
@@ -128,8 +128,7 @@ TEST(QueryLevelInfo, AnArrayIsOneRow) {
     const Net alone = load_top(repo("tests/decks/signals.sp"), "lane");
     const LevelInfo root = level_of(alone, "");
     EXPECT_EQ(root.cell, "lane");
-    EXPECT_EQ(text_of(root.ports),
-              "in d[{0..3}]=d[{0..3}], ck=ck, en=en; out q[{0..3}]=q[{0..3}]");
+    EXPECT_EQ(text_of(root.ports), "in d[{0..3}]=d[{0..3}], ck=ck, en=en; out q[{0..3}]=q[{0..3}]");
     EXPECT_EQ(lines(root), lines(lane));
 }
 
@@ -145,7 +144,7 @@ TEST(QueryLevelInfo, TheSizesAndTheValues) {
         "r1 a y 10k\nc1 a 0 2p m=3\nl1 a y 1n\ni1 0 a 1u\ne1 e 0 a 0 3\n"
         "vp a 0 dc 1 ac 1 pulse(0 1 1n 1n 1n 5n 10n)\nr2 a y '1k*wide*1e6'\n");
     const LevelInfo top = level_of(net, "");
-    EXPECT_EQ(params(line_of(top, "xb")), "n=3, m=2"); // as written, for an instance
+    EXPECT_EQ(params(line_of(top, "xb")), "n=3, m=2");            // as written, for an instance
     EXPECT_EQ(params(line_of(top, "xs")), "w=4e-6, l=1e-7, m=5"); // of the transistor in it
     EXPECT_EQ(text_of(line_of(top, "xs")), "xs mosfet sw: pins d=d, g=g, s=s, b=0");
     EXPECT_EQ(params(line_of(top, "m3")), "w=4e-6, l=2e-7, nf=2"); // (not its layout)
@@ -155,8 +154,7 @@ TEST(QueryLevelInfo, TheSizesAndTheValues) {
     EXPECT_EQ(params(line_of(top, "l1")), "l=1e-9");
     EXPECT_EQ(params(line_of(top, "i1")), "dc=1e-6");
     EXPECT_EQ(params(line_of(top, "e1")), "gain=3");
-    EXPECT_EQ(params(line_of(top, "vp")),
-              "dc=1, ac=1, pulse=0 1 1e-9 1e-9 1e-9 5e-9 1e-8");
+    EXPECT_EQ(params(line_of(top, "vp")), "dc=1, ac=1, pulse=0 1 1e-9 1e-9 1e-9 5e-9 1e-8");
     // those of this instance
     EXPECT_EQ(params(line_of(level_of(net, "xb"), "m1")), "w=3e-6, l=1e-7, m=3");
     EXPECT_EQ(params(line_of(level_of(net, "xb"), "m2")), "w=2e-6, l=1e-7, nf=4");
@@ -171,7 +169,8 @@ TEST(QueryLevelInfo, WrittenOutItIsTheNetlist) {
                          const Texts& nets) {
         netlist += name;
         std::map<string, string> sorted;
-        for (size_t k = 0; k < nets.size(); ++k) netlist += " " + nets[k], sorted[pins[k]] = nets[k];
+        for (size_t k = 0; k < nets.size(); ++k)
+            netlist += " " + nets[k], sorted[pins[k]] = nets[k];
         netlist += " " + cell + "\n";
         string text = name + " " + cell;
         for (const auto& [pin, net] : sorted) text += " " + pin + "=" + net;
@@ -226,8 +225,7 @@ TEST(QueryLevelInfo, NetsAsTheyAreWritten) {
     EXPECT_EQ(text_of(line_of(top, "x1")), "x1 two: in a=in; out y=out; supply gnda=vss");
     EXPECT_EQ(text_of(line_of(top, "x2")), "x2 two: in a=outm; out y=q; supply gnda=vss");
     EXPECT_EQ(text_of(line_of(top, "v2")), "v2 vsource: pins 1=x2.m, 2=probe");
-    EXPECT_EQ(text_of(level_of(net, "x2.x2").ports),
-              "in a=x2.m; out y=q; supply vp=vdd, vn=vss");
+    EXPECT_EQ(text_of(level_of(net, "x2.x2").ports), "in a=x2.m; out y=q; supply vp=vdd, vn=vss");
 }
 
 TEST(QueryLevelInfo, AnExtractionWithoutItsWires) {
@@ -285,8 +283,8 @@ TEST(QueryLevelInfo, WhatIsNoCellOfTransistors) {
     EXPECT_EQ(text_of(line_of(top, "x5")), "x5 instance nosuch: pins n1=p");
     EXPECT_EQ(text_of(line_of(top, "x6")), "x6 instance nosuch2: pins n1=p, n2=q");
     EXPECT_EQ(text_of(line_of(top, "x7")), "x7 mosfet nch_lvt: pins d=d, g=g, s=s, b=0");
-    EXPECT_EQ(lines(level_of(net, "x3")), (Texts{"l1 inductor: pins 1=a, 2=0",
-                                                 "l2 inductor: pins 1=b, 2=0", "k1 k: "}));
+    EXPECT_EQ(lines(level_of(net, "x3")),
+              (Texts{"l1 inductor: pins 1=a, 2=0", "l2 inductor: pins 1=b, 2=0", "k1 k: "}));
     EXPECT_EQ(top.caveats[0], "the deck has no subckt and no card of `nch_lvt` (N transistor): "
                               "what they are is read from their names");
     EXPECT_EQ(ends(back(net, "", "r")), (Texts{"constant 1: r"}));

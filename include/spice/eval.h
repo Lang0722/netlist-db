@@ -111,11 +111,11 @@ struct Origin {
         // The first value that a sweep or a `.data` block gives to a parameter
         // that no `.param` defines (`top_level`)
         Sweep,
-        Temp,     // `temper`: the first value of a `.temp` line
-        Tnom,     // `temper`: `.option tnom`
-        Engine,   // a value of the engine, not written: `temper` 25
-        Element,  // a value of an element line
-        Card,     // an item of a `.model` card
+        Temp,    // `temper`: the first value of a `.temp` line
+        Tnom,    // `temper`: `.option tnom`
+        Engine,  // a value of the engine, not written: `temper` 25
+        Element, // a value of an element line
+        Card,    // an item of a `.model` card
     };
     Kind kind = Kind::Param;
     const SourceFile* file = nullptr; // null: not written in a file
@@ -330,8 +330,8 @@ class ParamScope {
     // The same for an expression of an output line or of a measure, which can read `names` too.
     // They stay in `expression` as they are. `outputs` gets what the text reads of the
     // simulation: `v(a,b)`, `gmo(m1)`.
-    EvalResult eval_for_output(ValueRef value, const SimulatedNames& names,
-                               std::string& expression, std::vector<std::string>& outputs) const;
+    EvalResult eval_for_output(ValueRef value, const SimulatedNames& names, std::string& expression,
+                               std::vector<std::string>& outputs) const;
 
     // The value (or error) of `name` at the level whose definition this level
     // reads; `in_condition`: as an `.if` condition reads it. False when no

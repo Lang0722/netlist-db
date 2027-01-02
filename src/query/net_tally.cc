@@ -125,8 +125,8 @@ NetTally::Tally NetTally::count(CellId id, NodeId node) {
         const Tally& below = of(group.cell, first.pin);
         const auto add = [&first](Entries& entries, const std::vector<Entry>& more) {
             for (const Entry& entry : more) {
-                entries.add(Entry{entry.kind, multiply_counts(entry.count, first.count),
-                                  first.line, first.pin});
+                entries.add(Entry{entry.kind, multiply_counts(entry.count, first.count), first.line,
+                                  first.pin});
             }
         };
         add(devices, below.devices);

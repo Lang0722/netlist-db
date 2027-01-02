@@ -38,14 +38,13 @@ Texts steps_of(const string& trace) {
 TEST(AgentNet, EachPinWithItsDevice) {
     Desk desk(example());
     const string text = desk.say("net", asked("XLDO.gate"));
-    EXPECT_EQ(text,
-              "XLDO.gate, all that is on it in all levels:\n"
-              "Drains, sources, supplies (3):\n"
-              "  XLDO.XAMP.MN2 d: d=out g=inn s=tail b=vss nch w=10u l=200n\n"
-              "  XLDO.XAMP.MP4 d: d=out g=mirror s=vdd b=vdd pch w=6u l=500n\n"
-              "  XLDO.XAMP.MPD d: d=out g=pdb s=vdd b=vdd pch w=2u l=100n\n"
-              "Gates (1):\n"
-              "  XLDO.MPASS g: d=vout g=gate s=vin b=vin pch w=50u l=200n m=16");
+    EXPECT_EQ(text, "XLDO.gate, all that is on it in all levels:\n"
+                    "Drains, sources, supplies (3):\n"
+                    "  XLDO.XAMP.MN2 d: d=out g=inn s=tail b=vss nch w=10u l=200n\n"
+                    "  XLDO.XAMP.MP4 d: d=out g=mirror s=vdd b=vdd pch w=6u l=500n\n"
+                    "  XLDO.XAMP.MPD d: d=out g=pdb s=vdd b=vdd pch w=2u l=100n\n"
+                    "Gates (1):\n"
+                    "  XLDO.MPASS g: d=vout g=gate s=vin b=vin pch w=50u l=200n m=16");
     // the same net by other names: in the cell, in the block below, as an output of the simulator
     EXPECT_EQ(desk.say("net", asked("gate", "ldo")), text);
     EXPECT_EQ(desk.say("net", asked("out", "XLDO.XAMP")), text);
@@ -58,9 +57,8 @@ TEST(AgentNet, EachPinWithItsDevice) {
 TEST(AgentNet, ItsVoltageAndTheOperatingPointOfItsDevices) {
     Desk desk(example(), example_listing());
     const string text = desk.say("net", asked("XLDO.gate"));
-    EXPECT_PARTS(text,
-                 "\n  XLDO.MPASS g: d=vout g=gate s=vin b=vin pch w=50u l=200n m=16 | "
-                 "linear id=-396.1m vgs=-1.8 ");
+    EXPECT_PARTS(text, "\n  XLDO.MPASS g: d=vout g=gate s=vin b=vin pch w=50u l=200n m=16 | "
+                       "linear id=-396.1m vgs=-1.8 ");
     EXPECT_TRUE(ends_with(text, "\nVoltage in the operating point: 144.33u")) << text;
 }
 
@@ -166,16 +164,15 @@ TEST(AgentNet, WhatIsNoNet) {
 TEST(AgentNet, AnExtractionThatIsADspf) {
     Desk desk(deck_path("dspf_included"));
     const string text = desk.say("net", asked("out"));
-    EXPECT_EQ(text,
-              "out, all that is on it in all levels, but for the wires of an extraction:\n"
-              "Drains, sources, supplies (2):\n"
-              "  xi.MN1 d: d=MN1:D g=MN1:G s=VSS b=VSS nch W=1u L=100n\n"
-              "  xi.MP1 d: d=MP1:D g=MP1:G s=VDD b=VDD pch W=2u L=100n\n"
-              "Resistors, capacitors and others (1):\n"
-              "  rload 1: out 0 r=1meg\n"
-              "Pieces that the wires of an extraction join, in xi: Y, MN1:D, MP1:D\n"
-              "Its wires in deck.sp, as Y of xi: total capacitance 800aF, 2 resistors with "
-              "40 Ohm together, 1 capacitor with 500aF together");
+    EXPECT_EQ(text, "out, all that is on it in all levels, but for the wires of an extraction:\n"
+                    "Drains, sources, supplies (2):\n"
+                    "  xi.MN1 d: d=MN1:D g=MN1:G s=VSS b=VSS nch W=1u L=100n\n"
+                    "  xi.MP1 d: d=MP1:D g=MP1:G s=VDD b=VDD pch W=2u L=100n\n"
+                    "Resistors, capacitors and others (1):\n"
+                    "  rload 1: out 0 r=1meg\n"
+                    "Pieces that the wires of an extraction join, in xi: Y, MN1:D, MP1:D\n"
+                    "Its wires in deck.sp, as Y of xi: total capacitance 800aF, 2 resistors with "
+                    "40 Ohm together, 1 capacitor with 500aF together");
     EXPECT_EQ(desk.say("net", asked("xi.MN1:D")), text); // (by the name of a piece)
     EXPECT_EQ(desk.say("net", asked("vdd")),
               "vdd, all that is on it in all levels:\n"
@@ -196,9 +193,8 @@ TEST(AgentNet, WiresOfADspfBesideTheNetlist) {
     const string text = desk.say("net", asked("out"));
     EXPECT_PARTS(text, "out, all that is on it in all levels:\n",
                  "\n  xi.MN1 d: d=Y g=A s=VSS b=VSS nch W=1u L=100n\n");
-    EXPECT_TRUE(ends_with(text,
-                          "\nIts wires in inv.dspf, as Y of xi: total capacitance 800aF, 2 "
-                          "resistors with 40 Ohm together, 1 capacitor with 500aF together"))
+    EXPECT_TRUE(ends_with(text, "\nIts wires in inv.dspf, as Y of xi: total capacitance 800aF, 2 "
+                                "resistors with 40 Ohm together, 1 capacitor with 500aF together"))
         << text;
     Desk block(repo("tests/decks/dspf_hier/pre.sp"));
     EXPECT_PARTS(block.say("net", asked("xtop.XB0.mid")),
@@ -208,17 +204,16 @@ TEST(AgentNet, WiresOfADspfBesideTheNetlist) {
 TEST(AgentNet, AnExtractionOfCalibre) {
     Desk desk(calibre_deck());
     const string cell = "INVx1_ASAP7_75t_R", text = desk.say("net", asked("Y", cell));
-    EXPECT_EQ(text,
-              "INVx1_ASAP7_75t_R.Y (pin), all that is on it in all levels, but for the "
-              "wires of an extraction:\n"
-              "Drains, sources, supplies (2):\n"
-              "  INVx1_ASAP7_75t_R.M0 d: d=N_M0_d g=N_M0_g s=VSS b=VSS nmos_rvt L=20n "
-              "W=81n nfin=3\n"
-              "  INVx1_ASAP7_75t_R.M1 d: d=N_M1_d g=N_M1_g s=VDD b=VDD pmos_rvt L=20n "
-              "W=81n nfin=3\n"
-              "Pieces that the wires of an extraction join, in INVx1_ASAP7_75t_R: Y, "
-              "N_M0_d, N_M1_d, N_Y_{7,8,11}\n"
-              "Its wires: 17 resistors, 10 capacitors with 192.5aF together");
+    EXPECT_EQ(text, "INVx1_ASAP7_75t_R.Y (pin), all that is on it in all levels, but for the "
+                    "wires of an extraction:\n"
+                    "Drains, sources, supplies (2):\n"
+                    "  INVx1_ASAP7_75t_R.M0 d: d=N_M0_d g=N_M0_g s=VSS b=VSS nmos_rvt L=20n "
+                    "W=81n nfin=3\n"
+                    "  INVx1_ASAP7_75t_R.M1 d: d=N_M1_d g=N_M1_g s=VDD b=VDD pmos_rvt L=20n "
+                    "W=81n nfin=3\n"
+                    "Pieces that the wires of an extraction join, in INVx1_ASAP7_75t_R: Y, "
+                    "N_M0_d, N_M1_d, N_Y_{7,8,11}\n"
+                    "Its wires: 17 resistors, 10 capacitors with 192.5aF together");
     EXPECT_EQ(desk.say("net", asked("N_M0_d", cell)), text);
     // (a net that is whole, with capacitors of the wires of others on it)
     EXPECT_PARTS(desk.say("net", asked("VSS", cell)),
@@ -238,12 +233,11 @@ TEST(AgentNet, ManyPinsOnTheWiresOfAnExtraction) {
     const Written deck(cell + ".ends\nx1 vdd 0 reg\nx2 vdd 0 reg\nv1 vdd 0 1\n");
     Desk desk(deck.path);
     const string text = desk.say("net", asked("x1.clk"));
-    EXPECT_PARTS(text,
-                 "x1.clk, 140 pins in all levels, with the capacitors of the wires of an "
-                 "extraction:\nBy model and pin:\n  70 capacitor 1, as x1.c0\n"
-                 "  70 nch g, as x1.m0\n"
-                 "Wires join it with: x1.N_clk_M{0..69}_g, x1.N_clk_0 (70 resistors of an "
-                 "extraction)\n");
+    EXPECT_PARTS(text, "x1.clk, 140 pins in all levels, with the capacitors of the wires of an "
+                       "extraction:\nBy model and pin:\n  70 capacitor 1, as x1.c0\n"
+                       "  70 nch g, as x1.m0\n"
+                       "Wires join it with: x1.N_clk_M{0..69}_g, x1.N_clk_0 (70 resistors of an "
+                       "extraction)\n");
     EXPECT_EQ(desk.say("net", asked("clk", "x1")), text);
     EXPECT_EQ(desk.say("net", asked("x1.N_clk_M5_g")), text);
 }
@@ -283,9 +277,8 @@ TEST(AgentTrace, BackToWhatDecidesANet) {
 // An X line with one net, whose cell the netlist does not have. (A build with the checks of the
 // library ended here)
 TEST(AgentTrace, ASupplyWithABondPad) {
-    const Written deck(
-        "xvddpad vdda bondpad\nmp1 vdda en vdd vdd pch w=100u l=100n\nv1 vdd 0 1\n"
-        "ven en 0 0\n.model pch pmos\n.end\n");
+    const Written deck("xvddpad vdda bondpad\nmp1 vdda en vdd vdd pch w=100u l=100n\nv1 vdd 0 1\n"
+                       "ven en 0 0\n.model pch pmos\n.end\n");
     Desk desk(deck.path);
     EXPECT_PARTS(desk.say("trace", asked("vdda")), "What decides vdda, ", "mp1");
 }
@@ -341,10 +334,9 @@ TEST(AgentTrace, FromANetOfALevel) {
 
 // In a block xi0 that has an instance xi0 itself, a full name is still the full name
 TEST(AgentTrace, AnInstanceInOneOfTheSameName) {
-    const Written deck(kInverter +
-                       ".subckt buf a y\nxi0 a n inv\nxi1 n y inv\n.ends\n"
-                       ".subckt blk a y\nxi0 a n buf\nxi1 n y buf\n.ends\n"
-                       ".global vdd!\nxi0 in out blk\nv1 vdd! 0 1\nv2 in 0 1\n");
+    const Written deck(kInverter + ".subckt buf a y\nxi0 a n inv\nxi1 n y inv\n.ends\n"
+                                   ".subckt blk a y\nxi0 a n buf\nxi1 n y buf\n.ends\n"
+                                   ".global vdd!\nxi0 in out blk\nv1 vdd! 0 1\nv2 in 0 1\n");
     Desk desk(deck.path);
     EXPECT_PARTS(desk.say("trace", R"({"net":"in","to":"n","path":"xi0"})"),
                  "The way from in to xi0.n, 1 step; xi0.n goes up when in goes up:\n"
@@ -361,7 +353,8 @@ TEST(AgentTrace, AGlobalNetAskedFromABlock) {
                        "xck ckin clk! inv\nx1 d q pass\nv1 vdd! 0 1\nv2 ckin 0 1\n");
     Desk desk(deck.path);
     const string text = desk.say("trace", asked("clk!"));
-    EXPECT_PARTS(text, "What decides clk!, 1 step:\n1 clk! by xck y (inv), inverted, from a=ckin\n");
+    EXPECT_PARTS(text,
+                 "What decides clk!, 1 step:\n1 clk! by xck y (inv), inverted, from a=ckin\n");
     EXPECT_EQ(desk.say("trace", asked("clk!", "x1")), text);
     EXPECT_PARTS(desk.say("trace", R"({"net":"clk!","to":"ckin","path":"x1"})"),
                  "The way from ckin to clk!, 1 step; clk! goes down when ckin goes up:\n");
@@ -384,9 +377,8 @@ TEST(AgentTrace, NamesOfVirtuosoAndCellsWithoutATopLevel) {
 }
 
 TEST(AgentTrace, ManySteps) {
-    string chain =
-        ".subckt inv a y\nmn y a 0 0 nch w=1u l=1u\nmp y a vdd vdd pch w=1u l=1u\n"
-        ".ends\n.global vdd\nv1 vdd 0 1\nv2 a0x 0 1\n";
+    string chain = ".subckt inv a y\nmn y a 0 0 nch w=1u l=1u\nmp y a vdd vdd pch w=1u l=1u\n"
+                   ".ends\n.global vdd\nv1 vdd 0 1\nv2 a0x 0 1\n";
     // (the numbers go up and down: so the steps are no row of a pattern)
     const auto net = [](int k) { return "a" + std::to_string(k * 7 % 251) + "x"; };
     for (int k = 0; k < 250; ++k) {

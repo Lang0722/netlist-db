@@ -60,8 +60,8 @@ bool in_expression(string_view line, std::size_t at) {
 // The output variables of HSPICE whose argument is a node or an element:
 // `v(out)`, `i(r1)`, and their parts (`vm`, `vdb`, `i1`, ...)
 bool is_output_variable(string_view name) {
-    static constexpr string_view kNames[] = {"v",  "vm", "vr", "vi", "vp", "vdb", "vt", "i",  "im",
-                                             "ir", "ii", "ip", "idb", "i1", "i2", "i3", "i4"};
+    static constexpr string_view kNames[] = {"v",  "vm", "vr", "vi",  "vp", "vdb", "vt", "i", "im",
+                                             "ir", "ii", "ip", "idb", "i1", "i2",  "i3", "i4"};
     for (string_view known : kNames) {
         if (equals_ignore_case(name, known)) return true;
     }
@@ -129,9 +129,9 @@ Words words_of(const std::string& command) {
 
 // The site of `file` that holds byte `offset`
 const editor::Site* site_at(const editor::File& file, std::size_t offset) {
-    auto after = std::upper_bound(
-        file.sites.begin(), file.sites.end(), offset,
-        [](std::size_t at, const editor::Site& site) { return at < site.start; });
+    auto after =
+        std::upper_bound(file.sites.begin(), file.sites.end(), offset,
+                         [](std::size_t at, const editor::Site& site) { return at < site.start; });
     if (after == file.sites.begin()) return nullptr;
     const editor::Site& site = *(after - 1);
     return offset <= std::size_t{site.start} + site.len ? &site : nullptr;

@@ -122,9 +122,8 @@ TEST(ClosingParenthesis, OnItsOwnLine) {
     for (const std::string before :
          {"\n", " $ oxide\n", "$ oxide\n", "\n* oxide\n", " $ a\n\n$ b\n"}) {
         const std::string close = before + "+ )\n";
-        for (const std::string line :
-             {".model nch nmos ( level=54\n+ tox=2n", "X1 a b s ( w=1 l=2",
-              "M1 d g s b n ( w=1u l=2u", "E1 a b PWL(1) c d (0,0 1,1"}) {
+        for (const std::string line : {".model nch nmos ( level=54\n+ tox=2n", "X1 a b s ( w=1 l=2",
+                                       "M1 d g s b n ( w=1u l=2u", "E1 a b PWL(1) c d (0,0 1,1"}) {
             Parsed p = parse(line + close + "R1 a b 1\n");
             EXPECT_TRUE(p.root().diagnostics.empty()) << line << close;
             EXPECT_EQ(p.root().resistors.size(), 1u) << line << close;
@@ -229,9 +228,8 @@ TEST(SourceFunction, RfWords) {
     const auto shown = [](const std::string& line) {
         Parsed p = parse(line + "\n");
         if (!p.root().diagnostics.empty()) return std::string("error");
-        const Source& s = p.root().order[0].kind == RecordKind::Port
-                              ? p.root().port_elements[0]
-                              : p.root().voltage_sources[0];
+        const Source& s = p.root().order[0].kind == RecordKind::Port ? p.root().port_elements[0]
+                                                                     : p.root().voltage_sources[0];
         std::string out = "dc " + std::string(p.text(s.dc.text())) + " ac " +
                           std::string(p.text(s.ac_mag.text())) + " " +
                           std::string(p.text(s.func_name));
@@ -658,9 +656,12 @@ TEST(Inductor, MoreThanOne) {
         EXPECT_EQ(p.root().multiports[0].params.size(), want.params) << want.text;
     }
     for (const char* line : {
-             "L1 a 0 b reluctance=(1,1,1e9)", "L1 a 0 b 0 reluctance=(1,1,1e9,2,2)",
-             "L1 a 0 b 0 reluctance=(1,3,1e9)", "L1 a 0 b 0 reluctance",
-             "L1 a 0 b 0 transformer_nt=(1,2,3)", "L1 a 0 b 0 transformer_nt=(1)",
+             "L1 a 0 b reluctance=(1,1,1e9)",
+             "L1 a 0 b 0 reluctance=(1,1,1e9,2,2)",
+             "L1 a 0 b 0 reluctance=(1,3,1e9)",
+             "L1 a 0 b 0 reluctance",
+             "L1 a 0 b 0 transformer_nt=(1,2,3)",
+             "L1 a 0 b 0 transformer_nt=(1)",
              "L1 a 0 1n transformer_nt=(1)",
          }) {
         EXPECT_EQ(parse(std::string(line) + "\n").root().diagnostics.size(), 1u) << line;
@@ -727,11 +728,21 @@ TEST(ControlledSource, Forms) {
         EXPECT_EQ(e.params.size(), want.params) << want.text;
     }
     for (const char* line : {
-             "E1 o 0 a 0", "E1 o 0 a 0 max=1", "G1 o 0 a 0 level=1", "E1 o 0 poly(1) a 0",
-             "E1 o 0 poly a 0 0 2", "E1 o 0 pwl(1) a 0 0,0 1", "E1 o 0 pwl(1) a 0 0,0 m=1 1,1",
-             "E1 o 0 laplace a 0 1 2u", "E1 o 0 laplace a 0 1,2u/1,1u", "E1 o 0 transformer a 0",
-             "E1 o 0 freq a 0 1k,0,0", "E1 o 0 opamp a", "E1 o 0 level=0 a 0 2",
-             "G1 o 0 vcr epwl(1) a 0 0,1k 1,2k", "H1 o 0 laplace v1 1 / 1 1u",
+             "E1 o 0 a 0",
+             "E1 o 0 a 0 max=1",
+             "G1 o 0 a 0 level=1",
+             "E1 o 0 poly(1) a 0",
+             "E1 o 0 poly a 0 0 2",
+             "E1 o 0 pwl(1) a 0 0,0 1",
+             "E1 o 0 pwl(1) a 0 0,0 m=1 1,1",
+             "E1 o 0 laplace a 0 1 2u",
+             "E1 o 0 laplace a 0 1,2u/1,1u",
+             "E1 o 0 transformer a 0",
+             "E1 o 0 freq a 0 1k,0,0",
+             "E1 o 0 opamp a",
+             "E1 o 0 level=0 a 0 2",
+             "G1 o 0 vcr epwl(1) a 0 0,1k 1,2k",
+             "H1 o 0 laplace v1 1 / 1 1u",
          }) {
         Parsed p = parse(std::string(line) + "\n");
         EXPECT_EQ(p.root().diagnostics.size(), 1u) << line;
@@ -823,8 +834,8 @@ TEST(FailedBlock, IsSkippedWhole) {
 // is in the body of `out`.)
 TEST(FailedBlock, EndsAtTheNameOfItsEnds) {
     for (const std::string ends : {".ends out", ".ends,out"}) {
-        const std::string text = ".subckt out a\n.subckt in a w=1 c\nR1 a 0 1\n" + ends +
-                                 "\nR2 a 0 2\nX1 a out\n";
+        const std::string text =
+            ".subckt out a\n.subckt in a w=1 c\nR1 a 0 1\n" + ends + "\nR2 a 0 2\nX1 a out\n";
         EXPECT_EQ(resistors_and_faults(text), "R2 0") << ends;
     }
 }
@@ -861,9 +872,9 @@ TEST(KeptCommand, WithAQuoteThatHasNoEnd) {
         EXPECT_TRUE(quote == '\'' || quote == '"') << quote;
         EXPECT_EQ(p.root().resistors.size(), 1u);
     }
-    for (const char* line : {".title it's", ".print dc v(a) '", ".foo x='1\n+ 2'",
-                             ".foo x=1 $ it's", ".probe dc par('v(a)*2') \"v(b)\"",
-                             ".meas dc x find 'v(a)' at=1"}) {
+    for (const char* line :
+         {".title it's", ".print dc v(a) '", ".foo x='1\n+ 2'", ".foo x=1 $ it's",
+          ".probe dc par('v(a)*2') \"v(b)\"", ".meas dc x find 'v(a)' at=1"}) {
         SCOPED_TRACE(line);
         Parsed p = parse(line);
         EXPECT_EQ(p.root().order.size(), 1u);

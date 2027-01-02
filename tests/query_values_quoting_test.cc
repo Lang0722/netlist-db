@@ -23,8 +23,7 @@ std::vector<string> dollar_why(const Net& net, const string& path) {
     EXPECT_TRUE(contains(why, "`$` inside quotes")) << path << ": " << why;
     EXPECT_TRUE(contains(why, "rejects the deck")) << path << ": " << why;
     std::vector<string> texts;
-    for (const ChainStep& s : r.chain)
-        texts.push_back(s.text);
+    for (const ChainStep& s : r.chain) texts.push_back(s.text);
     return texts;
 }
 
@@ -208,8 +207,7 @@ TEST(ValuesQuoting, CommentLineInQuotes) {
     // the text on one line, as the engine joins the lines of a statement
     // (the reason above names the comment line)
     std::vector<string> chain;
-    for (const ChainStep& s : param_of(net, "r7", "r").chain)
-        chain.push_back(s.text);
+    for (const ChainStep& s : param_of(net, "r7", "r").chain) chain.push_back(s.text);
     EXPECT_EQ(chain, Lines{"a *5"});
     EXPECT_EQ(value(net, "rc", "r"), 1000.0);
     // a `'` in the comment line: the parser rejects the line

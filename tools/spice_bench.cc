@@ -77,8 +77,8 @@ int main(int argc, char** argv) {
         counts.statements -= counts.elements;
         std::printf("parse %.3f s: %zu files, %.1f MB, %zu elements, %zu other records, "
                     "%zu subckts, %zu diagnostics\n",
-                    seconds, deck.files.size(), static_cast<double>(bytes) / 1e6,
-                    counts.elements, counts.statements, counts.subckts, counts.diagnostics);
+                    seconds, deck.files.size(), static_cast<double>(bytes) / 1e6, counts.elements,
+                    counts.statements, counts.subckts, counts.diagnostics);
     }
     std::printf("peak memory %.0f MB\n", static_cast<double>(peak_memory()) / 1e6);
     return 0;

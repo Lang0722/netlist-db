@@ -116,9 +116,8 @@ class Rows {
         for (const Net other : q_.drivers().decide(net).loop) {
             if (other != net) row.holds.push_back(q_.name_of(other));
         }
-        std::sort(row.holds.begin(), row.holds.end(), [](const string& a, const string& b) {
-            return compare_natural(a, b) < 0;
-        });
+        std::sort(row.holds.begin(), row.holds.end(),
+                  [](const string& a, const string& b) { return compare_natural(a, b) < 0; });
     }
 
     // A pin as the row names it: of its cell, or of a device in the instance `row.by`
@@ -194,7 +193,8 @@ string place_of(const SignalQuestion& q, const SignalEnd& end) {
 // Why an X line of the subckt makes no instance
 string why_unknown(const Circuit& circuit, const string& subckt) {
     const auto is_missing = [&](const ElabProblem& problem) {
-        if (problem.kind != ElabProblem::Kind::MissingSubckt || problem.line == nullptr) return false;
+        if (problem.kind != ElabProblem::Kind::MissingSubckt || problem.line == nullptr)
+            return false;
         const ElementLine& line = *problem.line;
         return equals_ignore_case(line.text(line.subckt_call().subckt), subckt);
     };
@@ -274,8 +274,8 @@ string cut_note(const SignalTraceInfo& answer) {
                              "the two. Ask for a part of the way";
 }
 
-bool trace_path(SignalQuestion& q, Net net, Net to, signal::SignalOptions options,
-                const Page& page, SignalTraceInfo& answer, QueryError& error) {
+bool trace_path(SignalQuestion& q, Net net, Net to, signal::SignalOptions options, const Page& page,
+                SignalTraceInfo& answer, QueryError& error) {
     signal::SignalTrace found;
     if (to == net) return bad_argument(error, "the two names are of one net");
     answer.is_found = find_way(q.drivers(), net, to, options, found);

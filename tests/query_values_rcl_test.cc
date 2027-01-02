@@ -169,8 +169,7 @@ TEST(ValuesRcl, RclTwoTokens) {
     ep = net.resolve_element("r10").get();
     EXPECT_EQ(value_of(param(ep, "m")), 2.0);
     EXPECT_EQ(ep.params.size(), 5u) << joined(names_of(ep.params));
-    EXPECT_TRUE(caveats_hold(param(ep, "r"), "does not use `7`"))
-        << joined(param(ep, "r").caveats);
+    EXPECT_TRUE(caveats_hold(param(ep, "r"), "does not use `7`")) << joined(param(ep, "r").caveats);
     // L: a name, then a model name, then TC1, then `l=` (not probed); a number
     // before the model is replaced by `l=` (deck `elem_dup_kw`)
     ep = net.resolve_element("l5").get();
@@ -215,8 +214,7 @@ TEST(ValuesRcl, RclNameValueTcKeywords) {
                         "r2 1 0 rval 0.004 1e-5 tc1=3e-3\nR3 1 0 R=1k\nr4 1 0 2k\n.end\n");
     auto names = [](const ElementParams& ep) {
         std::vector<string> out;
-        for (const Resolved& p : ep.params)
-            out.push_back(lower(p.name));
+        for (const Resolved& p : ep.params) out.push_back(lower(p.name));
         return out;
     };
     const std::vector<string> r_tc = {"r", "tc1", "tc2"};
@@ -301,8 +299,8 @@ TEST(ValuesRcl, RclQuotedValue) {
 // a line with a card (deck `scale_rc`), not an inductor's inductance.
 TEST(ValuesRcl, ElementScale) {
     Net net = load_deck("elem_scale_cl");
-    for (const auto& [name, key, want] : std::vector<std::tuple<string, string, double>>{
-             {"c1", "c", 3e-12}, {"l1", "l", 3e-9}}) {
+    for (const auto& [name, key, want] :
+         std::vector<std::tuple<string, string, double>>{{"c1", "c", 3e-12}, {"l1", "l", 3e-9}}) {
         const Resolved v = param_of(net, name, key);
         EXPECT_TRUE(v.has_value) << name;
         approx(v.value, want);

@@ -101,8 +101,8 @@ TEST(Rejects, LoadChecksScope) {
                     "* t\n.param p='{a}*2'\n.param q='z*2'\nr1 1 0 p\nv1 1 0 1\n.op\n.end\n");
     EXPECT_EQ(error_codes(net), (std::vector<string>{"braces", "undefined_param"}));
     EXPECT_FALSE(contains(errors_of(net)[1].message, "can define it"));
-    net = load_text(folder, "after_unread",
-                    "* t\n.param p 1\n.param q='z*2'\nv1 1 0 1\n.op\n.end\n");
+    net =
+        load_text(folder, "after_unread", "* t\n.param p 1\n.param q='z*2'\nv1 1 0 1\n.op\n.end\n");
     EXPECT_EQ(error_codes(net), (std::vector<string>{"trailing_text", "undefined_param"}));
     EXPECT_TRUE(contains(errors_of(net)[1].message, "can define it"));
 }
@@ -111,8 +111,7 @@ TEST(Rejects, LoadChecksScope) {
 // that HSPICE runs: none says that HSPICE rejects the deck.
 TEST(Rejects, ResolverReasonsOfAcceptedForms) {
     auto reason = [](const string& name, const string& path) {
-        const ElementParams ep =
-            load(deck_path(name)).resolve_element(path).get();
+        const ElementParams ep = load(deck_path(name)).resolve_element(path).get();
         const Resolved& r = named(ep.params, "r");
         return std::make_pair(value_of(r), r.unresolved);
     };

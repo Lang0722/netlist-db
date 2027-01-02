@@ -39,8 +39,8 @@ class Client {
     }
     // The text that a tool answers with. `is_error`: what it has to say of itself
     string text(const string& tool, const string& arguments, bool is_error) {
-        const Json answer = result(
-            "tools/call", R"({"name":"circuit_)" + tool + R"(","arguments":)" + arguments + "}");
+        const Json answer = result("tools/call", R"({"name":"circuit_)" + tool +
+                                                     R"(","arguments":)" + arguments + "}");
         const Json& content = answer["content"];
         EXPECT_EQ(content.elements().size(), 1u);
         EXPECT_EQ(string_of(content[0]["type"]), "text");
@@ -147,9 +147,8 @@ TEST(McpServer, TheNetlistThatACallIsAbout) {
     Client client;
     const string gate = R"({"net":"XLDO.gate"})",
                  other = R"("netlist":"../../agent/test/virtuoso.sp")";
-    const string none =
-        "No netlist is open. Open one with circuit_open, or name its file in the "
-        "argument netlist.";
+    const string none = "No netlist is open. Open one with circuit_open, or name its file in the "
+                        "argument netlist.";
     EXPECT_EQ(client.refuse("net", gate), none);
     // (a file that cannot be read does not become the open one)
     EXPECT_PARTS(client.refuse("net", R"({"net":"a","netlist":"none.sp"})"), "none.sp");
@@ -228,11 +227,10 @@ TEST(McpServer, TheListingOfASimulation) {
 
 TEST(McpServer, EachMessageIsALine) {
     Client client("ldo.sp");
-    std::istringstream input(
-        "{\"id\":1,\"method\":\"ping\"}\r\n\n"
-        "{\"method\":\"notifications/initialized\"}\n"
-        "{\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":"
-        "\"circuit_text\",\"arguments\":{\"path\":\"inv\"}}}");
+    std::istringstream input("{\"id\":1,\"method\":\"ping\"}\r\n\n"
+                             "{\"method\":\"notifications/initialized\"}\n"
+                             "{\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":"
+                             "\"circuit_text\",\"arguments\":{\"path\":\"inv\"}}}");
     std::ostringstream output;
     client.server.run(input, output);
     const Texts lines = lines_of(output.str());

@@ -74,7 +74,7 @@ function startClient() {
     vscode.window.showErrorMessage(
       `HSPICE Netlist: cannot start the language server "${command}" (${error.message}). ` +
         "Install the package of your platform, or build the server with CMake " +
-        "(`cmake --build build --target netlist-lsp`) and set hspiceNetlist.server.path."
+        "(`cmake --build build --target netlist-lsp`) and set hspiceNetlist.server.path.",
     );
   });
 }
@@ -147,7 +147,9 @@ async function splitCopy(file, replace) {
     title: `HSPICE Netlist: splitting a copy of ${path.basename(file)}`,
   };
   try {
-    const [top, ...done] = await vscode.window.withProgress(progress, () => runSplit(file, replace));
+    const [top, ...done] = await vscode.window.withProgress(progress, () =>
+      runSplit(file, replace),
+    );
     await vscode.window.showTextDocument(vscode.Uri.file(top));
     vscode.window.showInformationMessage(done.join(" "));
   } catch (error) {
@@ -161,7 +163,11 @@ async function openOrSplitAgain(file, why) {
   const copy = topOfCopy(file);
   const there = `${path.basename(file)} has a copy in parts: ${path.basename(copy)}.`;
   const message = why ? `${why} ${there}` : there;
-  const choice = await vscode.window.showInformationMessage(message, "Open the copy", "Split again");
+  const choice = await vscode.window.showInformationMessage(
+    message,
+    "Open the copy",
+    "Split again",
+  );
   if (choice === "Open the copy") {
     await vscode.window.showTextDocument(vscode.Uri.file(copy));
   } else if (choice === "Split again") {
@@ -191,7 +197,10 @@ async function offerToSplit(netlistExtensions, asked) {
   if (!vscode.workspace.getConfiguration("hspiceNetlist").get("offerToSplit")) {
     return;
   }
-  const size = await fs.promises.stat(file).then((stat) => stat.size, () => 0);
+  const size = await fs.promises.stat(file).then(
+    (stat) => stat.size,
+    () => 0,
+  );
   // (the tabs can change again while the size is read)
   if (size <= EXTENSION_LIMIT || asked.has(file)) {
     return;
@@ -204,7 +213,8 @@ async function offerToSplit(netlistExtensions, asked) {
     await openOrSplitAgain(file, why);
     return;
   }
-  const offer = "A copy in parts that the editor takes has them. It is written beside the file, which is not changed.";
+  const offer =
+    "A copy in parts that the editor takes has them. It is written beside the file, which is not changed.";
   if (await vscode.window.showInformationMessage(`${why} ${offer}`, "Split a copy")) {
     await splitCopy(file, false);
   }
@@ -216,14 +226,16 @@ async function toggleCallHierarchyInstances() {
   const config = vscode.workspace.getConfiguration("hspiceNetlist");
   const set = config.inspect("callHierarchy.instances");
   const inWorkspace = set && set.workspaceValue !== undefined;
-  const target = inWorkspace ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global;
+  const target = inWorkspace
+    ? vscode.ConfigurationTarget.Workspace
+    : vscode.ConfigurationTarget.Global;
   const instances = !callHierarchyInstances(config);
   await config.update("callHierarchy.instances", instances, target);
   vscode.window.setStatusBarMessage(
     instances
       ? "HSPICE Netlist: the call tree lists each X line by its name. Show the call hierarchy again."
       : "HSPICE Netlist: the call tree lists each subckt once. Show the call hierarchy again.",
-    8000
+    8000,
   );
 }
 
@@ -239,9 +251,12 @@ function activate(context) {
     // hierarchy of the protocol for a node (there is no request for a
     // tree of another kind), and this command opens its view.
     vscode.commands.registerCommand("hspiceNetlist.traceNet", () =>
-      vscode.commands.executeCommand("editor.showTypeHierarchy")
+      vscode.commands.executeCommand("editor.showTypeHierarchy"),
     ),
-    vscode.commands.registerCommand("hspiceNetlist.toggleCallHierarchyInstances", toggleCallHierarchyInstances),
+    vscode.commands.registerCommand(
+      "hspiceNetlist.toggleCallHierarchyInstances",
+      toggleCallHierarchyInstances,
+    ),
     vscode.commands.registerCommand("hspiceNetlist.restartServer", async () => {
       await stopClient();
       await startClient();
@@ -265,7 +280,7 @@ function activate(context) {
         await stopClient();
         await startClient();
       }
-    })
+    }),
   );
   return startClient();
 }

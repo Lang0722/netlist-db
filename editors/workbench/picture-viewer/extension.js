@@ -1,5 +1,6 @@
-// Shows a picture in a tab, such as the plot that the agent has made of a simulation result. (The plugin of VS Code for that also
-// plays sound and video, and is not in this program: cut/removed.txt)
+// Shows a picture in a tab, such as the plot that the agent has made of a simulation result. (The
+// plugin of VS Code for that also plays sound and video, and is not in this program:
+// cut/removed.txt)
 const vscode = require("vscode");
 
 // The picture fits into the tab. A click, or Space, shows it in its own size, and back
@@ -23,12 +24,24 @@ function show({ uri }, { webview, onDidDispose }) {
   const folder = vscode.Uri.joinPath(uri, "..");
   let version = 0; // (the page would keep the picture that it has once loaded)
   webview.options = { localResourceRoots: [folder] };
-  const load = () => (webview.html = pageOf(webview, webview.asWebviewUri(uri).with({ query: `version=${++version}` })));
-  const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, "*")), again = (file) => file.path === uri.path && load();
+  const load = () =>
+    (webview.html = pageOf(
+      webview,
+      webview.asWebviewUri(uri).with({ query: `version=${++version}` }),
+    ));
+  const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, "*"));
+  const again = (file) => file.path === uri.path && load();
   watcher.onDidChange(again);
   watcher.onDidCreate(again);
   onDidDispose(() => watcher.dispose());
   load();
 }
 
-exports.activate = ({ subscriptions }) => subscriptions.push(vscode.window.registerCustomEditorProvider("picture-viewer", { openCustomDocument: (uri) => ({ uri, dispose() {} }), resolveCustomEditor: show }, { supportsMultipleEditorsPerDocument: true }));
+exports.activate = ({ subscriptions }) =>
+  subscriptions.push(
+    vscode.window.registerCustomEditorProvider(
+      "picture-viewer",
+      { openCustomDocument: (uri) => ({ uri, dispose() {} }), resolveCustomEditor: show },
+      { supportsMultipleEditorsPerDocument: true },
+    ),
+  );

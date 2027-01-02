@@ -31,7 +31,8 @@ struct Found {
     bool is_set() const { return inst != kNone; }
 };
 
-template <class Wanted> Found first_where(const std::vector<Found>& items, Wanted wanted) {
+template <class Wanted>
+Found first_where(const std::vector<Found>& items, Wanted wanted) {
     for (const Found& f : items) {
         if (wanted(f)) return f;
     }
@@ -97,8 +98,7 @@ PathSearch::PathSearch(PathFinder& finder, const SubcktDef* root, string_view fu
     }
     const ParamScope* above = &finder_.top_.scope;
     for (const SubcktDef* def : root_defs_) {
-        root_scopes_.push_back(
-            std::make_unique<LevelScope>(instance_scope(*above, *def, nullptr)));
+        root_scopes_.push_back(std::make_unique<LevelScope>(instance_scope(*above, *def, nullptr)));
         above = &root_scopes_.back()->scope;
     }
     PathInstance start;

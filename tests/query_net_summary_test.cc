@@ -91,8 +91,8 @@ TEST(QueryNetSummary, ASignalWithWhatDrivesIt) {
     const NetSummary word = summary_of(chip, "", "wl[0]");
     EXPECT_EQ(word.supply, "");
     EXPECT_EQ(word.pins, 12u);
-    EXPECT_EQ(texts_of(word.devices), (Texts{"mosfet nch g 9", "mosfet nch d 1", "mosfet pch d 1",
-                                             "mosfet pch g 1"}));
+    EXPECT_EQ(texts_of(word.devices),
+              (Texts{"mosfet nch g 9", "mosfet nch d 1", "mosfet pch d 1", "mosfet pch g 1"}));
     EXPECT_EQ(texts_of(word.cells), (Texts{"bit wl 4", "ff q 1 drives"}));
     EXPECT_EQ(parts(word), (Texts{"xram ram wl[0] 8", "xl1 lane q[0] 4"}));
     // in one block only: the lines of that block, by a name from the root or from it
@@ -162,8 +162,8 @@ TEST(QueryNetSummary, TheNamesAndTheWiresOfANet) {
 // The nets as the netlist has them: a source of 0 V is a device between two of them there
 TEST(QueryNetSummary, AsWritten) {
     TempFolder folder;
-    const Net net = load_lines(folder, "meter",
-                               "vss vss 0 0\nx1 a b inv\nr0 a vss 1k\nmb c a vss vss nch\n");
+    const Net net =
+        load_lines(folder, "meter", "vss vss 0 0\nx1 a b inv\nr0 a vss 1k\nmb c a vss vss nch\n");
     NetSummary ground;
     QueryError error;
     ASSERT_TRUE(net_summary(net.session(), "", "vss", all_page(), ground, error, true))
@@ -174,8 +174,8 @@ TEST(QueryNetSummary, AsWritten) {
     EXPECT_EQ(summary_of(net, "", "vss").net, "0");
 }
 
-// A subckt that is one device has the pins of one for what is around it, whatever is in it. And what
-// is between two pins of a net is on it, unless it is a wire of an extraction
+// A subckt that is one device has the pins of one for what is around it, whatever is in it. And
+// what is between two pins of a net is on it, unless it is a wire of an extraction
 TEST(QueryNetSummary, OutsideOfASubcktThatIsOneDevice) {
     TempFolder folder;
     const Net net = load_lines(folder, "fingers",

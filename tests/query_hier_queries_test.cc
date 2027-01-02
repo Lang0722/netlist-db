@@ -16,15 +16,13 @@ namespace {
 
 Pairs texts_of(const std::vector<NameText>& items) {
     Pairs out;
-    for (const NameText& p : items)
-        out.emplace_back(p.name, p.text);
+    for (const NameText& p : items) out.emplace_back(p.name, p.text);
     return out;
 }
 
 Pairs roles_and_nets(const std::vector<PinNet>& pins) {
     Pairs out;
-    for (const PinNet& p : pins)
-        out.emplace_back(p.role, p.net);
+    for (const PinNet& p : pins) out.emplace_back(p.role, p.net);
     return out;
 }
 
@@ -59,8 +57,7 @@ TEST(HierQueries, ElementInfoPinsAndParams) {
     EXPECT_TRUE(m.caveats.empty()) << joined(m.caveats);
     const ElementInfo x = info(net, "xi");
     Names ports;
-    for (const PinNet& p : x.pins)
-        ports.push_back(p.role);
+    for (const PinNet& p : x.pins) ports.push_back(p.role);
     EXPECT_EQ(ports, (Names{"in", "out", "vdd", "vss"}));
     EXPECT_EQ(x.binds_to, "inv");
     // an E line: its nodes and gain as the engine reads them
@@ -94,8 +91,7 @@ TEST(HierQueries, InstancesOfListsOverrides) {
     Names got;
     for (const InstanceRef& r : refs.items) {
         Names overrides;
-        for (const NameText& o : r.overrides)
-            overrides.push_back(o.name + "=" + o.text);
+        for (const NameText& o : r.overrides) overrides.push_back(o.name + "=" + o.text);
         got.push_back(r.parent + " | " + r.instance + " | " + joined(overrides, " ") + " | " +
                       (r.has_m ? r.m : "-"));
     }
@@ -164,13 +160,11 @@ TEST(HierQueries, SubcktInfoContents) {
     EXPECT_EQ(texts_of(s.defaults), (Pairs{{"wn", "1u"}, {"wp", "wn*2"}}));
     EXPECT_EQ(texts_of(s.params), (Pairs{{"k", "3"}}));
     std::vector<std::tuple<string, std::size_t, Names>> devs;
-    for (const DeviceGroup& d : s.devices_by_type)
-        devs.emplace_back(d.type, d.count, d.models);
+    for (const DeviceGroup& d : s.devices_by_type) devs.emplace_back(d.type, d.count, d.models);
     EXPECT_EQ(devs, (std::vector<std::tuple<string, std::size_t, Names>>{
                         {"mosfet", 3, {"nch", "pch"}}, {"resistor", 1, {}}}));
     std::vector<std::tuple<string, std::size_t, Names>> kids;
-    for (const ChildCall& c : s.children)
-        kids.emplace_back(c.subckt, c.x_lines, c.binds_to);
+    for (const ChildCall& c : s.children) kids.emplace_back(c.subckt, c.x_lines, c.binds_to);
     EXPECT_EQ(kids, (std::vector<std::tuple<string, std::size_t, Names>>{{"leaf", 2, {"leaf"}},
                                                                          {"nosuch", 1, {}}}));
     ASSERT_EQ(s.children.size(), 2u);
@@ -298,8 +292,7 @@ TEST(HierQueries, EveryPortAndPinIsGiven) {
     const std::size_t n = 1300;
     const auto list = [&](const string& prefix) {
         Names items;
-        for (std::size_t k = 0; k < n; ++k)
-            items.push_back(prefix + std::to_string(k));
+        for (std::size_t k = 0; k < n; ++k) items.push_back(prefix + std::to_string(k));
         return items;
     };
     const Names ports = list("p");
@@ -379,8 +372,7 @@ TEST(HierQueries, ElementInfoPinRolesMatchNetInfo) {
                         ".end\n");
     const auto roles = [&](const string& path) {
         Names out;
-        for (const PinNet& p : net.element_info(path).get().pins)
-            out.push_back(p.role);
+        for (const PinNet& p : net.element_info(path).get().pins) out.push_back(p.role);
         return out;
     };
     EXPECT_EQ(roles("x1"), (Names{"n1", "n2"}));
@@ -418,8 +410,7 @@ TEST(HierQueries, RclLinesReadAsHspiceReadsThem) {
                     "r2 a b rval r=5k\nr3 a b rmod 1k\n.ends\nx1 1 0 cell\nv1 1 0 1\n.end\n");
     const SubcktInfo cell = net.subckt_info("cell", all_page()).get();
     Names models;
-    for (const ElementBrief& e : cell.elements.items)
-        models.push_back(e.model);
+    for (const ElementBrief& e : cell.elements.items) models.push_back(e.model);
     EXPECT_EQ(models, (Names{"", "", "rmod"}));
     ASSERT_FALSE(cell.devices_by_type.empty());
     EXPECT_EQ(cell.devices_by_type[0].models, Names{"rmod"});

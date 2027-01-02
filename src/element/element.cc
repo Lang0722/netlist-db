@@ -91,8 +91,8 @@ bool read_element(Cursor& c, Scope& scope, Span name, RecordKind kind, std::vect
                   Reader read, Failure& failure) {
     Element element;
     element.name = name;
-    const bool good = read(c, element, failure) && check_values(c, element, failure) &&
-                      end_statement(c, failure);
+    const bool good =
+        read(c, element, failure) && check_values(c, element, failure) && end_statement(c, failure);
     if (good || has_nodes(element)) scope.add(kind, list, std::move(element), !good);
     return good;
 }
@@ -141,8 +141,7 @@ bool read_element_line(Cursor& c, Scope& scope, Failure& failure) {
     case 'j': return read(RecordKind::Jfet, scope.jfets, read_jfet);
     case 'd': return read(RecordKind::Diode, scope.diodes, read_diode);
     case 'x': return read(RecordKind::SubcktCall, scope.subckt_calls, read_subckt_call);
-    case 'k':
-        return read(RecordKind::MutualInductor, scope.mutual_inductors, read_mutual_inductor);
+    case 'k': return read(RecordKind::MutualInductor, scope.mutual_inductors, read_mutual_inductor);
     case 'e':
     case 'f':
     case 'g':

@@ -174,14 +174,11 @@ TEST(ValuesFunctions, FunctionCreationOrderBounded) {
     auto deck = [](bool distinct) {
         string s = "* t\n.option parhier=local\nv1 1 0 1\n.subckt w a b\nrw a b 1\n.ends\n";
         std::vector<string> calls;
-        for (int i = 0; i < 200; ++i)
-            calls.push_back("f" + std::to_string(i) + "(1)");
-        for (int i = 0; i < 200; ++i)
-            s += ".param f" + std::to_string(i) + "(x)='x*2'\n";
+        for (int i = 0; i < 200; ++i) calls.push_back("f" + std::to_string(i) + "(1)");
+        for (int i = 0; i < 200; ++i) s += ".param f" + std::to_string(i) + "(x)='x*2'\n";
         s += ".subckt leaf a b\nrl a b '" + joined(calls, "+") +
              "'\n.ends\n.subckt mid a b\nxl a b leaf\n.ends\n.subckt cf a b\n";
-        for (int i = 0; i < 200; ++i)
-            s += ".param f" + std::to_string(i) + "(x)='x*3'\n";
+        for (int i = 0; i < 200; ++i) s += ".param f" + std::to_string(i) + "(x)='x*3'\n";
         s += "xm a b mid\n.ends\n";
         if (distinct) {
             for (int i = 0; i < 200; ++i) {
@@ -189,8 +186,7 @@ TEST(ValuesFunctions, FunctionCreationOrderBounded) {
                      "(x)='x*5'\n.ends\n";
             }
         }
-        for (int k = 0; k < 25000; ++k)
-            s += "xw" + std::to_string(k) + " 1 0 w\n";
+        for (int k = 0; k < 25000; ++k) s += "xw" + std::to_string(k) + " 1 0 w\n";
         return s + "xc 1 0 cf\n.end\n";
     };
     TempFolder folder;

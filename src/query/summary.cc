@@ -153,10 +153,9 @@ void add_errors(const Session& session, std::vector<string>& notes) {
         for (const auto& [code, count] : errors) {
             codes += (codes.empty() ? "" : ", ") + ticked(code) + " " + to_string(count);
         }
-        notes.push_back(
-            "caveat: HSPICE rejects the deck for other errors, which do not change "
-            "the counts (diagnostics " +
-            codes + ")");
+        notes.push_back("caveat: HSPICE rejects the deck for other errors, which do not change "
+                        "the counts (diagnostics " +
+                        codes + ")");
     }
 }
 

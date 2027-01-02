@@ -30,8 +30,7 @@ TEST(ValuesMosfet, ModelWordAfterNodes) {
         const ElementInfo info = net.element_info(path).get();
         EXPECT_EQ(info.model, "nch") << path;
         std::vector<string> pins;
-        for (const PinNet& p : info.pins)
-            pins.push_back(p.net);
+        for (const PinNet& p : info.pins) pins.push_back(p.net);
         EXPECT_EQ(pins, (std::vector<string>{"d", "g", "s", "b"})) << path;
         approx(value(net, path, "l"), 1e-6);
         approx(value(net, path, "w"), w);

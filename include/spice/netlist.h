@@ -154,7 +154,7 @@ struct IfBranch {
 // `.if (...)` ... `.elseif (...)` ... `.else` ... `.endif`
 struct IfBlock {
     BlockPlace at;
-    std::vector<IfBranch> branches; // at least one
+    std::vector<IfBranch> branches;   // at least one
     const SourceFile* file = nullptr; // the file of the `.if` line
     Pos pos;                          // the `.if` line
 };

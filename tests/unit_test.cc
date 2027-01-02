@@ -69,9 +69,9 @@ TEST(Number, Scan) {
     EXPECT_TRUE(number_is("1MEG", 1e6, 4, true));
     EXPECT_TRUE(number_is("3m", 3e-3, 2, true));     // `m` is milli
     EXPECT_TRUE(number_is("10pF", 1e-11, 4, false)); // the `F` is ignored
-    EXPECT_TRUE(number_is("4k7", 4e3, 3, false)); // digits after a scale too (`r_digits_after`)
-    EXPECT_TRUE(number_is("1_000", 1, 5, false)); // (`param_quoted_underscore`)
-    EXPECT_TRUE(number_is("1.2.3", 1.2, 3, true)); // (`param_quoted_points`: an error in quotes)
+    EXPECT_TRUE(number_is("4k7", 4e3, 3, false));    // digits after a scale too (`r_digits_after`)
+    EXPECT_TRUE(number_is("1_000", 1, 5, false));    // (`param_quoted_underscore`)
+    EXPECT_TRUE(number_is("1.2.3", 1.2, 3, true));   // (`param_quoted_points`: an error in quotes)
     EXPECT_TRUE(number_is("20db", 10, 4, true));
     EXPECT_TRUE(number_is("1e-3k", 1e-3, 5, true)); // a scale after an exponent is ignored
     EXPECT_TRUE(number_is(".5", 0.5, 2, true));
@@ -162,7 +162,11 @@ TEST(Decode, AFileThatIsNoText) {
     for (unsigned k = 0; k < 600; ++k) bytes.push_back(static_cast<char>(k * 167 + k / 256));
     EXPECT_TRUE(decode_text(bytes).is_binary);
     EXPECT_EQ(decode_text(bytes).text, "");
-    EXPECT_TRUE(decode_text(std::string("r\0""1\0 \0a\0 \0b\0 \0""1\0\n\0", 18)).is_binary);
+    EXPECT_TRUE(decode_text(std::string("r\0"
+                                        "1\0 \0a\0 \0b\0 \0"
+                                        "1\0\n\0",
+                                        18))
+                    .is_binary);
     // Odd characters are no reason to leave a text out
     const std::string text = "\x1Br1 a b 1\x01\n\tc1 a b 1p\r\n\x1A";
     EXPECT_FALSE(decode_text(text).is_binary);
@@ -245,17 +249,17 @@ TEST(LibFile, ACommaEndsTheNameOfASection) {
 // `.endl` closes it, a section of one name can start inside one of another,
 // and a section with no `.endl` is not one.
 TEST(LibFile, EachNameIsReadOnItsOwn) {
-    LibFile lib(decode_bytes(".lib a\n"      // 0
+    LibFile lib(decode_bytes(".lib a\n" // 0
                              "ra\n"
-                             ".lib b\n"      // 2: inside `a`, and opens `b`
+                             ".lib b\n" // 2: inside `a`, and opens `b`
                              "rb\n"
-                             ".lib a\n"      // 4: a part of `a`
-                             ".endl\n"       // 5: closes `a` and `b`
-                             ".endl\n"       // 6: closes nothing
-                             ".lib a\n"      // 7: a second `a`
+                             ".lib a\n" // 4: a part of `a`
+                             ".endl\n"  // 5: closes `a` and `b`
+                             ".endl\n"  // 6: closes nothing
+                             ".lib a\n" // 7: a second `a`
                              "ra2\n"
                              ".endl\n"
-                             ".lib c\n"      // 10: no `.endl` after it
+                             ".lib c\n" // 10: no `.endl` after it
                              "rc\n"));
     std::string body;
     std::uint32_t lines_before = 0;
@@ -314,11 +318,12 @@ TEST(TaskPool, TasksStartTasks) {
 
 TEST(Loader, ReadsEachFileOnce) {
     TempFolder folder;
-    std::string top = folder.write("top.sp", "title\n"
-                                             ".inc 'a.sp'\n"
-                                             ".inc 'b.sp'\n"
-                                             ".lib 'models.lib' tt\n"
-                                             "r1 n1 0 1k\n")
+    std::string top = folder
+                          .write("top.sp", "title\n"
+                                           ".inc 'a.sp'\n"
+                                           ".inc 'b.sp'\n"
+                                           ".lib 'models.lib' tt\n"
+                                           "r1 n1 0 1k\n")
                           .string();
     folder.write("a.sp", ".inc 'shared.sp'\nr2 n1 0 1k\n");
     folder.write("b.sp", ".inc 'shared.sp'\n.inc 'top.sp'\n"); // a cycle
@@ -328,10 +333,10 @@ TEST(Loader, ReadsEachFileOnce) {
     for (unsigned threads : {1u, 8u}) {
         SCOPED_TRACE(threads);
         Deck deck = parse_with(top, threads);
-        ASSERT_EQ(files_of(deck), (std::vector<std::string>{
-                                      folder.file("top.sp"), folder.file("a.sp"),
-                                      folder.file("shared.sp"), folder.file("b.sp"),
-                                      folder.file("models.lib") + ":tt"}));
+        ASSERT_EQ(files_of(deck),
+                  (std::vector<std::string>{folder.file("top.sp"), folder.file("a.sp"),
+                                            folder.file("shared.sp"), folder.file("b.sp"),
+                                            folder.file("models.lib") + ":tt"}));
         ASSERT_EQ(deck.includes.size(), 6u);
         for (const IncludeResult& include : deck.includes) EXPECT_TRUE(include.ok());
 
@@ -357,18 +362,18 @@ TEST(Loader, ReadsEachFileOnce) {
 // one in `sub/a.sp` is the first.
 TEST(Loader, NamesAFileByItsFirstInclude) {
     TempFolder folder;
-    std::string top = folder.write("top.sp", "title\n"
-                                             ".inc 'sub/a.sp'\n"
-                                             ".inc 'x.sp'\n"
-                                             ".inc 'sub/../x.sp'\n")
+    std::string top = folder
+                          .write("top.sp", "title\n"
+                                           ".inc 'sub/a.sp'\n"
+                                           ".inc 'x.sp'\n"
+                                           ".inc 'sub/../x.sp'\n")
                           .string();
     folder.write("sub/a.sp", ".inc '../x.sp'\n");
     folder.write("x.sp", ".inc 'y.sp'\n");
     folder.write("y.sp", "r1 a b 1\n");
 
     std::vector<std::string> expected{folder.file("top.sp"), folder.file("sub/a.sp"),
-                                      folder.file("sub/../x.sp"),
-                                      folder.file("sub/../y.sp")};
+                                      folder.file("sub/../x.sp"), folder.file("sub/../y.sp")};
     for (unsigned threads : {1u, 2u, 8u}) {
         SCOPED_TRACE(threads);
         for (int run = 0; run < 20; ++run) {
@@ -379,11 +384,12 @@ TEST(Loader, NamesAFileByItsFirstInclude) {
 
 TEST(Loader, ReportsAMissingFileOnEachLine) {
     TempFolder folder;
-    std::string top = folder.write("top.sp", "title\n"
-                                             ".inc 'missing.sp'\n"
-                                             ".inc 'missing.sp'\n"
-                                             ".lib 'models.lib' ss\n"
-                                             "r1 a b 1\n")
+    std::string top = folder
+                          .write("top.sp", "title\n"
+                                           ".inc 'missing.sp'\n"
+                                           ".inc 'missing.sp'\n"
+                                           ".lib 'models.lib' ss\n"
+                                           "r1 a b 1\n")
                           .string();
     folder.write("models.lib", ".lib tt\n.endl\n");
 
@@ -412,11 +418,12 @@ TEST(Loader, CallsASectionWithADashOrADotInItsName) {
     folder.write("m.lib", ".lib tt\n.param a=1\n.endl tt\n"
                           ".lib tt-lv\n.param a=2\n.endl tt-lv\n"
                           ".lib tt.hv,\n.param a=3\n.endl tt.hv\n");
-    std::string top = folder.write("top.sp", "* t\n"
-                                             ".lib 'm.lib' TT.HV $ high\n"
-                                             ".lib 'm.lib'tt-lv\n"
-                                             ".lib 'm.lib' tt * typical\n"
-                                             ".inc 'm.lib'\n")
+    std::string top = folder
+                          .write("top.sp", "* t\n"
+                                           ".lib 'm.lib' TT.HV $ high\n"
+                                           ".lib 'm.lib'tt-lv\n"
+                                           ".lib 'm.lib' tt * typical\n"
+                                           ".inc 'm.lib'\n")
                           .string();
     Deck deck = parse_with(top, 2);
     std::vector<std::string> values;
@@ -435,18 +442,19 @@ TEST(Loader, CallsASectionWithADashOrADotInItsName) {
 // error on its own line; it does not hide the lines up to the next `.endl`.
 TEST(Loader, ALibLineThatIsNotACallOrADefinitionFailsAlone) {
     TempFolder folder;
-    std::string top = folder.write("top.sp", "* t\n"
-                                             ".lib \"m.lib\" \"tt\"\n"
-                                             "r1 a b 1\n"
-                                             ".lib \"m.lib\"\n"
-                                             "r2 a b 1\n"
-                                             ".lib ff\n"
-                                             "r3 a b 1\n"
-                                             ".endl\n"
-                                             "r4 a b 1\n"
-                                             ".lib\n"
-                                             "r5 a b 1\n"
-                                             ".endl\n")
+    std::string top = folder
+                          .write("top.sp", "* t\n"
+                                           ".lib \"m.lib\" \"tt\"\n"
+                                           "r1 a b 1\n"
+                                           ".lib \"m.lib\"\n"
+                                           "r2 a b 1\n"
+                                           ".lib ff\n"
+                                           "r3 a b 1\n"
+                                           ".endl\n"
+                                           "r4 a b 1\n"
+                                           ".lib\n"
+                                           "r5 a b 1\n"
+                                           ".endl\n")
                           .string();
     folder.write("m.lib", ".lib tt\n.endl tt\n");
 
@@ -474,20 +482,21 @@ TEST(Loader, ALibLineThatIsNotACallOrADefinitionFailsAlone) {
 // is one command with the text of the block, and one error says so.
 TEST(Loader, AVariationBlockIsKeptAsText) {
     TempFolder folder;
-    std::string top = folder.write("top.sp", "* t\n"
-                                             ".variation\n"
-                                             ".global_variation\n"
-                                             "parameter a_vth0=n()\n"
-                                             "nmos nch vth0=a_vth0\n"
-                                             ".end_global_variation\n"
-                                             ".END_VARIATION\n"
-                                             "r1 a b 1\n"
-                                             ".design_exploration\n"
-                                             "x a b\n"
-                                             ".end_design_exploration\n"
-                                             "r2 a b 1\n"
-                                             ".variation\n"
-                                             "r3 a b 1\n")
+    std::string top = folder
+                          .write("top.sp", "* t\n"
+                                           ".variation\n"
+                                           ".global_variation\n"
+                                           "parameter a_vth0=n()\n"
+                                           "nmos nch vth0=a_vth0\n"
+                                           ".end_global_variation\n"
+                                           ".END_VARIATION\n"
+                                           "r1 a b 1\n"
+                                           ".design_exploration\n"
+                                           "x a b\n"
+                                           ".end_design_exploration\n"
+                                           "r2 a b 1\n"
+                                           ".variation\n"
+                                           "r3 a b 1\n")
                           .string();
     Deck deck = parse_with(top, 1);
     const SourceFile& file = *deck.files[0];
@@ -526,18 +535,19 @@ TEST(Loader, AVariationBlockIsKeptAsText) {
 // `let x=1`). HSPICE has no such block: one error says so.
 TEST(Loader, AControlBlockIsKeptAsText) {
     TempFolder folder;
-    const std::string top = folder.write("top.sp", "* t\n"
-                                                   "r1 a b 1\n"
-                                                   ".control\n"
-                                                   "run\n"
-                                                   "op\n"
-                                                   "let x = v(a)*2\n"
-                                                   "* note\n"
-                                                   "meas tran t1 when v(a)=1\n"
-                                                   ".ENDC\n"
-                                                   "r2 a b 1\n"
-                                                   ".control\n"
-                                                   "quit\n")
+    const std::string top = folder
+                                .write("top.sp", "* t\n"
+                                                 "r1 a b 1\n"
+                                                 ".control\n"
+                                                 "run\n"
+                                                 "op\n"
+                                                 "let x = v(a)*2\n"
+                                                 "* note\n"
+                                                 "meas tran t1 when v(a)=1\n"
+                                                 ".ENDC\n"
+                                                 "r2 a b 1\n"
+                                                 ".control\n"
+                                                 "quit\n")
                                 .string();
     const Deck deck = parse_with(top, 1);
     const SourceFile& file = *deck.files[0];
@@ -583,8 +593,7 @@ TEST(Loader, UnreadableTopFileHasTheError) {
     ASSERT_EQ(none.files[0]->root.diagnostics.size(), 1u);
     EXPECT_EQ(none.files[0]->root.diagnostics[0].kind, DiagnosticKind::Io);
     EXPECT_EQ(none.files[0]->root.diagnostics[0].message,
-              "Cannot read \"" + folder.file("no_such_file.sp") +
-                  "\": No such file or directory");
+              "Cannot read \"" + folder.file("no_such_file.sp") + "\": No such file or directory");
 }
 
 // A list of path literals in braces is a list of top files
@@ -602,26 +611,28 @@ TEST(Loader, TakesTheTopFilesAsALiteralList) {
 
 TEST(Loader, LooksInSearchFolders) {
     TempFolder folder;
-    std::string top = folder.write("top.sp", "title\n"
-                                             ".inc 'hidden.sp'\n"
-                                             ".option search='deep/er'\n")
+    std::string top = folder
+                          .write("top.sp", "title\n"
+                                           ".inc 'hidden.sp'\n"
+                                           ".option search='deep/er'\n")
                           .string();
     folder.write("deep/er/hidden.sp", "r1 a b 1\n");
 
     Deck deck = parse_with(top, 4);
-    EXPECT_EQ(files_of(deck), (std::vector<std::string>{folder.file("top.sp"),
-                                                        folder.file("deep/er/hidden.sp")}));
+    EXPECT_EQ(files_of(deck),
+              (std::vector<std::string>{folder.file("top.sp"), folder.file("deep/er/hidden.sp")}));
     ASSERT_FALSE(deck.includes.empty());
     EXPECT_TRUE(deck.includes[0].ok());
 }
 
 TEST(SuppliedText, IsParsed) {
     TempFolder folder;
-    std::string top = folder.write("top.sp", "* t\n"
-                                             ".inc 'a.sp'\n"
-                                             ".inc 'b.sp'\n"
-                                             ".lib 'l.lib' tt\n"
-                                             "R1 a b 1\n")
+    std::string top = folder
+                          .write("top.sp", "* t\n"
+                                           ".inc 'a.sp'\n"
+                                           ".inc 'b.sp'\n"
+                                           ".lib 'l.lib' tt\n"
+                                           "R1 a b 1\n")
                           .string();
     folder.write("a.sp", "R2 a b 2\n");
     folder.write("b.sp", "R3 a b 3\n");
@@ -724,12 +735,11 @@ TEST(StandIn, IsReadInPlaceOfAFile) {
     then("gone/deep/found.sp", "r6 a b 60\n");
 
     const Deck deck = parse_deck({folder.file("top.sp")}, options);
-    EXPECT_EQ(files_of(deck),
-              (std::vector<std::string>{
-                  folder.file("top.sp"), folder.file("gone/a.sp"), folder.file("gone/b.sp"),
-                  folder.file("here.sp"), folder.file("here.lib") + ":tt",
-                  folder.file("gone.lib") + ":ff", folder.file("same.sp"),
-                  folder.file("gone/deep/found.sp")}));
+    EXPECT_EQ(files_of(deck), (std::vector<std::string>{
+                                  folder.file("top.sp"), folder.file("gone/a.sp"),
+                                  folder.file("gone/b.sp"), folder.file("here.sp"),
+                                  folder.file("here.lib") + ":tt", folder.file("gone.lib") + ":ff",
+                                  folder.file("same.sp"), folder.file("gone/deep/found.sp")}));
     EXPECT_EQ(file_named(deck, "b.sp").text, "r1b a b 11\n");
     EXPECT_EQ(file_named(deck, "same.sp").text, "r4 a b 4\n"); // as the disk has it
     EXPECT_EQ(file_named(deck, "found.sp").root.resistors.size(), 1u);
@@ -813,15 +823,16 @@ TEST(Loader, SemicolonCommentsAreOneErrorOfTheFile) {
     TempFolder folder;
     folder.write("lib.sp", ".lib tt\nr8 a b 8 ; in the section\n.endl\n"
                            ".lib ff\nr9 a b 9 ; in another one\n.endl\n");
-    const std::string top = folder.write("top.sp", "title ; 1\n"
-                                                   "r1 a b 1\n"
-                                                   "m1 d g s b n w=1 ; width\n"
-                                                   "+ l=2\n"
-                                                   "; a line\n"
-                                                   "x1 a b inv ; two words\n"
-                                                   ".lib 'lib.sp' tt\n"
-                                                   ".end\n"
-                                                   "r7 a b 1 ; not read\n")
+    const std::string top = folder
+                                .write("top.sp", "title ; 1\n"
+                                                 "r1 a b 1\n"
+                                                 "m1 d g s b n w=1 ; width\n"
+                                                 "+ l=2\n"
+                                                 "; a line\n"
+                                                 "x1 a b inv ; two words\n"
+                                                 ".lib 'lib.sp' tt\n"
+                                                 ".end\n"
+                                                 "r7 a b 1 ; not read\n")
                                 .string();
     const Deck deck = parse_with(top, 1);
     ASSERT_EQ(deck.files.size(), 2u);
@@ -848,8 +859,8 @@ TEST(Loader, SemicolonCommentsAreOneErrorOfTheFile) {
 
 // Also for a run of whole lines of the file.
 TEST(DecodeText, ReadsAsTheParser) {
-    const std::string bytes =
-        "\xEF\xBB\xBF* t\r\nR1 a b 1 // c\rR2 a\\\n b 2\nR\xE9" "3 a\fb 3\n";
+    const std::string bytes = "\xEF\xBB\xBF* t\r\nR1 a b 1 // c\rR2 a\\\n b 2\nR\xE9"
+                              "3 a\fb 3\n";
     TempFolder folder;
     std::string top = folder.write("top.sp", bytes).string();
     ParseOptions options;

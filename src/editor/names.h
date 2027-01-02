@@ -16,7 +16,6 @@ namespace spice::editor {
 
 // `document` already has the files of `deck`; `netlists[k]` is the Netlist of
 // top file `k`.
-void read_names(const Deck& deck, const std::vector<const Netlist*>& netlists,
-                Document& document);
+void read_names(const Deck& deck, const std::vector<const Netlist*>& netlists, Document& document);
 
 } // namespace spice::editor

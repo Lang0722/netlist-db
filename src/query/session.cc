@@ -100,8 +100,7 @@ std::unique_ptr<Session> Session::load(const LoadOptions& options, LoadError& er
 }
 
 std::shared_ptr<Parsed> Session::parse(const LoadOptions& options,
-                                       const std::vector<std::string>& sections,
-                                       LoadError& error) {
+                                       const std::vector<std::string>& sections, LoadError& error) {
     auto parsed = std::make_shared<Parsed>();
     dspf::IncludedReads reads;
     if (!spice::query::parse(options, sections, reads, parsed->deck, error)) {
@@ -150,8 +149,8 @@ std::unique_ptr<Session> Session::made(std::shared_ptr<const Parsed> parsed,
             }
         }
     }
-    session->dspf_ = std::make_unique<dspf::DspfFiles>(netlist, *session->top_, session->root(),
-                                                       reads);
+    session->dspf_ =
+        std::make_unique<dspf::DspfFiles>(netlist, *session->top_, session->root(), reads);
     session->readers_ = std::make_unique<Readers>(netlist, *session->top_, *session->dspf_);
     return session;
 }
@@ -216,9 +215,8 @@ const AnalysisPlans& Session::analyses() const {
 }
 
 const OutputPlans& Session::outputs() const {
-    std::call_once(outputs_once_, [&] {
-        outputs_ = output_plans(netlist(), top_level(netlist()), circuit());
-    });
+    std::call_once(outputs_once_,
+                   [&] { outputs_ = output_plans(netlist(), top_level(netlist()), circuit()); });
     return outputs_;
 }
 

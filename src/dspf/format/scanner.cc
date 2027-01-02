@@ -18,10 +18,7 @@ void ParserText::add(std::uint32_t line, std::string_view full, bool parser_read
 
 Scanner::Scanner(Lines& lines, const FileFacts& facts, bool hold_lines, ParserText* parser_text,
                  std::size_t limit)
-    : lines_(lines),
-      facts_(facts),
-      hold_lines_(hold_lines),
-      parser_text_(parser_text),
+    : lines_(lines), facts_(facts), hold_lines_(hold_lines), parser_text_(parser_text),
       limit_(std::min(limit, kBlockLimit)) {}
 
 const BlockBuf* Scanner::next() {

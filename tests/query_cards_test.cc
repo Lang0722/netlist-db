@@ -114,8 +114,7 @@ TEST(Cards, MacroModelPerInstanceAndCorner) {
     EXPECT_EQ(opt(sel.has_size, sel.w), 2e-6);
     EXPECT_EQ(opt(sel.has_size, sel.nf), 2.0);
     std::vector<std::tuple<string, double, double, double>> ranges;
-    for (const BinRange& r : sel.ranges)
-        ranges.emplace_back(r.name, r.value, r.min, r.max);
+    for (const BinRange& r : sel.ranges) ranges.emplace_back(r.name, r.value, r.min, r.max);
     EXPECT_EQ(ranges, (std::vector<std::tuple<string, double, double, double>>{
                           {"l", 60e-9, 20e-9, 200e-9}, {"w", 1e-6, 0.1e-6, 5e-6}}));
     EXPECT_TRUE(any_holds(m.caveats, "evaluated where the card is defined"));

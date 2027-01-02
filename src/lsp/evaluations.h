@@ -21,9 +21,7 @@ struct EvalKey {
     std::string root;
     std::string top; // empty: the facts
 
-    bool operator==(const EvalKey& other) const {
-        return root == other.root && top == other.top;
-    }
+    bool operator==(const EvalKey& other) const { return root == other.root && top == other.top; }
 };
 
 class Evaluations {

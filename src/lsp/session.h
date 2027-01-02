@@ -27,8 +27,8 @@
 #include "lsp/deck.h"
 #include "lsp/evaluations.h"
 #include "lsp/events.h"
-#include "query/json_value.h"
 #include "query/json.h"
+#include "query/json_value.h"
 
 namespace spice::lsp {
 
@@ -63,9 +63,7 @@ class Session {
         For what = For::Deck;
         EvalKey key;
 
-        bool operator==(const Wait& other) const {
-            return what == other.what && key == other.key;
-        }
+        bool operator==(const Wait& other) const { return what == other.what && key == other.key; }
     };
 
     enum class Outcome { Written, Waits, NoMethod };
@@ -114,8 +112,8 @@ class Session {
     bool handle(const Value& message, std::vector<std::string>& out);
     // The reply to the request `id` in `reply`; false: it waits for `wait`
     // (the load of an evaluation is started)
-    bool answer(const Value& id, const std::string& method, const Value& params,
-                Patience patience, std::string& reply, Wait& wait);
+    bool answer(const Value& id, const std::string& method, const Value& params, Patience patience,
+                std::string& reply, Wait& wait);
     // How long a request that comes now waits
     std::chrono::milliseconds patience() const;
     // The next time that is over for a request that waits
@@ -179,23 +177,22 @@ class Session {
                           Wait& wait) const;
     // An answer about a place of a document
     using CursorAnswer = bool (Session::*)(const Value& params, const Cursor& cursor,
-                                           Patience patience, JsonWriter& json,
-                                           Wait& wait) const;
+                                           Patience patience, JsonWriter& json, Wait& wait) const;
     // `answer` for the place of `params`; null when it has none (see `cursor_of`)
     bool at_cursor(CursorAnswer answer, const Value& params, Patience patience, JsonWriter& json,
                    Wait& wait) const;
-    bool definition(const Value& params, const Cursor& cursor, Patience patience,
-                    JsonWriter& json, Wait& wait) const;
-    bool references(const Value& params, const Cursor& cursor, Patience patience,
-                    JsonWriter& json, Wait& wait) const;
-    bool highlights(const Value& params, const Cursor& cursor, Patience patience,
-                    JsonWriter& json, Wait& wait) const;
-    bool hover(const Value& params, const Cursor& cursor, Patience patience,
-               JsonWriter& json, Wait& wait) const;
-    bool call_item(const Value& params, const Cursor& cursor, Patience patience,
-                   JsonWriter& json, Wait& wait) const;
-    bool net_item(const Value& params, const Cursor& cursor, Patience patience,
-                  JsonWriter& json, Wait& wait) const;
+    bool definition(const Value& params, const Cursor& cursor, Patience patience, JsonWriter& json,
+                    Wait& wait) const;
+    bool references(const Value& params, const Cursor& cursor, Patience patience, JsonWriter& json,
+                    Wait& wait) const;
+    bool highlights(const Value& params, const Cursor& cursor, Patience patience, JsonWriter& json,
+                    Wait& wait) const;
+    bool hover(const Value& params, const Cursor& cursor, Patience patience, JsonWriter& json,
+               Wait& wait) const;
+    bool call_item(const Value& params, const Cursor& cursor, Patience patience, JsonWriter& json,
+                   Wait& wait) const;
+    bool net_item(const Value& params, const Cursor& cursor, Patience patience, JsonWriter& json,
+                  Wait& wait) const;
     bool calls(const Value& params, bool outgoing, Patience patience, JsonWriter& json,
                Wait& wait) const;
     bool net_steps(const Value& params, bool up, Patience patience, JsonWriter& json,

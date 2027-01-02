@@ -74,9 +74,9 @@ TEST(AgentCompare, CellByCellAndWhatItDidToTheChecks) {
 TEST(AgentCompare, VeryManyMeasures) {
     const auto text = [](const string& last) {
         return "* many\nv1 a 0 1\nr1 a 0 1k\n.tran 1n 10n\n" +
-               many(1500, [](const string& k, const string&) {
-                   return ".meas tran m" + k + " avg v(a)";
-               }) + last + "\n.end\n";
+               many(1500, [](const string& k,
+                             const string&) { return ".meas tran m" + k + " avg v(a)"; }) +
+               last + "\n.end\n";
     };
     TempFolder folder;
     folder.write("old.sp", text(".meas tran last avg v(a)"));
@@ -119,26 +119,24 @@ TEST(AgentCompare, ACellWithoutADifference) {
 
 TEST(AgentCompare, AllThatCanBeDifferent) {
     TempFolder folder;
-    folder.write("old.sp",
-                 "* old\n.param vdd=1.8 wn=1u\n"
-                 ".subckt inv a y vdd vss wp='2*wn'\n"
-                 "MN y a vss vss nch w=wn l=0.1u ad=1p\n"
-                 "MP y a vdd vdd pch w=wp l=0.1u\n.ends\n"
-                 "VDD vdd 0 'vdd'\n"
-                 "X1 in out vdd 0 inv\nX2 out n2 vdd 0 inv wp=3u\nR5 n2 0 10k\n"
-                 ".model nch nmos level=1 vto=0.4\n.model pch pmos level=1\n"
-                 ".tran 1p 10n\n.end\n");
-    folder.write("new.sp",
-                 "* new\n.param vdd=1.6 wn=1u\n"
-                 ".subckt inv a y vdd vss wp='3*wn'\n"
-                 // (another order, and numbers in another way: no difference)
-                 "MP y a vdd vdd pch w=wp l=100n\n"
-                 "MN y a vss vss nch w=wn l=0.1u ad=2p\n.ends\n"
-                 "VDD vdd 0 'vdd'\n"
-                 "X1 in out vdd 0 inv\nX2 out n2 vdd 0 inv wp=4u m=2\nRR5 n2 0 10000\n"
-                 "X4 n2 n9 vdd 0 inv\n"
-                 ".model nch nmos level=1 vto=0.45\n.model pch pmos level=1\n"
-                 ".tran 2p 10n\n.end\n");
+    folder.write("old.sp", "* old\n.param vdd=1.8 wn=1u\n"
+                           ".subckt inv a y vdd vss wp='2*wn'\n"
+                           "MN y a vss vss nch w=wn l=0.1u ad=1p\n"
+                           "MP y a vdd vdd pch w=wp l=0.1u\n.ends\n"
+                           "VDD vdd 0 'vdd'\n"
+                           "X1 in out vdd 0 inv\nX2 out n2 vdd 0 inv wp=3u\nR5 n2 0 10k\n"
+                           ".model nch nmos level=1 vto=0.4\n.model pch pmos level=1\n"
+                           ".tran 1p 10n\n.end\n");
+    folder.write("new.sp", "* new\n.param vdd=1.6 wn=1u\n"
+                           ".subckt inv a y vdd vss wp='3*wn'\n"
+                           // (another order, and numbers in another way: no difference)
+                           "MP y a vdd vdd pch w=wp l=100n\n"
+                           "MN y a vss vss nch w=wn l=0.1u ad=2p\n.ends\n"
+                           "VDD vdd 0 'vdd'\n"
+                           "X1 in out vdd 0 inv\nX2 out n2 vdd 0 inv wp=4u m=2\nRR5 n2 0 10000\n"
+                           "X4 n2 n9 vdd 0 inv\n"
+                           ".model nch nmos level=1 vto=0.45\n.model pch pmos level=1\n"
+                           ".tran 2p 10n\n.end\n");
     Desk desk(folder.file("new.sp"));
     EXPECT_EQ(desk.say("compare", file_is("old.sp")),
               "new.sp, compared with the older old.sp (was → now):\n"
@@ -270,11 +268,10 @@ TEST(AgentCompare, WithTextsInPlaceOfTheFiles) {
     spice::agent::Bench bench = desk.bench();
     const spice::agent::Earlier earlier{*was, "“Tape-out”", options.stand_ins};
     ASSERT_TRUE(spice::agent::difference_text(bench, earlier, {}, text)) << text;
-    EXPECT_EQ(text,
-              "ldo.sp, compared with “Tape-out” (was → now):\n"
-              "Cell ldo (XLDO): 1 difference\n"
-              "  changed MPASS (line 73): w 40u → 50u\n"
-              "The checks find nothing new.");
+    EXPECT_EQ(text, "ldo.sp, compared with “Tape-out” (was → now):\n"
+                    "Cell ldo (XLDO): 1 difference\n"
+                    "  changed MPASS (line 73): w 40u → 50u\n"
+                    "The checks find nothing new.");
 }
 
 // ----------------------------------------------------------- circuit_save_cell
@@ -287,13 +284,12 @@ TEST(AgentSaveCell, ForATestbench) {
     const string file = folder.file("verify/error_amp/error_amp.sp"),
                  amp = desk.say("save_cell", file_is(file, R"(,"cells":["XLDO.XAMP"])"));
     EXPECT_PARTS(amp,
-                 file +
-                     " has the cell error_amp, 1 cell that it uses and what they need, in 21 "
-                     "lines. A testbench in the same folder takes it so:\n"
-                     ".include 'error_amp.sp'\n"
-                     "xdut inp inn out vbn pd vdd vss error_amp\n"
-                     "Its ports, and what they are on in the circuit (XLDO.XAMP): "
-                     "inp = XLDO.vfb (in, 406.2m V), ",
+                 file + " has the cell error_amp, 1 cell that it uses and what they need, in 21 "
+                        "lines. A testbench in the same folder takes it so:\n"
+                        ".include 'error_amp.sp'\n"
+                        "xdut inp inn out vbn pd vdd vss error_amp\n"
+                        "Its ports, and what they are on in the circuit (XLDO.XAMP): "
+                        "inp = XLDO.vfb (in, 406.2m V), ",
                  "vdd = vin (supply, 1.8 V), vss = 0 (supply, 0 V)\nNot in it, ",
                  " its temperature (25 °C)");
     const string saved = read_file(file);
@@ -343,17 +339,16 @@ TEST(AgentSaveCell, WhatCannotBeSaved) {
 TEST(AgentSaveCell, WhatTheCellNeedsFromTheNetlist) {
     string pins;
     for (int k = 0; k < 40; ++k) pins += " data" + std::to_string(k);
-    const Written deck(
-        ".global vdd!\n.param wide=2\n.lib 'pdk.lib' tt\n"
-        ".subckt drv a y" +
-            pins +
-            " w1=1u\n"
-            "mp y a vdd! vdd! pch w=w1 l=30n\nmx y b 0 0 lost\n.ends\n"
-            "x1 in out" +
-            pins +
-            " drv w1='wide*1.5u'\n"
-            "v1 vdd! 0 0.9\n.tran 1n 1u\n.temp 85\n.end\n",
-        {{"pdk.lib", "* pdk\n.lib tt\n.model pch pmos level=1\n.endl tt\n"}});
+    const Written deck(".global vdd!\n.param wide=2\n.lib 'pdk.lib' tt\n"
+                       ".subckt drv a y" +
+                           pins +
+                           " w1=1u\n"
+                           "mp y a vdd! vdd! pch w=w1 l=30n\nmx y b 0 0 lost\n.ends\n"
+                           "x1 in out" +
+                           pins +
+                           " drv w1='wide*1.5u'\n"
+                           "v1 vdd! 0 0.9\n.tran 1n 1u\n.temp 85\n.end\n",
+                       {{"pdk.lib", "* pdk\n.lib tt\n.model pch pmos level=1\n.endl tt\n"}});
     Desk desk(deck.path);
     const string text = desk.say("save_cell", file_is("drv.sp", R"(,"cells":["x1"])"));
     EXPECT_PARTS(replaced(text, "\n+", ""), "\nxdut a y" + pins + " drv w1=3u\n");

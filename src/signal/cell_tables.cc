@@ -72,8 +72,8 @@ class Joined {
 struct TwoPorts {
     NodeId first = kNoId;
     NodeId second = kNoId;
-    size_t count = 0;    // of the devices that lead to two ports
-    bool is_one = true; // they are the same two for all
+    size_t count = 0;                         // of the devices that lead to two ports
+    bool is_one = true;                       // they are the same two for all
     RecordKind line = RecordKind::SubcktCall; // of the first one
     void add(NodeId a, NodeId b, const DeviceKind& kind) {
         if (a == kNoId || b == kNoId || a == b) return;
@@ -173,8 +173,7 @@ void CellTables::read(CellId id, const std::vector<NodeId>& joined, bool has_met
     wires_[id] = find_wires(circuit_, id, table.kinds, wires_, joined, has_meters);
     join_inner_nodes(id);
     table.pins = CellPins(
-        circuit_, cell,
-        [this](CellId below, NodeId port) { return tables_[below].pins.has(port); },
+        circuit_, cell, [this](CellId below, NodeId port) { return tables_[below].pins.has(port); },
         [this, id](NodeId node) { return net_of(id, node); });
     table.reads = reads_of(circuit_, id);
     for (Read& read : table.reads) read.node = net_of(id, read.node);
@@ -184,9 +183,8 @@ void CellTables::read(CellId id, const std::vector<NodeId>& joined, bool has_met
             table.pins.has(node) ||
             std::any_of(table.reads.begin(), table.reads.end(),
                         [node](const Read& read) { return read.node == node; }) ||
-            std::any_of(cell.calls.begin(), cell.calls.end(), [&](const Call& call) {
-                return tables_[call.cell].has_shared[node];
-            });
+            std::any_of(cell.calls.begin(), cell.calls.end(),
+                        [&](const Call& call) { return tables_[call.cell].has_shared[node]; });
     }
     table.kind = kind_of_cell(cell, table);
     if (table.kind.does == Does::Switch) table.transistors = 1;
@@ -415,8 +413,8 @@ void CellTables::find_shared_supplies() {
         const char type = supply_type(name);
         if (!is_read_only(uses, type)) shared_supplies_[node] = type;
         for (const size_t t : {size_t{0}, size_t{1}}) {
-            const Count others = add_counts(add_counts(uses.drains[t], uses.channels(1 - t)),
-                                            uses.all_gates());
+            const Count others =
+                add_counts(add_counts(uses.drains[t], uses.channels(1 - t)), uses.all_gates());
             if (type == 0 && uses.bodies[t] > 0 && uses.sources[t] >= kManySources &&
                 others <= uses.sources[t] / 8) {
                 shared_supplies_[node] = t == 1 ? 'p' : 'n';

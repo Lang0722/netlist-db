@@ -16,8 +16,7 @@ namespace {
 
 std::vector<StepKind> kinds_of(const Resolved& r) {
     std::vector<StepKind> kinds;
-    for (const ChainStep& s : r.chain)
-        kinds.push_back(s.kind);
+    for (const ChainStep& s : r.chain) kinds.push_back(s.kind);
     return kinds;
 }
 
@@ -134,8 +133,7 @@ TEST(ValuesScopes, OverrideScope) {
     Resolved p = net.resolve_param("x1", "l").get();
     EXPECT_EQ(value_of(p), 6.0);
     std::vector<std::pair<StepKind, string>> steps;
-    for (const ChainStep& s : p.chain)
-        steps.emplace_back(s.kind, s.scope);
+    for (const ChainStep& s : p.chain) steps.emplace_back(s.kind, s.scope);
     EXPECT_EQ(steps, (std::vector<std::pair<StepKind, string>>{{StepKind::InstanceOverride, "x1"},
                                                                {StepKind::SubcktDefault, "x1"}}));
     // the `X` line itself: its overrides in the new instance's scope
@@ -305,8 +303,8 @@ TEST(ValuesScopes, TheChainStartsAtTheNameAskedFor) {
     body += ".param p300=0\n";
     string path;
     for (int k = 0; k < 40; ++k) {
-        body += ".subckt s" + std::to_string(k) + " a\nX1 a s" + std::to_string(k + 1) +
-                "\n.ends\n";
+        body +=
+            ".subckt s" + std::to_string(k) + " a\nX1 a s" + std::to_string(k + 1) + "\n.ends\n";
         path += k == 0 ? "x1" : ".x1";
     }
     body += ".subckt s40 a\nR1 a 0 1\n.ends\nX1 n s0\n.end\n";

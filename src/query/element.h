@@ -38,8 +38,7 @@ std::string pin_role(const ElementLine& line, std::size_t pin, std::size_t nodes
 
 // Why the X line `shown` (as the answer shows it), which calls subckt
 // `subckt`, makes no instance: one sentence, which the caller ends
-std::string no_instance(const std::string& shown, std::string_view subckt,
-                        const CallError& why);
+std::string no_instance(const std::string& shown, std::string_view subckt, const CallError& why);
 // The same for `line`, bound to `bound` (null: no definition is visible)
 std::string no_instance(const std::string& shown, const ElementLine& line, const SubcktDef* bound,
                         const CallError& why);

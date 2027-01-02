@@ -117,10 +117,10 @@ void add_defined_twice(const PathLevel& level, std::vector<ElabProblem>& problem
                             Span name, bool is_new_list) {
         const string_view text = text_of(file->text, name);
         if (is_new_list && known.has(text)) {
-            problems.push_back(problem_at(
-                kind, true, file, name,
-                std::string("another ") + command +
-                    " of this name is read at the same level, which HSPICE rejects"));
+            problems.push_back(
+                problem_at(kind, true, file, name,
+                           std::string("another ") + command +
+                               " of this name is read at the same level, which HSPICE rejects"));
             problems.back().value = text;
         }
         known.add(text);
@@ -150,9 +150,9 @@ std::vector<ElabProblem> statement_problems(const PathLevel& level) {
 } // namespace
 
 Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circuit& circuit)
-    : CellWalk(netlist, options.share_cells, options.point), netlist_(netlist),
-      circuit_(circuit), max_lines_(options.max_lines), problems_(netlist),
-      more_globals_(options.globals), cell_names_(circuit) {
+    : CellWalk(netlist, options.share_cells, options.point), netlist_(netlist), circuit_(circuit),
+      max_lines_(options.max_lines), problems_(netlist), more_globals_(options.globals),
+      cell_names_(circuit) {
     circuit_ = Circuit();
     for_each_level(netlist.top, [&](const Level& level) { max_lines_ += level.elements.size(); });
     EvalResult temper = top().scope.get("temper");
@@ -189,8 +189,7 @@ void Elaborator::enter() {
     frame.cell.ports = static_cast<std::uint32_t>(ports.size());
     frame.nodes.reserve(2 * ports.size());
     for (std::size_t k = 0; k < ports.size(); ++k) {
-        const string_view name =
-            frame.joins.node_of(text_of(frame.cell.def->file->text, ports[k]));
+        const string_view name = frame.joins.node_of(text_of(frame.cell.def->file->text, ports[k]));
         if (!frame.joins.joined.empty()) frame.cell.port_names.push_back(name);
         // Of two ports on one net, the first is its node.
         node_key(name, key_);
@@ -370,8 +369,8 @@ void Elaborator::check_names(const std::vector<const ElementLine*>& lines) {
 
 // ---------------------------------------------------------------- problems
 
-void Elaborator::add_problem(Kind kind, bool is_error, const ElementLine& line,
-                             string_view value, std::string message) {
+void Elaborator::add_problem(Kind kind, bool is_error, const ElementLine& line, string_view value,
+                             std::string message) {
     ElabProblem problem =
         problem_at(kind, is_error, line.file, line.name_span(), std::move(message));
     problem.value = value;
@@ -422,9 +421,8 @@ void Elaborator::circuit_problem(Kind kind, bool is_error, const SourceFile* fil
 void Elaborator::failed_condition(const ConditionError& failed) {
     const Pos at = failed.block->pos;
     statement_problem(Kind::Condition, true, failed.block->file, Span(at.start, at.start, at.line),
-                      "the `.if` condition " + ticked(failed.condition) +
-                          " cannot be computed (" + failed.error.message() +
-                          "): the lines of its block are left out");
+                      "the `.if` condition " + ticked(failed.condition) + " cannot be computed (" +
+                          failed.error.message() + "): the lines of its block are left out");
 }
 
 // ------------------------------------------------- values and parameters
@@ -568,8 +566,8 @@ void elaborate_from(const Netlist& netlist, const SubcktDef* root, const ElabOpt
 
 bool elaborate(const Netlist& netlist, const ElabOptions& options, Circuit& circuit) {
     Elaborator elaborator(netlist, options, circuit);
-    const SubcktDef* root = options.subckt.empty() ? nullptr
-                                                   : elaborator.top_subckt(options.subckt);
+    const SubcktDef* root =
+        options.subckt.empty() ? nullptr : elaborator.top_subckt(options.subckt);
     if (root == nullptr && !options.subckt.empty()) return false;
     elaborator.run(root);
     elaborator.finish(root, options);

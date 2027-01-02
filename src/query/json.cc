@@ -443,8 +443,7 @@ static void write(JsonWriter& out, const Summary& answer) {
     out.number("models", answer.missing_models);
     out.end_object();
     out.number("alter_runs", answer.alter_runs);
-    field_if(out, "expanded_parasitics",
-             answer.has_expanded && !answer.expanded_parasitics.empty(),
+    field_if(out, "expanded_parasitics", answer.has_expanded && !answer.expanded_parasitics.empty(),
              answer.expanded_parasitics);
     field(out, "dspf", answer.dspf);
     if (!answer.top_level_connects.empty()) {

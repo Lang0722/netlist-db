@@ -110,9 +110,10 @@ bool read_function(Cursor& c, ControlledSource& source, std::size_t& inputs, Fai
     const string_view text = text_at(c, word);
     // (the manual has it after `vcr`: decks `g_epwl`, `g_vcr_epwl`)
     if (equals_ignore_case(text, "epwl")) return bad("HSPICE rejects `epwl`", failure);
-    const Function* known = std::find_if(
-        std::begin(kFunctions), std::end(kFunctions),
-        [&](const Function& function) { return equals_ignore_case(text, function.name); });
+    const Function* known =
+        std::find_if(std::begin(kFunctions), std::end(kFunctions), [&](const Function& function) {
+            return equals_ignore_case(text, function.name);
+        });
     if (known == std::end(kFunctions)) return true;
     if (known->form == Form::Noise && !key_follows(at)) return true; // a node with this name
     inputs = known->inputs;
@@ -128,9 +129,7 @@ bool read_function(Cursor& c, ControlledSource& source, std::size_t& inputs, Fai
     return true;
 }
 
-void read_keys(Cursor& c, std::vector<KeyValue>& params) {
-    read_each(c, params, read_key_value);
-}
+void read_keys(Cursor& c, std::vector<KeyValue>& params) { read_each(c, params, read_key_value); }
 
 // The numbers, and the keys before and after them
 void read_numbers(Cursor& c, ControlledSource& source) {

@@ -21,11 +21,11 @@
 #include <vector>
 
 #include "deck/paths.h"
-#include "query/json_value.h"
 #include "lsp/rpc.h"
 #include "lsp/session.h"
 #include "lsp/uri.h"
 #include "query/json.h"
+#include "query/json_value.h"
 #include "test_kit.h"
 
 namespace lsp_test {
@@ -46,35 +46,32 @@ inline std::string json_string(std::string_view text) {
 
 inline std::string text_of(const Value& value) { return spice::query::to_json(value); }
 
-inline const char* const kTop =
-    "* top deck\n"
-    ".include 'cells.inc'\n"
-    ".lib 'models.lib' tt\n"
-    ".param vdd_v=1.8 half='vdd_v/2'\n"
-    "x1 in out vdd 0 inv wn=2u\n"
-    "r1 out 0 'half*1k'\n"
-    "m1 out in 0 0 nch w=1u\n"
-    ".subckt local a b\n"
-    "r1 a b 1k\n"
-    ".ends\n"
-    "x2 in out local\n"
-    "r9 a\n"
-    ".end\n";
+inline const char* const kTop = "* top deck\n"
+                                ".include 'cells.inc'\n"
+                                ".lib 'models.lib' tt\n"
+                                ".param vdd_v=1.8 half='vdd_v/2'\n"
+                                "x1 in out vdd 0 inv wn=2u\n"
+                                "r1 out 0 'half*1k'\n"
+                                "m1 out in 0 0 nch w=1u\n"
+                                ".subckt local a b\n"
+                                "r1 a b 1k\n"
+                                ".ends\n"
+                                "x2 in out local\n"
+                                "r9 a\n"
+                                ".end\n";
 
-inline const char* const kCells =
-    ".subckt inv a y vdd vss wn=1u\n"
-    "mn y a vss vss nch w=wn\n"
-    "mp y a vdd vdd pch w='wn*2'\n"
-    ".ends inv\n";
+inline const char* const kCells = ".subckt inv a y vdd vss wn=1u\n"
+                                  "mn y a vss vss nch w=wn\n"
+                                  "mp y a vdd vdd pch w='wn*2'\n"
+                                  ".ends inv\n";
 
-inline const char* const kModels =
-    ".lib tt\n"
-    ".model nch nmos level=1\n"
-    ".model pch pmos level=1\n"
-    ".endl tt\n"
-    ".lib ff\n"
-    ".model nch nmos level=2\n"
-    ".endl ff\n";
+inline const char* const kModels = ".lib tt\n"
+                                   ".model nch nmos level=1\n"
+                                   ".model pch pmos level=1\n"
+                                   ".endl tt\n"
+                                   ".lib ff\n"
+                                   ".model nch nmos level=2\n"
+                                   ".endl ff\n";
 
 // A folder of the three files above, removed with the value
 class Folder {
@@ -311,10 +308,9 @@ class Live {
     // The result of the request `method`, once it is answered
     Value ask(const std::string& method, const std::string& params) {
         ++next_id_;
-        spice::lsp::write_message(to_server_, R"({"jsonrpc":"2.0","id":)" +
-                                                  std::to_string(next_id_) + R"(,"method":)" +
-                                                  json_string(method) + R"(,"params":)" + params +
-                                                  "}");
+        spice::lsp::write_message(
+            to_server_, R"({"jsonrpc":"2.0","id":)" + std::to_string(next_id_) + R"(,"method":)" +
+                            json_string(method) + R"(,"params":)" + params + "}");
         Value message;
         while (spice::lsp::read_message(from_server_, message) == spice::lsp::Read::Message) {
             read_.push_back(text_of(message));

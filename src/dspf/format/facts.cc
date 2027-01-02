@@ -18,9 +18,7 @@ using std::string_view;
 // A file is a DSPF when one of its first lines starts with `*|DSPF`
 constexpr std::size_t kDetectLines = 50;
 
-bool starts_dspf(string_view line) {
-    return starts_with_ignore_case(trim_start(line), "*|dspf");
-}
+bool starts_dspf(string_view line) { return starts_with_ignore_case(trim_start(line), "*|dspf"); }
 
 // The key of `word` in `Words`: half of its hash, which is never the key
 // that marks an empty slot of the map

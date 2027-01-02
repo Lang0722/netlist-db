@@ -78,9 +78,9 @@ class Lines {
     void read_ahead();
 
     std::unique_ptr<Chunker> chunker_;
-    Chunk chunk_; // the current chunk
-    std::size_t pos_ = 0;              // the next line in `chunk_`
-    std::uint32_t line_ = 1;           // the number of the next line
+    Chunk chunk_;            // the current chunk
+    std::size_t pos_ = 0;    // the next line in `chunk_`
+    std::uint32_t line_ = 1; // the number of the next line
     // Of the first line of `chunk_`
     std::uint64_t chunk_offset_ = 0;
     std::uint32_t chunk_line_ = 1;

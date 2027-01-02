@@ -271,13 +271,13 @@ TEST(DspfSyntax, RcValues) {
 
 TEST(DspfEdges, Blocks) {
     const std::vector<string> lines = {
-        ".SUBCKT t A",    "*|NET A 1e-15", "*|P (A I 0 0 0)",    "R1 A A:1 10", "+ $ more",
-        ".param x=1",     "C1 A:1 0 1f",   "*|NET B",            "* Instance Section",
-        "R9 A B 1",       "*|NET C",       "M1 a b c d n",       ".ENDS",
+        ".SUBCKT t A", "*|NET A 1e-15", "*|P (A I 0 0 0)", "R1 A A:1 10",        "+ $ more",
+        ".param x=1",  "C1 A:1 0 1f",   "*|NET B",         "* Instance Section", "R9 A B 1",
+        "*|NET C",     "M1 a b c d n",  ".ENDS",
     };
     const std::vector<Edge> wanted = {
-        Edge::Outside, Edge::Start, Edge::Inside, Edge::Inside,  Edge::Inside,
-        Edge::Inside,  Edge::Inside, Edge::Start,  Edge::End,     Edge::Outside,
+        Edge::Outside, Edge::Start,  Edge::Inside,  Edge::Inside, Edge::Inside,
+        Edge::Inside,  Edge::Inside, Edge::Start,   Edge::End,    Edge::Outside,
         Edge::Start,   Edge::End,    Edge::Outside,
     };
     BlockEdges edges;
@@ -302,9 +302,9 @@ TEST(DspfClassify, PicksParasiticsInAnyOrder) {
     block.begin(0, "OUT", false, 0, LineStart{}, kTopLevelLines);
     block.add_record(NodeRecord::I, "m1:d");
     const std::vector<string> lines = {
-        "R1 out:2 OUT:3 1", "R2 out:1 out:2 1", "R3 out out:1 1",  "R4 out:3 M1:D 1",
-        "C1 out:2 vss 1f",  "C2 out:7 vss 1f",  "R5 out:3 vdd 1",  "C3 m9:a m9:b 1f",
-        "C4 vss out:1 1f",
+        "R1 out:2 OUT:3 1", "R2 out:1 out:2 1", "R3 out out:1 1",
+        "R4 out:3 M1:D 1",  "C1 out:2 vss 1f",  "C2 out:7 vss 1f",
+        "R5 out:3 vdd 1",   "C3 m9:a m9:b 1f",  "C4 vss out:1 1f",
     };
     for (const string& text : lines) {
         RcWords words;
@@ -316,7 +316,7 @@ TEST(DspfClassify, PicksParasiticsInAnyOrder) {
     classify(block, nets, ":");
     std::vector<Pin> pins;
     for (const RcLine& line : block.rc) pins.push_back(line.pin);
-    const std::vector<Pin> wanted = {Pin::Both, Pin::Both,  Pin::Both, Pin::Both,  Pin::First,
+    const std::vector<Pin> wanted = {Pin::Both,  Pin::Both, Pin::Both, Pin::Both,  Pin::First,
                                      Pin::First, Pin::None, Pin::None, Pin::Second};
     EXPECT_EQ(pins, wanted);
 }
@@ -326,9 +326,8 @@ TEST(DspfScanner, KeptText) {
     const Seen seen = scan(kTwoBlocks, std::size_t{1} << 20);
     // the records of the first block follow a line that the parser reads;
     // `RX` touches the net `A`: a device
-    EXPECT_EQ(seen.text,
-              "*|DSPF 1.0\n.SUBCKT t A B\n*|NET A 1e-15\n*|P (A I 0 0 0)\nRX B:2 A 5\n"
-              "* Instance Section\nM1 A B 0 0 n\n.ENDS\n");
+    EXPECT_EQ(seen.text, "*|DSPF 1.0\n.SUBCKT t A B\n*|NET A 1e-15\n*|P (A I 0 0 0)\nRX B:2 A 5\n"
+                         "* Instance Section\nM1 A B 0 0 n\n.ENDS\n");
     ASSERT_EQ(seen.blocks.size(), 2u);
     const DspfNet& b = seen.blocks[1].net;
     EXPECT_EQ(b.name, "B");
@@ -381,8 +380,8 @@ TEST(DspfScanner, RecordsAfterAnOverflowAreCounted) {
     string text = "*|DSPF 1.5\n.SUBCKT t A\n*|NET A 1e-15\n*|P (A I 0 0 0)\n" + inst_record(0);
     const std::size_t r = 2000;
     for (std::size_t k = 0; k < r; ++k) {
-        text += "R" + std::to_string(k) + " A:" + std::to_string(k) + " A:" +
-                std::to_string(k + 1) + " 1\n";
+        text += "R" + std::to_string(k) + " A:" + std::to_string(k) +
+                " A:" + std::to_string(k + 1) + " 1\n";
     }
     const std::size_t s = 3000;
     for (std::size_t k = 0; k < s; ++k) text += "*|S (A:" + std::to_string(k) + " 0 0)\n";
@@ -478,6 +477,5 @@ TEST(DspfNames, DefaultTerminals) {
     EXPECT_EQ(terminal(RecordKind::Jfet, 3, "g"), 1);
     EXPECT_EQ(terminal_names(RecordKind::Mosfet), "D, G, S, B");
     EXPECT_EQ(terminal_names(RecordKind::Resistor), "A or P, M or B or C or N, S");
-    EXPECT_EQ(terminal_names(RecordKind::Inductor),
-              "no default names (only terminal numbers)");
+    EXPECT_EQ(terminal_names(RecordKind::Inductor), "no default names (only terminal numbers)");
 }

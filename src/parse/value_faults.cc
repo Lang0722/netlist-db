@@ -28,8 +28,8 @@ Value::Fault value_fault(string_view text, bool quoted) {
             // inside open parentheses (deck `paren_cmtline_call`). Else a
             // comment or blank line is passed over.
             if (quoted || quotes.open != 0) return Fault::LineInQuotes;
-            comment_in_parens = comment_in_parens ||
-                                (depth > 0 && starts_with(trim_start(line), '*'));
+            comment_in_parens =
+                comment_in_parens || (depth > 0 && starts_with(trim_start(line), '*'));
             continue;
         }
         for (char c : line) {

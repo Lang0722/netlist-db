@@ -78,30 +78,31 @@ TEST(LspChanges, AColumnCountsUtf16Units) {
 TEST(LspChanges, EachChangeCountsInTheTextThatTheOnesBeforeItLeft) {
     const std::string text = "aaa\nbbb\nccc\n";
     // from the end to the beginning, as an editor gives those of one step
-    EXPECT_EQ(after(text, {change(2, 0, 2, 3, "C"), change(1, 0, 1, 3, "x\ny"),
-                           change(0, 1, 0, 1, "-")}),
-              "a-aa\nx\ny\nC\n");
+    EXPECT_EQ(
+        after(text, {change(2, 0, 2, 3, "C"), change(1, 0, 1, 3, "x\ny"), change(0, 1, 0, 1, "-")}),
+        "a-aa\nx\ny\nC\n");
     // typed one after the other
     EXPECT_EQ(after(text, {change(1, 3, 1, 3, "1"), change(1, 4, 1, 4, "2"),
                            change(1, 5, 1, 5, "\n"), change(2, 0, 2, 0, "3")}),
               "aaa\nbbb12\n3\nccc\n");
     // at one place: the later one comes before the earlier one
-    EXPECT_EQ(after(text, {change(1, 0, 1, 0, "1"), change(1, 0, 1, 0, "2")}),
-              "aaa\n21bbb\nccc\n");
+    EXPECT_EQ(after(text, {change(1, 0, 1, 0, "1"), change(1, 0, 1, 0, "2")}), "aaa\n21bbb\nccc\n");
     // the whole text, and a change of it
-    EXPECT_EQ(after(text, {change(0, 0, 3, 0, ""), R"({"text":"new\n"})", change(0, 3, 0, 3, "er")}),
-              "newer\n");
+    EXPECT_EQ(
+        after(text, {change(0, 0, 3, 0, ""), R"({"text":"new\n"})", change(0, 3, 0, 3, "er")}),
+        "newer\n");
 }
 
 // All changes at once give what each one after the other gives.
 TEST(LspChanges, AListOfChangesIsTheSameAsOneAfterTheOther) {
     std::mt19937 random(7);
     auto below = [&](std::size_t most) { return random() % (most + 1); };
-    const std::vector<std::string> pieces = {"", "x", "\n", "m1 d g\n", "\r\n", "\xC2\xB5",
-                                             "\xF0\x9D\x9B\xBA", "\n\n+ w=1u"};
+    const std::vector<std::string> pieces = {
+        "", "x", "\n", "m1 d g\n", "\r\n", "\xC2\xB5", "\xF0\x9D\x9B\xBA", "\n\n+ w=1u"};
     // a place of `text`: a line, and a column of it
     auto place_in = [&](const std::string& text) {
-        std::size_t line = below(static_cast<std::size_t>(std::count(text.begin(), text.end(), '\n')));
+        std::size_t line =
+            below(static_cast<std::size_t>(std::count(text.begin(), text.end(), '\n')));
         std::size_t start = 0;
         for (std::size_t n = 0; n < line; ++n) start = text.find('\n', start) + 1;
         std::string written = text.substr(start, text.find('\n', start) - start);
@@ -247,9 +248,9 @@ TEST(LspChanges, ALinkThatLeadsToAnotherFile) {
     s.parsed(top);
     std::filesystem::remove(link);
     std::filesystem::create_directory_symlink(after.path(), link);
-    s.notify("textDocument/didChange",
-             R"({"textDocument":{"uri":)" + json_string(top) + R"(},"contentChanges":)" +
-                 list({change(1, 0, 1, 0, ".temp 4\n")}) + "}");
+    s.notify("textDocument/didChange", R"({"textDocument":{"uri":)" + json_string(top) +
+                                           R"(},"contentChanges":)" +
+                                           list({change(1, 0, 1, 0, ".temp 4\n")}) + "}");
     s.parsed(top);
     Answers a = s.end();
     std::filesystem::remove(link);

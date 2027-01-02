@@ -15,9 +15,7 @@ namespace spice::language {
 namespace {
 
 // The callee name of an X line
-std::string_view callee_of(const ElementLine& line) {
-    return line.text(line.subckt_call().subckt);
-}
+std::string_view callee_of(const ElementLine& line) { return line.text(line.subckt_call().subckt); }
 
 } // namespace
 
@@ -89,10 +87,10 @@ std::uint32_t Reader::def_at(std::uint32_t file, std::size_t offset) {
         }
     }
     const std::vector<std::uint32_t>& defs = defs_by_file_[file];
-    auto after = std::upper_bound(defs.begin(), defs.end(), offset,
-                                  [&](std::size_t at, std::uint32_t def) {
-                                      return at < document.defs[def].name.start;
-                                  });
+    auto after =
+        std::upper_bound(defs.begin(), defs.end(), offset, [&](std::size_t at, std::uint32_t def) {
+            return at < document.defs[def].name.start;
+        });
     if (after == defs.begin()) return editor::kNone;
     const editor::NameDef& found = document.defs[*(after - 1)];
     return offset <= found.name.start + found.name.len ? *(after - 1) : editor::kNone;

@@ -232,7 +232,7 @@ class Walk {
     Flat& flat_;
     const SignalOptions options_;
     SignalTrace made_;
-    std::unordered_set<Net> starts_; // where the trace starts: a net, or those of a register
+    std::unordered_set<Net> starts_;      // where the trace starts: a net, or those of a register
     std::unordered_set<Net> first_latch_; // the nets of the latch next to that
     std::deque<Reached> queue_;
     std::unordered_map<Net, std::uint32_t> seen_; // with the steps to it

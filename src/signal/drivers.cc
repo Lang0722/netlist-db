@@ -25,8 +25,8 @@ void Drivers::add_source(Net net, const PinAt& pin, Decision& decision) {
     driver.through = Through::Source;
     if (kind.does == Does::Follow) {
         driver.through = Through::Follow;
-        const size_t pins = device_at(flat().cell(pin.place), pin.line).nodes.size() +
-                            table.read_count(pin.line);
+        const size_t pins =
+            device_at(flat().cell(pin.place), pin.line).nodes.size() + table.read_count(pin.line);
         for (std::uint32_t k = 0; k < pins; ++k) {
             const PinAt at{pin.place, pin.line, k};
             const Net from = flat().net_at(at);
@@ -302,8 +302,8 @@ void Drivers::moved_pins(Net net, std::vector<PinAt>& pins) {
         const auto at_place = [&pin](NodeId place) { return PinAt{pin.place, pin.line, place}; };
         if (model != nullptr) {
             // (a supply of the cell that is switched: what the cell drives follows it)
-            const bool is_rail = std::find(model->rails.begin(), model->rails.end(), pin.pin) !=
-                                 model->rails.end();
+            const bool is_rail =
+                std::find(model->rails.begin(), model->rails.end(), pin.pin) != model->rails.end();
             const auto is_this = [&](const auto& x) { return x.node == pin.pin; };
             for (NodeId other = 0; other < model->pins.size(); ++other) {
                 const PinModel& m = model->pins[other];
@@ -371,8 +371,7 @@ void Drivers::followers(Net net, std::vector<Net>& found) {
             });
         if (follows) found.push_back(end);
     }
-    std::sort(found.begin(), found.end(),
-              [&](Net a, Net b) { return flat().is_before(a, b); });
+    std::sort(found.begin(), found.end(), [&](Net a, Net b) { return flat().is_before(a, b); });
 }
 
 } // namespace spice::signal

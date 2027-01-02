@@ -138,8 +138,8 @@ TEST(OutputPlan, TheAnalysisOfALine) {
         const Design design = build(kCircuit + string(line) + "\n" + dc);
         EXPECT_EQ(outputs(design.circuit) + measures(design.circuit), "");
         EXPECT_EQ(problems(design.circuit), "warning: `" + string(line) +
-                                               "`: no `.dc`, `.ac` or `.tran` line is before it: "
-                                               "HSPICE ignores the line");
+                                                "`: no `.dc`, `.ac` or `.tran` line is before it: "
+                                                "HSPICE ignores the line");
     }
 }
 
@@ -167,19 +167,21 @@ TEST(OutputPlan, NamesThatHspiceFinds) {
 // The other outputs of the line stay (`out_names_not_found`)
 TEST(OutputPlan, NamesThatHspiceDoesNotFind) {
     const auto no_node = [](const string& line, const string& name) {
-        return "warning: `" + line + "`: the circuit has no node `" + name + "`: HSPICE leaves the "
+        return "warning: `" + line + "`: the circuit has no node `" + name +
+               "`: HSPICE leaves the "
                "output out";
     };
     std::vector<Problem> cases;
-    for (const char* name : {"nosuch", "x1.nosuch", "x1:n", "x1/n", "x1.gnd", "r1", "x1", "x9.n",
-                             "r1.n"}) {
+    for (const char* name :
+         {"nosuch", "x1.nosuch", "x1:n", "x1/n", "x1.gnd", "r1", "x1", "x9.n", "r1.n"}) {
         const string line = ".print v(a) v(" + string(name) + ") i(r1)";
         cases.push_back({line, "tran: v(a) i(r1)", no_node(line, name)});
     }
     cases.push_back({".print v(a,nosuch)", "", no_node(".print v(a,nosuch)", "nosuch")});
     cases.push_back({"r9 c 0 1\n.connect b c\n.print v(c)", "", no_node(".print v(c)", "c")});
     const auto no_element = [](const string& line, const string& name) {
-        return "warning: `" + line + "`: the circuit has no element `" + name + "`: HSPICE leaves "
+        return "warning: `" + line + "`: the circuit has no element `" + name +
+               "`: HSPICE leaves "
                "the output out";
     };
     for (const char* name : {"nosuch", "x1.nosuch", "a", "x1:r4"}) {
@@ -194,25 +196,30 @@ TEST(OutputPlan, NamesThatHspiceDoesNotFind) {
         {".print isub(x1)", "", "warning: `.print isub(x1)`: `x1` is no port of an instance"},
         {".print isub(x1.n)", "", "warning: `.print isub(x1.n)`: `x1.n` is no port of an instance"},
         {".print isub(.p)", "", "warning: `.print isub(.p)`: `.p` is no port of an instance"},
-        {".print v(a) vm(a)", "tran: v(a)", "warning: `.print v(a) vm(a)`: `vm` is an output of an "
-                                            "`.ac`: HSPICE leaves the output out"},
-        {".print power hertz", "tran: power", "warning: `.print power hertz`: `hertz` is an output "
-                                              "of an `.ac`: HSPICE leaves the output out"},
-        {".print s(1,1) v(a)", "tran: v(a)", "warning: `.print s(1,1) v(a)`: `s` is an output of "
-                                             "an `.ac`: HSPICE leaves the output out"},
-        {".meas tran m max vdb(a)", "", "warning: `.meas tran m max vdb(a)`: `vdb` is an output of "
-                                        "an `.ac`: the measure fails"},
+        {".print v(a) vm(a)", "tran: v(a)",
+         "warning: `.print v(a) vm(a)`: `vm` is an output of an "
+         "`.ac`: HSPICE leaves the output out"},
+        {".print power hertz", "tran: power",
+         "warning: `.print power hertz`: `hertz` is an output "
+         "of an `.ac`: HSPICE leaves the output out"},
+        {".print s(1,1) v(a)", "tran: v(a)",
+         "warning: `.print s(1,1) v(a)`: `s` is an output of "
+         "an `.ac`: HSPICE leaves the output out"},
+        {".meas tran m max vdb(a)", "",
+         "warning: `.meas tran m max vdb(a)`: `vdb` is an output of "
+         "an `.ac`: the measure fails"},
         // `meas_not_found`
-        {".meas m max v(nosuch)", "", "warning: `.meas m max v(nosuch)`: the circuit has no node "
-                                      "`nosuch`: the measure fails"},
+        {".meas m max v(nosuch)", "",
+         "warning: `.meas m max v(nosuch)`: the circuit has no node "
+         "`nosuch`: the measure fails"},
         {".meas m max a", "", "warning: `.meas m max a`: `a` is no output: the measure fails"},
     });
 }
 
 TEST(OutputPlan, AnUnknownNameIsOneProblem) {
     const Design design = build(string(kCircuit) + ".tran 1n 9n\n.print v(nosuch) v(NOSUCH)\n"
-                                                 ".meas m max v(Nosuch)\n.meas n min v(nosuch)\n"
-                                                 ".print v(a) v(other)\n.meas o min v(other)");
+                                                   ".meas m max v(Nosuch)\n.meas n min v(nosuch)\n"
+                                                   ".print v(a) v(other)\n.meas o min v(other)");
     EXPECT_EQ(problems(design.circuit),
               "warning: `.print v(nosuch) v(NOSUCH)`: the circuit has no node `nosuch`: HSPICE "
               "leaves the output out; 2 more lines name it\n"
@@ -274,8 +281,7 @@ TEST(MeasurePlan, Numbers) {
          "tran M: trig v(a) val=0.5 rise=2 td=1e-09 | targ v(b) val=1 fall=-1"},
         {".meas m trig at='k*1n' targ v(b) val=0.5 cross=1.5 td=trig reverse",
          "tran m: trig at=2e-09 | targ v(b) val=0.5 cross=1 td={trig} reverse=1"},
-        {".meas m find v(b) when v(a)=v(b) rise=1",
-         "tran m: find v(b) | when v(a) v(b) rise=1"},
+        {".meas m find v(b) when v(a)=v(b) rise=1", "tran m: find v(b) | when v(a) v(b) rise=1"},
         {".meas m avg par('v(a)*k') from=0 to='k*4n' goal=vdd weight=2",
          "tran m: avg par('v(a)*2') from=0 to=8e-09 goal=1 weight=2"},
         {".meas m when v(a)='v(b)*k'", "tran m: when v(a) val={v(b)*2}"},
@@ -339,7 +345,7 @@ TEST(MeasurePlan, ResultsOfOtherMeasures) {
 // circuit does not have.
 TEST(OutputPlan, LinesInABody) {
     const Design design = build("r1 a 0 1k\nx1 a s\n.subckt s p\nr1 p 0 1\n.print v(p)\n"
-                              ".meas m max v(p)\n.ends\n.tran 1n 2n\n.print v(a)");
+                                ".meas m max v(p)\n.ends\n.tran 1n 2n\n.print v(a)");
     EXPECT_EQ(outputs(design.circuit), "tran: v(a)");
     EXPECT_EQ(measures(design.circuit), "");
     EXPECT_EQ(problems(design.circuit),

@@ -27,16 +27,14 @@ std::string SelectError::message() const {
                "` has a `.` in its name: it must set LMIN, LMAX, WMIN and WMAX (at level 72: "
                "LMIN, LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX), and HSPICE "
                "stops at a bin without them";
-    case Kind::Eval:
-        return name + ": " + error.message();
+    case Kind::Eval: return name + ": " + error.message();
     case Kind::TooManyNodes:
         return std::to_string(count) + " nodes before the model name `" + name +
                "`: HSPICE reads at most 7";
     case Kind::DigitFifthWord:
         return "the word `" + word + "` after the fourth node, before the model name `" + name +
                "`: HSPICE wants the model name there, and a model name starts with a letter";
-    case Kind::BadSize:
-        return name + "=" + short_number(value) + ": HSPICE stops at this size";
+    case Kind::BadSize: return name + "=" + short_number(value) + ": HSPICE stops at this size";
     }
     return {};
 }

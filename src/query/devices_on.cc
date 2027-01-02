@@ -112,9 +112,8 @@ bool DevicesOn::is_on(const Spot& spot, std::uint32_t line, Names* pins) const {
     for (size_t k = 0; k < asked_.size(); ++k) {
         bool is_on = false, has_other = false;
         for (size_t pin = 0; pin < nodes.size() + reads; ++pin) {
-            const NodeId node = pin < nodes.size()
-                                    ? tables_.net_of(spot.cell, nodes[pin])
-                                    : table.reads_of(line)[pin - nodes.size()].node;
+            const NodeId node = pin < nodes.size() ? tables_.net_of(spot.cell, nodes[pin])
+                                                   : table.reads_of(line)[pin - nodes.size()].node;
             if (!has(spot.nodes[k], node)) continue;
             const auto place = static_cast<std::uint32_t>(pin);
             if (!has_name(spot.cell, line, place, asked_[k].pin)) {

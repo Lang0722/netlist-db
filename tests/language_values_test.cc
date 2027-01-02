@@ -86,9 +86,18 @@ TEST(LanguageValues, AValueIsWrittenWithItsScaleLetter) {
         const char* text;
     };
     const Case cases[] = {
-        {2e-6, "2u"},         {0.9, "900m"},        {900.0, "900"},     {1800.0, "1.8k"},
-        {1234567.0, "1.23457meg"}, {-4.7e-12, "-4.7p"}, {1e-6, "1u"},  {0.1 + 0.2, "300m"},
-        {999.9999999, "1k"},  {0.0, "0"},           {1e-21, "1e-21"},   {5e15, "5e15"},
+        {2e-6, "2u"},
+        {0.9, "900m"},
+        {900.0, "900"},
+        {1800.0, "1.8k"},
+        {1234567.0, "1.23457meg"},
+        {-4.7e-12, "-4.7p"},
+        {1e-6, "1u"},
+        {0.1 + 0.2, "300m"},
+        {999.9999999, "1k"},
+        {0.0, "0"},
+        {1e-21, "1e-21"},
+        {5e15, "5e15"},
     };
     for (const Case& c : cases) EXPECT_EQ(language::engineering(c.value), c.text) << c.value;
     EXPECT_EQ(language::shown(2e-6), "2u (2e-6)");
@@ -136,8 +145,7 @@ TEST(LanguageHover, AnElementGivesTheMultiplierOfItsPath) {
              "x1 1 0 cell m=2\n");
     string text = d.hover(2, "r1");
     EXPECT_TRUE(contains(text, "**r1** in `x1` \u2014 resistor\n- `r` = 1k (1000)")) << text;
-    EXPECT_TRUE(contains(text, "\n- on this path `m` = 2 (x1 m=2): HSPICE uses that many"))
-        << text;
+    EXPECT_TRUE(contains(text, "\n- on this path `m` = 2 (x1 m=2): HSPICE uses that many")) << text;
 }
 
 // The name of an instance can hold a `.` (deck `hier_dotted_names`): `x` is not

@@ -206,9 +206,7 @@ TEST(QueryLoad, NestedSameNameTwiceIsDuplicate) {
 }
 
 TEST(QueryLoad, ParhierOptionRead) {
-    auto parhier = [](const string& name) {
-        return load(deck_path(name)).summary().parhier;
-    };
+    auto parhier = [](const string& name) { return load(deck_path(name)).summary().parhier; };
     EXPECT_EQ(parhier("parhier_local"), "local");
     EXPECT_EQ(parhier("parhier_global"), "global");
     EXPECT_EQ(parhier("parhier_default"), "global");
@@ -232,8 +230,7 @@ TEST(QueryLoad, ParhierInAlterBlockIsNotTheFirstRun) {
 TEST(QueryLoad, PagingLimits) {
     // 75 resistor lines with no value: an error each
     string text = "* paging\n";
-    for (int n = 0; n < 75; ++n)
-        text += "r" + std::to_string(n) + " a b\n";
+    for (int n = 0; n < 75; ++n) text += "r" + std::to_string(n) + " a b\n";
     TempFolder folder;
     Net net = load_text(folder, "paging", text);
     const Paged<DiagnosticRow> first = net.diagnostics(DiagLevel::Error, Page()).get();
@@ -289,8 +286,8 @@ TEST(QueryLoad, APlainProtectedRegionIsRead) {
 
 TEST(QueryLoad, AnEncryptedBlockIsAWarning) {
     TempFolder folder;
-    Net net = load_text(folder, "prot",
-                        "* t\nR1 a 0 1\n.prot freelib\nsecret text\n.unprot\nR2 a 0 2\n");
+    Net net =
+        load_text(folder, "prot", "* t\nR1 a 0 1\n.prot freelib\nsecret text\n.unprot\nR2 a 0 2\n");
     const std::vector<DiagnosticRow> diags = diags_of_level(net, DiagLevel::Warning);
     ASSERT_EQ(diags.size(), 1u) << shown(diags);
     EXPECT_EQ(diags[0].code, "encrypted_block");
@@ -376,16 +373,13 @@ TEST(QueryLoad, AlterBlocksRenumberedAcrossFiles) {
     EXPECT_EQ(alters[1].loc.line, 4u);
 }
 
-TEST(QueryLoad, AlterRuns) {
-    EXPECT_EQ(load(deck_path("alter")).summary().alter_runs, 2u);
-}
+TEST(QueryLoad, AlterRuns) { EXPECT_EQ(load(deck_path("alter")).summary().alter_runs, 2u); }
 
 TEST(QueryLoad, Roots) {
     EXPECT_EQ(load(repo("tests/decks/asap7_extracted.sp")).summary().root, "none");
     EXPECT_EQ(load_top(repo("tests/decks/top.sp"), "demo").summary().root, "subckt:DEMO");
     // a nested definition by its qualified name
-    EXPECT_EQ(load_top(deck_path("nested_def"), "OUTER>cell").summary().root,
-              "subckt:outer>cell");
+    EXPECT_EQ(load_top(deck_path("nested_def"), "OUTER>cell").summary().root, "subckt:outer>cell");
 }
 
 TEST(QueryLoad, LoadErrors) {
@@ -472,8 +466,7 @@ TEST(QueryLoad, IncludeCycleGuard) {
         return std::make_tuple(diags, s.top_level_instances, s.diagnostics_count);
     };
     const auto first = run();
-    for (int i = 0; i < 19; ++i)
-        EXPECT_EQ(run(), first);
+    for (int i = 0; i < 19; ++i) EXPECT_EQ(run(), first);
     const std::vector<string>& diags = std::get<0>(first);
     std::vector<string> cycles;
     for (const string& d : diags) {
@@ -491,12 +484,11 @@ TEST(QueryLoad, IncludeCycleGuard) {
                                        "/b.sp -> /c.sp -> /a.sp"))
         << cycles[1];
     // so the lines of each file are read twice
-    const auto twice =
-        std::count_if(diags.begin(), diags.end(),
-                      [](const string& d) { return contains(d, "is included twice"); });
+    const auto twice = std::count_if(diags.begin(), diags.end(), [](const string& d) {
+        return contains(d, "is included twice");
+    });
     EXPECT_EQ(twice, 3) << joined(diags, "\n");
-    for (const string& d : diags)
-        EXPECT_FALSE(contains(d, "circular_include")) << d;
+    for (const string& d : diags) EXPECT_FALSE(contains(d, "circular_include")) << d;
 }
 
 TEST(QueryLoad, DiagnosticsDocumentOrder) {
@@ -518,11 +510,16 @@ TEST(QueryLoad, DiagnosticsDocumentOrder) {
                                            ".op\n"},
                                {"twice.sp", ".option parhier=bad3\nR5 a b\nR6 a b 1\n"}}));
     const std::vector<std::tuple<string, string, std::uint32_t>> want = {
-        {"title_line", "main.sp", 1},        {"bad_option_value", "main.sp", 2},
-        {"no_value", "main.sp", 4},          {"analysis_commands", "main.sp", 6},
-        {"bad_option_value", "main.sp", 7},  {"no_value", "main.sp", 8},
-        {"bad_option_value", "twice.sp", 1}, {"no_value", "twice.sp", 2},
-        {"file_included_twice", "twice.sp", 3}, {"analysis_values", "main.sp", 14},
+        {"title_line", "main.sp", 1},
+        {"bad_option_value", "main.sp", 2},
+        {"no_value", "main.sp", 4},
+        {"analysis_commands", "main.sp", 6},
+        {"bad_option_value", "main.sp", 7},
+        {"no_value", "main.sp", 8},
+        {"bad_option_value", "twice.sp", 1},
+        {"no_value", "twice.sp", 2},
+        {"file_included_twice", "twice.sp", 3},
+        {"analysis_values", "main.sp", 14},
     };
     EXPECT_EQ(code_file_line(all_diags(net)), want);
     const std::vector<DiagnosticRow> save =

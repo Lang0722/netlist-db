@@ -47,7 +47,7 @@ struct Selection {
     // also when no model is chosen: `l` is 0 only when a size cannot be computed or is refused.
     double l = 0;
     double w = 0;
-    double nf = 1; // the number of fingers (`NF`, 1 if not given)
+    double nf = 1;       // the number of fingers (`NF`, 1 if not given)
     bool binned = false; // the model is a bin `name.N`
     // The bins of the name looked at before the model, none of which holds
     // the MOSFET: those of the levels below the model's, then those before

@@ -701,6 +701,18 @@ git diff -U0 main -- '*.cc' '*.h' | clang-tidy-diff-18.py -p1 -path build -quiet
 cd editors && npm ci && npm run lint
 ```
 
+Tools write how the code looks, at 100 columns: clang-format 18 the C++ code
+(`.clang-format`), prettier the JavaScript and the CSS of the editors, gofmt
+the Go code. Run them before a commit, as CI compares:
+
+```bash
+git clang-format-18                # the C++ lines that are changed and staged
+cd editors && npm run format
+```
+
+`git config blame.ignoreRevsFile .git-blame-ignore-revs` lets `git blame` look
+through the commits that only changed how the code looks.
+
 CI (`.github/workflows/build.yml`) runs all of this for each pull request and
 each push to `main`:
 
@@ -710,7 +722,7 @@ each push to `main`:
 | Python module | installs the module and runs its tests |
 | Circuit Workbench | `editors/workbench/test.sh`, with the parser of simulation results |
 | Memory checks, Thread checks | `ctest` and the tests of the window with an engine that is built with sanitizers |
-| Linters | clang-tidy on the lines that the pull request changes, and ESLint |
+| Linters | clang-tidy on the lines that the pull request changes, ESLint, and whether clang-format and prettier would write anything another way |
 | Code Coverage | builds the engine with `--coverage`, runs `ctest` and measures the lines of `src/` and `tools/` with gcovr |
 
 ## Known design debts

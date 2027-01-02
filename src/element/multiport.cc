@@ -101,8 +101,8 @@ bool read_t_line(Cursor& c, Multiport& t, Failure& failure) {
 bool read_u_line(Cursor& c, Multiport& u, Failure& failure) {
     if (!read_items(c, false, {}, u, failure)) return false;
     if (u.nodes.size() < 5) {
-        return failure.set(messages::node_count("a U line with a model name", "4 or more",
-                                                u.nodes.size() - 1));
+        return failure.set(
+            messages::node_count("a U line with a model name", "4 or more", u.nodes.size() - 1));
     }
     take_model_word(u);
     return needs(c, u, "a U line", "l", failure);
