@@ -114,18 +114,30 @@ std::shared_ptr<Parsed> Session::parse(const LoadOptions& options,
 
 std::unique_ptr<Session> Session::of_parse(std::shared_ptr<const Parsed> parsed,
                                            const LoadOptions& options, LoadError& error) {
+    Root root;
+    RootKind kind = is_library(parsed->netlist.top) ? RootKind::None : RootKind::TopLevel;
+    if (options.has_top) {
+        if (!find_root(parsed->netlist, options, root.def, error)) return nullptr;
+        kind = RootKind::Subckt;
+    }
+    return made(std::move(parsed), options, kind, std::move(root));
+}
+
+std::unique_ptr<Session> Session::rooted_at(Root root) const {
+    const RootKind kind = root.def == nullptr ? RootKind::TopLevel : RootKind::Subckt;
+    return made(parsed_, options_, kind, std::move(root));
+}
+
+std::unique_ptr<Session> Session::made(std::shared_ptr<const Parsed> parsed,
+                                       const LoadOptions& options, RootKind kind, Root root) {
     std::unique_ptr<Session> session(new Session);
     session->options_ = options;
     // The caller's supply is not asked after the load
     session->options_.texts = nullptr;
     session->parsed_ = std::move(parsed);
+    session->root_kind_ = kind;
+    session->root_ = std::move(root);
     const Netlist& netlist = session->netlist();
-    if (options.has_top) {
-        if (!find_root(netlist, options, session->root_, error)) return nullptr;
-        session->root_kind_ = RootKind::Subckt;
-    } else {
-        session->root_kind_ = is_library(netlist.top) ? RootKind::None : RootKind::TopLevel;
-    }
     session->top_ = std::make_unique<TopLevel>(top_level(netlist));
     session->order_ = std::make_unique<InstanceOrder>(netlist, session->top_->scope.parhier());
     if (session->order_->any()) session->top_->scope.set_creation_order(session->order_.get());
@@ -138,7 +150,7 @@ std::unique_ptr<Session> Session::of_parse(std::shared_ptr<const Parsed> parsed,
             }
         }
     }
-    session->dspf_ = std::make_unique<dspf::DspfFiles>(netlist, *session->top_, session->root_,
+    session->dspf_ = std::make_unique<dspf::DspfFiles>(netlist, *session->top_, session->root(),
                                                        reads);
     session->readers_ = std::make_unique<Readers>(netlist, *session->top_, *session->dspf_);
     return session;
@@ -173,7 +185,8 @@ const Circuit& Session::circuit() const {
     std::call_once(circuit_once_, [&] {
         ElabOptions options;
         options.unreached = true;
-        elaborate_from(netlist(), root_, options, circuit_);
+        options.globals.assign(root_.globals.begin(), root_.globals.end());
+        elaborate_from(netlist(), root(), options, circuit_);
     });
     return circuit_;
 }
@@ -181,6 +194,13 @@ const Circuit& Session::circuit() const {
 Signals& Session::signals() const {
     if (signals_ == nullptr) signals_ = std::make_unique<Signals>(*this);
     return *signals_;
+}
+
+Signals& Session::nets() const {
+    if (nets_ != nullptr) return *nets_;
+    if (!signal::has_zero_source(circuit())) return signals();
+    nets_ = std::make_unique<Signals>(*this, false);
+    return *nets_;
 }
 
 const HierFacts& Session::facts() const {

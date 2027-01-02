@@ -111,13 +111,14 @@ size_t CellTable::read_count(std::uint32_t line) const {
     return static_cast<size_t>(last - first);
 }
 
-CellTables::CellTables(const Circuit& circuit, const std::vector<std::vector<NodeId>>& joined)
+CellTables::CellTables(const Circuit& circuit, const std::vector<std::vector<NodeId>>& joined,
+                       bool has_meters)
     : circuit_(circuit), root_ports_(ports_of(circuit, circuit.root_cell)) {
     tables_.resize(circuit.cells.size());
     wires_.resize(circuit.cells.size());
     inner_places_.resize(circuit.cells.size());
     for (CellId id = 0; id < circuit.cells.size(); ++id) {
-        read(id, id < joined.size() ? joined[id] : std::vector<NodeId>{});
+        read(id, id < joined.size() ? joined[id] : std::vector<NodeId>{}, has_meters);
     }
     find_shared_supplies();
     // A cell comes after those that it calls, so this goes from the callers down.
@@ -129,10 +130,15 @@ CellTables::CellTables(const Circuit& circuit, const std::vector<std::vector<Nod
 
 bool CellTables::is_wire(CellId id, std::uint32_t line) const {
     const CellTable& table = tables_[id];
-    if (line >= table.devices || table.kinds[line].does != Does::Join) return false;
+    if (wires_[id].resistors == 0 || line >= table.devices ||
+        table.kinds[line].does != Does::Join) {
+        return false;
+    }
+    const Device& device = device_at(circuit_.cells[id], line);
+    if (!can_be_wire(device)) return false;
     if (wires_[id].is_net) return true; // (also between two ports, which the cells above join)
-    const std::vector<NodeId>& nodes = device_at(circuit_.cells[id], line).nodes;
-    return net_of(id, nodes[0]) == net_of(id, nodes[1]);
+    const std::vector<NodeId>& nodes = device.nodes;
+    return nodes[0] != nodes[1] && net_of(id, nodes[0]) == net_of(id, nodes[1]);
 }
 
 bool CellTables::is_stray(CellId id, std::uint32_t line) const {
@@ -145,7 +151,7 @@ bool CellTables::is_stray(CellId id, std::uint32_t line) const {
     return device.model == kNoId && static_cast<const PassiveDevice&>(device).has_value;
 }
 
-void CellTables::read(CellId id, const std::vector<NodeId>& joined) {
+void CellTables::read(CellId id, const std::vector<NodeId>& joined, bool has_meters) {
     const Cell& cell = circuit_.cells[id];
     CellTable& table = tables_[id];
     for_each_list(cell, [&](const auto& list) {
@@ -164,7 +170,7 @@ void CellTables::read(CellId id, const std::vector<NodeId>& joined) {
         table.kinds.push_back(below.kind);
     }
     // (The cells that a cell calls come before it.)
-    wires_[id] = find_wires(circuit_, id, table.kinds, wires_, joined);
+    wires_[id] = find_wires(circuit_, id, table.kinds, wires_, joined, has_meters);
     join_inner_nodes(id);
     table.pins = CellPins(
         circuit_, cell,

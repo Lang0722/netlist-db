@@ -127,7 +127,8 @@ class PinReader {
         reader.queue_.push_back(Step{gate.net, Mark{}});
         reader.follow();
         for (const auto& [node, input] : reader.inputs_) {
-            const auto is_same = [&](const ModelGate& made) { return made.node == input.node; };
+            const NodeId read = input.node; // (a lambda of C++17 cannot use a name of the pair)
+            const auto is_same = [&](const ModelGate& made) { return made.node == read; };
             if (std::none_of(needed.begin(), needed.end(), is_same)) add(ModelGate{node, 0});
         }
     }
@@ -245,8 +246,9 @@ bool PinModel::follows_gate(NodeId node) const {
            });
 }
 
-Blocks::Blocks(const Circuit& circuit, const std::vector<std::vector<NodeId>>& joined)
-    : tables_(circuit, joined), states_(circuit.cells.size(), State::New),
+Blocks::Blocks(const Circuit& circuit, const std::vector<std::vector<NodeId>>& joined,
+               bool has_meters)
+    : tables_(circuit, joined, has_meters), states_(circuit.cells.size(), State::New),
       models_(circuit.cells.size()) {}
 
 Blocks::~Blocks() = default;

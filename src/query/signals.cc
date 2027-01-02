@@ -24,8 +24,8 @@ using std::string_view;
 
 constexpr size_t kMostNames = 8; // that a caveat lists
 
-string with_path(const string& path, string_view name) {
-    return path.empty() ? name_key(name) : path + "." + name_key(name);
+string with_path(const string& path, const string& name) {
+    return path.empty() ? name : path + "." + name;
 }
 
 // `nch` of the bin `nch.3`
@@ -54,20 +54,23 @@ string word_of(const signal::DeviceKind& kind) {
 
 // ------------------------------------------------------------- of the circuit
 
-Signals::Signals(const Session& session)
+Signals::Signals(const Session& session, bool has_meters)
     : session_(session), net_names_(session), names_(session.circuit()),
-      blocks_(session.circuit(), net_names_.joined_nodes()), port_roles_(blocks_) {
+      blocks_(session.circuit(), net_names_.joined_nodes(), has_meters), port_roles_(blocks_) {
     net_names_.read_pieces(blocks_.tables(), names_);
     find_caveats();
 }
 
 // --------------------------------------------------------- the lines of a cell
 
+string Signals::shown(string_view name) const {
+    return session_.options().as_written ? string(name) : name_key(name);
+}
+
 string Signals::line_name(CellId id, std::uint32_t line) const {
     const std::uint32_t devices = tables()[id].devices;
     const Cell& cell = circuit().cells[id];
-    return name_key(line < devices ? device_at(cell, line).name()
-                                   : cell.calls[line - devices].name());
+    return shown(line < devices ? device_at(cell, line).name() : cell.calls[line - devices].name());
 }
 
 string Signals::kind_of(CellId id, std::uint32_t line) const {
@@ -92,7 +95,7 @@ string Signals::pin_name(CellId id, std::uint32_t line, std::uint32_t pin) const
         const Cell& called = circuit().cells[cell.calls[line - table.devices].cell];
         // (of a cell that is one device the pins are its ports, of another one nodes in it)
         const size_t first = kind.does == Does::Cell ? 0 : tables().shared();
-        return name_key(node_name(circuit(), called, static_cast<NodeId>(first + pin)));
+        return shown(node_name(circuit(), called, static_cast<NodeId>(first + pin)));
     }
     const Device& device = device_at(cell, line);
     if (pin >= device.nodes.size()) { // its value reads the net: `value`, `value2`, ...
@@ -111,8 +114,9 @@ string Signals::pin_name(CellId id, std::uint32_t line, std::uint32_t pin) const
 
 void Signals::find_caveats() {
     if (session_.root_kind() == RootKind::None) {
-        caveats_.push_back("the deck has definitions alone: load it with `top` set to a subckt "
-                           "name to ask about the nets of that subckt");
+        caveats_.push_back(
+            "the deck has definitions alone: load it with `top` set to a subckt "
+            "name to ask about the nets of that subckt");
     }
     size_t hidden = 0;
     for (const ElabProblem& problem : circuit().problems) {
@@ -168,10 +172,10 @@ void Signals::add_wires() {
         resistors += wires.resistors;
         capacitors += wires.capacitors;
         const std::vector<Call>& calls = circuit().cells[id].calls;
-        const bool has_wires =
-            wires.resistors + wires.capacitors > 0 ||
-            std::any_of(calls.begin(), calls.end(),
-                        [&](const Call& call) { return tables().wires(call.cell).is_net; });
+        const bool has_wires = wires.resistors + wires.capacitors > 0 ||
+                               std::any_of(calls.begin(), calls.end(), [&](const Call& call) {
+                                   return tables().wires(call.cell).is_net;
+                               });
         if (has_wires && !wires.is_net) cells.push_back(ticked(def_name(circuit().cells[id].def)));
     }
     if (resistors + capacitors == 0) return;
@@ -193,10 +197,11 @@ void Signals::add_wires() {
     caveats_.push_back(std::move(text));
     const NetNames::Piece& piece = net_names_.first_piece();
     if (piece.net.empty()) return;
-    caveats_.push_back("a net that the extraction cut has the name that is in those of its "
-                       "pieces: " +
-                       ticked(name_key(piece.net)) + " of " + ticked(name_key(piece.node)) +
-                       " (`net_summary` lists the pieces of a net)");
+    caveats_.push_back(
+        "a net that the extraction cut has the name that is in those of its "
+        "pieces: " +
+        ticked(shown(piece.net)) + " of " + ticked(shown(piece.node)) +
+        " (`net_summary` lists the pieces of a net)");
 }
 
 // ------------------------------------------------------------ of one question
@@ -227,7 +232,7 @@ bool SignalQuestion::find_net(string_view scope_path, Place scope, string_view n
     string here;
     for (const NodeId node : nodes_in(scope, net)) {
         here += (here.empty() ? "" : " and ") +
-                ticked(name_key(node_name(signals_.circuit(), flat_.cell(scope), node)));
+                ticked(signals_.shown(node_name(signals_.circuit(), flat_.cell(scope), node)));
     }
     notes.push_back(ticked(trim(name)) + " is read as a full name from the root: " +
                     (here.empty() ? "the net does not go into " : "it is " + here + " in ") +
@@ -272,8 +277,8 @@ void SignalQuestion::find_in_pieces(string_view path, Place& at, NodeId& node) {
 }
 
 // A net that only the DSPF files name, or none: then `error` has the names that are close
-bool SignalQuestion::find_written(string_view scope_path, string_view name, Place& at,
-                                  NodeId& node, std::vector<string>& notes, QueryError& error) {
+bool SignalQuestion::find_written(string_view scope_path, string_view name, Place& at, NodeId& node,
+                                  std::vector<string>& notes, QueryError& error) {
     const Session& session = signals_.session();
     string path;
     std::vector<string> nodes;
@@ -315,6 +320,15 @@ std::vector<NodeId> SignalQuestion::nodes_in(Place at, Net net) {
     return nodes;
 }
 
+std::vector<SignalQuestion::Level> SignalQuestion::levels_in(Net net, Place scope) {
+    if (!is_in(flat_.home(net), scope)) return {Level{scope, nodes_in(scope, net)}};
+    std::vector<Level> levels;
+    flat_.for_each_level(net, [&](Place at, NodeId node) {
+        if (is_in(at, scope)) levels.push_back(Level{at, {node}});
+    });
+    return levels;
+}
+
 bool SignalQuestion::is_in(Place at, Place above) const {
     while (at != above && at != 0) at = flat_.above(at);
     return at == above;
@@ -330,18 +344,26 @@ std::vector<string> SignalQuestion::other_names(Net net) const {
     std::vector<string> names;
     for (NodeId node = 0; node < std::min(own, net_of.size()); ++node) {
         if (net_of[node] != flat_.node(net)) continue;
-        string name = with_path(path, node_name(signals_.circuit(), cell, node));
+        string name = signals_.shown(node_name(signals_.circuit(), cell, node));
+        if (node >= signals_.tables().shared()) name = with_path(path, name);
         if (name != shown) names.push_back(std::move(name));
     }
     return names;
 }
 
-string SignalQuestion::path_of(Place at) const { return name_key(flat_.path(at)); }
+string SignalQuestion::path_of(Place at) const {
+    const string& root = signals_.session().root_name();
+    if (at == 0) return root;
+    return with_path(root, signals_.shown(flat_.path(at)));
+}
 
 string SignalQuestion::name_of(Net net) const {
     const Place home = flat_.home(net);
     const string_view own = signals_.net_names().of(flat_.cell_id(home), flat_.node(net));
-    return own.empty() ? name_key(flat_.name(net)) : with_path(path_of(home), own);
+    if (!own.empty()) return with_path(path_of(home), signals_.shown(own));
+    const string name = signals_.shown(flat_.name(net));
+    const bool is_shared = flat_.node(net) < signals_.tables().shared();
+    return is_shared ? name : with_path(signals_.session().root_name(), name);
 }
 
 string SignalQuestion::local_name(Place at, NodeId node) {
@@ -361,7 +383,7 @@ string SignalQuestion::local_name(Place at, NodeId node) {
     const CellId id = flat_.cell_id(at);
     if (signals_.tables().wires(id).has_pieces) node = signals_.tables().net_of(id, node);
     const string_view own = signals_.net_names().of(id, node);
-    return name_key(own.empty() ? node_name(circuit, cell, node) : own);
+    return signals_.shown(own.empty() ? node_name(circuit, cell, node) : own);
 }
 
 string SignalQuestion::outer_name(Place at, NodeId node) {

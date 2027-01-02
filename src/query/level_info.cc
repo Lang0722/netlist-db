@@ -263,7 +263,7 @@ class Lines {
             const std::vector<PortRole>& roles = signals_.port_roles().of(call_at(line).cell);
             Groups groups;
             for (size_t k = 0; k < nodes.size(); ++k) {
-                groups.add(roles[k], name_key(port_name_at(called, k)),
+                groups.add(roles[k], signals_.shown(port_name_at(called, k)),
                            q_.local_name(at_, nodes[k]));
             }
             row.pins = groups.take();
@@ -393,7 +393,7 @@ std::vector<PinGroup> ports_of(SignalQuestion& q, Place at) {
     const std::vector<PortRole>& roles = signals.port_roles().of(id);
     Groups groups;
     for (size_t k = 0; k < ports.size(); ++k) {
-        const string name = name_key(ports[k].name);
+        const string name = signals.shown(ports[k].name);
         const NodeId node = ports[k].node; // (none of a root that is a subckt: nothing is on it)
         groups.add(roles[k], name, node != kNoId ? q.outer_name(at, node) : name);
     }

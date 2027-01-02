@@ -25,9 +25,10 @@ struct AskedPin {
 class DevicesOn {
   public:
     // Those on each net of `asked` in the instance `scope` and below it, of the kind `kind`
-    // (kind_name; empty: every kind)
+    // (kind_name; empty: every kind). `has_wholes`: a subckt around one device is that device
+    // (Spot::is_whole); else a cell as any other one
     DevicesOn(SignalQuestion& question, signal::Place scope, std::vector<AskedPin> asked,
-              std::string kind);
+              std::string kind, bool has_wholes = true);
 
     Count total() { return count(start_); }
     // Their rows, without the first `skip`, up to `most` rows. `at`: the instance `scope`
@@ -35,9 +36,9 @@ class DevicesOn {
         add_rows(start_, at, skip, most, rows);
     }
 
-  private:
-    static constexpr signal::Place kNowhere = ~signal::Place{0};
+    // ---- The same step by step, for somebody who goes through the instances in another way
 
+    static constexpr signal::Place kNowhere = ~signal::Place{0};
     using Names = std::vector<std::string>; // the pins on each net: `s, b`
 
     // What of the nets is in an instance
@@ -54,17 +55,27 @@ class DevicesOn {
         Names whole_pins;                               // of the X line
     };
 
+    const Spot& start() const { return start_; } // in the instance `scope`
+    // Two spots with the same key have the same devices on the nets. It begins with the cell
+    std::vector<std::uint32_t> key_of(const Spot& spot) const;
+    // The lines of the cell that can have something on all the nets, each once: numbers as those of
+    // CellPins, the calls behind the devices
+    std::vector<std::uint32_t> lines_near(const Spot& spot) const;
+    // Whether the line, a device or a call, has a pin on each net, one with the name that was
+    // asked. `pins`: null for nobody asks
+    bool is_on(const Spot& spot, std::uint32_t line, Names* pins) const;
+    // Into the instance that the line of a call makes. False when nothing in it can be on all the
+    // nets
+    bool enter(const Spot& spot, std::uint32_t line, Names* pins, Spot& below);
+
+  private:
     // Calls `on_device(line)` for the devices of the cell that are on the nets, and then
     // `on_call(line, spot)` for its instances that can have some, in the order of the lines. Each
     // returns false to stop. `pins`: that of the line, or null for nobody asks.
     template <class OnDevice, class OnCall>
     void for_each_line(const Spot& spot, Names* pins, OnDevice on_device, OnCall on_call);
-    std::vector<std::uint32_t> lines_near(const Spot& spot) const;
-    bool is_on(const Spot& spot, std::uint32_t line, Names* pins) const;
     bool has_name(CellId id, std::uint32_t line, std::uint32_t pin, const std::string& name) const;
     bool is_wanted(CellId id, std::uint32_t line) const;
-    // False when nothing in the instance that the call makes can be on all the nets
-    bool enter(const Spot& spot, std::uint32_t line, Names* pins, Spot& below);
     bool is_on_way(signal::Place at, std::uint32_t call) const;
 
     Count count(const Spot& spot);
@@ -75,6 +86,7 @@ class DevicesOn {
     const signal::CellTables& tables_;
     const std::vector<AskedPin> asked_;
     const std::string kind_;
+    const bool has_wholes_;
     // In each instance above the home of a net: the calls that lead to it
     std::map<signal::Place, std::vector<std::uint32_t>> ways_;
     Spot start_;

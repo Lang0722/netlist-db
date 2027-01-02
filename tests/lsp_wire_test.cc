@@ -7,17 +7,17 @@
 #include <utility>
 
 #include "lsp/columns.h"
-#include "lsp/json.h"
+#include "query/json_value.h"
 #include "lsp/rpc.h"
 #include "lsp/uri.h"
 #include "query/json.h"
 
 using spice::lsp::byte_column;
-using spice::lsp::parse_json;
+using spice::query::parse_json;
 using spice::lsp::Read;
 using spice::lsp::read_message;
 using spice::lsp::utf16_column;
-using spice::lsp::Value;
+using spice::query::Value;
 using spice::lsp::write_message;
 
 namespace {
@@ -149,14 +149,14 @@ TEST(LspWire, AJsonValueIsReadAndWrittenBack) {
     EXPECT_FALSE(value.has("e"));
     EXPECT_TRUE(value["e"]["f"][3].is_null());
     EXPECT_EQ(value["d"].boolean(), false);
-    EXPECT_EQ(json_of(spice::lsp::to_json(value)), value);
+    EXPECT_EQ(json_of(spice::query::to_json(value)), value);
     // the members of an object are equal in any order; the last of a name is read
     EXPECT_EQ(json_of(R"({"x": 1, "y": 2})"), json_of(R"({"y": 2, "x": 1})"));
     EXPECT_EQ(json_of(R"({"x": 1, "x": 2})")["x"].natural(), 2u);
     EXPECT_NE(json_of("[1, 2]"), json_of("[2, 1]"));
     EXPECT_NE(json_of("1.0"), json_of("1"));
     EXPECT_EQ(json_of("1.0"), json_of("1e0"));
-    EXPECT_EQ(spice::lsp::to_json(json_of("[-3, -2.5, 18446744073709551615]")),
+    EXPECT_EQ(spice::query::to_json(json_of("[-3, -2.5, 18446744073709551615]")),
               "[-3,-2.5e0,18446744073709551615]");
 }
 

@@ -3,14 +3,14 @@ const assert = require("node:assert/strict");
 const path = require("path");
 const { namesIn } = require("../media/names");
 const { namesOf } = require("../names");
-const { toolsOf } = require("../tools");
+const { placesOf } = require("../places");
 const { circuitOf, tool } = require("./circuit");
 
 const skip = !tool && "CIRCUIT_ENGINE is not set";
 async function open(t, deck) {
   const circuit = await circuitOf(path.join(__dirname, deck));
   t.after(() => circuit.dispose());
-  const names = namesOf(circuit, toolsOf(circuit, () => __dirname));
+  const names = namesOf(circuit, placesOf(circuit));
   const calls = (tool, given) => { names.hear({ type: "tool_call_begin", server: "circuit", tool, arguments: JSON.stringify(given) }); names.hear({ type: "tool_call_end", result: "" }); };
   const says = (message) => names.hear({ type: "agent_message", message });
   // The names in a line of the terminal: `mm1 → Show mm1 in …`

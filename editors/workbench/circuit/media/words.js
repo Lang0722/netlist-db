@@ -53,7 +53,7 @@ const TIMES = [["nf", "Fingers", digits], ["nr", "Fingers", digits], ["ng", "Fin
 const MOS = [SIZE[0], ["nfin", "Fins", digits], ...SIZE.slice(1), ...TIMES];
 const LAYOUT = [["ad", "Drain area", area], ["as", "Source area", area], ["pd", "Drain perimeter", length], ["ps", "Source perimeter", length],
   ["nrd", "Drain squares", digits], ["nrs", "Source squares", digits], ["sa", "Gate to active edge (a)", length], ["sb", "Gate to active edge (b)", length], ["sd", "Between fingers", length]];
-// All that follows from the layout of a transistor (as in engine/changes.cc): Virtuoso writes it on each line of a PDK
+// All that follows from the layout of a transistor (as in src/view/changes.cc): Virtuoso writes it on each line of a PDK
 const OF_LAYOUT = new Set("ad as pd ps nrd nrs sa sb sd sc sca scb scc sapb sbpb rdc rsc geo lpe dfm_flag sw spa spb spba sap spmt spomt spbmt sodx sodxa sodxb sody sodya sodyb sodym enx eny rex rey".split(" "));
 const isLayout = (name) => OF_LAYOUT.has(name.toLowerCase().replace(/\d+$/, ""));
 const VOLTS = ["V", "Voltage"], AMPERES = ["A", "Current"];
@@ -114,7 +114,7 @@ function brief(kind, element, isWhole) {
   return [z0 && OHM(z0), dc !== undefined && amount(dc, unit), name && `${name} ${time || ""}`.trim(), ac && `AC ${amount(ac, unit)}`, ...(isWhole ? Object.entries(others).map(([name, value]) => `${name}=${value}`) : [])].filter(Boolean).join(", ");
 }
 // The same of an element that only one version of the netlist has: `nch 10 µm / 200 nm × 2`. The engine tells it as the netlist
-// has it (`about`, engine/changes.h): `nch w=10u l=0.2u m=2`
+// has it (`about`, src/view/changes.h): `nch w=10u l=0.2u m=2`
 function about({ kind, about: text }) {
   const given = {}, of = text.replace(/(?:^| )([a-z_]\w*)=(?!=)(.*?)(?= [a-z_]\w*=(?!=)|$)/gi, (all, name, value) => { given[name] = kind === "block" ? value : number(value) ?? value; return ""; });
   const { waveform, controls, inductors, ...params } = given;
@@ -155,7 +155,7 @@ function difference(kind, [name, was, now]) {
   return [(now === "" ? a : b)[0], a[1], b[1]];
 }
 
-// All that is different in an element, as the engine has compared it (engine/changes.h): `[[words, was, now]]`; an empty
+// All that is different in an element, as the engine has compared it (src/view/changes.h): `[[words, was, now]]`; an empty
 // text where one version does not have it. (A net can have another name now, and its old one can be that of another net)
 function changes(one) {
   const isPart = one.kind !== "block";
@@ -207,7 +207,7 @@ function summary({ cells = [], new: added = [], gone = [], params = [], lines = 
   return !all.length ? ["The circuit is the same"] : all.length > most ? [...all.slice(0, most - 1), `… and ${whole(all.length - most + 1)} more`] : all;
 }
 
-// Transistors that have to match (engine/match.h): `{ title, tag, names, ratio, branches: [[names, ratio, isWrong]] }`. The
+// Transistors that have to match (src/view/match.h): `{ title, tag, names, ratio, branches: [[names, ratio, isWrong]] }`. The
 // widths are compared with the first one, which is the reference of a mirror
 function match({ kind, branches }) {
   const isMirror = kind === "mirror", few = branches.slice(0, 8), end = branches.length > few.length ? " …" : "", ratioOf = ({ ratio }) => (ratio === undefined ? "?" : digits(ratio, 3));

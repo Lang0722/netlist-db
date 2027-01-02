@@ -3,7 +3,7 @@
 The query engine (`src/query/`) parses a deck once and answers small questions
 about it, in JSON. This file says what the questions are, how to read an answer,
 and what the limits are. The README says how to install the Python module, and
-`mcp_server/README.md` has the tools of the MCP server.
+`docs/TOOLS.md` has the tools of an agent, which are made from these questions.
 
 ## What it answers
 
@@ -285,7 +285,8 @@ signals join them again, so that a trace is the one of the schematic:
 `net_summary(scope_path, net)` counts the pins of devices on a net, in the
 instance `scope_path` and below it, through all ports:
 
-- `pins`: how many. `outside`: how many more the net has above the instance.
+- `pins`: how many. `outside`: how many more the net has above the instance,
+  where a subckt of a PDK around one device counts as the device.
 - `devices`: the same by kind, model and pin, with the first of each:
   `{"kind": "mosfet", "model": "pch", "pin": "s", "count": 115, "first":
   "xl0.xb1.mp"}`.
@@ -296,7 +297,12 @@ instance `scope_path` and below it, through all ports:
   deepest block that has all of them (`level` says which one), the most pins
   first. To look into a part, ask again with it as `scope_path`.
 - `supply`: `power` or `ground` for a supply. `names`: the other names of the
-  net. `wires`: the resistors that are its wires, which are in no other number.
+  net. `wires`: the resistors of an extraction that are its wires, which are in
+  no other number. (Another resistor with both ends on the net is a device with
+  two pins there, as a dummy is.)
+
+The net is that of a trace: what is behind a 0 V source is on it, too. The tool
+`circuit_net` ends at such a source (`TOOLS.md`).
 
 The pins are those of lines: one with `m=4` counts once, as in `net_info`.
 `net_info` is still the query for one level of the hierarchy as written, and

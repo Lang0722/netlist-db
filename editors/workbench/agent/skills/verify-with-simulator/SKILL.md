@@ -1,6 +1,6 @@
 ---
 name: verify-with-simulator
-description: Finds out with a simulation what a circuit really does, before you explain it. Use it whenever the person asks what a block, a cell, a group of devices or the whole circuit does, how or why it works, what a device is there for, how fast, accurate or stable it is, whether it works, or what a change does to it, and when they want a testbench or a simulation. The netlist is the code, and HSPICE, FineSim or PrimeSim is its compiler and its test. Not for a question that the netlist answers itself, such as a size, a connection, or where a name stands.
+description: Finds out with a simulation what a circuit really does, before you explain it. Use it whenever the person asks what a block, a cell, a group of devices or the whole circuit does, how or why it works, what a device is there for, how fast, accurate or stable it is, whether it works, or what a change does to it, and when they want a testbench or a simulation. The netlist is the code, and HSPICE, FineSim or PrimeSim is its compiler and its test. Not for a question that the netlist answers itself, such as a size, a connection, what drives a signal, or where a name stands.
 ---
 
 # The netlist is the code, the simulator is its compiler and its test
@@ -11,7 +11,7 @@ Run the circuit before you explain it. Only what is clear without any doubt goes
 
 ## 1. Read, and make claims
 
-Read the block with the circuit tools: its devices, its ports and what they are on, the checks, the operating point if there is one. Then make the two to five claims that your explanation will stand on. Each one says something that a run can contradict: a level, a direction, a ratio, a time, a frequency. If the checks have found something, one claim is what that does to the circuit.
+Read the block with the circuit tools: its devices, its ports and what they are on, the checks, the operating point if there is one. In a large block, follow its signals with `circuit_trace` before you go into its cells: from an output back to what decides it, and from an enable or a clock forward. Then make the two to five claims that your explanation will stand on. Each one says something that a run can contradict: a level, a direction, a ratio, a time, a frequency. If the checks have found something, one claim is what that does to the circuit.
 
 | It looks like | The claim | The run that can contradict it |
 |---|---|---|
@@ -38,7 +38,7 @@ Put your files into `verify/<cell>/` in the folder of the conversation. Never ch
 
 ## 4. Run it, and read it as you read a compiler
 
-First the errors, then the numbers. Search the listing (`.lis`) for `error`, `failed` and `aborted`, and for `Warning:'`, below which HSPICE lists the nets that hang open; it can be very long, so do not read it from its beginning. An error is a mistake of your testbench until you have seen that it is not. If the netlist itself does not read, that is a finding: say it, with the line.
+First the errors, then the numbers. For an operating point, ask the circuit tools about your testbench: with `netlist` they take its file (`verify/ldo/tb_ldo.sp`), and show at each device what the listing beside it says; `circuit_devices` finds those that are not in saturation. Search the listing (`.lis`) for `error`, `failed` and `aborted`, and for `Warning:'`, below which HSPICE lists the nets that hang open; it can be very long, so do not read it from its beginning. An error is a mistake of your testbench until you have seen that it is not. If the netlist itself does not read, that is a finding: say it, with the line.
 
 ## 5. Ask whether the test is right
 

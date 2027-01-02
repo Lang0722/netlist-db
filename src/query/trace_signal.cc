@@ -307,10 +307,11 @@ bool trace_signal(Signals& signals, string_view scope_path, string_view name,
     Place scope = 0;
     Net net = 0, to = 0;
     std::vector<string> notes;
-    if (!q.find_instance(scope_path, scope, error) ||
-        !q.find_net(scope_path, scope, name, net, notes, error)) {
-        return false;
-    }
+    const auto find_net = [&](string_view name, Net& net) {
+        return asked.are_full_names ? q.find_net("", 0, name, net, notes, error)
+                                    : q.find_net(scope_path, scope, name, net, notes, error);
+    };
+    if (!q.find_instance(scope_path, scope, error) || !find_net(name, net)) return false;
     answer = SignalTraceInfo{};
     signal::SignalOptions options;
     options.is_forward = asked.direction == SignalDir::Forward;
@@ -319,7 +320,7 @@ bool trace_signal(Signals& signals, string_view scope_path, string_view name,
     q.drivers().ties().open(scope);
     open_home(q, net);
     if (!trim(asked.to).empty()) {
-        if (!q.find_net(scope_path, scope, asked.to, to, notes, error)) return false;
+        if (!find_net(asked.to, to)) return false;
         open_home(q, to);
         if (!asked.has_depth) options.depth = std::numeric_limits<std::uint32_t>::max();
         options.most_steps = kMostPathNets;

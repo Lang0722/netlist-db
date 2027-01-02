@@ -319,14 +319,22 @@ TEST(QueryLoad, AnEncryptedFileIsAWarning) {
 }
 
 TEST(QueryLoad, LibOverrideUnusedWarned) {
-    auto with_override = [](const string& from, const string& to = "ff") {
+    auto with_override = [](const string& from, const string& to = "ff",
+                            const string& file = "models.lib") {
         return load_with(deck_path("lib_corner"), [&](LoadOptions& options) {
-            options.lib_overrides.push_back({"models.lib", from, to});
+            options.lib_overrides.push_back({file, from, to});
         });
     };
     Net net = with_override("tt");
     std::vector<DiagnosticRow> diags = all_diags(net);
     EXPECT_TRUE(of_code(diags, "lib_override_unused").empty()) << shown(diags);
+    // the section of any library
+    net = with_override("TT", "ff", "");
+    EXPECT_TRUE(with_code(net, "lib_override_unused").empty()) << shown(all_diags(net));
+    net = with_override("ss", "ff", "");
+    ASSERT_EQ(with_code(net, "lib_override_unused").size(), 1u);
+    EXPECT_EQ(with_code(net, "lib_override_unused")[0].message,
+              "the override of section `ss` (to `ff`) matched no `.lib` call: it changed nothing");
     net = with_override("ss");
     diags = diags_of_level(net, DiagLevel::Warning);
     const std::vector<DiagnosticRow> unused = of_code(diags, "lib_override_unused");

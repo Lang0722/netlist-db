@@ -46,9 +46,9 @@ class NumberTable {
     std::size_t columns() const { return columns_; }
     const std::int64_t* row(std::size_t k) const { return values_.data() + k * columns_; }
 
-    // The rows as blocks, each row in one of them, in the order of the numbers. A block has three
-    // rows or more, or one; six or more when a number of it needs two variables.
-    std::vector<NumberBlock> blocks() const;
+    // The rows as blocks, each row in one of them, in the order of the numbers. A block has
+    // `fewest` rows or more, or one; six or more when a number of it needs two variables.
+    std::vector<NumberBlock> blocks(std::size_t fewest) const;
 
   private:
     bool comes_first(std::size_t a, std::size_t b) const;

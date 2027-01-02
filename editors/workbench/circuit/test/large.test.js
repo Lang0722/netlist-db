@@ -1,4 +1,4 @@
-// Very large netlists: a level whose elements do not fit into an answer of the engine (../engine/navigator.h). It needs the engine:
+// Very large netlists: a level whose elements do not fit into an answer of the engine (src/view/navigator.h). It needs the engine:
 //   CIRCUIT_ENGINE=…/circuit-engine node --test
 const assert = require("node:assert/strict");
 const { it, asker } = require("./asker");

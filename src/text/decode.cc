@@ -60,7 +60,7 @@ void push_raw_byte(std::string& out, unsigned char byte) {
 }
 
 // `lossy`: some bytes were not UTF-8
-std::string to_utf8(std::string bytes, bool& lossy) {
+std::string utf8_of(std::string bytes, bool& lossy) {
     lossy = false;
     string_view in = bytes;
     std::size_t at = ascii_prefix_len(in);
@@ -289,12 +289,17 @@ std::uint32_t count_lines(string_view text) {
     return lines;
 }
 
+std::string to_utf8(std::string bytes) {
+    bool lossy = false;
+    return utf8_of(std::move(bytes), lossy);
+}
+
 DecodedText decode_bytes(std::string bytes) {
     DecodedText decoded;
     decoded.is_binary = is_binary(bytes);
     if (decoded.is_binary) return decoded;
     bool lossy = false;
-    std::string text = to_utf8(std::move(bytes), lossy);
+    std::string text = utf8_of(std::move(bytes), lossy);
     replace_all(text, "\xEF\xBB\xBF", ""); // byte order marks
     replace_all(text, "\f", " ");
     decoded.lone_cr = lone_cr_to_lf(text);

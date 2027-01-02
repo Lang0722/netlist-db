@@ -46,8 +46,16 @@ struct Wires {
 
 // Of the cell `id`. `kinds`: of its lines, in the order of CellPins. `known`: the wires of the
 // cells before it, by CellId; it calls no other. `given`: by node the one that stands for its net,
-// from a DSPF; empty for none.
+// from a DSPF; empty for none. `has_meters`: a source of 0 V is a wire, as it is for a signal. Else
+// it is a device between two nets, as it is written.
 Wires find_wires(const Circuit& circuit, CellId id, const std::vector<DeviceKind>& kinds,
-                 const std::vector<Wires>& known, const std::vector<NodeId>& given);
+                 const std::vector<Wires>& known, const std::vector<NodeId>& given,
+                 bool has_meters = true);
+
+// Whether a source of 0 V is anywhere in the circuit
+bool has_zero_source(const Circuit& circuit);
+// Whether the device can be a wire of an extraction: a resistor of less than 1 kOhm that names no
+// model
+bool can_be_wire(const Device& device);
 
 } // namespace spice::signal

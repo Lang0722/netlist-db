@@ -6,7 +6,7 @@
 //     drawing.js      the level that is in front. view.js: the page that draws it; lists.js: the lists on the left (trees.js)
 //     editors.js      the text of the netlist. places.js: where a line of it is in the drawing (text.js); cursor.js: where the person is in it;
 //                     lens.js: what is shown in it
-//     simulation.js   the operating point. results.js: what else simulations have left beside the netlist
+//     simulation.js   the operating point
 //     history.js      what has happened to the netlist: each state of it is a version by itself (versions.js: Git keeps them)
 //     side.js         the list of these versions, on the left in place of the blocks
 //     comparison.js   what is different from another version
@@ -32,6 +32,7 @@ const { Base } = require("./base");
 const { beginOf } = require("./begin");
 const { inform } = require("./boxes");
 const { buttonOf } = require("./button");
+const { othersOf, toolsIn } = require("./client");
 const { commandsOf } = require("./commands");
 const { comparisonOf } = require("./comparison");
 const { connectOf } = require("./connect");
@@ -55,7 +56,6 @@ const { placesOf } = require("./places");
 const { proposalsOf } = require("./proposals");
 const { recentOf } = require("./recent");
 const { restoreOf } = require("./restore");
-const { resultsOf } = require("./results");
 const { savingOf } = require("./saving");
 const { sideOf } = require("./side");
 const { simulationOf } = require("./simulation");
@@ -91,7 +91,7 @@ function activate(context) {
     picked: undefined, // what is selected in the drawing: `{ at, parts: [names], nets: [{ net, full: its name in all levels }] }`, `at` is the path of the level
     get shown() { return now.draft || now; }, // what the page has in front: the netlist, or what is proposed
   };
-  const offers = [], moved = new vscode.EventEmitter(); // for other plugins: what they do with it, `{ title, key, run, isButton }`; the user goes elsewhere
+  const offers = [], others = othersOf(tool), moved = new vscode.EventEmitter(); // for other plugins: what they do with it, `{ title, key, run, isButton }`; the user goes elsewhere
   const sendOffers = () => view.tell({ type: "offers", offers: offers.map(({ title, key, isButton }) => [title, key, isButton]) });
   let waiting = 0; // so many questions of the agent wait for an answer
   const sendWaiting = () => view.tell({ type: "waiting", count: waiting });
@@ -116,7 +116,7 @@ function activate(context) {
     isAsked = false;
     if (width < NARROW) await lists.fold(true);
   }
-  context.subscriptions.push(moved);
+  context.subscriptions.push(moved, others);
 
   const take = { // what the page asks for
     ask: async ({ id, question: [what, ...more] }) => view.tell({ type: "answer", id, answer: what === "history" ? await history.ofElement(...more) : now.draft || now.engine ? await (now.draft || now.engine).ask(what, ...more) : { error: "no netlist is open" } }),
@@ -237,16 +237,18 @@ function activate(context) {
     },
     onDidMove: moved.event, // another netlist, level or selection, or the same one with new values
     ask: async (...question) => (now.engine ? now.engine.ask(...question) : { error: "no netlist is open" }), // (engine/main.cc has the questions)
-    results: async () => resultsOf(now.deck, [...now.files]), // what simulations have left beside the netlist (results.js)
-    library: toolsOf, // `{ Words, Schematic, Devices }`: how the page names things and writes values
+    tools: () => toolsIn(tool), // what an agent can ask, `{ about, tools }`, each with the question `tool` (the table is in src/agent)
+    askOther: others.ask, // the question `tool` about another netlist, which its arguments name: the person goes on with the open one meanwhile
+    library: toolsOf, // `{ Words, … }`: how the page names things and writes values
     // What has happened to the netlist (history.js). Whoever writes a file says so: `begin(file, { by, title, text, turn, asked })`, and `end(file)` when
     // it is written. `command({ title, text, turn, asked })`: one is at work that can write, until the answer is called (with true: all that it has
     // written was told with `begin`). `turn({ turn })`: the agent begins
     // with what the person has asked for. All that it changes until the answer is called is shown in one go then (comparison.js), and that answers what is
     // different. `list(most)`: the versions, the newest first; `ofElement(cell, element)`: those that have changed
-    // it, `{ found, unknown }`
+    // it, `{ found, unknown }`; `askSince(id, …question)`: a question that ends with the texts of a version, as `told`; `textsOf(was, id, most)`: what was
+    // different in the files
     history: {
-      begin: history.begin, end: history.end, list: history.list, ofElement: history.ofElement, changesSince: history.changesSince, textsOf: history.textsOf,
+      begin: history.begin, end: history.end, list: history.list, ofElement: history.ofElement, askSince: history.askSince, textsOf: history.textsOf,
       command(about) { const end = history.command(about); return (isTold) => { end(isTold); netlist.settled().catch(() => {}); }; }, // (what it has changed is a version of its own, and the next one can come soon)
       turn(about) { const done = comparison.begin(about); return () => done(netlist.settled); },
     },

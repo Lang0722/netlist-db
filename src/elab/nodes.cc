@@ -18,6 +18,10 @@ using std::string_view;
 void Elaborator::add_shared_nodes() {
     circuit_.shared_nodes.push_back("0");
     globals_ = global_nets(path().front(), selector());
+    for (string_view name : more_globals_) {
+        const std::string key = node_key(name);
+        if (key != "0" && globals_.net_of.emplace(key, key).second) globals_.names.push_back(name);
+    }
     for (string_view name : globals_.names) {
         global_nodes_.emplace(node_key(name), static_cast<NodeId>(circuit_.shared_nodes.size()));
         circuit_.shared_nodes.push_back(name);

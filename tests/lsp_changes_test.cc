@@ -36,7 +36,7 @@ std::string list(const std::vector<std::string>& changes) {
 
 std::string after(const std::string& text, const std::vector<std::string>& changes) {
     Value value;
-    EXPECT_TRUE(spice::lsp::parse_json(list(changes), value));
+    EXPECT_TRUE(spice::query::parse_json(list(changes), value));
     return changed_text(text, value.elements());
 }
 
@@ -141,7 +141,7 @@ TEST(LspChanges, ManyChangesOfOneStepTakeOneCopy) {
         changes += (changes.empty() ? "[" : ",") + change(n, at, n, at + 3, "gnd");
     }
     Value value;
-    ASSERT_TRUE(spice::lsp::parse_json(changes + "]", value));
+    ASSERT_TRUE(spice::query::parse_json(changes + "]", value));
     auto started = std::chrono::steady_clock::now();
     EXPECT_EQ(changed_text(text, value.elements()), expected);
     // (with a copy for each it is 200000 times 6 MB)

@@ -71,8 +71,9 @@ struct BlockModel {
 
 class Blocks {
   public:
-    // `joined`: as CellTables takes it
-    explicit Blocks(const Circuit& circuit, const std::vector<std::vector<NodeId>>& joined = {});
+    // `joined`, `has_meters`: as CellTables takes them
+    explicit Blocks(const Circuit& circuit, const std::vector<std::vector<NodeId>>& joined = {},
+                    bool has_meters = true);
     ~Blocks();
 
     const CellTables& tables() const { return tables_; }

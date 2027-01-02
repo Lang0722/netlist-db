@@ -8,7 +8,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { toolsOf } = require("../tools");
-const { circuitOf, tool } = require("./circuit");
+const { circuitOf, tool, tools } = require("./circuit");
 
 const SKILL = path.join(__dirname, "../skills/verify-with-simulator"), read = (name) => fs.readFileSync(path.join(SKILL, name), "utf8");
 const EXAMPLE = path.join(__dirname, "../../circuit/example/ldo.sp"), VIRTUOSO = path.join(__dirname, "virtuoso.sp"), IO = path.join(__dirname, "levelshifter.sp");
@@ -56,12 +56,12 @@ test("the skill has a head as other agents read it, too, and every file that it 
   for (const name of [...decks.map((one) => `decks/${one}`), "testbenches.md", "simulators.md"]) assert.ok(texts.some((text) => text.includes(`\`${name}\``)), `nothing leads to ${name}`);
 });
 
-test("what the model is told to use is there: the tools, the skill and its decks", () => {
-  const { about, prompts, tools } = toolsOf({ state: () => undefined }, () => "/"), PROMPTS = path.join(__dirname, "../harness/prompts"), skills = fs.readdirSync(path.dirname(SKILL));
+test("what the model is told to use is there: the tools, the skill and its decks", { skip: !tool }, async () => {
+  const { about, prompts, tools: list } = await toolsOf({ state: () => undefined, tools }, () => "/").list(), PROMPTS = path.join(__dirname, "../harness/prompts"), skills = fs.readdirSync(path.dirname(SKILL));
   const told = { "about.js": [about, ...prompts.map(({ text }) => text)].join("\n"), ...Object.fromEntries(fs.readdirSync(PROMPTS).map((name) => [name, fs.readFileSync(path.join(PROMPTS, name), "utf8")])) };
   for (const name of ["SKILL.md", "testbenches.md", "simulators.md"]) told[name] = read(name);
   for (const [name, text] of Object.entries(told)) {
-    for (const [one] of text.matchAll(/\bcircuit_\w+/g)) assert.ok(tools.some((tool) => tool.name === one), `${name}: ${one}`);
+    for (const [one] of text.matchAll(/\bcircuit_\w+/g)) assert.ok(list.some((tool) => tool.name === one), `${name}: ${one}`);
     for (const [one] of text.matchAll(/\bdecks\/\w+\.sp\b/g)) assert.ok(fs.existsSync(path.join(SKILL, one)), `${name}: ${one}`);
     for (const [, one] of text.matchAll(/\bskill ([a-z]+(?:-[a-z]+)+)/g)) assert.ok(skills.includes(one), `${name}: ${one}`);
   }

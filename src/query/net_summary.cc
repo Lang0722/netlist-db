@@ -30,26 +30,7 @@ using std::string_view;
 // The names of lines that are alike take no more letters, or else the row has the first name alone.
 constexpr size_t kMostLetters = 200;
 
-// The nodes of the net in an instance
-struct Level {
-    Place at = 0;
-    std::vector<NodeId> nodes;
-};
-
-// Where the net is in the instance `scope` and below: at its home, and in the instances above whose
-// lines name it there (`V1 Xb.vreg 0 1`). A net that comes in from outside is at the nodes of
-// `scope`.
-std::vector<Level> levels_in(SignalQuestion& q, Net net, Place scope) {
-    std::vector<Level> levels;
-    if (!q.is_in(q.flat().home(net), scope)) {
-        levels.push_back(Level{scope, q.nodes_in(scope, net)});
-        return levels;
-    }
-    q.flat().for_each_level(net, [&](Place at, NodeId node) {
-        if (q.is_in(at, scope)) levels.push_back(Level{at, {node}});
-    });
-    return levels;
-}
+using Level = SignalQuestion::Level;
 
 // The lines on the net as rows, each level with its own path
 class Parts {
@@ -154,9 +135,9 @@ class Parts {
 
     std::uint32_t number_of(std::uint32_t before, std::uint32_t kind, Count pins) {
         const What made{before, kind, add_counts(whats_[before].pins, pins)};
-        const auto [known, is_new] = numbers_.try_emplace(
-            std::make_tuple(made.before, made.kind, made.pins),
-            static_cast<std::uint32_t>(whats_.size()));
+        const auto [known, is_new] =
+            numbers_.try_emplace(std::make_tuple(made.before, made.kind, made.pins),
+                                 static_cast<std::uint32_t>(whats_.size()));
         if (is_new) whats_.push_back(made);
         return known->second;
     }
@@ -286,6 +267,47 @@ class Totals {
     FlatMap place_of_; // by kind
 };
 
+// The pins on the net in an instance and in those below it
+Count pins_in(SignalQuestion& q, NetTally& tally, Net net, Place at) {
+    Count pins = 0;
+    for (const Level& level : q.levels_in(net, at)) {
+        for (const NodeId node : level.nodes) {
+            pins = add_counts(pins, tally.of(q.flat().cell_id(level.at), node).pins);
+        }
+    }
+    return pins;
+}
+
+// The same, as the level above counts them: a subckt that is one device has the pins of one there
+Count pins_from_above(SignalQuestion& q, NetTally& tally, Net net, Place at) {
+    const signal::CellTables& tables = q.signals().tables();
+    signal::Flat& flat = q.flat();
+    if (tables[flat.cell_id(at)].kind.does == Does::Cell || q.is_in(flat.home(net), at)) {
+        return pins_in(q, tally, net, at);
+    }
+    const Place above = flat.above(at);
+    const CellId id = flat.cell_id(above);
+    const std::uint32_t own = tables[id].devices + flat.call(at);
+    Count pins = 0;
+    for (const NodeId node : q.nodes_in(above, net)) {
+        tables.for_each_pin(id, node, [&](std::uint32_t line, std::uint32_t) {
+            if (line == own) ++pins;
+        });
+    }
+    return pins;
+}
+
+// Those that are in no instance below `scope`, and not in it: what each level above has beside it
+Count pins_outside(SignalQuestion& q, NetTally& tally, Net net, Place scope) {
+    Count pins = 0;
+    for (Place at = scope; at != 0; at = q.flat().above(at)) {
+        const Count all = pins_in(q, tally, net, q.flat().above(at));
+        if (all == kCountOverflow) return all;
+        pins = add_counts(pins, all - pins_from_above(q, tally, net, at));
+    }
+    return pins;
+}
+
 bool net_summary(Signals& signals, string_view scope_path, string_view name, const Page& page,
                  NetSummary& answer, QueryError& error) {
     SignalQuestion q(signals);
@@ -304,7 +326,7 @@ bool net_summary(Signals& signals, string_view scope_path, string_view name, con
 
     NetTally tally(signals);
     Totals devices(q, tally), cells(q, tally);
-    const std::vector<Level> levels = levels_in(q, net, scope);
+    const std::vector<Level> levels = q.levels_in(net, scope);
     for (const Level& level : levels) {
         for (const NodeId node : level.nodes) {
             const NetTally::Tally& own = tally.of(q.flat().cell_id(level.at), node);
@@ -316,16 +338,8 @@ bool net_summary(Signals& signals, string_view scope_path, string_view name, con
     }
     answer.devices = devices.rows();
     answer.cells = cells.rows();
-    if (scope != 0) {
-        Count all = 0;
-        for (const Level& level : levels_in(q, net, 0)) {
-            for (const NodeId node : level.nodes) {
-                all = add_counts(all, tally.of(q.flat().cell_id(level.at), node).pins);
-            }
-        }
-        answer.has_outside = true;
-        answer.outside = all == kCountOverflow ? all : all - answer.pins;
-    }
+    answer.has_outside = scope != 0;
+    if (answer.has_outside) answer.outside = pins_outside(q, tally, net, scope);
     Parts parts(q, tally);
     answer.level = q.path_of(parts.add(levels.front(), net));
     for (size_t k = 1; k < levels.size(); ++k) parts.add_as_is(levels[k]);
@@ -341,10 +355,11 @@ bool net_summary(Signals& signals, string_view scope_path, string_view name, con
 } // namespace
 
 bool net_summary(const Session& session, string_view scope_path, string_view net, const Page& page,
-                 NetSummary& answer, QueryError& error) {
-    return session.with_signals([&](Signals& signals) {
+                 NetSummary& answer, QueryError& error, bool as_written) {
+    const auto summary = [&](Signals& signals) {
         return net_summary(signals, scope_path, net, page, answer, error);
-    });
+    };
+    return as_written ? session.with_nets(summary) : session.with_signals(summary);
 }
 
 } // namespace spice::query

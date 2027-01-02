@@ -1,7 +1,7 @@
 #!/bin/bash
 # Compiles the C and C++ parts for glibc 2.17, with nothing but the compiler:
 #
-#     compile.sh engine  ZIG OUT             circuit-engine and netlist-lsp, from the sources of this repository
+#     compile.sh engine  ZIG OUT             circuit-engine, netlist-lsp and netlist-mcp, from the sources of this repository
 #     compile.sh git     ZIG GIT OUT         git, one program with all its commands that need no network
 #     compile.sh modules ZIG NODE SOURCE     the native modules of the editor, each in its place in SOURCE/node_modules
 #
@@ -17,12 +17,12 @@ if [ "$what" = engine ]; then
   export out=$3; version=$(sed -n 's/^project(.* VERSION \([0-9.]*\).*/\1/p' "$repo/CMakeLists.txt")
   export flags="$target -std=c++17 -O3 -DNDEBUG -DSPICE_VERSION=\"$version\" -Iinclude -Isrc"
   cd "$repo"; mapfile -t common < <(find src -name '*.cc' | sort); common=("${common[@]/%.cc/.o}")
-  find src tools/netlist_lsp.cc editors/workbench/circuit/engine -name '*.cc' | sort | xargs -P "$cores" -I{} bash -c 'o=$out/${1%.cc}.o; mkdir -p "$(dirname "$o")"; "$zig" c++ $flags -c "$1" -o "$o"' - {}
+  find src tools/netlist_{lsp,mcp}.cc editors/workbench/circuit/engine -name '*.cc' | sort | xargs -P "$cores" -I{} bash -c 'o=$out/${1%.cc}.o; mkdir -p "$(dirname "$o")"; "$zig" c++ $flags -c "$1" -o "$o"' - {}
   cd "$out"
   # zig 0.11.0 without zig.patch has a stat that does not say why it failed. Then a file that is missing seems to be there
   printf '#include <%s>\n' errno.h sys/stat.h > stat.c; echo 'int main(void) { struct stat s; errno = 0; return !(stat("/not/there", &s) && errno == ENOENT); }' >> stat.c
   "$zig" cc $target stat.c -o stat; ./stat || { echo "the compiler lacks make/zig.patch" >&2; exit 1; }
-  "$zig" c++ $target -s -pthread tools/netlist_lsp.o "${common[@]}" -o netlist-lsp
+  for server in lsp mcp; do "$zig" c++ $target -s -pthread "tools/netlist_$server.o" "${common[@]}" -o "netlist-$server"; done
   "$zig" c++ $target -s -pthread editors/workbench/circuit/engine/*.o "${common[@]}" -o circuit-engine
   exit
 fi

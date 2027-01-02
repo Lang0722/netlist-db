@@ -1,4 +1,4 @@
-// What the engine finds to be different in two versions of a netlist (../engine/changes.cc). It needs the engine:
+// What the engine finds to be different in two versions of a netlist (src/view/changes.cc). It needs the engine:
 //   CIRCUIT_ENGINE=…/circuit-engine node --test
 const assert = require("node:assert/strict");
 const Words = require("../media/words");

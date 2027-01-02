@@ -208,7 +208,8 @@ void Gather::lib_overrides() {
     for (std::size_t k = 0; k < asked.size(); ++k) {
         if (k < matched.size() && matched[k]) continue;
         add(DiagLevel::Warning, "lib_override_unused",
-            "the override of section `" + asked[k].from + "` of \"" + asked[k].file + "\" (to `" +
+            "the override of section `" + asked[k].from + "`" +
+                (asked[k].file.empty() ? "" : " of \"" + asked[k].file + "\"") + " (to `" +
                 asked[k].to + "`) matched no `.lib` call: it changed nothing");
     }
 }

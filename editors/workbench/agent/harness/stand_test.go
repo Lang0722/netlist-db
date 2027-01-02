@@ -36,6 +36,10 @@ func TestMain(m *testing.M) {
 		likeParser()
 		return
 	}
+	if os.Getenv("AS_READER") != "" {
+		likeReader()
+		return
+	}
 	os.Setenv("OPENAI_API_KEY", "a key for tests")
 	os.Unsetenv("OPENAI_BASE_URL")
 	os.Setenv("TERM_PROGRAM", "test")
@@ -398,6 +402,7 @@ type fakeBench struct {
 	info    string
 	written []string // the differences that the editor got
 	reasons []string // of the files that are written
+	ways    []io.Closer
 }
 
 func newFakeBench(t *testing.T) *fakeBench {
@@ -417,16 +422,29 @@ func (b *fakeBench) listen(t *testing.T) net.Listener {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { door.Close() })
+	b.ways = []io.Closer{door}
 	go func() {
 		for {
 			link, err := door.Accept()
 			if err != nil {
 				return
 			}
+			b.mu.Lock()
+			b.ways = append(b.ways, link)
+			b.mu.Unlock()
 			go b.talk(link)
 		}
 	}()
 	return door
+}
+
+// close is what happens when the person closes the window.
+func (b *fakeBench) close() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for _, way := range b.ways {
+		way.Close()
+	}
 }
 
 func (b *fakeBench) talk(link net.Conn) {
