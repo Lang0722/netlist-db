@@ -187,6 +187,13 @@ class Session {
         std::lock_guard<std::mutex> hold(signals_lock_);
         return use(signals());
     }
+    // The same with the nets as they are written: a source of 0 V is a device between two of them,
+    // and does not make them one. (Without such a source they are the ones of `with_signals`.)
+    template <class Use>
+    auto with_nets(Use use) const {
+        std::lock_guard<std::mutex> hold(signals_lock_);
+        return use(nets());
+    }
 
     // The words of the element lines of `level` as written (written.h) that
     // can be nodes and hold a `.`, read on first use: a full node name can
@@ -202,6 +209,7 @@ class Session {
     static std::unique_ptr<Session> made(std::shared_ptr<const Parsed> parsed,
                                          const LoadOptions& options, RootKind kind, Root root);
     Signals& signals() const;
+    Signals& nets() const;
 
     LoadOptions options_;
     std::shared_ptr<const Parsed> parsed_;
@@ -216,7 +224,7 @@ class Session {
     // For `dspf_` and `readers_`
     mutable std::mutex lock_;
     mutable std::mutex signals_lock_;
-    mutable std::unique_ptr<Signals> signals_;
+    mutable std::unique_ptr<Signals> signals_, nets_;
     mutable std::mutex names_lock_;
     mutable std::unordered_map<const Level*, NameSet> dotted_nodes_;
     // The files the parser read without their parasitic lines

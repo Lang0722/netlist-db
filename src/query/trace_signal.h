@@ -22,6 +22,9 @@ struct SignalTraceOptions {
     // A trace stops at registers, and only goes through the one where it starts. True: through
     // each of them
     bool through_registers = false;
+    // The net and `to` are full names from the root, also where the instance that is asked has such
+    // a net or an instance of that name itself
+    bool are_full_names = false;
 };
 
 // `net` and `to` are nets of the instance `scope_path` (empty: the root) or below it, or full names

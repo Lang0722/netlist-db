@@ -152,6 +152,24 @@ TEST(QueryTraceSignal, OneNetByAnyOfItsNames) {
               "xl0.xf0.xt3.cn=xl0.xf0.cn) register holds xl0.xf0.s, xl0.xf0.sf");
 }
 
+// An instance in one of the same name: `xi0.n` is a net of the one and of the other
+TEST(QueryTraceSignal, FullNames) {
+    TempFolder folder;
+    const Net net = load_lines(folder, "same",
+                               ".subckt buf a y\nxi0 a n inv\nxi1 n y inv\n.ends\n"
+                               ".subckt blk a y\nxi0 a n buf\nxi1 n y buf\n.ends\n"
+                               "xi0 in out blk\nv1 in 0 1\n");
+    SignalTraceOptions options;
+    const auto trace = [&](const string& name) {
+        return net.trace_signal("xi0", name, options, all_page()).get();
+    };
+    EXPECT_EQ(trace("xi0.n").net, "xi0.xi0.n");
+    options.are_full_names = true;
+    EXPECT_EQ(trace("xi0.n").net, "xi0.n");
+    options.to = "xi0.n";
+    EXPECT_EQ(steps(trace("in")), (Texts{"1 xi0.n < xi0.xi0 buf.y(a=in)"}));
+}
+
 TEST(QueryTraceSignal, WhatCannotBeTraced) {
     const Net chip = load_chip();
     const auto message = [&](const string& scope, const string& name,

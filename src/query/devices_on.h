@@ -25,9 +25,10 @@ struct AskedPin {
 class DevicesOn {
   public:
     // Those on each net of `asked` in the instance `scope` and below it, of the kind `kind`
-    // (kind_name; empty: every kind)
+    // (kind_name; empty: every kind). `has_wholes`: a subckt around one device is that device
+    // (Spot::is_whole); else a cell as any other one
     DevicesOn(SignalQuestion& question, signal::Place scope, std::vector<AskedPin> asked,
-              std::string kind);
+              std::string kind, bool has_wholes = true);
 
     Count total() { return count(start_); }
     // Their rows, without the first `skip`, up to `most` rows. `at`: the instance `scope`
@@ -85,6 +86,7 @@ class DevicesOn {
     const signal::CellTables& tables_;
     const std::vector<AskedPin> asked_;
     const std::string kind_;
+    const bool has_wholes_;
     // In each instance above the home of a net: the calls that lead to it
     std::map<signal::Place, std::vector<std::uint32_t>> ways_;
     Spot start_;

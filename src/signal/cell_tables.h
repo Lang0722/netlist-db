@@ -59,9 +59,10 @@ struct CellTable {
 class CellTables {
   public:
     // `joined`: by CellId and node the node that stands for its net, as the DSPF of a cell joins
-    // them. Empty for a cell, or for all: there is none.
+    // them. Empty for a cell, or for all: there is none. `has_meters`: as in find_wires
     explicit CellTables(const Circuit& circuit,
-                        const std::vector<std::vector<NodeId>>& joined = {});
+                        const std::vector<std::vector<NodeId>>& joined = {},
+                        bool has_meters = true);
 
     const Circuit& circuit() const { return circuit_; }
     const CellTable& operator[](CellId id) const { return tables_[id]; }
@@ -79,7 +80,8 @@ class CellTables {
     // instances, counted as Cell::inner_nodes; kNoId: none does
     NodeId inner_node(CellId id, FlatNode place) const;
     const Wires& wires(CellId id) const { return wires_[id]; }
-    // Whether the line is a resistor that only joins nodes of one net
+    // Whether the line is a resistor of an extraction that only joins nodes of one net. (Another
+    // one with both ends on a net is a part of the circuit, as a dummy is.)
     bool is_wire(CellId id, std::uint32_t line) const;
     // Whether the line is one of Wires::capacitors
     bool is_stray(CellId id, std::uint32_t line) const;
@@ -95,7 +97,7 @@ class CellTables {
     char supply(CellId id, NodeId node) const { return tables_[id].supplies[net_of(id, node)]; }
 
   private:
-    void read(CellId id, const std::vector<NodeId>& joined);
+    void read(CellId id, const std::vector<NodeId>& joined, bool has_meters);
     void join_inner_nodes(CellId id);
     DeviceKind kind_of_cell(const Cell& cell, const CellTable& table) const;
     void find_shared_supplies();

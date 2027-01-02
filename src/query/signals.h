@@ -1,6 +1,7 @@
 // What the questions about signals share: the circuit as a signal sees it (src/signal), with the
 // nets of the DSPF files that the deck includes, the net that a name names there, and the names
 // that the answers show. Made at the first of these questions and kept (Session::with_signals).
+// What is asked of a net, and not of a signal, has nets of its own: Session::with_nets.
 #pragma once
 
 #include <cstdint>
@@ -20,8 +21,9 @@ namespace spice::query {
 
 class Signals {
   public:
-    // The session must outlive this. (Not inside Session::with_readers: this is.)
-    explicit Signals(const Session& session);
+    // The session must outlive this. (Not inside Session::with_readers: this is.) `has_meters`: a
+    // source of 0 V is a wire, and not a device between two nets.
+    explicit Signals(const Session& session, bool has_meters = true);
 
     const Session& session() const { return session_; }
     const Circuit& circuit() const { return session_.circuit(); }

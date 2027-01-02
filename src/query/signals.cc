@@ -54,9 +54,9 @@ string word_of(const signal::DeviceKind& kind) {
 
 // ------------------------------------------------------------- of the circuit
 
-Signals::Signals(const Session& session)
+Signals::Signals(const Session& session, bool has_meters)
     : session_(session), net_names_(session), names_(session.circuit()),
-      blocks_(session.circuit(), net_names_.joined_nodes()), port_roles_(blocks_) {
+      blocks_(session.circuit(), net_names_.joined_nodes(), has_meters), port_roles_(blocks_) {
     net_names_.read_pieces(blocks_.tables(), names_);
     find_caveats();
 }
@@ -344,7 +344,8 @@ std::vector<string> SignalQuestion::other_names(Net net) const {
     std::vector<string> names;
     for (NodeId node = 0; node < std::min(own, net_of.size()); ++node) {
         if (net_of[node] != flat_.node(net)) continue;
-        string name = with_path(path, signals_.shown(node_name(signals_.circuit(), cell, node)));
+        string name = signals_.shown(node_name(signals_.circuit(), cell, node));
+        if (node >= signals_.tables().shared()) name = with_path(path, name);
         if (name != shown) names.push_back(std::move(name));
     }
     return names;

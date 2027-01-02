@@ -30,9 +30,9 @@ void add_new(std::vector<T>& list, T item) {
 } // namespace
 
 DevicesOn::DevicesOn(SignalQuestion& question, Place scope, std::vector<AskedPin> asked,
-                     string kind)
+                     string kind, bool has_wholes)
     : q_(question), tables_(question.signals().tables()), asked_(std::move(asked)),
-      kind_(std::move(kind)) {
+      kind_(std::move(kind)), has_wholes_(has_wholes) {
     signal::Flat& flat = q_.flat();
     start_.cell = flat.cell_id(scope);
     for (const AskedPin& pin : asked_) {
@@ -66,9 +66,18 @@ std::vector<std::uint32_t> DevicesOn::lines_near(const Spot& spot) const {
         }
         if (pins < least) least = pins, fewest = k;
     }
+    const std::vector<Call>& cells = q_.signals().circuit().cells[spot.cell].calls;
     for (const NodeId node : spot.nodes[fewest]) {
         tables_.for_each_pin(spot.cell, node,
                              [&](std::uint32_t line, std::uint32_t) { lines.push_back(line); });
+        if (node >= tables_.shared()) continue;
+        // (of a subckt around one device `for_each_pin` knows the ports alone. Inside it can have a
+        // bulk on the ground)
+        for (size_t k = 0; k < cells.size(); ++k) {
+            if (tables_[cells[k].cell].has_shared[node]) {
+                lines.push_back(table.devices + static_cast<std::uint32_t>(k));
+            }
+        }
     }
     const auto way = spot.at == kNowhere ? ways_.end() : ways_.find(spot.at);
     if (way != ways_.end()) {
@@ -93,7 +102,12 @@ bool DevicesOn::is_on(const Spot& spot, std::uint32_t line, Names* pins) const {
     const std::vector<NodeId>& nodes =
         is_call ? cell.calls[line - table.devices].nodes : device_at(cell, line).nodes;
     const size_t reads = is_call ? 0 : table.read_count(line);
-    const bool is_inside = spot.is_whole && table.kinds[line].line == spot.whole_kind;
+    // (a dummy with both ends on one net is no part of the device that its subckt is)
+    const signal::DeviceKind& kind = table.kinds[line];
+    const bool is_dummy = kind.first < nodes.size() && kind.second < nodes.size() &&
+                          tables_.net_of(spot.cell, nodes[kind.first]) ==
+                              tables_.net_of(spot.cell, nodes[kind.second]);
+    const bool is_inside = spot.is_whole && kind.line == spot.whole_kind && !is_dummy;
     if (pins != nullptr) pins->assign(asked_.size(), string());
     for (size_t k = 0; k < asked_.size(); ++k) {
         bool is_on = false, has_other = false;
@@ -156,7 +170,7 @@ bool DevicesOn::enter(const Spot& spot, std::uint32_t line, Names* pins, Spot& b
     signal::Flat& flat = q_.flat();
     below.cell = call.cell;
     if (spot.at != kNowhere && is_on_way(spot.at, number)) below.at = flat.child(spot.at, number);
-    if (table.kinds[line].does != Does::Cell && is_on(spot, line, pins)) {
+    if (has_wholes_ && table.kinds[line].does != Does::Cell && is_on(spot, line, pins)) {
         below.is_whole = true;
         below.whole_kind = table.kinds[line].line;
         if (pins != nullptr) below.whole_pins = *pins;

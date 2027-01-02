@@ -66,25 +66,21 @@ bool is_swept(const Circuit& circuit, const ElementLine& line) {
     return false;
 }
 
-bool is_zero_source(const Circuit& circuit, const Line& line) {
-    if (line.device == nullptr || line.kind.does != Does::Hold ||
-        line.device->line->kind() != RecordKind::VoltageSource) {
-        return false;
-    }
-    const auto& source = static_cast<const SourceDevice&>(*line.device);
+bool is_zero_source(const Circuit& circuit, const SourceDevice& source) {
     return source.dc == 0 && source.function.empty() && !source.has_ac &&
-           !is_swept(circuit, *line.device->line);
+           !is_swept(circuit, *source.line);
+}
+bool is_zero_source(const Circuit& circuit, const Line& line) {
+    return line.device != nullptr && line.kind.does == Does::Hold &&
+           line.device->line->kind() == RecordKind::VoltageSource &&
+           is_zero_source(circuit, static_cast<const SourceDevice&>(*line.device));
 }
 
 // A resistor that an extraction can have written, with its value
 bool has_plain_value(const Line& line, double& ohms) {
-    if (line.device == nullptr || line.device->line->kind() != RecordKind::Resistor ||
-        line.device->model != kNoId) {
-        return false;
-    }
-    const auto& resistor = static_cast<const PassiveDevice&>(*line.device);
-    ohms = resistor.value;
-    return resistor.has_value && ohms >= 0 && ohms < kMostOhms;
+    if (line.device == nullptr || !can_be_wire(*line.device)) return false;
+    ohms = static_cast<const PassiveDevice&>(*line.device).value;
+    return true;
 }
 
 // Whether three digits are enough to write the value of the line, or an expression gives it
@@ -310,8 +306,23 @@ std::uint8_t trait_at(const Line& line, size_t place, size_t shared) {
 
 } // namespace
 
+bool can_be_wire(const Device& device) {
+    if (device.line->kind() != RecordKind::Resistor || device.model != kNoId) return false;
+    const auto& resistor = static_cast<const PassiveDevice&>(device);
+    return resistor.has_value && resistor.value >= 0 && resistor.value < kMostOhms;
+}
+
+bool has_zero_source(const Circuit& circuit) {
+    return std::any_of(circuit.cells.begin(), circuit.cells.end(), [&](const Cell& cell) {
+        return std::any_of(
+            cell.voltage_sources.begin(), cell.voltage_sources.end(),
+            [&](const SourceDevice& source) { return is_zero_source(circuit, source); });
+    });
+}
+
 Wires find_wires(const Circuit& circuit, CellId id, const std::vector<DeviceKind>& kinds,
-                 const std::vector<Wires>& known, const std::vector<NodeId>& given) {
+                 const std::vector<Wires>& known, const std::vector<NodeId>& given,
+                 bool has_meters) {
     const Cell& cell = circuit.cells[id];
     Joiner joiner(circuit, cell);
     const size_t shared = circuit.shared_nodes.size();
@@ -321,7 +332,9 @@ Wires find_wires(const Circuit& circuit, CellId id, const std::vector<DeviceKind
     for_each_line(cell, kinds, known, [&](const Line& line) {
         const std::vector<NodeId>& nodes = line.nodes;
         double ohms = 0;
-        if (is_zero_source(circuit, line) || (extracted.has_resistors && has_plain_value(line, ohms))) {
+        const bool is_meter = is_zero_source(circuit, line);
+        if (is_meter && !has_meters) return; // (it does nothing to its nets)
+        if (is_meter || (extracted.has_resistors && has_plain_value(line, ohms))) {
             if (line.kind.does == Does::Join) ++resistors;
             wires.emplace_back(nodes[0], nodes[1]);
             return;

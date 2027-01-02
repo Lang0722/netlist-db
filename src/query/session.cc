@@ -196,6 +196,13 @@ Signals& Session::signals() const {
     return *signals_;
 }
 
+Signals& Session::nets() const {
+    if (nets_ != nullptr) return *nets_;
+    if (!signal::has_zero_source(circuit())) return signals();
+    nets_ = std::make_unique<Signals>(*this, false);
+    return *nets_;
+}
+
 const HierFacts& Session::facts() const {
     std::call_once(facts_once_, [&] { facts_ = hierarchy_facts(netlist(), circuit()); });
     return facts_;

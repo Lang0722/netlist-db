@@ -159,6 +159,40 @@ TEST(QueryNetSummary, TheNamesAndTheWiresOfANet) {
                                    "x2.mm mosfet nch g 1", "x2.mq mosfet pch g 1"}));
 }
 
+// The nets as the netlist has them: a source of 0 V is a device between two of them there
+TEST(QueryNetSummary, AsWritten) {
+    TempFolder folder;
+    const Net net = load_lines(folder, "meter",
+                               "vss vss 0 0\nx1 a b inv\nr0 a vss 1k\nmb c a vss vss nch\n");
+    NetSummary ground;
+    QueryError error;
+    ASSERT_TRUE(net_summary(net.session(), "", "vss", all_page(), ground, error, true))
+        << error.message;
+    EXPECT_EQ(ground.net, "vss");
+    EXPECT_EQ(ground.names, Texts{});
+    EXPECT_EQ(parts(ground), (Texts{"mb mosfet nch s, b 2", "r0 resistor 2 1", "vss vsource 1 1"}));
+    EXPECT_EQ(summary_of(net, "", "vss").net, "0");
+}
+
+// A subckt that is one device has the pins of one for what is around it, whatever is in it. And what
+// is between two pins of a net is on it, unless it is a wire of an extraction
+TEST(QueryNetSummary, OutsideOfASubcktThatIsOneDevice) {
+    TempFolder folder;
+    const Net net = load_lines(folder, "fingers",
+                               ".subckt nwrap d g s b\nm1 d g s b nch\nm2 d g s b nch\n"
+                               "m3 d g s b nch\nrdummy d d 1k\n.ends\n"
+                               ".subckt twice a\nx1 a a 0 0 nwrap\n.ends\n"
+                               "x1 out in 0 0 nwrap\nx2 out twice\nr1 out 0 1k\n");
+    const auto pins = [&](const string& scope, const string& name) {
+        const NetSummary summary = summary_of(net, scope, name);
+        return std::to_string(summary.pins) + " and " + std::to_string(summary.outside);
+    };
+    EXPECT_EQ(pins("", "out"), "4 and 0"); // x1 d, x2.x1 d and g, r1
+    EXPECT_EQ(pins("x1", "d"), "5 and 3");
+    EXPECT_EQ(pins("x2", "a"), "2 and 2");
+    EXPECT_EQ(pins("x2.x1", "d"), "8 and 2");
+}
+
 TEST(QueryNetSummary, ManyLinesAreOneRow) {
     TempFolder folder;
     string lines = "rsrc vdd n 1k\n";
